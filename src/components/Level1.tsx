@@ -8,7 +8,7 @@ import { useProgress } from "./ProgressProvider";
 import { readBench, type BenchConfig } from "@/engine/bench";
 import { E12 } from "@/engine/e12";
 import { missionBench, type Grade } from "@/engine/mission";
-import { DEFIS } from "@/engine/defi";
+import { defisOf } from "@/engine/defi";
 import { MISSIONS } from "@/content/niveau-1";
 import { Atelier, type AtelierState } from "./niveau1/Atelier";
 import { Cours } from "./niveau1/Cours";
@@ -43,7 +43,7 @@ export function Level1() {
   const [grades, setGrades] = useState<Record<string, Grade | null>>({});
 
   const mission = tab === "missions" ? MISSIONS.find((m) => m.id === params.get("m")) : undefined;
-  const defi = tab === "defi" ? DEFIS.find((d) => d.id === params.get("d")) : undefined;
+  const defi = tab === "defi" ? defisOf(1).find((d) => d.id === params.get("d")) : undefined;
 
   const { badge, bump, toast, progress } = useProgress();
   const atelierAccess = access(progress, "atelier", "atelier");

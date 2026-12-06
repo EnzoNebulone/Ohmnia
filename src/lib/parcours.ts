@@ -1,17 +1,22 @@
 /**
- * Le fil conducteur du niveau 1 : une suite d'étapes qui se débloquent l'une après l'autre.
+ * Le fil conducteur du parcours : une suite d'étapes qui se débloquent l'une après l'autre.
  * Théorie et pratique alternent, pour que chaque notion soit tout de suite mise en œuvre.
  * Tout ce qui n'est pas encore atteint est verrouillé.
  */
-import { CHAPITRES, FICHES, MISSIONS, QUIZ } from "@/content/niveau-1";
+import { MISSIONS } from "@/content/niveau-1";
 import { MONTAGES } from "@/content/niveau-1/montages";
+import { COURS, coursRef, parseCoursRef } from "@/content/cours";
+import { MISSIONS_2 } from "@/content/niveau-2/missions";
+import { SCENARIOS } from "@/content/niveau-2/tableau";
 import { DEFIS, SERIE_LENGTH } from "@/engine/defi";
-import type { Progress } from "./progress";
+import { courseOf, type Progress } from "./progress";
 
 export type NodeKind = "cours" | "atelier" | "mission" | "defi" | "montage" | "certif";
 
 export interface PathNode {
   id: string;
+  /** Niveau du parcours, à partir de 1. */
+  level: number;
   kind: NodeKind;
   /** Chapitre, mission, défi ou montage visé. */
   ref: string;
@@ -23,59 +28,103 @@ export interface PathNode {
 
 /** Un défi d'entraînement est validé à 7 bonnes réponses sur 10. */
 export const DEFI_PASS = 7;
-/** Le Calcul éclair est validé à 6 bonnes réponses en 60 s. */
+/** Un défi chronométré est validé à 6 bonnes réponses en 60 s. */
 export const ECLAIR_PASS = 6;
 /** Bonus d'XP à chaque étape validée. */
 export const NODE_XP = 40;
 
-const cours = (ch: number): PathNode => ({
-  id: `cours-${ch}`, kind: "cours", ref: String(ch), title: CHAPITRES[ch - 1],
-  goal: `Lire les ${FICHES.filter((f) => f.chapitre === ch).length} fiches et réussir le quiz sans faute`,
-  href: `/niveau/1/cours?f=${FICHES.findIndex((f) => f.chapitre === ch) + 1}`,
-});
+export const defiPass = (id: string) => (DEFIS.find((d) => d.id === id)?.mode === "chrono" ? ECLAIR_PASS : DEFI_PASS);
+
+const cours = (level: number, ch: number): PathNode => {
+  const c = COURS[level];
+  return {
+    id: level === 1 ? `cours-${ch}` : `n${level}-cours-${ch}`, level, kind: "cours", ref: coursRef(level, ch), title: c.chapitres[ch - 1],
+    goal: `Lire les ${c.fiches.filter((f) => f.chapitre === ch).length} fiches et réussir le quiz sans faute`,
+    href: `/niveau/${level}/cours?f=${c.fiches.findIndex((f) => f.chapitre === ch) + 1}`,
+  };
+};
 const mission = (id: string): PathNode => {
   const m = MISSIONS.find((x) => x.id === id)!;
-  return { id: `mission-${id}`, kind: "mission", ref: id, title: m.title, goal: "Obtenir au moins 2 étoiles", href: `/niveau/1/missions?m=${id}` };
+  return { id: `mission-${id}`, level: 1, kind: "mission", ref: id, title: m.title, goal: "Obtenir au moins 2 étoiles", href: `/niveau/1/missions?m=${id}` };
+};
+const mission2 = (id: string): PathNode => {
+  const m = MISSIONS_2.find((x) => x.id === id)!;
+  return { id: `mission-${id}`, level: 2, kind: "mission", ref: id, title: m.title, goal: "Dimensionner le circuit, au moins 2 étoiles", href: `/niveau/2/missions?m=${id}` };
 };
 const defi = (id: string): PathNode => {
   const d = DEFIS.find((x) => x.id === id)!;
+  const level = d.level ?? 1;
   const goal = d.mode === "chrono" ? `${ECLAIR_PASS} bonnes réponses en 60 secondes` : `${DEFI_PASS} bonnes réponses sur ${SERIE_LENGTH}`;
-  return { id: `defi-${id}`, kind: "defi", ref: id, title: d.title, goal, href: `/niveau/1/defi?d=${id}` };
+  return { id: `defi-${id}`, level, kind: "defi", ref: id, title: d.title, goal, href: `/niveau/${level}/defi?d=${id}` };
 };
 const montage = (id: string): PathNode => {
   const m = MONTAGES.find((x) => x.id === id)!;
-  return { id: `montage-${id}`, kind: "montage", ref: id, title: m.title, goal: "Valider le montage sur l'établi 3D", href: `/niveau/1/etabli?m=${id}` };
+  return { id: `montage-${id}`, level: 1, kind: "montage", ref: id, title: m.title, goal: "Valider le montage sur l'établi 3D", href: `/niveau/1/etabli?m=${id}` };
+};
+const tableau = (id: string): PathNode => {
+  const m = SCENARIOS.find((x) => x.id === id)!;
+  return { id: `montage-${id}`, level: 2, kind: "montage", ref: id, title: m.title, goal: "Réussir l'intervention sur le tableau 3D", href: `/niveau/2/etabli?m=${id}` };
 };
 
-export const PARCOURS: PathNode[] = [
-  cours(1),
-  { id: "atelier", kind: "atelier", ref: "atelier", title: "Première lumière", goal: "Allumer une LED sur le banc de l'atelier", href: "/niveau/1/atelier" },
+const NIVEAU_1: PathNode[] = [
+  cours(1, 1),
+  { id: "atelier", level: 1, kind: "atelier", ref: "atelier", title: "Première lumière", goal: "Allumer une LED sur le banc de l'atelier", href: "/niveau/1/atelier" },
   defi("courant"),
   mission("veilleuse"),
   mission("temoin"),
-  cours(2),
+  cours(1, 2),
   montage("premiere-led"),
-  cours(3),
+  cours(1, 3),
   montage("courant"),
   defi("tension"),
   mission("usb"),
   defi("led"),
-  cours(4),
+  cours(1, 4),
   mission("escalier"),
   defi("assoc"),
-  cours(5),
+  cours(1, 5),
   montage("diviseur"),
   defi("diviseur"),
-  cours(6),
+  cours(1, 6),
   defi("autonomie"),
   defi("puissance"),
-  cours(7),
+  cours(1, 7),
   defi("rc"),
-  cours(8),
+  cours(1, 8),
   montage("panne"),
   defi("eclair"),
-  { id: "certif", kind: "certif", ref: "niveau1", title: "Certification · Bases de l'électricité", goal: "Toutes les étapes du niveau validées", href: "/profil" },
+  { id: "certif", level: 1, kind: "certif", ref: "niveau1", title: "Certification · Bases de l'électricité", goal: "Toutes les étapes du niveau validées", href: "/profil" },
 ];
+
+/** Niveau 2 : on comprend le danger, on apprend à s'en protéger, puis on dimensionne. */
+const NIVEAU_2: PathNode[] = [
+  cours(2, 1),
+  defi("corps"),
+  cours(2, 2),
+  defi("regles"),
+  cours(2, 3),
+  tableau("consigner"),
+  tableau("etiquette"),
+  cours(2, 4),
+  defi("ib"),
+  mission2("garage"),
+  tableau("differentiel"),
+  cours(2, 5),
+  defi("chute"),
+  mission2("prises-atelier"),
+  mission2("plaque"),
+  mission2("chauffe-eau"),
+  cours(2, 6),
+  defi("terre"),
+  mission2("abri"),
+  defi("securite"),
+  { id: "n2-certif", level: 2, kind: "certif", ref: "niveau2", title: "Certification · Prévention du risque électrique", goal: "Toutes les étapes du niveau validées", href: "/profil" },
+];
+
+/** Le fil complet, tous niveaux à la suite : un niveau s'ouvre quand le précédent est certifié. */
+export const PARCOURS: PathNode[] = [...NIVEAU_1, ...NIVEAU_2];
+export const levelNodes = (level: number) => PARCOURS.filter((n) => n.level === level);
+export const LAST_LEVEL = 2;
 
 /** Contenus hors du fil, débloqués en bonus après une étape. */
 const BONUS: Record<string, string> = {
@@ -85,10 +134,10 @@ const BONUS: Record<string, string> = {
   "montage:libre": "montage-premiere-led",
 };
 
-export function chapterDone(p: Progress, ch: number): boolean {
-  const fiches = FICHES.every((f, i) => f.chapitre !== ch || p.read.includes(i));
-  const quiz = QUIZ.every((q, i) => q.chapitre !== ch || p.quiz[i] === q.answer);
-  return fiches && quiz;
+export function chapterDone(p: Progress, level: number, ch: number): boolean {
+  const { fiches, quiz } = COURS[level];
+  const c = courseOf(p, level);
+  return fiches.every((f, i) => f.chapitre !== ch || c.read.includes(i)) && quiz.every((q, i) => q.chapitre !== ch || c.quiz[i] === q.answer);
 }
 
 export function defiRecord(p: Progress, id: string): number {
@@ -97,12 +146,12 @@ export function defiRecord(p: Progress, id: string): number {
 
 export function nodeDone(p: Progress, n: PathNode): boolean {
   switch (n.kind) {
-    case "cours": return chapterDone(p, +n.ref);
+    case "cours": return chapterDone(p, ...parseCoursRef(n.ref));
     case "atelier": return p.badges.includes("lumiere");
     case "mission": return (p.missions[n.ref] ?? 0) >= 2;
-    case "defi": return defiRecord(p, n.ref) >= (n.ref === "eclair" ? ECLAIR_PASS : DEFI_PASS);
+    case "defi": return defiRecord(p, n.ref) >= defiPass(n.ref);
     case "montage": return (p.montages?.[n.ref] ?? 0) >= 1;
-    case "certif": return !!p.certificates.niveau1;
+    case "certif": return !!p.certificates[n.ref];
   }
 }
 
@@ -111,13 +160,15 @@ export function nodeRatio(p: Progress, n: PathNode): number {
   if (nodeDone(p, n)) return 1;
   switch (n.kind) {
     case "cours": {
-      const ch = +n.ref;
-      const items = FICHES.filter((f) => f.chapitre === ch).length + QUIZ.filter((q) => q.chapitre === ch).length;
-      const ok = FICHES.filter((f, i) => f.chapitre === ch && p.read.includes(i)).length + QUIZ.filter((q, i) => q.chapitre === ch && p.quiz[i] === q.answer).length;
+      const [level, ch] = parseCoursRef(n.ref);
+      const { fiches, quiz } = COURS[level];
+      const c = courseOf(p, level);
+      const items = fiches.filter((f) => f.chapitre === ch).length + quiz.filter((q) => q.chapitre === ch).length;
+      const ok = fiches.filter((f, i) => f.chapitre === ch && c.read.includes(i)).length + quiz.filter((q, i) => q.chapitre === ch && c.quiz[i] === q.answer).length;
       return ok / items;
     }
     case "mission": return (p.missions[n.ref] ?? 0) / 2;
-    case "defi": return Math.min(defiRecord(p, n.ref) / (n.ref === "eclair" ? ECLAIR_PASS : DEFI_PASS), 1);
+    case "defi": return Math.min(defiRecord(p, n.ref) / defiPass(n.ref), 1);
     default: return 0;
   }
 }
@@ -125,15 +176,18 @@ export function nodeRatio(p: Progress, n: PathNode): number {
 export type NodeStatus = "done" | "current" | "locked";
 
 /** L'étape courante est la première non validée ; tout ce qui suit est verrouillé. */
+/** Une étape compte comme franchie si elle est validée, ou si son niveau est déjà certifié (contenu ajouté depuis). */
+const passed = (p: Progress, n: PathNode) => nodeDone(p, n) || !!p.certificates[`niveau${n.level}`];
+
 export function currentIndex(p: Progress): number {
-  const i = PARCOURS.findIndex((n) => !nodeDone(p, n));
+  const i = PARCOURS.findIndex((n) => !passed(p, n));
   return i < 0 ? PARCOURS.length : i;
 }
 
 export function pathState(p: Progress): { node: PathNode; status: NodeStatus; ratio: number }[] {
   const cur = currentIndex(p);
   return PARCOURS.map((node, i) => {
-    const done = i < cur || nodeDone(p, node);
+    const done = i < cur || passed(p, node);
     return { node, status: done ? "done" : i === cur ? "current" : "locked", ratio: nodeRatio(p, node) };
   });
 }
@@ -154,4 +208,9 @@ export function access(p: Progress, kind: Exclude<NodeKind, "certif">, ref: stri
 }
 
 /** Le chapitre d'une fiche ou d'un quiz est ouvert si son étape est atteinte. */
-export const chapterOpen = (p: Progress, ch: number) => access(p, "cours", String(ch)).open;
+export const chapterOpen = (p: Progress, level: number, ch: number) => access(p, "cours", coursRef(level, ch)).open;
+
+/** Le niveau de l'étape en cours (le dernier niveau quand tout est fait). */
+export function currentLevel(p: Progress): number {
+  return PARCOURS[currentIndex(p)]?.level ?? LAST_LEVEL;
+}

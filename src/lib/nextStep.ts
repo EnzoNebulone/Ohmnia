@@ -1,20 +1,24 @@
 /**
  * Le fil rouge : la prochaine chose utile à faire, pour qu'un seul clic y mène.
  */
-import { FICHES, MISSIONS, QUIZ } from "@/content/niveau-1";
+import { MISSIONS } from "@/content/niveau-1";
 import { MONTAGES } from "@/content/niveau-1/montages";
-import type { Progress } from "./progress";
-import { PARCOURS, access, currentIndex, type PathNode } from "./parcours";
+import { COURS, parseCoursRef } from "@/content/cours";
+import { MISSIONS_2 } from "@/content/niveau-2/missions";
+import { SCENARIOS } from "@/content/niveau-2/tableau";
+import { courseOf, type Progress } from "./progress";
+import { PARCOURS, access, currentIndex, defiRecord, levelNodes, type PathNode } from "./parcours";
 
 export type Section = "cours" | "atelier" | "missions" | "defi" | "etabli";
 
-export const SECTIONS: { id: Section; label: string; href: string }[] = [
-  { id: "cours", label: "Cours", href: "/niveau/1/cours" },
-  { id: "atelier", label: "Atelier", href: "/niveau/1/atelier" },
-  { id: "missions", label: "Missions", href: "/niveau/1/missions" },
-  { id: "defi", label: "Défi", href: "/niveau/1/defi" },
-  { id: "etabli", label: "Établi 3D", href: "/niveau/1/etabli" },
-];
+const SECTION_LABELS: [Section, string][] = [["cours", "Cours"], ["atelier", "Atelier"], ["missions", "Missions"], ["defi", "Défi"], ["etabli", "Établi 3D"]];
+
+/** Les sections d'un niveau : le niveau 2 n'a pas d'atelier. */
+export function sectionsOf(level: number): { id: Section; label: string; href: string }[] {
+  return SECTION_LABELS.filter(([id]) => level === 1 || id !== "atelier").map(([id, label]) => ({ id, label, href: `/niveau/${level}/${id}` }));
+}
+
+export const SECTIONS = sectionsOf(1);
 
 export interface Step {
   title: string;
@@ -23,41 +27,46 @@ export interface Step {
   cta: string;
 }
 
-/** Avancement d'une section du niveau 1, de 0 à 1, et un court résumé. */
-export function sectionStatus(p: Progress, s: Section): { ratio: number; label: string } {
+/** Avancement d'une section d'un niveau, de 0 à 1, et un court résumé. */
+export function sectionStatus(p: Progress, s: Section, level = 1): { ratio: number; label: string } {
   switch (s) {
     case "cours": {
-      const quizOk = QUIZ.filter((q, i) => p.quiz[i] === q.answer).length;
-      const done = p.read.length + quizOk;
-      const total = FICHES.length + QUIZ.length;
+      const { fiches, quiz } = COURS[level];
+      const c = courseOf(p, level);
+      const done = c.read.length + quiz.filter((q, i) => c.quiz[i] === q.answer).length;
+      const total = fiches.length + quiz.length;
       return { ratio: done / total, label: `${done}/${total}` };
     }
     case "atelier":
       return { ratio: p.badges.includes("lumiere") ? 1 : 0, label: p.badges.includes("lumiere") ? "fait" : "libre" };
     case "missions": {
-      const stars = MISSIONS.reduce((n, m) => n + (p.missions[m.id] ?? 0), 0);
-      return { ratio: stars / (MISSIONS.length * 3), label: `${stars}/${MISSIONS.length * 3} ★` };
+      const ids = level === 1 ? MISSIONS.map((m) => m.id) : MISSIONS_2.map((m) => m.id);
+      const stars = ids.reduce((n, id) => n + (p.missions[id] ?? 0), 0);
+      return { ratio: stars / (ids.length * 3), label: `${stars}/${ids.length * 3} ★` };
     }
     case "etabli": {
-      const graded = MONTAGES.filter((m) => m.xpPerStar > 0);
-      const stars = graded.reduce((n, m) => n + (p.montages[m.id] ?? 0), 0);
-      return { ratio: stars / (graded.length * 3), label: `${stars}/${graded.length * 3} ★` };
+      const ids = level === 1 ? MONTAGES.filter((m) => m.xpPerStar > 0).map((m) => m.id) : SCENARIOS.map((m) => m.id);
+      const stars = ids.reduce((n, id) => n + (p.montages[id] ?? 0), 0);
+      return { ratio: stars / (ids.length * 3), label: `${stars}/${ids.length * 3} ★` };
     }
-    case "defi":
-      return { ratio: Math.min(p.bestDefi / 6, 1), label: `record ${p.bestDefi}` };
+    case "defi": {
+      const nodes = levelNodes(level).filter((n) => n.kind === "defi");
+      const ok = nodes.filter((n) => defiRecord(p, n.ref) > 0).length;
+      return level === 1 ? { ratio: Math.min(p.bestDefi / 6, 1), label: `record ${p.bestDefi}` } : { ratio: ok / nodes.length, label: `${ok}/${nodes.length}` };
+    }
   }
 }
 
 /** Une section est ouverte dès que son premier contenu du fil est atteint. */
-export function sectionOpen(p: Progress, s: Section): boolean {
-  switch (s) {
-    case "cours": return true;
-    case "atelier": return access(p, "atelier", "atelier").open;
-    case "missions": return access(p, "mission", MISSIONS[0].id).open;
-    case "defi": return access(p, "defi", "courant").open;
-    case "etabli": return access(p, "montage", "premiere-led").open;
-  }
+export function sectionOpen(p: Progress, s: Section, level = 1): boolean {
+  const first = levelNodes(level).find((n) => n.kind === (s === "missions" ? "mission" : s === "etabli" ? "montage" : s));
+  if (s === "defi" && level === 1) return access(p, "defi", "courant").open;
+  if (!first) return false;
+  return access(p, first.kind as Exclude<PathNode["kind"], "certif">, first.ref).open;
 }
+
+/** Un niveau est ouvert quand son premier cours l'est. */
+export const levelOpen = (p: Progress, level: number) => level === 1 || sectionOpen(p, "cours", level);
 
 const CTA: Record<PathNode["kind"], string> = {
   cours: "Ouvrir le cours", atelier: "Aller à l'atelier", mission: "Lancer la mission",
@@ -65,23 +74,26 @@ const CTA: Record<PathNode["kind"], string> = {
 };
 
 /** Le lien le plus utile pour une étape de cours : la première fiche non lue, sinon le quiz. */
-function coursHref(p: Progress, ch: number): string {
-  const unread = FICHES.findIndex((f, i) => f.chapitre === ch && !p.read.includes(i));
-  return unread >= 0 ? `/niveau/1/cours?f=${unread + 1}` : `/niveau/1/cours?f=quiz-${ch}`;
+function coursHref(p: Progress, ref: string): string {
+  const [level, ch] = parseCoursRef(ref);
+  const read = courseOf(p, level).read;
+  const unread = COURS[level].fiches.findIndex((f, i) => f.chapitre === ch && !read.includes(i));
+  return unread >= 0 ? `/niveau/${level}/cours?f=${unread + 1}` : `/niveau/${level}/cours?f=quiz-${ch}`;
 }
 
 export function stepOf(p: Progress, n: PathNode): Step {
-  const i = PARCOURS.indexOf(n);
-  const href = n.kind === "cours" ? coursHref(p, +n.ref) : n.href;
+  const nodes = levelNodes(n.level);
+  const i = nodes.indexOf(n);
+  const href = n.kind === "cours" ? coursHref(p, n.ref) : n.href;
   const kind = { cours: "Cours", atelier: "Atelier", mission: "Mission", defi: "Défi", montage: "Établi 3D", certif: "Certification" }[n.kind];
-  return { title: `${kind} : ${n.title}`, detail: `Étape ${i + 1} sur ${PARCOURS.length} · ${n.goal}.`, href, cta: CTA[n.kind] };
+  return { title: `${kind} : ${n.title}`, detail: `Niveau ${n.level} · étape ${i + 1} sur ${nodes.length} · ${n.goal}.`, href, cta: CTA[n.kind] };
 }
 
 /** La prochaine étape du fil conducteur. */
 export function nextStep(p: Progress): Step {
   const i = currentIndex(p);
   if (i >= PARCOURS.length) {
-    return { title: "Niveau 1 terminé", detail: "Le niveau 2, Sécurité et matériel, arrive dans une prochaine version.", href: "/niveau/1/defi?d=expert", cta: "Défi Fondamentaux complets" };
+    return { title: "Niveaux 1 et 2 terminés", detail: "Le niveau 3, Électricité domestique, arrive dans une prochaine version. En attendant, vise un record.", href: "/niveau/2/defi?d=securite", cta: "Défi Prévention éclair" };
   }
   return stepOf(p, PARCOURS[i]);
 }

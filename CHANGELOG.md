@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 2.0.0
+
+- **Niveau 2 · Sécurité et matériel**, débloqué par la certification du niveau 1. 21 étapes dans le même fil conducteur, avec sa propre certification « Prévention du risque électrique ».
+- **Cours** : 6 chapitres, 18 fiches et 18 questions de quiz. Effets du courant sur le corps (seuils INRS), contacts direct et indirect, domaines de tension, habilitation (NF C 18-510), EPI, consignation en 5 étapes, VAT pas à pas, fusible, disjoncteur et courbes, différentiel 30 mA, couleurs et types de conducteurs, sections et calibres (NF C 15-100), chute de tension, prise de terre et schéma TT.
+- **Missions de dimensionnement** : 5 chantiers (éclairage du garage, prises de l'atelier, plaque de cuisson, chauffe-eau, abri de jardin). On choisit la section, le disjoncteur et le différentiel, puis on met en service. Chaque règle est vérifiée et expliquée (Ib ≤ In ≤ Iz, section imposée, chute de tension, différentiel 30 mA et type A). 3 étoiles pour la section juste suffisante du premier coup.
+- **Établi 3D · Tableau électrique** : un tableau complet (disjoncteur de branchement, deux différentiels, huit départs), une prise à remplacer, une source de test, et sur le plan de travail les gants, l'écran facial, le cadenas, le VAT et le tournevis isolé. Trois interventions : consigner avant de remplacer une prise, l'étiquette qui ment (la VAT révèle la tension), et le différentiel qui saute (trouver le départ en défaut). Électrisation, VAT sans EPI ou travail sans VAT comptent comme incidents.
+- **6 défis** : courant dans le corps, règles du métier (questions à choix), courant d'emploi, chute de tension, terre et défaut, et « Prévention éclair » en 60 s.
+- 4 nouveaux badges, compétences du niveau 2 sur le profil, tableau de bord et menu qui suivent le niveau en cours.
+- Une progression déjà certifiée reste acquise quand du contenu est ajouté à un niveau.
+
 ## 1.4.0
 
 - **Un parcours unique de 27 étapes** pour le niveau 1 : cours, atelier, défis, missions et montages s'enchaînent dans un ordre pensé (chaque notion est vue, pratiquée, mesurée, puis chronométrée). La certification est la 27e étape.

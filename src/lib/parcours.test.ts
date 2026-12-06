@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_PROGRESS, criteriaLevel1, levelProgress } from "./progress";
-import { PARCOURS, access, currentIndex, pathState } from "./parcours";
+import { PARCOURS, access, currentIndex, currentLevel, levelNodes, pathState } from "./parcours";
+import { COURS } from "@/content/cours";
+import { MISSIONS_2 } from "@/content/niveau-2/missions";
+import { SCENARIOS } from "@/content/niveau-2/tableau";
+import { criteria } from "./progress";
 import { FICHES, QUIZ } from "@/content/niveau-1";
 
 const everything = {
@@ -33,9 +37,37 @@ describe("fil conducteur", () => {
     expect(pathState(p).find((s) => s.node.id === "mission-escalier")!.status).toBe("done");
   });
   it("tout valider mène à la certification", () => {
-    expect(currentIndex(everything)).toBe(PARCOURS.length - 1);
+    expect(currentIndex(everything)).toBe(levelNodes(1).length - 1);
     expect(criteriaLevel1(everything).every((c) => c.ok)).toBe(true);
     expect(levelProgress(everything)[0]).toBe(1);
     expect(levelProgress(EMPTY_PROGRESS)[0]).toBe(0);
+  });
+});
+
+describe("niveau 2", () => {
+  const certified = { ...everything, certificates: { niveau1: { date: "2026-12-06", code: "OH-N1-TEST" } } };
+  it("reste verrouillé tant que le niveau 1 n'est pas certifié", () => {
+    const a = access(everything, "cours", "2.1");
+    expect(a.open).toBe(false);
+    if (!a.open) expect(a.after.id).toBe("certif");
+    expect(currentLevel(everything)).toBe(1);
+  });
+  it("s'ouvre à la certification du niveau 1, chapitre par chapitre", () => {
+    expect(access(certified, "cours", "2.1").open).toBe(true);
+    expect(access(certified, "cours", "2.2").open).toBe(false);
+    expect(currentLevel(certified)).toBe(2);
+  });
+  it("tout valider au niveau 2 mène à sa certification", () => {
+    const c = COURS[2];
+    const all = {
+      ...certified,
+      courses: { 2: { read: c.fiches.map((_, i) => i), quiz: Object.fromEntries(c.quiz.map((q, i) => [i, q.answer])) } },
+      missions: { ...certified.missions, ...Object.fromEntries(MISSIONS_2.map((m) => [m.id, 2])) },
+      montages: { ...certified.montages, ...Object.fromEntries(SCENARIOS.map((m) => [m.id, 1])) },
+      defiRecords: { ...certified.defiRecords, corps: 7, regles: 8, ib: 7, chute: 7, terre: 9, securite: 6 },
+    };
+    expect(currentIndex(all)).toBe(PARCOURS.length - 1);
+    expect(criteria(all, 2).every((x) => x.ok)).toBe(true);
+    expect(levelProgress(all)[1]).toBe(1);
   });
 });

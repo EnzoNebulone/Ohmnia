@@ -454,3 +454,30 @@ a.nav-item:hover{background:color-mix(in srgb,var(--c4) 6%,transparent);color:va
 .etabli-msg{top:60px;left:50%;right:auto;transform:translateX(-50%);max-width:min(640px,90%)}
 @media(max-width:1100px){.etabli-stage{height:calc(100vh - 170px);min-height:420px}}
 @media(max-width:600px){.etabli-stage{height:68vh;min-height:360px}}
+
+/* v2.0 · niveau 2 */
+.parcours .lvl-link{display:contents;color:inherit;text-decoration:none}
+.qopts.choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+.qopts.choice button{padding:16px;font-size:17px;text-align:left}
+@media(max-width:600px){.qopts.choice{grid-template-columns:minmax(0,1fr)}}
+.dim{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.dim-stage,.dim-panel{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:22px}
+.dim-stage h2{font-size:30px;margin:4px 0 6px}
+.dim-panel{display:grid;gap:10px;position:sticky;top:76px}
+.dim-panel h3{font-size:16px;margin:6px 0 0;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.plan{width:100%;height:auto;margin:16px 0;background:#141416;border-radius:12px;border:1px solid var(--line)}
+.plan.ok .plan-wire{filter:drop-shadow(0 0 6px #4fd685)}
+.plan.ko .plan-wire{filter:drop-shadow(0 0 6px #ff5a4a);animation:pulse 1s infinite}
+.dim-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.dim-facts div{background:#141416;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.dim-facts dt{font-size:13px;color:var(--mut)}
+.dim-facts dd{margin:2px 0 0;font-weight:700}
+.dim-result{display:grid;gap:8px;padding:14px;border-radius:12px;border:1px solid var(--line);background:#141416}
+.dim-result.ok{border-color:var(--ok)}
+.dim-result.ko{border-color:var(--red)}
+.dim-result .checks li{display:grid;gap:2px;padding:6px 0;border-bottom:1px solid var(--line);list-style:none}
+.dim-result .checks li span{font-size:14px;color:var(--mut)}
+.dim-result .checks li.ok b{color:var(--ok)}
+.dim-result .checks li.ko b{color:var(--red)}
+.dim-result .checks{padding:0;margin:0}
+@media(max-width:1100px){.dim{grid-template-columns:minmax(0,1fr)}.dim-panel{position:static}.dim-facts{grid-template-columns:minmax(0,1fr)}}

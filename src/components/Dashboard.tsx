@@ -6,7 +6,8 @@ import { useProgress } from "./ProgressProvider";
 import { Lock } from "./Locked";
 import { LEVELS, XP_PER_LEVEL, levelOf, levelProgress, streak } from "@/lib/progress";
 import { nextStep, stepOf } from "@/lib/nextStep";
-import { PARCOURS, pathState, type NodeKind } from "@/lib/parcours";
+import { LAST_LEVEL, currentLevel, pathState, type NodeKind } from "@/lib/parcours";
+import { levelOpen } from "@/lib/nextStep";
 
 const KIND: Record<NodeKind, [string, string]> = {
   cours: ["C", "Cours"], atelier: ["A", "Atelier"], mission: ["M", "Mission"],
@@ -20,7 +21,8 @@ export function Dashboard() {
   const lp = levelProgress(progress);
   const days = streak(progress.activeDays);
   const name = progress.profile?.name;
-  const states = pathState(progress);
+  const level = currentLevel(progress);
+  const states = pathState(progress).filter((s) => s.node.level === level);
   const done = states.filter((s) => s.status === "done").length;
   const current = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -43,7 +45,7 @@ export function Dashboard() {
         </section>
 
         <dl className="dash-kpis">
-          <div><dt>Étapes validées</dt><dd>{done}/{PARCOURS.length}</dd></div>
+          <div><dt>Étapes du niveau {level}</dt><dd>{done}/{states.length}</dd></div>
           <div><dt>Niveau</dt><dd>{levelOf(progress.xp)}</dd></div>
           <div><dt>Prochain niveau dans</dt><dd>{XP_PER_LEVEL - (progress.xp % XP_PER_LEVEL)} XP</dd></div>
           <div><dt>Série</dt><dd>{days} jour{days > 1 ? "s" : ""}</dd></div>
@@ -51,10 +53,10 @@ export function Dashboard() {
 
         <section className="dash-level">
           <div className="plrow">
-            <h2>Niveau 1 · {LEVELS[0].name}</h2>
-            <span>{Math.round(lp[0] * 100)} %</span>
+            <h2>Niveau {level} · {LEVELS[level - 1].name}</h2>
+            <span>{Math.round(lp[level - 1] * 100)} %</span>
           </div>
-          <div className="meter thin"><i style={{ width: `${lp[0] * 100}%` }} /></div>
+          <div className="meter thin"><i style={{ width: `${lp[level - 1] * 100}%` }} /></div>
           <ol className="map">
             {states.map(({ node, status, ratio }, i) => {
               const [icon, kind] = KIND[node.kind];
@@ -82,16 +84,24 @@ export function Dashboard() {
 
         <h2 style={{ marginTop: 32 }}>Les sept niveaux</h2>
         <ol className="parcours">
-          {LEVELS.map(({ name: lname, cert }, i) => (
-            <li key={lname} className={i === 0 ? "open" : "locked"}>
-              <span className="num">{i + 1}</span>
-              <div>
-                <h3>{lname}</h3>
-                <p className="muted small">Certification : {cert}</p>
-              </div>
-              {i === 0 ? <span className="muted small">{Math.round(lp[0] * 100)} %</span> : <span className="muted small"><Lock /> Après le niveau {i}</span>}
-            </li>
-          ))}
+          {LEVELS.map(({ name: lname, cert }, i) => {
+            const open = i + 1 <= LAST_LEVEL && levelOpen(progress, i + 1);
+            const body = (
+              <>
+                <span className="num">{i + 1}</span>
+                <div>
+                  <h3>{lname}</h3>
+                  <p className="muted small">Certification : {cert}{progress.certificates[`niveau${i + 1}`] ? " · obtenue ✓" : ""}</p>
+                </div>
+                {open ? <span className="muted small">{Math.round(lp[i] * 100)} %</span> : <span className="muted small"><Lock /> {i + 1 <= LAST_LEVEL ? `Après la certification ${i}` : "Bientôt"}</span>}
+              </>
+            );
+            return (
+              <li key={lname} className={open ? "open" : "locked"}>
+                {open ? <Link className="lvl-link" href={`/niveau/${i + 1}/${i === 0 ? "atelier" : "cours"}`}>{body}</Link> : body}
+              </li>
+            );
+          })}
         </ol>
       </div>
     </main>

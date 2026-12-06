@@ -5,22 +5,26 @@ import { useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { nextStep } from "@/lib/nextStep";
 import { useProgress } from "../ProgressProvider";
-import { CHAPITRES, FICHES, QUIZ } from "@/content/niveau-1";
 import type { Bloc } from "@/content/niveau-1/cours";
+import { COURS, coursRef } from "@/content/cours";
+import { courseOf, withCourse } from "@/lib/progress";
 import { Rich } from "./ui";
 import { access, chapterOpen } from "@/lib/parcours";
 import { Lock, Locked } from "../Locked";
 
 type View = number | { quiz: number };
-const href = (f: View) => `/niveau/1/cours?f=${typeof f === "number" ? f + 1 : `quiz-${f.quiz}`}`;
-const quizOf = (ch: number) => QUIZ.map((q, i) => [q, i] as const).filter(([q]) => q.chapitre === ch);
+const hrefOf = (level: number) => (f: View) => `/niveau/${level}/cours?f=${typeof f === "number" ? f + 1 : `quiz-${f.quiz}`}`;
 
 /** Le cours se lit comme un livret : sommaire à gauche, une fiche à la fois à droite. */
-export function Cours() {
+export function Cours({ level = 1 }: { level?: number }) {
   const params = useSearchParams();
   const { progress } = useProgress();
+  const { chapitres: CHAPITRES, fiches: FICHES, quiz: QUIZ } = COURS[level];
+  const href = hrefOf(level);
+  const quizOf = (ch: number) => QUIZ.map((q, i) => [q, i] as const).filter(([q]) => q.chapitre === ch);
+  const course = courseOf(progress, level);
   const f = params.get("f") ?? "";
-  const firstUnread = FICHES.findIndex((f, i) => !progress.read.includes(i) && chapterOpen(progress, f.chapitre));
+  const firstUnread = FICHES.findIndex((f, i) => !course.read.includes(i) && chapterOpen(progress, level, f.chapitre));
   const n = Number(f) - 1;
   const qm = /^quiz(?:-(\d+))?$/.exec(f);
   const view: View = qm ? { quiz: Math.min(Math.max(Number(qm[1] ?? 1), 1), CHAPITRES.length) }
@@ -34,14 +38,14 @@ export function Cours() {
   return (
     <div className="reader">
       <nav className="toc" aria-label="Sommaire du cours" ref={toc}>
-        <p className="toc-title">Sommaire · {progress.read.length}/{FICHES.length} fiches lues</p>
+        <p className="toc-title">Sommaire · {course.read.length}/{FICHES.length} fiches lues</p>
         {CHAPITRES.map((title, c) => {
           const ch = c + 1;
           const fiches = FICHES.map((x, i) => [x, i] as const).filter(([x]) => x.chapitre === ch);
           const qs = quizOf(ch);
-          const ok = qs.filter(([q, i]) => progress.quiz[i] === q.answer).length;
-          const allRead = fiches.every(([, i]) => progress.read.includes(i));
-          if (!chapterOpen(progress, ch)) {
+          const ok = qs.filter(([q, i]) => course.quiz[i] === q.answer).length;
+          const allRead = fiches.every(([, i]) => course.read.includes(i));
+          if (!chapterOpen(progress, level, ch)) {
             return (
               <details key={ch} className="toc-ch is-locked">
                 <summary aria-disabled="true"><span className="toc-chn"><Lock /></span><span>{title}</span></summary>
@@ -54,8 +58,8 @@ export function Cours() {
               <ol>
                 {fiches.map(([x, i]) => (
                   <li key={i}>
-                    <Link href={href(i)} aria-current={isCurrent(i) ? "page" : undefined} className={progress.read.includes(i) ? "read" : ""}>
-                      <span className="toc-n">{progress.read.includes(i) ? "✓" : "•"}</span>
+                    <Link href={href(i)} aria-current={isCurrent(i) ? "page" : undefined} className={course.read.includes(i) ? "read" : ""}>
+                      <span className="toc-n">{course.read.includes(i) ? "✓" : "•"}</span>
                       <span><b>{x.title}</b><small>{x.minutes} min</small></span>
                     </Link>
                   </li>
@@ -73,9 +77,9 @@ export function Cours() {
       </nav>
       {(() => {
         const ch = typeof view === "number" ? FICHES[view].chapitre : view.quiz;
-        const a = access(progress, "cours", String(ch));
+        const a = access(progress, "cours", coursRef(level, ch));
         if (!a.open) return <Locked after={a.after} what={`Le chapitre « ${CHAPITRES[ch - 1]} »`} />;
-        return typeof view === "number" ? <FicheView i={view} /> : <Quiz ch={view.quiz} />;
+        return typeof view === "number" ? <FicheView level={level} i={view} /> : <Quiz level={level} ch={view.quiz} />;
       })()}
     </div>
   );
@@ -106,20 +110,23 @@ function Block({ b }: { b: Bloc }) {
   }
 }
 
-function FicheView({ i }: { i: number }) {
+function FicheView({ level, i }: { level: number; i: number }) {
   const { progress, update, award, badge } = useProgress();
   const router = useRouter();
+  const { chapitres: CHAPITRES, fiches: FICHES } = COURS[level];
+  const href = hrefOf(level);
   const f = FICHES[i];
-  const done = progress.read.includes(i);
+  const read = courseOf(progress, level).read;
+  const done = read.includes(i);
   const sameCh = i + 1 < FICHES.length && FICHES[i + 1].chapitre === f.chapitre;
   const next = sameCh ? href(i + 1) : href({ quiz: f.chapitre });
   const nextLabel = sameCh ? FICHES[i + 1].title : "Quiz du chapitre";
 
   const markRead = () => {
     if (!done) {
-      update((p) => ({ ...p, read: p.read.includes(i) ? p.read : [...p.read, i] }));
+      update((p) => withCourse(p, level, (c) => ({ ...c, read: c.read.includes(i) ? c.read : [...c.read, i] })));
       award(10, "fiche lue");
-      if (progress.read.length + 1 >= FICHES.length) badge("fiches");
+      if (level === 1 && read.length + 1 >= FICHES.length) badge("fiches");
     }
     router.push(next);
     window.scrollTo({ top: 0 });
@@ -145,21 +152,23 @@ function FicheView({ i }: { i: number }) {
   );
 }
 
-function Quiz({ ch }: { ch: number }) {
+function Quiz({ level, ch }: { level: number; ch: number }) {
   const { progress, update, award, badge, toast } = useProgress();
-  const items = quizOf(ch);
+  const { chapitres: CHAPITRES, quiz: QUIZ } = COURS[level];
+  const items = QUIZ.map((q, i) => [q, i] as const).filter(([q]) => q.chapitre === ch);
+  const given = courseOf(progress, level).quiz;
   const answer = (i: number, j: number) => {
-    if (progress.quiz[i] !== undefined) return;
-    const quiz = { ...progress.quiz, [i]: j };
-    update((p) => ({ ...p, quiz: { ...p.quiz, [i]: j } }));
+    if (given[i] !== undefined) return;
+    const quiz = { ...given, [i]: j };
+    update((p) => withCourse(p, level, (c) => ({ ...c, quiz: { ...c.quiz, [i]: j } })));
     if (j === QUIZ[i].answer) award(10, "bonne réponse");
     else toast("Pas tout à fait : lis l'explication");
-    if (QUIZ.every((q, k) => quiz[k] === q.answer)) badge("quiz");
+    if (level === 1 && QUIZ.every((q, k) => quiz[k] === q.answer)) badge("quiz");
   };
-  const answered = items.filter(([, i]) => progress.quiz[i] !== undefined).length;
-  const ok = items.filter(([q, i]) => progress.quiz[i] === q.answer).length;
+  const answered = items.filter(([, i]) => given[i] !== undefined).length;
+  const ok = items.filter(([q, i]) => given[i] === q.answer).length;
   // Refaire n'efface que les réponses fausses de ce chapitre : l'XP des bonnes reste acquise.
-  const retry = () => update((p) => ({ ...p, quiz: Object.fromEntries(Object.entries(p.quiz).filter(([k, v]) => QUIZ[+k]?.chapitre !== ch || QUIZ[+k]?.answer === v)) }));
+  const retry = () => update((p) => withCourse(p, level, (c) => ({ ...c, quiz: Object.fromEntries(Object.entries(c.quiz).filter(([k, v]) => QUIZ[+k]?.chapitre !== ch || QUIZ[+k]?.answer === v)) })));
 
   return (
     <article className="fiche">
@@ -167,7 +176,7 @@ function Quiz({ ch }: { ch: number }) {
       <h2>{CHAPITRES[ch - 1]}</h2>
       <p className="lead">Une seule réponse par question. L&apos;explication s&apos;affiche après ta réponse.</p>
       {items.map(([q, i], k) => {
-        const a = progress.quiz[i];
+        const a = given[i];
         return (
           <div className="qcard" key={i}>
             <p className="qtext"><span className="qn">{k + 1}</span>{q.question}</p>
