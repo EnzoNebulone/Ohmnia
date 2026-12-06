@@ -13,6 +13,8 @@ import { defisOf } from "@/engine/defi";
 import { MISSIONS } from "@/content/niveau-1";
 import { Cours } from "./niveau1/Cours";
 import { MissionList, MissionPanel } from "./niveau1/Missions";
+import { ConceptionView } from "./niveau1/Conception";
+import { CONCEPTIONS } from "@/engine/schema";
 import { DefiList, DefiRun } from "./niveau1/Defis";
 import { MontageList, MontageView } from "./etabli/Etabli";
 import { MONTAGES } from "@/content/niveau-1/montages";
@@ -57,7 +59,10 @@ export function Level1() {
   if (tab === "cours") body = <Cours />;
   else if (tab === "missions") {
     const ma = mission && access(progress, "mission", mission.id);
-    if (!mission) body = <MissionList />;
+    const concept = CONCEPTIONS.find((c) => c.id === params.get("m"));
+    const ca = concept && access(progress, "mission", concept.id);
+    if (concept) body = ca && !ca.open ? <Locked after={ca.after} what={`La mission « ${concept.title} »`} /> : <ConceptionView key={concept.id} m={concept} />;
+    else if (!mission) body = <MissionList />;
     else if (ma && !ma.open) body = <Locked after={ma.after} what={`La mission « ${mission.title} »`} />;
     else {
       const id = mission.id;

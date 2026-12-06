@@ -13,9 +13,9 @@ const everything = {
   quiz: Object.fromEntries(QUIZ.map((q, i) => [i, q.answer])),
   quizPassed: COURS[1].chapitres.map((_, c) => c + 1),
   badges: ["lumiere"],
-  missions: { veilleuse: 2, temoin: 2, usb: 2, escalier: 3 },
+  missions: { veilleuse: 2, temoin: 2, usb: 2, escalier: 3, "sch-torche": 2, "sch-deux-mains": 2, "sch-sonnette": 2, "sch-deux-voyants": 2, "sch-reference": 2, "sch-guirlande": 2 },
   montages: { "premiere-led": 1, courant: 2, diviseur: 3, panne: 1 },
-  defiRecords: { courant: 7, tension: 8, led: 7, assoc: 9, diviseur: 7, autonomie: 10, puissance: 7, rc: 7, eclair: 6 },
+  defiRecords: { courant: 7, tension: 8, led: 7, assoc: 9, diviseur: 7, autonomie: 10, puissance: 7, rc: 7, eclair: 6, signaux: 7, alim: 7, filtres: 7, depannage: 7 },
 };
 
 describe("fil conducteur", () => {

@@ -9,6 +9,7 @@ import { COURS, coursRef, parseCoursRef } from "@/content/cours";
 import { MISSIONS_2 } from "@/content/niveau-2/missions";
 import { SCENARIOS } from "@/content/niveau-2/tableau";
 import { DEFIS, SERIE_LENGTH } from "@/engine/defi";
+import { CONCEPTIONS } from "@/engine/schema";
 import { courseOf, quizPassed, type Progress } from "./progress";
 
 export type NodeKind = "cours" | "mission" | "defi" | "montage" | "certif";
@@ -51,6 +52,10 @@ const mission2 = (id: string): PathNode => {
   const m = MISSIONS_2.find((x) => x.id === id)!;
   return { id: `mission-${id}`, level: 2, kind: "mission", ref: id, title: m.title, goal: "Dimensionner le circuit, au moins 2 étoiles", href: `/niveau/2/missions?m=${id}` };
 };
+const conception = (id: string): PathNode => {
+  const m = CONCEPTIONS.find((x) => x.id === id)!;
+  return { id: `mission-${id}`, level: 1, kind: "mission", ref: id, title: `Schéma : ${m.title}`, goal: "Dessiner le schéma et obtenir au moins 2 étoiles", href: `/niveau/1/missions?m=${id}` };
+};
 const defi = (id: string): PathNode => {
   const d = DEFIS.find((x) => x.id === id)!;
   const level = d.level ?? 1;
@@ -72,6 +77,7 @@ const NIVEAU_1: PathNode[] = [
   mission("veilleuse"),
   mission("temoin"),
   cours(1, 2),
+  conception("sch-torche"),
   montage("premiere-led"),
   cours(1, 3),
   montage("courant"),
@@ -80,23 +86,32 @@ const NIVEAU_1: PathNode[] = [
   defi("led"),
   cours(1, 4),
   mission("escalier"),
+  conception("sch-deux-mains"),
+  conception("sch-sonnette"),
   defi("assoc"),
+  conception("sch-deux-voyants"),
   cours(1, 5),
   montage("diviseur"),
   defi("diviseur"),
+  conception("sch-reference"),
   cours(1, 6),
   defi("autonomie"),
   defi("puissance"),
+  conception("sch-guirlande"),
   cours(1, 7),
   cours(1, 8),
   cours(1, 9),
+  defi("signaux"),
   cours(1, 10),
   defi("rc"),
   cours(1, 11),
   cours(1, 12),
+  defi("alim"),
   cours(1, 13),
+  defi("filtres"),
   cours(1, 14),
   cours(1, 15),
+  defi("depannage"),
   montage("panne"),
   defi("eclair"),
   { id: "certif", level: 1, kind: "certif", ref: "niveau1", title: "Certification · Bases de l'électricité", goal: "Toutes les étapes du niveau validées", href: "/profil" },

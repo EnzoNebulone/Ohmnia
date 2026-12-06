@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
-import { SERIE_LENGTH, checkAnswer, colorName, defisOf, generateQuestion, type DefiDef, type DefiQuestion } from "@/engine/defi";
+import { PALIERS, SERIE_LENGTH, checkAnswer, colorName, defisOf, generateQuestion, generateSerie, type DefiDef, type DefiQuestion } from "@/engine/defi";
 import { fr } from "./ui";
 import { PARCOURS, access, defiPass } from "@/lib/parcours";
 import { LockedNote } from "../Locked";
@@ -68,9 +68,14 @@ export function DefiRun({ d }: { d: DefiDef }) {
   const [left, setLeft] = useState(CHRONO);
   const [asked, setAsked] = useState(0);
   const [score, setScore] = useState(0);
-  const [q, setQ] = useState<DefiQuestion>(() => generateQuestion(Math.random, d.kinds));
+  // Série : les 10 questions sont tirées d'avance, en trois paliers. Chrono : une question à la fois.
+  const [serie, setSerie] = useState<DefiQuestion[]>(() => generateSerie(d.kinds));
+  const [q, setQ] = useState<DefiQuestion>(() => serie[0]);
+  const recent = useRef<string[]>([]);
   const [input, setInput] = useState("");
-  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string; explain?: string } | null>(null);
+  /** Série : la réponse est donnée, on lit l'explication avant de passer à la suite. */
+  const [waiting, setWaiting] = useState(false);
   const [prevRecord, setPrevRecord] = useState(0);
   const [combo, setCombo] = useState(0);
   const finished = useRef(false);
@@ -81,7 +86,9 @@ export function DefiRun({ d }: { d: DefiDef }) {
   const start = useCallback(() => {
     finished.current = false;
     setPhase("count"); setCount(3); setLeft(CHRONO); setAsked(0); setScore(0);
-    setQ(generateQuestion(Math.random, d.kinds)); setInput(""); setFeedback(null); setCombo(0);
+    const s = generateSerie(d.kinds);
+    setSerie(s); recent.current = [];
+    setQ(d.mode === "serie" ? s[0] : generateQuestion(Math.random, d.kinds)); setInput(""); setFeedback(null); setCombo(0); setWaiting(false);
   }, [d]);
 
   useEffect(() => { start(); }, [start]);
@@ -119,22 +126,45 @@ export function DefiRun({ d }: { d: DefiDef }) {
     return () => clearTimeout(t);
   }, [phase, left, score, d.mode, finish]);
 
+  const nextQuestion = (n: number) => {
+    if (d.mode === "serie") setQ(serie[n]);
+    else {
+      recent.current = [...recent.current, q.tpl ?? ""].slice(-6);
+      setQ(generateQuestion(Math.random, d.kinds, { avoid: recent.current }));
+    }
+    setInput("");
+  };
+
+  const goOn = () => {
+    setWaiting(false);
+    setFeedback(null);
+    if (asked >= SERIE_LENGTH) { finish(score); return; }
+    nextQuestion(asked);
+    setTimeout(() => field.current?.focus(), 0);
+  };
+
   const submit = (e: React.FormEvent | null, choice?: number) => {
     e?.preventDefault();
+    if (waiting) { goOn(); return; }
     const ok = checkAnswer(q, choice !== undefined ? String(choice) : input);
     if (ok === null) return;
     const nextScore = score + (ok ? 1 : 0);
     setScore(nextScore);
-    const digits = q.answer >= 100 ? 0 : q.answer >= 10 ? 1 : 2;
+    const digits = Math.abs(q.answer) >= 100 ? 0 : Math.abs(q.answer) >= 10 ? 1 : 2;
     const c = ok ? combo + 1 : 0;
     setCombo(c);
     const right = q.options ? q.options[q.answer] : `${fr(q.answer, digits)} ${q.unit}`;
-    setFeedback({ ok, text: ok ? (c >= 3 ? `Juste · combo ×${c} !` : "Juste.") : `Raté : c'était ${right}.` });
+    const text = ok ? (c >= 3 ? `Juste · combo ×${c} !` : "Juste.") : `Raté : c'était ${right}.`;
     const n = asked + 1;
     setAsked(n);
-    if (d.mode === "serie" && n >= SERIE_LENGTH) { finish(nextScore); return; }
-    setQ(generateQuestion(Math.random, d.kinds));
-    setInput("");
+    if (d.mode === "serie") {
+      // On s'arrête sur la correction : le calcul complet, juste ou faux.
+      setFeedback({ ok, text, explain: q.explain });
+      setWaiting(true);
+      return;
+    }
+    setFeedback({ ok, text, explain: ok ? undefined : q.explain });
+    nextQuestion(n);
   };
 
   return (
@@ -151,7 +181,7 @@ export function DefiRun({ d }: { d: DefiDef }) {
           <div className="defi-top">
             <div>
               <small className="muted">{d.mode === "chrono" ? "Temps" : "Question"}</small>
-              <div className="timer">{d.mode === "chrono" ? left : `${asked + 1}/${SERIE_LENGTH}`}</div>
+              <div className="timer">{d.mode === "chrono" ? left : `${waiting ? asked : asked + 1}/${SERIE_LENGTH}`}</div>
             </div>
             <div><small className="muted">Score</small><div className="timer">{score}</div></div>
           </div>
@@ -162,19 +192,29 @@ export function DefiRun({ d }: { d: DefiDef }) {
                 {q.bands.map((c, i) => <span key={i} style={{ background: c }} title={colorName(c)} />)}
               </div>
             )}
+            {d.mode === "serie" && q.palier && <p className="palier">Palier {q.palier} · {PALIERS[q.palier]}</p>}
             <p className="question">{q.text}</p>
             {q.options ? (
               <div className="qopts choice">
-                {q.options.map((o, k) => <button key={`${q.text}-${k}`} type="button" onClick={() => submit(null, k)}>{o}</button>)}
+                {q.options.map((o, k) => (
+                  <button key={`${q.text}-${k}`} type="button" disabled={waiting} onClick={() => submit(null, k)}
+                    className={waiting ? (k === q.answer ? "good" : "") : ""}>{o}</button>
+                ))}
               </div>
             ) : (
               <div className="ansrow">
-                <input ref={field} inputMode="decimal" autoComplete="off" aria-label="Réponse" value={input} onChange={(e) => setInput(e.target.value)} />
+                <input ref={field} inputMode="decimal" autoComplete="off" aria-label="Réponse" value={input} readOnly={waiting} onChange={(e) => setInput(e.target.value)} />
                 <span>{q.unit}</span>
-                <button className="btn pri big" type="submit">Valider</button>
+                {!waiting && <button className="btn pri big" type="submit">Valider</button>}
               </div>
             )}
             <p className={`fb ${feedback ? (feedback.ok ? "ok" : "bad") : ""}`} aria-live="polite">{feedback?.text ?? (q.options ? "Clique la bonne réponse." : "Virgule acceptée, et « k » pour les kilo-ohms (2,2k).")}</p>
+            {feedback?.explain && <p className="fb-explain">{feedback.explain}</p>}
+            {waiting && (
+              <button className="btn pri big" type="submit" autoFocus>
+                {asked >= SERIE_LENGTH ? "Voir le bilan →" : "Question suivante →"}
+              </button>
+            )}
           </form>
         </>
       )}

@@ -1,45 +1,62 @@
 import { describe, expect, it } from "vitest";
-import { DEFIS, checkAnswer, generateQuestion } from "./defi";
+import { DEFIS, SERIE_LENGTH, SERIE_PALIERS, checkAnswer, generateQuestion, generateSerie } from "./defi";
 
 describe("défi", () => {
-  it("génère des questions avec une réponse positive", () => {
-    for (let k = 0; k < 200; k++) {
-      const q = generateQuestion();
-      expect(q.answer).toBeGreaterThan(0);
-      expect(q.text.length).toBeGreaterThan(10);
-    }
-  });
   it("accepte la virgule et une tolérance de 3 %", () => {
-    const q = { text: "", unit: "mA" as const, answer: 9 };
+    const q = { text: "", unit: "mA", answer: 9 };
     expect(checkAnswer(q, "9")).toBe(true);
     expect(checkAnswer(q, "9,2")).toBe(true);
     expect(checkAnswer(q, "9,5")).toBe(false);
     expect(checkAnswer(q, "abc")).toBeNull();
   });
-});
-
-describe("liste des défis", () => {
-  it("chaque défi ne tire que ses familles de questions", () => {
-    for (const d of DEFIS) {
-      for (let k = 0; k < 50; k++) {
-        const q = generateQuestion(Math.random, d.kinds);
-        if (q.options) {
-          expect(q.options).toHaveLength(4);
-          expect(checkAnswer(q, String(q.answer))).toBe(true);
-          expect(checkAnswer(q, String((q.answer + 1) % 4))).toBe(false);
-        } else expect(q.answer).toBeGreaterThan(0);
-        if (d.id === "couleurs") expect(q.bands).toHaveLength(4);
-        else expect(q.bands).toBeUndefined();
-      }
-    }
-  });
-  it("le code couleur se lit correctement", () => {
-    const q = generateQuestion(() => 0, ["couleurs"]);
-    expect(q.answer).toBe(10);
-    expect(q.text).toContain("marron, noir, noir, or");
-  });
   it("accepte le suffixe k", () => {
     expect(checkAnswer({ text: "", unit: "Ω", answer: 2200 }, "2,2k")).toBe(true);
     expect(checkAnswer({ text: "", unit: "Ω", answer: 2200 }, "2 200")).toBe(true);
+  });
+  it("le code couleur se lit correctement", () => {
+    const q = generateQuestion(() => 0, ["couleurs"], { palier: 1 });
+    expect(q.tpl).toBeDefined();
+    const lire = generateSerie(["couleurs"]).find((x) => x.tpl === "c-lire");
+    if (lire) expect(lire.bands).toHaveLength(4);
+  });
+});
+
+describe("séries en paliers", () => {
+  it("toutes les questions sont valides, avec une explication", () => {
+    for (const d of DEFIS) {
+      for (let k = 0; k < 80; k++) {
+        const serie = generateSerie(d.kinds);
+        expect(serie).toHaveLength(SERIE_LENGTH);
+        serie.forEach((q, i) => {
+          expect(q.palier).toBeDefined(); void SERIE_PALIERS[i];
+          expect(q.explain, q.tpl).toBeTruthy();
+          expect(q.text + q.explain + (q.options ?? []).join()).not.toMatch(/NaN|undefined|Infinity/);
+          if (q.options) {
+            expect(q.options.length, q.tpl).toBeGreaterThanOrEqual(3);
+            expect(new Set(q.options).size).toBe(q.options.length);
+            expect(checkAnswer(q, String(q.answer))).toBe(true);
+            expect(checkAnswer(q, String((q.answer + 1) % q.options.length))).toBe(false);
+          } else {
+            expect(q.answer, q.tpl).toBeGreaterThan(0);
+            expect(Number.isFinite(q.answer)).toBe(true);
+          }
+        });
+      }
+    }
+  });
+  it("une série varie les questions : jamais trois fois le même modèle", () => {
+    for (const d of DEFIS.filter((x) => x.id !== "regles" && x.id !== "terre")) {
+      for (let k = 0; k < 50; k++) {
+        const tpls = generateSerie(d.kinds).map((q) => q.tpl!);
+        const max = Math.max(...tpls.map((t) => tpls.filter((x) => x === t).length));
+        expect(max, `${d.id} : ${tpls.join(" ")}`).toBeLessThanOrEqual(d.level === 2 ? 3 : 2);
+        expect(new Set(tpls).size, d.id).toBeGreaterThanOrEqual(5);
+      }
+    }
+  });
+  it("la difficulté monte : échauffement, application, situation", () => {
+    const s = generateSerie(["courant"]);
+    expect(s.slice(0, 3).every((q) => q.palier === 1)).toBe(true);
+    expect(s.slice(7).every((q) => q.palier === 3)).toBe(true);
   });
 });

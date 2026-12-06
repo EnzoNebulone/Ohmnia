@@ -9,6 +9,7 @@ import { MISSIONS } from "@/content/niveau-1";
 import { ResistorPicker, Stars, fr } from "./ui";
 import { access } from "@/lib/parcours";
 import { LockedNote } from "../Locked";
+import { CONCEPTIONS } from "@/engine/schema";
 
 /** Toutes les missions du niveau, en cartes : un clic ouvre la mission en plein écran. */
 export function MissionList() {
@@ -46,6 +47,39 @@ export function MissionList() {
                 <b className="card-title">{m.title}</b>
                 <span className="muted small">{m.client}</span>
                 <span className="card-meta">{m.setup.volts} V · {m.setup.ledCount > 1 ? `${m.setup.ledCount} × ` : ""}LED {LEDS[m.setup.ledColor].name.toLowerCase()} · {m.target.minMilliamps} à {m.target.maxMilliamps} mA</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <header className="pick-head">
+        <h2>Concevoir le schéma</h2>
+        <p className="muted">Une feuille blanche et un cahier des charges : tu dessines tout le schéma, de la pile au dernier fil, puis tu le mets sous tension.</p>
+      </header>
+      <ul className="cards">
+        {CONCEPTIONS.map((m, i) => {
+          const stars = progress.missions[m.id] ?? 0;
+          const a = access(progress, "mission", m.id);
+          const v = m.variants[0];
+          if (!a.open) {
+            return (
+              <li key={m.id}>
+                <div className="card is-locked" aria-disabled="true">
+                  <span className="card-top"><span className="card-num">{i + 1}</span></span>
+                  <b className="card-title">{m.title}</b>
+                  <span className="muted small">{m.client}</span>
+                  <LockedNote after={a.after} />
+                </div>
+              </li>
+            );
+          }
+          return (
+            <li key={m.id}>
+              <Link href={`/niveau/1/missions?m=${m.id}`} className="card">
+                <span className="card-top"><span className="card-num">{i + 1}</span><Stars n={stars} /></span>
+                <b className="card-title">{m.title}</b>
+                <span className="muted small">{m.client}</span>
+                <span className="card-meta">{m.specs(v)[0]}</span>
               </Link>
             </li>
           );
