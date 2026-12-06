@@ -3,25 +3,26 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
-import { DEFIS, SERIE_LENGTH, checkAnswer, colorName, generateQuestion, type DefiDef, type DefiQuestion } from "@/engine/defi";
+import { SERIE_LENGTH, checkAnswer, colorName, defisOf, generateQuestion, type DefiDef, type DefiQuestion } from "@/engine/defi";
 import { fr } from "./ui";
-import { DEFI_PASS, ECLAIR_PASS, PARCOURS, access } from "@/lib/parcours";
+import { PARCOURS, access, defiPass } from "@/lib/parcours";
 import { LockedNote } from "../Locked";
 
 const CHRONO = 60;
 const recordOf = (d: DefiDef, rec: Record<string, number>, best: number) => (d.id === "eclair" ? Math.max(best, rec.eclair ?? 0) : rec[d.id] ?? 0);
 
 /** La liste des défis : un clic lance le défi choisi. */
-export function DefiList() {
+export function DefiList({ level = 1 }: { level?: number }) {
   const { progress } = useProgress();
+  const chronoNote = level === 1 ? "le Calcul éclair mélange tout, chrono en main" : "Prévention éclair mélange tout, chrono en main";
   return (
     <section className="pick">
       <header className="pick-head">
         <h2>Défis</h2>
-        <p className="muted">Choisis un défi. Les séries de 10 questions entraînent un calcul précis ; le Calcul éclair mélange tout, chrono en main.</p>
+        <p className="muted">Choisis un défi. Les séries de 10 questions entraînent un calcul précis ; {chronoNote}.</p>
       </header>
       <ul className="cards">
-        {DEFIS.map((d) => {
+        {defisOf(level).map((d) => {
           const rec = recordOf(d, progress.defiRecords, progress.bestDefi);
           const a = access(progress, "defi", d.id);
           if (!a.open) {
@@ -36,13 +37,14 @@ export function DefiList() {
               </li>
             );
           }
-          const goal = PARCOURS.some((n) => n.kind === "defi" && n.ref === d.id) ? (d.id === "eclair" ? ECLAIR_PASS : DEFI_PASS) : null;
+          const goal = PARCOURS.some((n) => n.kind === "defi" && n.ref === d.id) ? defiPass(d.id) : null;
+          const cert = d.mode === "chrono" && goal !== null;
           return (
             <li key={d.id}>
-              <Link href={`/niveau/1/defi?d=${d.id}`} className={`card${d.id === "eclair" ? " hot" : ""}`}>
+              <Link href={`/niveau/${level}/defi?d=${d.id}`} className={`card${cert ? " hot" : ""}`}>
                 <span className="card-top">
                   <span className="tag ghost">{d.mode === "chrono" ? `${CHRONO} s chrono` : `${SERIE_LENGTH} questions`}</span>
-                  {d.id === "eclair" && <span className="tag">Certification</span>}
+                  {cert && <span className="tag">Certification</span>}
                 </span>
                 <b className="card-title">{d.title}</b>
                 <span className="muted small">{d.pitch}</span>
@@ -73,7 +75,8 @@ export function DefiRun({ d }: { d: DefiDef }) {
   const [combo, setCombo] = useState(0);
   const finished = useRef(false);
   const field = useRef<HTMLInputElement>(null);
-  const target = PARCOURS.some((n) => n.kind === "defi" && n.ref === d.id) ? (d.id === "eclair" ? ECLAIR_PASS : DEFI_PASS) : null;
+  const target = PARCOURS.some((n) => n.kind === "defi" && n.ref === d.id) ? defiPass(d.id) : null;
+  const level = d.level ?? 1;
 
   const start = useCallback(() => {
     finished.current = false;
@@ -116,16 +119,17 @@ export function DefiRun({ d }: { d: DefiDef }) {
     return () => clearTimeout(t);
   }, [phase, left, score, d.mode, finish]);
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const ok = checkAnswer(q, input);
+  const submit = (e: React.FormEvent | null, choice?: number) => {
+    e?.preventDefault();
+    const ok = checkAnswer(q, choice !== undefined ? String(choice) : input);
     if (ok === null) return;
     const nextScore = score + (ok ? 1 : 0);
     setScore(nextScore);
     const digits = q.answer >= 100 ? 0 : q.answer >= 10 ? 1 : 2;
     const c = ok ? combo + 1 : 0;
     setCombo(c);
-    setFeedback({ ok, text: ok ? (c >= 3 ? `Juste · combo ×${c} !` : "Juste.") : `Raté : c'était ${fr(q.answer, digits)} ${q.unit}.` });
+    const right = q.options ? q.options[q.answer] : `${fr(q.answer, digits)} ${q.unit}`;
+    setFeedback({ ok, text: ok ? (c >= 3 ? `Juste · combo ×${c} !` : "Juste.") : `Raté : c'était ${right}.` });
     const n = asked + 1;
     setAsked(n);
     if (d.mode === "serie" && n >= SERIE_LENGTH) { finish(nextScore); return; }
@@ -136,7 +140,7 @@ export function DefiRun({ d }: { d: DefiDef }) {
   return (
     <section className="arena">
       <div className="arena-bar">
-        <Link href="/niveau/1/defi" className="back">← Tous les défis</Link>
+        <Link href={`/niveau/${level}/defi`} className="back">← Tous les défis</Link>
         <b>{d.title}</b>
       </div>
 
@@ -159,12 +163,18 @@ export function DefiRun({ d }: { d: DefiDef }) {
               </div>
             )}
             <p className="question">{q.text}</p>
-            <div className="ansrow">
-              <input ref={field} inputMode="decimal" autoComplete="off" aria-label="Réponse" value={input} onChange={(e) => setInput(e.target.value)} />
-              <span>{q.unit}</span>
-              <button className="btn pri big" type="submit">Valider</button>
-            </div>
-            <p className={`fb ${feedback ? (feedback.ok ? "ok" : "bad") : ""}`} aria-live="polite">{feedback?.text ?? "Virgule acceptée, et « k » pour les kilo-ohms (2,2k)."}</p>
+            {q.options ? (
+              <div className="qopts choice">
+                {q.options.map((o, k) => <button key={`${q.text}-${k}`} type="button" onClick={() => submit(null, k)}>{o}</button>)}
+              </div>
+            ) : (
+              <div className="ansrow">
+                <input ref={field} inputMode="decimal" autoComplete="off" aria-label="Réponse" value={input} onChange={(e) => setInput(e.target.value)} />
+                <span>{q.unit}</span>
+                <button className="btn pri big" type="submit">Valider</button>
+              </div>
+            )}
+            <p className={`fb ${feedback ? (feedback.ok ? "ok" : "bad") : ""}`} aria-live="polite">{feedback?.text ?? (q.options ? "Clique la bonne réponse." : "Virgule acceptée, et « k » pour les kilo-ohms (2,2k).")}</p>
           </form>
         </>
       )}
@@ -177,7 +187,7 @@ export function DefiRun({ d }: { d: DefiDef }) {
           {target !== null && <p className={`st ${score >= target ? "ok" : "warn"}`}>{score >= target ? "Objectif de l'étape atteint." : `Objectif de l'étape : ${target}. Encore ${target - score} bonne${target - score > 1 ? "s" : ""} réponse${target - score > 1 ? "s" : ""}.`}</p>}
           <div className="seg center">
             <button className="btn pri big" onClick={start}>Rejouer</button>
-            <Link className="btn big" href="/niveau/1/defi">Choisir un autre défi</Link>
+            <Link className="btn big" href={`/niveau/${level}/defi`}>Choisir un autre défi</Link>
           </div>
         </div>
       )}

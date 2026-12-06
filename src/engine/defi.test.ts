@@ -23,7 +23,11 @@ describe("liste des défis", () => {
     for (const d of DEFIS) {
       for (let k = 0; k < 50; k++) {
         const q = generateQuestion(Math.random, d.kinds);
-        expect(q.answer).toBeGreaterThan(0);
+        if (q.options) {
+          expect(q.options).toHaveLength(4);
+          expect(checkAnswer(q, String(q.answer))).toBe(true);
+          expect(checkAnswer(q, String((q.answer + 1) % 4))).toBe(false);
+        } else expect(q.answer).toBeGreaterThan(0);
         if (d.id === "couleurs") expect(q.bands).toHaveLength(4);
         else expect(q.bands).toBeUndefined();
       }

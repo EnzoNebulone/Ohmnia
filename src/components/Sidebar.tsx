@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useProgress } from "./ProgressProvider";
 import { LEVELS, levelProgress } from "@/lib/progress";
-import { SECTIONS, nextStep, sectionOpen, sectionStatus } from "@/lib/nextStep";
+import { levelOpen, nextStep, sectionOpen, sectionStatus, sectionsOf } from "@/lib/nextStep";
+import { LAST_LEVEL, currentLevel } from "@/lib/parcours";
 import { Lock } from "./Locked";
 
 /** Menu latéral : le fil rouge du parcours, chaque section à un clic. */
@@ -12,9 +13,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
   const { progress } = useProgress();
   const step = nextStep(progress);
-  const l1 = Math.round(levelProgress(progress)[0] * 100);
-  const inLevel1 = path.startsWith("/niveau/1");
-  const section = SECTIONS.find((s) => path === s.href)?.id ?? (path === "/niveau/1" ? "atelier" : null);
+  const lp = levelProgress(progress);
 
   return (
     <nav className="sidebar" aria-label="Parcours">
@@ -37,45 +36,56 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       <p className="nav-title">Parcours</p>
       <ol className="nav-levels">
-        {LEVELS.map((l, i) =>
-          i === 0 ? (
-            <li key={l.name} className="open">
-              <Link href="/niveau/1/atelier" className={`nav-item level${inLevel1 ? " on" : ""}`} onClick={onNavigate}>
-                <span className="lnum">1</span>
+        {LEVELS.map((l, i) => {
+          const level = i + 1;
+          const base = `/niveau/${level}`;
+          const built = level <= LAST_LEVEL;
+          if (!built || !levelOpen(progress, level)) {
+            return (
+              <li key={l.name} className="nav-item level locked" aria-disabled="true">
+                <span className="lnum">{level}</span>
                 <span className="lname">{l.name}</span>
-                <span className="lpct">{l1} %</span>
+                <span className="lpct">{built ? "verrouillé" : "bientôt"}</span>
+              </li>
+            );
+          }
+          const inLevel = path.startsWith(base);
+          const sections = sectionsOf(level);
+          const section = sections.find((s) => path === s.href)?.id ?? (path === base ? sections[level === 1 ? 1 : 0].id : null);
+          return (
+            <li key={l.name} className="open">
+              <Link href={sections[level === 1 ? 1 : 0].href} className={`nav-item level${inLevel ? " on" : ""}`} onClick={onNavigate}>
+                <span className="lnum">{level}</span>
+                <span className="lname">{l.name}</span>
+                <span className="lpct">{Math.round(lp[i] * 100)} %</span>
               </Link>
-              <ul className="nav-sub">
-                {SECTIONS.map((s) => {
-                  const st = sectionStatus(progress, s.id);
-                  const on = section === s.id;
-                  if (!sectionOpen(progress, s.id)) {
+              {(inLevel || currentLevel(progress) === level) && (
+                <ul className="nav-sub">
+                  {sections.map((s) => {
+                    const st = sectionStatus(progress, s.id, level);
+                    const on = section === s.id;
+                    if (!sectionOpen(progress, s.id, level)) {
+                      return (
+                        <li key={s.id}>
+                          <span className="nav-item sub is-locked" aria-disabled="true"><Lock /><span className="lname">{s.label}</span><span className="lpct">verrouillé</span></span>
+                        </li>
+                      );
+                    }
                     return (
                       <li key={s.id}>
-                        <span className="nav-item sub is-locked" aria-disabled="true"><Lock /><span className="lname">{s.label}</span><span className="lpct">verrouillé</span></span>
+                        <Link href={s.href} className={`nav-item sub${on ? " on" : ""}`} aria-current={on ? "page" : undefined} onClick={onNavigate}>
+                          <span className={`dot${st.ratio >= 1 ? " full" : st.ratio > 0 ? " half" : ""}`} aria-hidden="true" />
+                          <span className="lname">{s.label}</span>
+                          <span className="lpct">{st.label}</span>
+                        </Link>
                       </li>
                     );
-                  }
-                  return (
-                    <li key={s.id}>
-                      <Link href={s.href} className={`nav-item sub${on ? " on" : ""}`} aria-current={on ? "page" : undefined} onClick={onNavigate}>
-                        <span className={`dot${st.ratio >= 1 ? " full" : st.ratio > 0 ? " half" : ""}`} aria-hidden="true" />
-                        <span className="lname">{s.label}</span>
-                        <span className="lpct">{st.label}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+                  })}
+                </ul>
+              )}
             </li>
-          ) : (
-            <li key={l.name} className="nav-item level locked" aria-disabled="true">
-              <span className="lnum">{i + 1}</span>
-              <span className="lname">{l.name}</span>
-              <span className="lpct">verrouillé</span>
-            </li>
-          ),
-        )}
+          );
+        })}
       </ol>
     </nav>
   );

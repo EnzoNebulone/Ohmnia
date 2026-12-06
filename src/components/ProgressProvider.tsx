@@ -2,11 +2,11 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BADGES, EMPTY_PROGRESS, criteriaLevel1, dayKey, localStore, markActive, streak,
+  BADGES, EMPTY_PROGRESS, criteria, criteriaLevel1, dayKey, localStore, markActive, streak,
   type Criterion, type Progress, type Stats,
 } from "@/lib/progress";
 import { cloudConfigured, supabase } from "@/lib/supabase";
-import { NODE_XP, PARCOURS, currentIndex, nodeDone } from "@/lib/parcours";
+import { LAST_LEVEL, NODE_XP, PARCOURS, currentIndex, nodeDone } from "@/lib/parcours";
 import { stepOf } from "@/lib/nextStep";
 import { levelOf } from "@/lib/progress";
 import Link from "next/link";
@@ -67,11 +67,14 @@ function settle(next: Progress, prev: Progress): { p: Progress; events: string[]
     p = withBadge(p, "assidu", today);
     events.push("badge:assidu");
   }
-  if (!p.certificates.niveau1 && criteriaLevel1(p).every((c) => c.ok)) {
-    const code = "OH-N1-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-    p = { ...p, xp: p.xp + 200, certificates: { ...p.certificates, niveau1: { date: today, code } } };
-    p = withBadge(p, "certifie", today);
-    events.push("cert:niveau1");
+  for (let level = 1; level <= LAST_LEVEL; level++) {
+    const key = `niveau${level}`;
+    if (!p.certificates[key] && criteria(p, level).every((c) => c.ok)) {
+      const code = `OH-N${level}-` + Math.random().toString(36).slice(2, 8).toUpperCase();
+      p = { ...p, xp: p.xp + 200, certificates: { ...p.certificates, [key]: { date: today, code } } };
+      p = withBadge(p, "certifie", today);
+      events.push(`cert:${key}`);
+    }
   }
   if (levelOf(p.xp) > levelOf(prev.xp)) events.push(`level:${levelOf(p.xp)}`);
   return { p, events };
@@ -103,7 +106,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     (events: string[]) => {
       const node = events.findLast((e) => e.startsWith("node:"));
       const level = events.find((e) => e.startsWith("level:"));
-      if (events.includes("cert:niveau1")) setParty({ kind: "cert", title: "Certification obtenue", sub: "Bases de l'électricité · +200 XP. Le niveau 2 se prépare." });
+      const cert = events.find((e) => e.startsWith("cert:"));
+      if (cert === "cert:niveau1") setParty({ kind: "cert", title: "Certification obtenue", sub: "Bases de l'électricité · +200 XP. Le niveau 2, Sécurité et matériel, est débloqué.", href: "/niveau/2/cours", cta: "Entrer dans le niveau 2" });
+      else if (cert === "cert:niveau2") setParty({ kind: "cert", title: "Certification obtenue", sub: "Prévention du risque électrique · +200 XP. Bravo : tu sais travailler en sécurité." });
       else if (node) setParty({ kind: "node", id: node.slice(5), level: level ? +level.slice(6) : null });
       else if (level) {
         const n = +level.slice(6);
@@ -277,7 +282,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   );
 }
 
-type Party = { kind: "node"; id: string; level: number | null } | { kind: "level" | "cert"; title: string; sub: string };
+type Party = { kind: "node"; id: string; level: number | null } | { kind: "level" | "cert"; title: string; sub: string; href?: string; cta?: string };
 
 const CONFETTI = Array.from({ length: 36 }, (_, i) => i);
 
@@ -304,6 +309,7 @@ function Celebration({ party, progress, close }: { party: Party; progress: Progr
   } else {
     title = party.title;
     sub = party.sub;
+    if (party.href) next = { href: party.href, title: party.cta ?? "", cta: party.cta ?? "Continuer" };
   }
   return (
     <div className="party" role="dialog" aria-modal="true" aria-label={title} onClick={close}>
