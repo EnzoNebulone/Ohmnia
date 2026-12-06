@@ -2,11 +2,11 @@
 import { LEDS, type LedColor } from "./leds";
 import { BAND_COLORS, E12, colorBands, formatOhms } from "./e12";
 
-export type DefiKind = "courant" | "resistance" | "tension" | "led" | "puissance" | "couleurs";
+export type DefiKind = "courant" | "resistance" | "tension" | "led" | "puissance" | "couleurs" | "serie" | "parallele" | "diviseur" | "autonomie" | "rc";
 
 export interface DefiQuestion {
   text: string;
-  unit: "mA" | "Ω" | "V" | "W";
+  unit: "mA" | "Ω" | "V" | "W" | "h" | "ms";
   answer: number;
   /** Anneaux à afficher pour les questions de code couleur. */
   bands?: string[];
@@ -29,6 +29,11 @@ export const DEFIS: DefiDef[] = [
   { id: "tension", title: "Trouver la tension", pitch: "U = R × I aux bornes d'une résistance.", kinds: ["tension"], mode: "serie" },
   { id: "led", title: "Résistance de LED", pitch: "R = (U − Uf) / I pour protéger une LED.", kinds: ["led"], mode: "serie" },
   { id: "puissance", title: "Puissance", pitch: "P = U × I : combien de watts consomme l'appareil ?", kinds: ["puissance"], mode: "serie" },
+  { id: "assoc", title: "Série et parallèle", pitch: "Résistances équivalentes : on additionne, ou on fait produit sur somme.", kinds: ["serie", "parallele"], mode: "serie" },
+  { id: "diviseur", title: "Pont diviseur", pitch: "Vs = Ve × R2 / (R1 + R2), sur des valeurs E12.", kinds: ["diviseur"], mode: "serie" },
+  { id: "autonomie", title: "Autonomie", pitch: "Combien d'heures tient la pile ? Capacité en mAh divisée par le courant.", kinds: ["autonomie"], mode: "serie" },
+  { id: "rc", title: "Constante de temps", pitch: "τ = R × C : attention aux microfarads.", kinds: ["rc"], mode: "serie" },
+  { id: "expert", title: "Fondamentaux complets", pitch: "Tout le parcours mélangé, 60 secondes chrono. Pour viser plus haut que le Calcul éclair.", kinds: ["courant", "resistance", "tension", "led", "puissance", "serie", "parallele", "diviseur", "autonomie", "rc"], mode: "chrono" },
   { id: "couleurs", title: "Code couleur", pitch: "Lis les anneaux d'une résistance et donne sa valeur en ohms.", kinds: ["couleurs"], mode: "serie" },
 ];
 
@@ -71,6 +76,30 @@ function make(kind: DefiKind, rand: () => number): DefiQuestion {
       const u = pick([5, 12, 24]);
       const i = pick([100, 250, 500, 2000]);
       return { text: `Un appareil consomme ${i} mA sous ${u} V. Quelle puissance ?`, unit: "W", answer: (u * i) / 1000 };
+    }
+    case "serie": {
+      const a = pick([100, 220, 330, 470, 1000]);
+      const b = pick([150, 220, 680, 1000, 2200]);
+      return { text: `${formatOhms(a)} et ${formatOhms(b)} en série. Résistance équivalente ?`, unit: "Ω", answer: a + b };
+    }
+    case "parallele": {
+      const [a, b] = pick([[100, 100], [220, 220], [1000, 1000], [300, 600], [1000, 4000], [2200, 2200], [600, 1200]]);
+      return { text: `${formatOhms(a)} et ${formatOhms(b)} en parallèle. Résistance équivalente ?`, unit: "Ω", answer: (a * b) / (a + b) };
+    }
+    case "diviseur": {
+      const ve = pick([5, 9, 12, 24]);
+      const [r1, r2] = pick([[1000, 1000], [2200, 1000], [10000, 4700], [6800, 3300], [4700, 4700], [3300, 1000]]);
+      return { text: `Pont diviseur sur ${ve} V : R1 = ${formatOhms(r1)} côté +, R2 = ${formatOhms(r2)} côté −. Tension au point milieu ?`, unit: "V", answer: (ve * r2) / (r1 + r2) };
+    }
+    case "autonomie": {
+      const cap = pick([500, 1000, 2000, 2500, 3000]);
+      const i = pick([10, 20, 50, 100, 250]);
+      return { text: `Batterie de ${cap} mAh, montage qui consomme ${i} mA. Autonomie théorique ?`, unit: "h", answer: cap / i };
+    }
+    case "rc": {
+      const r = pick([1000, 4700, 10000, 47000, 100000]);
+      const c = pick([1, 10, 47, 100, 470]);
+      return { text: `R = ${formatOhms(r)}, C = ${c} µF. Constante de temps τ en millisecondes ?`, unit: "ms", answer: (r * c) / 1000 };
     }
     case "couleurs": {
       const r = pick(E12.slice(0, -1));

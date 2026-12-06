@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 1.3.0
+
+- **Établi 3D** (Three.js) : une table avec tapis antistatique, une breadboard de 30 colonnes, une pile 9 V avec interrupteur et bornier à vis, un multimètre avec ses sondes, des pinces. On câble trou par trou (fils, résistances, LED), on met sous tension, on mesure. Le survol d'un trou montre toute la bande à laquelle il est relié.
+- Simulation réelle du montage par le moteur nodal : LED qui s'allume selon le courant, LED qui grille, résistance qui chauffe, court-circuit qui coupe la pile.
+- Multimètre complet : voltmètre, ampèremètre en série (avec fusible qui fond s'il est mal branché), ohmmètre et continuité hors tension.
+- Sertissage : dénuder à la bonne encoche et à la bonne longueur, torsader, choisir l'embout, sertir avec la bonne pince, test de traction.
+- 6 montages : raccorder la pile, première LED, mesurer le courant, diviseur de tension, dépannage, établi libre. Étoiles selon le nombre d'incidents.
+- Cours : 8 chapitres et 21 fiches (schémas, breadboard, fils et embouts, multimètre, série et parallèle, Kirchhoff, pont diviseur, potentiomètre, énergie et autonomie, résistance interne, condensateur et constante de temps, dépannage). Un quiz par chapitre, 20 questions au total.
+- 5 nouveaux défis : série et parallèle, pont diviseur, autonomie, constante de temps, et « Fondamentaux complets » en 60 s.
+- Le fil rouge suit le parcours : chapitre 1, atelier et missions, chapitres 2 à 8, défi, puis établi 3D.
+
 ## 1.2.0
 
 - Chaque onglet du niveau 1 occupe tout l'écran. Le banc de test n'apparaît plus que dans l'atelier et dans une mission ouverte.

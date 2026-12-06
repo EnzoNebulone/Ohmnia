@@ -41,6 +41,8 @@ export interface Progress {
   bestDefi: number;
   /** Meilleur score de chaque défi de la liste, par identifiant. */
   defiRecords: Record<string, number>;
+  /** Étoiles de chaque montage de l'établi 3D. */
+  montages: Record<string, number>;
   badges: string[];
   /** Date d'obtention de chaque badge, AAAA-MM-JJ. */
   badgeDates: Record<string, string>;
@@ -55,7 +57,7 @@ export interface Progress {
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
 export const EMPTY_PROGRESS: Progress = {
-  version: 2, profile: null, xp: 0, read: [], quiz: {}, missions: {}, tries: {}, bestDefi: 0, defiRecords: {},
+  version: 2, profile: null, xp: 0, read: [], quiz: {}, missions: {}, tries: {}, bestDefi: 0, defiRecords: {}, montages: {},
   badges: [], badgeDates: {}, certificates: {}, activeDays: [], stats: EMPTY_STATS, updatedAt: 0,
 };
 
@@ -70,6 +72,7 @@ export function migrate(raw: unknown): Progress {
   if (typeof p.xp !== "number" || p.xp < 0) p.xp = 0;
   if (typeof p.updatedAt !== "number") p.updatedAt = 0;
   if (!p.defiRecords || typeof p.defiRecords !== "object") p.defiRecords = {};
+  if (!p.montages || typeof p.montages !== "object") p.montages = {};
   // Le record de « Calcul éclair » est l'ancien record unique du défi.
   if ((p.defiRecords.eclair ?? 0) < p.bestDefi) p.defiRecords = { ...p.defiRecords, eclair: p.bestDefi };
   if (p.profile && (typeof p.profile.name !== "string" || !p.profile.name.trim())) p.profile = null;
@@ -155,11 +158,13 @@ export const BADGES: Badge[] = [
   { id: "lumiere", name: "Première lumière", description: "Allumer une LED" },
   { id: "grille", name: "Odeur de brûlé", description: "Griller une LED (ça arrive)" },
   { id: "serie", name: "Guirlande", description: "Allumer 3 LED en série" },
-  { id: "fiches", name: "Théorie en poche", description: "Lire les 4 fiches" },
-  { id: "quiz", name: "Sans faute", description: "3 sur 3 au quiz" },
+  { id: "fiches", name: "Théorie en poche", description: "Lire toutes les fiches du niveau 1" },
+  { id: "quiz", name: "Sans faute", description: "Tous les quiz du niveau 1 sans faute" },
   { id: "parfait", name: "Du premier coup", description: "3 étoiles sur une mission" },
   { id: "mainsure", name: "Main sûre", description: "4 missions à 2 étoiles ou plus" },
   { id: "eclair", name: "Calcul éclair", description: "8 bonnes réponses au défi" },
+  { id: "etabli", name: "Sur l'établi", description: "Valider un premier montage en 3D" },
+  { id: "sertisseur", name: "Sertisseur", description: "Sertir et contrôler les fils de la pile" },
   { id: "assidu", name: "Assidu", description: "S'entraîner 3 jours d'affilée" },
   { id: "certifie", name: "Certifié", description: "Obtenir une première certification" },
 ];
@@ -186,8 +191,8 @@ export function criteriaLevel1(p: Progress): Criterion[] {
   const quizOk = QUIZ.filter((q, i) => p.quiz[i] === q.answer).length;
   const missionsOk = MISSIONS.filter((m) => (p.missions[m.id] ?? 0) >= 2).length;
   return [
-    { label: "Lire les 4 fiches de cours", ok: p.read.length >= FICHES.length, detail: `${p.read.length}/${FICHES.length}`, ratio: p.read.length / FICHES.length },
-    { label: "Réussir le quiz sans faute", ok: quizOk === QUIZ.length, detail: `${quizOk}/${QUIZ.length}`, ratio: quizOk / QUIZ.length },
+    { label: `Lire les ${FICHES.length} fiches de cours`, ok: p.read.length >= FICHES.length, detail: `${p.read.length}/${FICHES.length}`, ratio: p.read.length / FICHES.length },
+    { label: "Réussir tous les quiz sans faute", ok: quizOk === QUIZ.length, detail: `${quizOk}/${QUIZ.length}`, ratio: quizOk / QUIZ.length },
     { label: "4 missions à 2 étoiles ou plus", ok: missionsOk >= MISSIONS.length, detail: `${missionsOk}/${MISSIONS.length}`, ratio: missionsOk / MISSIONS.length },
     { label: "6 bonnes réponses au défi", ok: p.bestDefi >= 6, detail: `record ${p.bestDefi}`, ratio: Math.min(p.bestDefi / 6, 1) },
   ];
