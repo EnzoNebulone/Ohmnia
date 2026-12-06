@@ -1,0 +1,349 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useProgress } from "./ProgressProvider";
+import { Avatar } from "./Avatar";
+import { BadgeGrid, certDate } from "./BadgeGrid";
+import {
+  AVATAR_COLORS, BADGES, EMPTY_PROGRESS, GOALS, LEVELS, XP_PER_LEVEL, dayKey, formatDay, levelOf, levelProgress,
+  migrate, parseDay, rankOf, skills, streak, type Goal, type Profile,
+} from "@/lib/progress";
+import { MISSIONS } from "@/content/niveau-1";
+
+export function ProfilePage() {
+  const { progress, loaded } = useProgress();
+  if (!loaded) return <main className="band"><div className="wrap"><p className="muted">Chargement du profil…</p></div></main>;
+  if (!progress.profile) return <CreateProfile />;
+  return <ProfileView />;
+}
+
+function ProfileForm({ initial, submitLabel, onSubmit, onCancel }: {
+  initial?: Profile; submitLabel: string; onSubmit: (p: Omit<Profile, "createdAt">) => void; onCancel?: () => void;
+}) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [color, setColor] = useState(initial?.color ?? AVATAR_COLORS[0]);
+  const [goal, setGoal] = useState<Goal>(initial?.goal ?? "decouverte");
+  const clean = name.trim().slice(0, 40);
+  return (
+    <form
+      className="pform"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (clean) onSubmit({ name: clean, color, goal });
+      }}
+    >
+      <div className="pform-preview">
+        <Avatar name={clean || "?"} color={color} size={88} />
+        <div><b>{clean || "Ton prénom"}</b><span className="muted">{GOALS[goal]}</span></div>
+      </div>
+      <label className="lab" htmlFor="pname">Prénom ou pseudo</label>
+      <input id="pname" className="field" value={name} maxLength={40} autoComplete="nickname" onChange={(e) => setName(e.target.value)} required />
+      <span className="lab" id="pcolor-l">Couleur</span>
+      <div className="swatches" role="radiogroup" aria-labelledby="pcolor-l">
+        {AVATAR_COLORS.map((c) => (
+          <button key={c} type="button" role="radio" aria-checked={c === color} aria-label={`Couleur ${c}`} style={{ background: c }} onClick={() => setColor(c)} />
+        ))}
+      </div>
+      <span className="lab" id="pgoal-l">Ton objectif</span>
+      <div className="goals" role="radiogroup" aria-labelledby="pgoal-l">
+        {(Object.keys(GOALS) as Goal[]).map((g) => (
+          <button key={g} type="button" role="radio" aria-checked={g === goal} onClick={() => setGoal(g)}>{GOALS[g]}</button>
+        ))}
+      </div>
+      <div className="seg" style={{ marginTop: 18 }}>
+        <button className="btn pri" type="submit" disabled={!clean}>{submitLabel}</button>
+        {onCancel && <button className="btn" type="button" onClick={onCancel}>Annuler</button>}
+      </div>
+    </form>
+  );
+}
+
+function CreateProfile() {
+  const { update, progress } = useProgress();
+  const hasProgress = progress.xp > 0;
+  return (
+    <main className="band">
+      <div className="wrap narrow">
+        <h1>Crée ton profil</h1>
+        <p className="muted">
+          Il rassemble ton niveau, tes compétences, tes badges et tes certifications.
+          {hasProgress ? ` Tes ${progress.xp} XP déjà gagnés y seront rattachés.` : ""}
+        </p>
+        <ProfileForm submitLabel="Créer mon profil" onSubmit={(p) => update((s) => ({ ...s, profile: { ...p, createdAt: dayKey() } }))} />
+        <p className="muted small" style={{ marginTop: 16 }}>Ton profil est enregistré dans ce navigateur uniquement.</p>
+      </div>
+    </main>
+  );
+}
+
+const fr = (n: number) => n.toLocaleString("fr-FR");
+
+function ProfileView() {
+  const { progress, update } = useProgress();
+  const [editing, setEditing] = useState(false);
+  const profile = progress.profile!;
+  const lv = levelOf(progress.xp);
+  const xpIn = progress.xp % XP_PER_LEVEL;
+  const days = streak(progress.activeDays);
+  const lp = levelProgress(progress);
+  const sk = skills(progress);
+  const stars = MISSIONS.reduce((s, m) => s + (progress.missions[m.id] ?? 0), 0);
+
+  return (
+    <main>
+      <section className="phero band">
+        <div className="wrap phero-in">
+          {editing ? (
+            <ProfileForm
+              initial={profile}
+              submitLabel="Enregistrer"
+              onCancel={() => setEditing(false)}
+              onSubmit={(p) => {
+                update((s) => ({ ...s, profile: { ...profile, ...p } }));
+                setEditing(false);
+              }}
+            />
+          ) : (
+            <>
+              <div className="pid">
+                <Avatar name={profile.name} color={profile.color} size={104} />
+                <div>
+                  <h1>{profile.name}</h1>
+                  <p className="prank">{rankOf(progress)} · niveau {lv}</p>
+                  <p className="muted">{GOALS[profile.goal]} · membre depuis le {formatDay(profile.createdAt)}</p>
+                  <button className="btn" onClick={() => setEditing(true)}>Modifier le profil</button>
+                </div>
+              </div>
+              <div className="pxp">
+                <div className="pxp-top"><span>Niveau {lv}</span><span>{xpIn} / {XP_PER_LEVEL} XP</span></div>
+                <div className="meter"><i style={{ width: `${(xpIn / XP_PER_LEVEL) * 100}%` }} /></div>
+                <dl className="kpis">
+                  <div><dt>XP total</dt><dd>{fr(progress.xp)}</dd></div>
+                  <div><dt>Série</dt><dd>{days} jour{days > 1 ? "s" : ""}</dd></div>
+                  <div><dt>Badges</dt><dd>{progress.badges.length}/{BADGES.length}</dd></div>
+                  <div><dt>Certifications</dt><dd>{Object.keys(progress.certificates).length}/{LEVELS.length}</dd></div>
+                </dl>
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      <section className="band">
+        <div className="wrap pgrid">
+          <div>
+            <h2>Parcours</h2>
+            <ol className="plevels">
+              {LEVELS.map((l, i) => (
+                <li key={l.name} className={i === 0 ? "" : "locked"}>
+                  <span className="num">{i + 1}</span>
+                  <div>
+                    <div className="plrow"><b>{l.name}</b><span>{i === 0 ? `${Math.round(lp[i] * 100)} %` : "verrouillé"}</span></div>
+                    <div className="meter thin"><i style={{ width: `${lp[i] * 100}%` }} /></div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div>
+            <h2>Compétences</h2>
+            <ul className="skills">
+              {sk.map((s) => (
+                <li key={s.name} className={s.level > 1 ? "locked" : ""}>
+                  <div className="plrow"><b>{s.name}</b><span>{s.level > 1 ? `niveau ${s.level}` : `${s.value} %`}</span></div>
+                  <div className="meter thin"><i style={{ width: `${s.value}%` }} /></div>
+                  <small className="muted">{s.detail}</small>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section className="band alt">
+        <div className="wrap">
+          <h2>Certifications</h2>
+          <div className="certs">
+            {LEVELS.map((l, i) => {
+              const c = progress.certificates[`niveau${i + 1}`];
+              return (
+                <div key={l.name} className={`certcard${c ? " got" : ""}${i > 0 && !c ? " locked" : ""}`}>
+                  <small>Niveau {i + 1}</small>
+                  <b>{l.cert}</b>
+                  {c ? (
+                    <span>Délivré le {certDate(c.date)}<br />Code {c.code}</span>
+                  ) : i === 0 ? (
+                    <span>{Math.round(lp[0] * 100)} % des critères · <Link href="/niveau/1">continuer</Link></span>
+                  ) : (
+                    <span>Verrouillé</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <p className="muted small">Certificats internes à Ohmnia : ils ne remplacent ni un diplôme ni une habilitation électrique.</p>
+        </div>
+      </section>
+
+      <section className="band">
+        <div className="wrap">
+          <h2>Badges</h2>
+          <BadgeGrid />
+        </div>
+      </section>
+
+      <section className="band alt">
+        <div className="wrap pgrid">
+          <div>
+            <h2>Missions</h2>
+            <div className="scroll">
+              <table className="mtable">
+                <thead><tr><th>Mission</th><th>Étoiles</th><th className="num">Essais</th></tr></thead>
+                <tbody>
+                  {MISSIONS.map((m) => {
+                    const st = progress.missions[m.id] ?? 0;
+                    return (
+                      <tr key={m.id}>
+                        <td>{m.title}</td>
+                        <td><span className="stars" aria-label={`${st} étoiles sur 3`}>{"★".repeat(st)}<s>{"★".repeat(3 - st)}</s></span></td>
+                        <td className="num">{progress.tries[m.id] ?? 0}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted small">{stars} étoiles sur {MISSIONS.length * 3}</p>
+          </div>
+          <div>
+            <h2>Statistiques</h2>
+            <dl className="stats">
+              <div><dt>Record au défi</dt><dd>{progress.bestDefi}</dd></div>
+              <div><dt>Défis joués</dt><dd>{progress.stats.defiRuns}</dd></div>
+              <div><dt>Bonnes réponses au défi</dt><dd>{progress.stats.defiCorrect}</dd></div>
+              <div><dt>Essais de mission</dt><dd>{progress.stats.missionAttempts}</dd></div>
+              <div><dt>LED grillées</dt><dd>{progress.stats.ledsBurnt}</dd></div>
+              <div><dt>Jours d&apos;entraînement</dt><dd>{progress.activeDays.length}</dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section className="band">
+        <div className="wrap">
+          <h2>Activité</h2>
+          <Activity days={progress.activeDays} />
+        </div>
+      </section>
+
+      <section className="band alt">
+        <div className="wrap">
+          <h2>Mes données</h2>
+          <DataTools />
+        </div>
+      </section>
+    </main>
+  );
+}
+
+const WEEKS = 16;
+const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+
+/** Calendrier des 16 dernières semaines, une case par jour, lundi en haut. */
+function Activity({ days }: { days: string[] }) {
+  const set = new Set(days);
+  const today = new Date();
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const offset = (end.getDay() + 6) % 7; // 0 = lundi
+  const start = new Date(end);
+  start.setDate(end.getDate() - offset - (WEEKS - 1) * 7);
+  const cols = Array.from({ length: WEEKS }, (_, w) =>
+    Array.from({ length: 7 }, (_, d) => {
+      const x = new Date(start);
+      x.setDate(start.getDate() + w * 7 + d);
+      return x;
+    }),
+  );
+  const recent = days.filter((d) => parseDay(d) >= start).length;
+  return (
+    <div>
+      <div className="cal scroll" role="img" aria-label={`${recent} jours d'entraînement sur les ${WEEKS} dernières semaines`}>
+        {cols.map((col, w) => (
+          <div key={w} className="calcol">
+            <span className="calm">{col[0].getDate() <= 7 ? MONTHS[col[0].getMonth()] : ""}</span>
+            {col.map((d) => {
+              const k = dayKey(d);
+              const future = d > end;
+              return <i key={k} className={future ? "fut" : set.has(k) ? "on" : ""} title={future ? undefined : `${formatDay(k)}${set.has(k) ? " · entraînement" : ""}`} />;
+            })}
+          </div>
+        ))}
+      </div>
+      <p className="muted small">{recent} jour{recent > 1 ? "s" : ""} d&apos;entraînement sur les {WEEKS} dernières semaines.</p>
+    </div>
+  );
+}
+
+function DataTools() {
+  const { progress, replace, toast } = useProgress();
+  const [importing, setImporting] = useState(false);
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const exportFile = () => {
+    const blob = new Blob([JSON.stringify(progress, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `ohmnia-progression-${dayKey()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const doImport = (raw: string) => {
+    try {
+      const p = migrate(JSON.parse(raw));
+      if (!p.profile) throw new Error("profil manquant");
+      replace(p);
+      setImporting(false);
+      setText("");
+      setError("");
+      toast("Progression importée");
+    } catch {
+      setError("Ce fichier n'est pas une sauvegarde Ohmnia valide.");
+    }
+  };
+
+  return (
+    <div className="data">
+      <p>Ta progression n&apos;est enregistrée que dans ce navigateur. Exporte-la pour la garder ou la transférer sur un autre ordinateur.</p>
+      <div className="seg">
+        <button className="btn" onClick={exportFile}>Exporter ma progression</button>
+        <button className="btn" onClick={() => setImporting((v) => !v)}>Importer une sauvegarde</button>
+        <button className="btn danger" onClick={() => setConfirmReset(true)}>Tout remettre à zéro</button>
+      </div>
+      {importing && (
+        <div className="importbox">
+          <label className="lab" htmlFor="impfile">Fichier de sauvegarde (.json)</label>
+          <input id="impfile" type="file" accept="application/json,.json" onChange={async (e) => {
+            const f = e.target.files?.[0];
+            if (f) doImport(await f.text());
+          }} />
+          <label className="lab" htmlFor="imptext">ou colle son contenu</label>
+          <textarea id="imptext" className="field" rows={4} value={text} onChange={(e) => setText(e.target.value)} />
+          <button className="btn pri" disabled={!text.trim()} onClick={() => doImport(text)}>Importer</button>
+          {error && <p className="st bad">{error}</p>}
+        </div>
+      )}
+      {confirmReset && (
+        <div className="st bad">
+          Tout ton profil, ton XP, tes badges et tes certifications seront effacés de ce navigateur.
+          <div className="seg" style={{ marginTop: 10 }}>
+            <button className="btn danger" onClick={() => { replace(EMPTY_PROGRESS); setConfirmReset(false); toast("Progression remise à zéro"); }}>Oui, tout effacer</button>
+            <button className="btn" onClick={() => setConfirmReset(false)}>Annuler</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

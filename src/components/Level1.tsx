@@ -59,7 +59,7 @@ export function Level1() {
   const burnt = inMission ? !!grade && reading.burnt : atelier.burnt;
   const on = config.closed && !burnt;
 
-  const { badge, toast } = useProgress();
+  const { badge, bump, toast } = useProgress();
 
   // L'atelier réagit en direct : une LED trop alimentée grille.
   useEffect(() => {
@@ -69,11 +69,12 @@ export function Level1() {
       setAtelier((a) => ({ ...a, burnt: true, peak }));
       toast(`La LED a grillé : ${formatMilliamps(peak)} pour 30 mA maximum`);
       badge("grille");
+      bump("ledsBurnt");
     } else if (reading.lit) {
       badge("lumiere");
       if (atelier.ledCount === 3) badge("serie");
     }
-  }, [reading, inMission, atelier.burnt, atelier.closed, atelier.ledCount, badge, toast]);
+  }, [reading, inMission, atelier.burnt, atelier.closed, atelier.ledCount, badge, bump, toast]);
 
   return (
     <>
@@ -193,7 +194,7 @@ function Missions(props: {
   mi: number; setMi: (i: number) => void; ri: number; setRi: (ri: number) => void;
   reversed: boolean; toggleRev: () => void; grade: Grade | null; setGrade: (g: Grade) => void;
 }) {
-  const { progress, update, award, badge } = useProgress();
+  const { progress, update, award, badge, bump } = useProgress();
   const m = MISSIONS[props.mi];
   const led = LEDS[m.setup.ledColor];
 
@@ -207,7 +208,11 @@ function Missions(props: {
     if (g.stars > prev) award((g.stars - prev) * m.xpPerStar, `mission ${m.title}`);
     if (g.stars >= 1) badge("lumiere");
     if (g.stars === 3) badge("parfait");
-    if (g.reading.burnt) badge("grille");
+    bump("missionAttempts");
+    if (g.reading.burnt) {
+      badge("grille");
+      bump("ledsBurnt");
+    }
     if (MISSIONS.every((x) => (missions[x.id] ?? 0) >= 2)) badge("mainsure");
   };
 
@@ -327,7 +332,11 @@ function Defi() {
       setRun(false);
       setLast(score);
       if (score > 0) award(score * 10, `défi : ${score} bonnes réponses`);
-      update((p) => ({ ...p, bestDefi: Math.max(p.bestDefi, score) }));
+      update((p) => ({
+        ...p,
+        bestDefi: Math.max(p.bestDefi, score),
+        stats: { ...p.stats, defiRuns: p.stats.defiRuns + 1, defiCorrect: p.stats.defiCorrect + score },
+      }));
       if (score >= 8) badge("eclair");
       return;
     }

@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useProgress } from "./ProgressProvider";
-import { BADGES } from "@/lib/progress";
+import { BadgeGrid, certDate } from "./BadgeGrid";
 
 export function Achievements() {
   const { progress, certCriteria } = useProgress();
@@ -11,27 +12,14 @@ export function Achievements() {
       <div className="wrap lower">
         <div>
           <h2>Badges</h2>
-          <div className="badges">
-            {BADGES.map((b) => {
-              const on = progress.badges.includes(b.id);
-              return (
-                <div key={b.id} className={`bd${on ? "" : " off"}`}>
-                  <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
-                    <path d="M20 2l15 8v20l-15 8-15-8V10z" fill={on ? "#ffc21a" : "none"} stroke={on ? "#c18f00" : "currentColor"} strokeWidth="2" />
-                    <path d="M22 9l-7 12h5l-2 10 8-13h-5z" fill={on ? "#12338a" : "currentColor"} />
-                  </svg>
-                  <div><b>{b.name}</b><small>{b.description}</small></div>
-                </div>
-              );
-            })}
-          </div>
+          <BadgeGrid />
         </div>
         <div>
           <h2>Certification</h2>
           {cert ? (
             <div className="cert got">
               <h3>Certificat · Bases de l&apos;électricité</h3>
-              <p>Délivré le {cert.date}<br />Code de vérification {cert.code}</p>
+              <p>Délivré le {certDate(cert.date)}<br />Code de vérification {cert.code}</p>
               <p className="small">Certificat interne à Ohmnia : il ne remplace ni un diplôme ni une habilitation électrique.</p>
             </div>
           ) : (
@@ -45,6 +33,7 @@ export function Achievements() {
               </ul>
             </div>
           )}
+          <p className="small" style={{ marginTop: 12 }}><Link href="/profil">Voir tout mon profil</Link></p>
         </div>
       </div>
     </section>
