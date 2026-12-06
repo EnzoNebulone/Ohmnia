@@ -45,3 +45,11 @@ describe("profil et progression", () => {
     for (const s of skills(EMPTY_PROGRESS)) expect(s.value).toBe(0);
   });
 });
+
+describe("records des défis", () => {
+  it("reprend l'ancien record unique comme record du Calcul éclair", () => {
+    const p = migrate({ bestDefi: 7 });
+    expect(p.defiRecords).toEqual({ eclair: 7 });
+    expect(migrate({ bestDefi: 3, defiRecords: { eclair: 9, led: 10 } }).defiRecords).toEqual({ eclair: 9, led: 10 });
+  });
+});

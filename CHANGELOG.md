@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 1.2.0
+
+- Chaque onglet du niveau 1 occupe tout l'écran. Le banc de test n'apparaît plus que dans l'atelier et dans une mission ouverte.
+- Cours : sommaire à gauche et une fiche à la fois, en plus gros caractères. Formules encadrées, exemples pas à pas, encadrés « Attention » et « À retenir ». Boutons fiche précédente / suivante.
+- Quiz sur sa propre page, avec l'explication après chaque réponse. On peut refaire les questions ratées (avant, une erreur bloquait la certification).
+- Missions : liste en cartes (étoiles, mission recommandée), un clic ouvre la mission en plein écran, puis « Mission suivante » quand elle est réussie.
+- Défis : liste de 7 défis. Calcul éclair (60 s, compte pour la certification) et 6 séries de 10 questions : courant, résistance, tension, résistance de LED, puissance, et un nouveau défi Code couleur. Un record par défi.
+- La prochaine étape du menu ouvre directement la bonne fiche, la bonne mission ou le bon défi.
+- Les réponses acceptent « 2,2k » pour 2 200 Ω.
+
 ## 1.1.1
 
 - Refonte de l'interface en mode sombre uniquement, avec la palette « Industriel » : fond #0F0F10, surface #1A1A1C, bordure #2E2E33, jaune sécurité #FFC700, texte #F2F2F2, secondaire #9A9AA0.
