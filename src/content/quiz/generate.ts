@@ -18,7 +18,7 @@ export function num(x: number): string {
 /** Valeur avec le bon préfixe : 0,02 A → 20 mA, 4 700 Ω → 4,7 kΩ. */
 export function si(x: number, unit: string): string {
   const a = Math.abs(x);
-  if (a >= 1000 && (unit === "Ω" || unit === "W")) return `${num(x / 1000)} k${unit}`;
+  if (a >= 1000 && (unit === "Ω" || unit === "W" || unit === "Hz")) return `${num(x / 1000)} k${unit}`;
   if (a > 0 && a < 1 && ["A", "V", "s", "W"].includes(unit)) return `${num(x * 1000)} m${unit}`;
   return `${num(x)} ${unit}`;
 }
@@ -88,16 +88,54 @@ export const GENERATED: Record<number, Record<number, Gen[]>> = {
         return numQ(6, `Un appareil de ${si(P, "W")} fonctionne ${h} h. Énergie consommée ?`, P * h, "Wh", [P / h, P + h], `E = P × t = ${num(P)} × ${h} = ${num(P * h)} Wh.`);
       },
     ],
-    7: [
+    10: [
       (r) => {
         const R = pick(r, [1000, 4700, 10000, 100000]), C = pick(r, [10, 100, 220, 470, 1000]);
         const tau = R * C * 1e-6;
-        return numQ(7, `R = ${si(R, "Ω")}, C = ${C} µF. Constante de temps τ ?`, tau, "s", [R * C, tau * 5], `τ = R × C = ${num(R)} × ${num(C)} × 10⁻⁶ = ${si(tau, "s")}.`);
+        return numQ(10, `R = ${si(R, "Ω")}, C = ${C} µF. Constante de temps τ ?`, tau, "s", [R * C, tau * 5], `τ = R × C = ${num(R)} × ${num(C)} × 10⁻⁶ = ${si(tau, "s")}.`);
       },
       (r) => {
         const R = pick(r, [1000, 10000]), C = pick(r, [100, 470, 1000]);
         const tau = R * C * 1e-6;
-        return numQ(7, `R = ${si(R, "Ω")}, C = ${C} µF. Au bout de combien de temps le condensateur est-il pratiquement chargé ?`, 5 * tau, "s", [tau, 10 * tau], `τ = ${si(tau, "s")}, et on compte 5 τ = ${si(5 * tau, "s")}.`);
+        return numQ(10, `R = ${si(R, "Ω")}, C = ${C} µF. Au bout de combien de temps le condensateur est-il pratiquement chargé ?`, 5 * tau, "s", [tau, 10 * tau], `τ = ${si(tau, "s")}, et on compte 5 τ = ${si(5 * tau, "s")}.`);
+      },
+    ],
+    8: [
+      (r) => {
+        const f = pick(r, [50, 60, 100, 440, 1000, 2000]);
+        const T = 1 / f;
+        return numQ(8, `Un signal a une fréquence de ${num(f)} Hz. Quelle est sa période ?`, T, "s", [f / 1000, 1 / (f * 10)], `T = 1 / f = 1 / ${num(f)} = ${si(T, "s")}.`);
+      },
+      (r) => {
+        const Ueff = pick(r, [6, 12, 24, 230]);
+        const Uc = Ueff * Math.SQRT2;
+        return numQ(8, `Une tension sinusoïdale vaut ${Ueff} V efficaces. Quelle est sa valeur de crête ?`, Uc, "V", [Ueff / Math.SQRT2, Ueff * 2], `Uc = Ueff × √2 = ${Ueff} × 1,41 ≈ ${num(Uc)} V.`);
+      },
+    ],
+    11: [
+      (r) => {
+        const U1 = pick(r, [230, 120]), n1 = pick(r, [1000, 2000, 2300]), U2 = pick(r, [6, 9, 12, 24]);
+        const n2 = Math.round((n1 * U2) / U1);
+        return numQ(11, `Transformateur ${U1} V vers ${U2} V, ${num(n1)} spires au primaire. Combien de spires au secondaire ?`, n2, "spires", [Math.round((n1 * U1) / U2), Math.round(n1 / U2)], `n2 = n1 × U2 / U1 = ${num(n1)} × ${U2} / ${U1} ≈ ${num(n2)} spires.`);
+      },
+    ],
+    12: [
+      (r) => {
+        const Ueff = pick(r, [6, 9, 12, 15]);
+        const U = Ueff * Math.SQRT2 - 1.4;
+        return numQ(12, `Transformateur de ${Ueff} V efficaces, pont de diodes, gros condensateur de lissage. Tension continue obtenue (environ) ?`, U, "V", [Ueff, Ueff * Math.SQRT2, Ueff * Math.SQRT2 + 1.4], `Uc = ${Ueff} × 1,41 ≈ ${num(Ueff * Math.SQRT2)} V, moins deux seuils de diode (1,4 V) : ≈ ${num(U)} V.`);
+      },
+    ],
+    13: [
+      (r) => {
+        const R = pick(r, [1000, 1500, 2200, 4700, 10000]), C = pick(r, [10, 47, 100, 220]);
+        const fc = 1 / (2 * Math.PI * R * C * 1e-9);
+        return numQ(13, `Filtre RC avec R = ${si(R, "Ω")} et C = ${C} nF. Fréquence de coupure ?`, fc, "Hz", [1 / (R * C * 1e-9), fc * 1000], `fc = 1 / (2π × R × C) = 1 / (6,28 × ${num(R)} × ${C} × 10⁻⁹) ≈ ${si(fc, "Hz")}.`);
+      },
+      (r) => {
+        const f = pick(r, [50, 1000, 10000]), C = pick(r, [100, 470, 1000]);
+        const X = 1 / (2 * Math.PI * f * C * 1e-9);
+        return numQ(13, `Réactance d'un condensateur de ${C} nF à ${num(f)} Hz ?`, X, "Ω", [2 * Math.PI * f * C * 1e-9, 1 / (f * C * 1e-9)], `XC = 1 / (2πfC) = 1 / (6,28 × ${num(f)} × ${C} × 10⁻⁹) ≈ ${si(X, "Ω")}.`);
       },
     ],
   },

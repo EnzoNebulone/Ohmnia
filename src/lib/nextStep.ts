@@ -75,7 +75,8 @@ const CTA: Record<PathNode["kind"], string> = {
 function coursHref(p: Progress, ref: string): string {
   const [level, ch] = parseCoursRef(ref);
   const read = courseOf(p, level).read;
-  const unread = COURS[level].fiches.findIndex((f, i) => f.chapitre === ch && !read.includes(i));
+  const { fiches, order } = COURS[level];
+  const unread = order.find((i) => fiches[i].chapitre === ch && !read.includes(i)) ?? -1;
   return unread >= 0 ? `/niveau/${level}/cours?f=${unread + 1}` : `/niveau/${level}/cours?f=quiz-${ch}`;
 }
 

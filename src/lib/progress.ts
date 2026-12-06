@@ -4,6 +4,7 @@
  */
 import { MISSIONS } from "@/content/niveau-1";
 import { COURS } from "@/content/cours";
+import { LEGACY_FICHES } from "@/content/niveau-1/cours";
 import { PARCOURS, nodeDone, type NodeKind, type PathNode } from "./parcours";
 
 export type Goal = "decouverte" | "bricolage" | "reconversion" | "pro";
@@ -60,6 +61,13 @@ export interface Progress {
   updatedAt: number;
   /** Mode test : tout est ouvert et rien n'est enregistré. Jamais sauvegardé. */
   sandbox?: boolean;
+  /** Version du cours du niveau 1 que connaît cette progression (2.2 : 15 chapitres). */
+  coursV?: number;
+  /**
+   * Chapitres du niveau 1 lus en entier avant la v2.2 : ils restent validés,
+   * les fiches ajoutées depuis sont à lire en plus mais ne bloquent pas le parcours.
+   */
+  acquis?: number[];
 }
 
 export interface CourseState {
@@ -81,11 +89,14 @@ export function quizPassed(p: Progress, level: number, ch: number): boolean {
   return old.length > 0 && old.every(([q, i]) => c.quiz[i] === q.answer);
 }
 
+/** Version actuelle du cours du niveau 1. */
+export const COURS_V = 22;
+
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
 export const EMPTY_PROGRESS: Progress = {
   version: 2, profile: null, xp: 0, read: [], quiz: {}, missions: {}, tries: {}, bestDefi: 0, defiRecords: {}, montages: {}, courses: {},
-  badges: [], badgeDates: {}, certificates: {}, activeDays: [], stats: EMPTY_STATS, updatedAt: 0,
+  badges: [], badgeDates: {}, certificates: {}, activeDays: [], stats: EMPTY_STATS, updatedAt: 0, coursV: COURS_V,
 };
 
 /** Remet d'aplomb une progression lue (version 1 ou fichier importé) en complétant les champs manquants. */
@@ -104,6 +115,17 @@ export function migrate(raw: unknown): Progress {
   if (!p.courses || typeof p.courses !== "object") p.courses = {};
   // Le record de « Calcul éclair » est l'ancien record unique du défi.
   if ((p.defiRecords.eclair ?? 0) < p.bestDefi) p.defiRecords = { ...p.defiRecords, eclair: p.bestDefi };
+  // v2.2 : le niveau 1 passe de 8 à 15 chapitres. Les anciennes fiches gardent leur position (les 21 premières).
+  if (r.coursV === undefined) {
+    const { fiches } = COURS[1];
+    const legacy = (ch: number) => fiches.map((f, i) => [f, i] as const).filter(([f, i]) => f.chapitre === ch && i < LEGACY_FICHES);
+    const acquis = COURS[1].chapitres.map((_, c) => c + 1).filter((ch) => {
+      const old = legacy(ch);
+      return old.length > 0 && old.every(([, i]) => p.read.includes(i));
+    });
+    p.acquis = [...new Set([...(Array.isArray(r.acquis) ? r.acquis : []), ...acquis])];
+    p.coursV = COURS_V;
+  }
   if (p.profile && (typeof p.profile.name !== "string" || !p.profile.name.trim())) p.profile = null;
   return p;
 }

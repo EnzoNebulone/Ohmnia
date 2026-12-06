@@ -12,6 +12,7 @@ import { courseOf, quizPassed, withCourse } from "@/lib/progress";
 import { Rich } from "./ui";
 import { access, chapterOpen } from "@/lib/parcours";
 import { Lock, Locked } from "../Locked";
+import { Schema } from "../schemas";
 
 type View = number | { quiz: number };
 const hrefOf = (level: number) => (f: View) => `/niveau/${level}/cours?f=${typeof f === "number" ? f + 1 : `quiz-${f.quiz}`}`;
@@ -20,15 +21,15 @@ const hrefOf = (level: number) => (f: View) => `/niveau/${level}/cours?f=${typeo
 export function Cours({ level = 1 }: { level?: number }) {
   const params = useSearchParams();
   const { progress } = useProgress();
-  const { chapitres: CHAPITRES, fiches: FICHES } = COURS[level];
+  const { chapitres: CHAPITRES, fiches: FICHES, order: ORDER } = COURS[level];
   const href = hrefOf(level);
   const course = courseOf(progress, level);
   const f = params.get("f") ?? "";
-  const firstUnread = FICHES.findIndex((f, i) => !course.read.includes(i) && chapterOpen(progress, level, f.chapitre));
+  const firstUnread = ORDER.find((i) => !course.read.includes(i) && chapterOpen(progress, level, FICHES[i].chapitre)) ?? -1;
   const n = Number(f) - 1;
   const qm = /^quiz(?:-(\d+))?$/.exec(f);
   const view: View = qm ? { quiz: Math.min(Math.max(Number(qm[1] ?? 1), 1), CHAPITRES.length) }
-    : n >= 0 && n < FICHES.length ? n : firstUnread >= 0 ? firstUnread : 0;
+    : n >= 0 && n < FICHES.length ? n : firstUnread >= 0 ? firstUnread : ORDER[0];
   const isCurrent = (v: View) => (typeof v === "number" ? v === view : typeof view !== "number" && view.quiz === v.quiz);
   const toc = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -41,7 +42,7 @@ export function Cours({ level = 1 }: { level?: number }) {
         <p className="toc-title">Sommaire · {course.read.length}/{FICHES.length} fiches lues</p>
         {CHAPITRES.map((title, c) => {
           const ch = c + 1;
-          const fiches = FICHES.map((x, i) => [x, i] as const).filter(([x]) => x.chapitre === ch);
+          const fiches = ORDER.map((i) => [FICHES[i], i] as const).filter(([x]) => x.chapitre === ch);
           const quizOk = quizPassed(progress, level, ch);
           const allRead = fiches.every(([, i]) => course.read.includes(i));
           if (!chapterOpen(progress, level, ch)) {
@@ -78,7 +79,7 @@ export function Cours({ level = 1 }: { level?: number }) {
         const ch = typeof view === "number" ? FICHES[view].chapitre : view.quiz;
         const a = access(progress, "cours", coursRef(level, ch));
         if (!a.open) return <Locked after={a.after} what={`Le chapitre « ${CHAPITRES[ch - 1]} »`} />;
-        return typeof view === "number" ? <FicheView level={level} i={view} /> : <Quiz level={level} ch={view.quiz} />;
+        return typeof view === "number" ? <FicheView key={view} level={level} i={view} /> : <Quiz level={level} ch={view.quiz} />;
       })()}
     </div>
   );
@@ -106,20 +107,59 @@ function Block({ b }: { b: Bloc }) {
       );
     case "attention":
       return <p className="caution"><b>Attention.</b> <Rich text={b.text} /></p>;
+    case "astuce":
+      return <p className="tip"><b>Astuce.</b> <Rich text={b.text} /></p>;
+    case "schema":
+      return <Schema id={b.id} legende={b.legende} />;
+    case "check":
+      return null;
   }
+}
+
+/** Question de contrôle au fil de la fiche : on peut se tromper et réessayer, la suite s'ouvre à la bonne réponse. */
+function Check({ b, solved, onSolved }: { b: Extract<Bloc, { kind: "check" }>; solved: boolean; onSolved: () => void }) {
+  const [tried, setTried] = useState<number[]>([]);
+  const pick = (j: number) => {
+    if (solved || tried.includes(j)) return;
+    setTried([...tried, j]);
+    if (j === b.answer) onSolved();
+  };
+  const wrong = tried.length > 0 && tried[tried.length - 1] !== b.answer && !solved;
+  return (
+    <div className={`check${solved ? " is-solved" : ""}`}>
+      <p className="check-title">Vérifie que tu as compris</p>
+      <p className="qtext"><Rich text={b.question} /></p>
+      <div className="qopts">
+        {b.options.map((o, j) => (
+          <button key={j} disabled={solved || tried.includes(j)} onClick={() => pick(j)}
+            className={solved && j === b.answer ? "good" : tried.includes(j) && j !== b.answer ? "wrong" : ""}>{o}</button>
+        ))}
+      </div>
+      {wrong && <p className="qexp bad">Pas tout à fait. Relis le passage au-dessus et essaie une autre réponse.</p>}
+      {solved && <p className="qexp ok">Juste. <Rich text={b.explain} /></p>}
+    </div>
+  );
 }
 
 function FicheView({ level, i }: { level: number; i: number }) {
   const { progress, update, award, badge } = useProgress();
   const router = useRouter();
-  const { chapitres: CHAPITRES, fiches: FICHES } = COURS[level];
+  const { chapitres: CHAPITRES, fiches: FICHES, order: ORDER } = COURS[level];
   const href = hrefOf(level);
   const f = FICHES[i];
   const read = courseOf(progress, level).read;
   const done = read.includes(i);
-  const sameCh = i + 1 < FICHES.length && FICHES[i + 1].chapitre === f.chapitre;
-  const next = sameCh ? href(i + 1) : href({ quiz: f.chapitre });
-  const nextLabel = sameCh ? FICHES[i + 1].title : "Quiz du chapitre";
+  const pos = ORDER.indexOf(i);
+  const prev = pos > 0 ? ORDER[pos - 1] : undefined;
+  const after = ORDER[pos + 1];
+  const sameCh = after !== undefined && FICHES[after].chapitre === f.chapitre;
+  const next = sameCh ? href(after) : href({ quiz: f.chapitre });
+  const nextLabel = sameCh ? FICHES[after].title : "Quiz du chapitre";
+  // Questions de contrôle : la fiche se dévoile au fur et à mesure. Une fiche déjà lue s'affiche en entier.
+  const checks = f.blocs.flatMap((b, k) => (b.kind === "check" ? [k] : []));
+  const [solved, setSolved] = useState(0);
+  const allSolved = done || solved >= checks.length;
+  const shown = allSolved ? f.blocs.length : checks[solved] + 1;
 
   const markRead = () => {
     if (!done) {
@@ -136,17 +176,26 @@ function FicheView({ level, i }: { level: number; i: number }) {
       <p className="kicker">Chapitre {f.chapitre} · {CHAPITRES[f.chapitre - 1]} · {f.minutes} min{done && <span className="done"> · lue ✓</span>}</p>
       <h2>{f.title}</h2>
       <p className="lead">{f.goal}</p>
-      {f.blocs.map((b, k) => <Block key={k} b={b} />)}
-      <div className="retenir">
-        <p className="ex-title">À retenir</p>
-        <ul>{f.retenir.map((t, k) => <li key={k}><Rich text={t} /></li>)}</ul>
-      </div>
-      <div className="fiche-foot">
-        {i > 0 ? <Link className="btn" href={href(i - 1)}>← {FICHES[i - 1].title}</Link> : <span />}
-        <button className="btn pri big" onClick={markRead}>
-          {done ? `Suivant : ${nextLabel} →` : `J'ai compris · +10 XP →`}
-        </button>
-      </div>
+      {f.blocs.slice(0, shown).map((b, k) =>
+        b.kind === "check"
+          ? <Check key={k} b={b} solved={done || checks.indexOf(k) < solved} onSolved={() => setSolved((n) => n + 1)} />
+          : <Block key={k} b={b} />)}
+      {allSolved ? (
+        <>
+          <div className="retenir">
+            <p className="ex-title">À retenir</p>
+            <ul>{f.retenir.map((t, k) => <li key={k}><Rich text={t} /></li>)}</ul>
+          </div>
+          <div className="fiche-foot">
+            {prev !== undefined ? <Link className="btn" href={href(prev)}>← {FICHES[prev].title}</Link> : <span />}
+            <button className="btn pri big" onClick={markRead}>
+              {done ? `Suivant : ${nextLabel} →` : `J'ai compris · +10 XP →`}
+            </button>
+          </div>
+        </>
+      ) : (
+        <p className="check-more muted">La suite de la fiche s&apos;ouvre quand tu as trouvé la bonne réponse · {solved}/{checks.length}</p>
+      )}
     </article>
   );
 }

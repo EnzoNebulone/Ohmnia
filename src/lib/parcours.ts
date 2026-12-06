@@ -40,7 +40,7 @@ const cours = (level: number, ch: number): PathNode => {
   return {
     id: level === 1 ? `cours-${ch}` : `n${level}-cours-${ch}`, level, kind: "cours", ref: coursRef(level, ch), title: c.chapitres[ch - 1],
     goal: `Lire les ${c.fiches.filter((f) => f.chapitre === ch).length} fiches et réussir le quiz sans faute`,
-    href: `/niveau/${level}/cours?f=${c.fiches.findIndex((f) => f.chapitre === ch) + 1}`,
+    href: `/niveau/${level}/cours?f=${(c.order.find((i) => c.fiches[i].chapitre === ch) ?? 0) + 1}`,
   };
 };
 const mission = (id: string): PathNode => {
@@ -88,8 +88,15 @@ const NIVEAU_1: PathNode[] = [
   defi("autonomie"),
   defi("puissance"),
   cours(1, 7),
-  defi("rc"),
   cours(1, 8),
+  cours(1, 9),
+  cours(1, 10),
+  defi("rc"),
+  cours(1, 11),
+  cours(1, 12),
+  cours(1, 13),
+  cours(1, 14),
+  cours(1, 15),
   montage("panne"),
   defi("eclair"),
   { id: "certif", level: 1, kind: "certif", ref: "niveau1", title: "Certification · Bases de l'électricité", goal: "Toutes les étapes du niveau validées", href: "/profil" },
@@ -135,7 +142,8 @@ const BONUS: Record<string, string> = {
 export function chapterDone(p: Progress, level: number, ch: number): boolean {
   const { fiches, quiz } = COURS[level];
   const c = courseOf(p, level);
-  return fiches.every((f, i) => f.chapitre !== ch || c.read.includes(i)) && quizPassed(p, level, ch);
+  const lu = (level === 1 && p.acquis?.includes(ch)) || fiches.every((f, i) => f.chapitre !== ch || c.read.includes(i));
+  return lu && quizPassed(p, level, ch);
 }
 
 export function defiRecord(p: Progress, id: string): number {

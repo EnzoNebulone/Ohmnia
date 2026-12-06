@@ -53,7 +53,8 @@ describe("quiz aléatoire", () => {
     expect(quizPassed(p, 2, 3)).toBe(true);
     expect(quizPassed(p, 2, 4)).toBe(false);
     const old = { ...EMPTY_PROGRESS, quiz: Object.fromEntries(COURS[1].quiz.slice(0, 20).map((q, i) => [i, q.answer])) };
-    for (let ch = 1; ch <= 8; ch++) expect(quizPassed(old, 1, ch)).toBe(true);
+    // Avant la v2.2, les chapitres 7 et 8 étaient le condensateur et le dépannage, devenus 10 et 15.
+    for (const ch of [1, 2, 3, 4, 5, 6, 10, 15]) expect(quizPassed(old, 1, ch)).toBe(true);
     // Les nouvelles questions arrivent juste après les anciennes.
     expect(COURS[1].quiz[20]).toBe(QUIZ_1_POOL[0]);
     expect(COURS[2].quiz[18]).toBe(QUIZ_2_POOL[0]);
