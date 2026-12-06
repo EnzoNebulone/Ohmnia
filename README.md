@@ -15,6 +15,17 @@ npm run build
 
 Node 22 ou plus récent.
 
+## Sauvegarde en ligne (Supabase)
+
+Sans configuration, Ohmnia garde la progression dans le navigateur. Pour la sauvegarder en ligne et la retrouver partout :
+
+1. Dans le tableau de bord Supabase, ouvre **SQL Editor**, colle le contenu de `supabase/migrations/0001_progress.sql` et exécute-le. Il crée la table `progress` et ses règles d'accès : chacun ne lit et n'écrit que sa propre ligne.
+2. Dans **Authentication > URL Configuration**, mets `http://localhost:3000` comme *Site URL* et ajoute `http://localhost:3000/profil` aux *Redirect URLs* (plus l'adresse du site s'il est en ligne).
+3. Copie `.env.example` en `.env.local` et remplis l'adresse du projet et la clé publiable (`sb_publishable_…`), visibles dans le bouton **Connect** ou dans **Settings > API Keys**. N'utilise jamais la clé secrète.
+4. Relance `npm run dev`, va sur **Mon profil** et demande un lien de connexion par e-mail.
+
+À la connexion, Ohmnia compare la progression du navigateur et celle en ligne, et garde la plus récente. Ensuite, chaque changement est envoyé quelques secondes plus tard.
+
 ## Organisation
 
 | Dossier | Contenu |
@@ -22,6 +33,8 @@ Node 22 ou plus récent.
 | `src/engine/` | Moteur de circuits (analyse nodale, LED, interrupteurs), banc du niveau 1, correction des missions, défi. Sans dépendance à React, testé avec Vitest. |
 | `src/content/niveau-1/` | Contenu du niveau 1 : fiches de cours, quiz et missions au format JSON. |
 | `src/components/` | Interface : banc de test en SVG, atelier, missions, cours, défi, progression. |
+| `src/lib/sync.ts`, `src/lib/supabase.ts` | Sauvegarde en ligne : client Supabase, choix entre version locale et en ligne. |
+| `supabase/migrations/` | Script SQL de la table `progress` et de ses règles d'accès. |
 | `src/lib/progress.ts` | Profil et progression (XP, badges datés, certificats, activité, compétences). Stockés dans le navigateur, avec export et import JSON depuis la page profil. |
 | `src/app/` | Pages Next.js : parcours, niveau 1 et profil. |
 

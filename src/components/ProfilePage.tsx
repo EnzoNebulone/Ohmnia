@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useProgress } from "./ProgressProvider";
 import { Avatar } from "./Avatar";
 import { BadgeGrid, certDate } from "./BadgeGrid";
+import { CloudPanel } from "./CloudPanel";
 import {
   AVATAR_COLORS, BADGES, EMPTY_PROGRESS, GOALS, LEVELS, XP_PER_LEVEL, dayKey, formatDay, levelOf, levelProgress,
   migrate, parseDay, rankOf, skills, streak, type Goal, type Profile,
@@ -71,7 +72,9 @@ function CreateProfile() {
           {hasProgress ? ` Tes ${progress.xp} XP déjà gagnés y seront rattachés.` : ""}
         </p>
         <ProfileForm submitLabel="Créer mon profil" onSubmit={(p) => update((s) => ({ ...s, profile: { ...p, createdAt: dayKey() } }))} />
-        <p className="muted small" style={{ marginTop: 16 }}>Ton profil est enregistré dans ce navigateur uniquement.</p>
+        <div className="pform" style={{ marginTop: 16 }}>
+          <CloudPanel compact />
+        </div>
       </div>
     </main>
   );
@@ -239,7 +242,9 @@ function ProfileView() {
 
       <section className="band alt">
         <div className="wrap">
-          <h2>Mes données</h2>
+          <h2>Sauvegarde en ligne</h2>
+          <CloudPanel />
+          <h2 style={{ marginTop: 28 }}>Mes données</h2>
           <DataTools />
         </div>
       </section>
@@ -316,7 +321,7 @@ function DataTools() {
 
   return (
     <div className="data">
-      <p>Ta progression n&apos;est enregistrée que dans ce navigateur. Exporte-la pour la garder ou la transférer sur un autre ordinateur.</p>
+      <p>Ta progression est toujours gardée dans ce navigateur, et en ligne si tu es connecté. L&apos;export te donne en plus une copie dans un fichier.</p>
       <div className="seg">
         <button className="btn" onClick={exportFile}>Exporter ma progression</button>
         <button className="btn" onClick={() => setImporting((v) => !v)}>Importer une sauvegarde</button>
@@ -337,7 +342,7 @@ function DataTools() {
       )}
       {confirmReset && (
         <div className="st bad">
-          Tout ton profil, ton XP, tes badges et tes certifications seront effacés de ce navigateur.
+          Tout ton profil, ton XP, tes badges et tes certifications seront effacés de ce navigateur, et de ta sauvegarde en ligne si tu es connecté.
           <div className="seg" style={{ marginTop: 10 }}>
             <button className="btn danger" onClick={() => { replace(EMPTY_PROGRESS); setConfirmReset(false); toast("Progression remise à zéro"); }}>Oui, tout effacer</button>
             <button className="btn" onClick={() => setConfirmReset(false)}>Annuler</button>
