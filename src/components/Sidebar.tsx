@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useProgress } from "./ProgressProvider";
 import { LEVELS, levelProgress } from "@/lib/progress";
 import { SECTIONS, nextStep, sectionStatus } from "@/lib/nextStep";
-import { ThemeToggle } from "./ThemeToggle";
 
 /** Menu latéral : le fil rouge du parcours, chaque section à un clic. */
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -20,8 +19,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     <nav className="sidebar" aria-label="Parcours">
       <Link href="/" className="logo" onClick={onNavigate}>
         <svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true">
-          <rect width="34" height="34" rx="8" fill="#ffc21a" />
-          <path d="M19 4 9 19h7l-2 11 11-16h-7z" fill="#12338a" />
+          <rect width="34" height="34" rx="8" fill="#4f7b86" />
+          <path d="M19 4 9 19h7l-2 11 11-16h-7z" fill="#d7eef3" />
         </svg>
         Ohmnia
       </Link>
@@ -70,10 +69,6 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           ),
         )}
       </ol>
-
-      <div className="nav-foot">
-        <ThemeToggle />
-      </div>
     </nav>
   );
 }

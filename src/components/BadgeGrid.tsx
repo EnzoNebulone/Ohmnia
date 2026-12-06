@@ -6,8 +6,8 @@ import { useProgress } from "./ProgressProvider";
 export function BadgeIcon({ on }: { on: boolean }) {
   return (
     <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
-      <path d="M20 2l15 8v20l-15 8-15-8V10z" fill={on ? "#ffc21a" : "none"} stroke={on ? "#c18f00" : "currentColor"} strokeWidth="2" />
-      <path d="M22 9l-7 12h5l-2 10 8-13h-5z" fill={on ? "#12338a" : "currentColor"} />
+      <path d="M20 2l15 8v20l-15 8-15-8V10z" fill={on ? "#4f7b86" : "none"} stroke={on ? "#d7eef3" : "currentColor"} strokeWidth="2" />
+      <path d="M22 9l-7 12h5l-2 10 8-13h-5z" fill={on ? "#d7eef3" : "currentColor"} />
     </svg>
   );
 }

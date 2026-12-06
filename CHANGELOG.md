@@ -2,7 +2,7 @@
 
 ## 1.1.1
 
-- Refonte de l'interface, mode sombre par défaut (bascule vers le clair dans le menu, mémorisée).
+- Refonte de l'interface en mode sombre uniquement, avec la palette #0D1416, #1B2A2F, #2E454E, #4F7B86, #D7EEF3.
 - Menu latéral permanent, fil rouge du parcours : prochaine étape, tableau de bord, niveaux, et les 4 sections du niveau 1 avec leur avancement. Tiroir sur mobile.
 - Chaque section a sa propre adresse (`/niveau/1/cours`, `atelier`, `missions`, `defi`) : tout est accessible en 2 clics maximum, et l'état du banc est conservé d'une section à l'autre.
 - Tableau de bord d'accueil avec la prochaine étape en un clic.
