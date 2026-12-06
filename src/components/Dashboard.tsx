@@ -24,7 +24,8 @@ export function Dashboard() {
   const done = states.filter((s) => s.status === "done").length;
   const current = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    if (loaded) current.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    // On ne fait défiler la carte que si l'étape en cours est loin dans le parcours.
+    if (loaded && done > 3) current.current?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [loaded]);
 
   return (
