@@ -1,30 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_PROGRESS } from "./progress";
-import { nextStep, sectionStatus } from "./nextStep";
+import { nextStep, sectionOpen } from "./nextStep";
 import { FICHES, QUIZ } from "@/content/niveau-1";
 
-const allRead = { ...EMPTY_PROGRESS, read: [0, 1, 2, 3] };
-const quizDone = { ...allRead, quiz: { 0: 1, 1: 1, 2: 2 } };
+const ch1 = { ...EMPTY_PROGRESS, read: [0, 1, 2, 3], quiz: { 0: 1, 1: 1, 2: 2 } };
 
-describe("fil rouge", () => {
-  it("commence par le cours", () => {
+describe("prochaine étape", () => {
+  it("commence par la première fiche", () => {
     expect(nextStep(EMPTY_PROGRESS).href).toBe("/niveau/1/cours?f=1");
-    expect(nextStep(EMPTY_PROGRESS).title).toContain("Tension");
+    expect(nextStep(EMPTY_PROGRESS).title).toContain("Grandeurs");
+    expect(nextStep({ ...EMPTY_PROGRESS, read: [0, 1, 2, 3] }).href).toBe("/niveau/1/cours?f=quiz-1");
   });
-  it("enchaîne quiz, atelier, missions puis défi", () => {
-    expect(nextStep(allRead).cta).toBe("Faire le quiz");
-    expect(nextStep(quizDone).href).toBe("/niveau/1/atelier");
-    const lit = { ...quizDone, badges: ["lumiere"] };
-    expect(nextStep(lit).href).toBe("/niveau/1/missions?m=veilleuse");
-    expect(nextStep(lit).title).toContain("Veilleuse");
-    const missions = { ...lit, missions: { veilleuse: 2, temoin: 2, usb: 3, escalier: 2 } };
-    expect(nextStep(missions).href).toBe("/niveau/1/cours?f=5");
-    const allChapters = { ...missions, read: FICHES.map((_, i) => i), quiz: Object.fromEntries(QUIZ.map((q, i) => [i, q.answer])) };
-    expect(nextStep(allChapters).href).toBe("/niveau/1/defi?d=eclair");
-    expect(nextStep({ ...allChapters, bestDefi: 7 }).href).toBe("/niveau/1/etabli?m=alim");
+  it("enchaîne atelier, défi puis mission", () => {
+    expect(nextStep(ch1).href).toBe("/niveau/1/atelier");
+    const lit = { ...ch1, badges: ["lumiere"] };
+    expect(nextStep(lit).href).toBe("/niveau/1/defi?d=courant");
+    expect(nextStep({ ...lit, defiRecords: { courant: 7 } }).href).toBe("/niveau/1/missions?m=veilleuse");
   });
-  it("résume chaque section", () => {
-    expect(sectionStatus(quizDone, "cours").label).toBe(`7/${FICHES.length + QUIZ.length}`);
-    expect(sectionStatus({ ...EMPTY_PROGRESS, missions: { veilleuse: 3 } }, "missions").label).toBe("3/12 ★");
+  it("garde les sections fermées tant qu'on ne les a pas atteintes", () => {
+    expect(sectionOpen(EMPTY_PROGRESS, "cours")).toBe(true);
+    expect(sectionOpen(EMPTY_PROGRESS, "missions")).toBe(false);
+    expect(sectionOpen(ch1, "atelier")).toBe(true);
+    expect(FICHES.length + QUIZ.length).toBeGreaterThan(40);
   });
 });

@@ -11,7 +11,6 @@ export interface MontageCtx {
   board: Board;
   sim: BoardState;
   log: Measure[];
-  crimped: number;
 }
 
 export interface Check { label: string; ok: boolean }
@@ -23,8 +22,6 @@ export interface Montage {
   brief: string;
   /** Conseils de méthode, affichés repliés. */
   tips: string[];
-  /** Les deux fils de la pile sont à préparer avant tout. */
-  crimp?: boolean;
   start: Part[];
   tray: { resistors: number[] | "E12"; leds: LedColor[] };
   checks: (c: MontageCtx) => Check[];
@@ -37,30 +34,6 @@ const noOverload = (c: MontageCtx) => !Object.values(c.sim.parts).some((p) => p.
 const ma = (c: MontageCtx, id: string) => (c.sim.parts[id]?.current ?? 0) * 1000;
 
 export const MONTAGES: Montage[] = [
-  {
-    id: "alim",
-    title: "Raccorder la pile",
-    client: "Préparation du poste",
-    brief: "Le coupleur de pile 9 V arrive avec des fils nus. Pose un embout de câblage sur chaque fil, serre-les dans le bornier à vis de la breadboard, puis contrôle la tension des rails.",
-    tips: [
-      "Le fil fait 0,5 mm². L'encoche de la pince à dénuder, l'embout et le fil doivent avoir la même section.",
-      "On dénude à la longueur de la partie métallique de l'embout (8 mm), on torsade les brins, puis on sertit avec la pince à empreinte carrée.",
-      "Un sertissage se contrôle : on tire franchement sur l'embout. S'il bouge, on recommence.",
-    ],
-    crimp: true,
-    start: [],
-    tray: { resistors: [], leds: [] },
-    checks: (c) => [
-      { label: "Fil rouge serti et contrôlé", ok: c.crimped >= 1 },
-      { label: "Fil noir serti et contrôlé", ok: c.crimped >= 2 },
-      { label: "Pile allumée", ok: c.board.power && c.board.supply },
-      {
-        label: "Tension des rails du haut mesurée (≈ 9 V)",
-        ok: c.log.some((m) => m.mode === "V" && m.power && stripOf(m.red) === "T+" && stripOf(m.black) === "T-" && m.value > 8.5),
-      },
-    ],
-    xpPerStar: 30,
-  },
   {
     id: "premiere-led",
     title: "Première LED sur breadboard",

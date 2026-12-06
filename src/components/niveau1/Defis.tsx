@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { DEFIS, SERIE_LENGTH, checkAnswer, colorName, generateQuestion, type DefiDef, type DefiQuestion } from "@/engine/defi";
 import { fr } from "./ui";
+import { DEFI_PASS, ECLAIR_PASS, PARCOURS, access } from "@/lib/parcours";
+import { LockedNote } from "../Locked";
 
 const CHRONO = 60;
 const recordOf = (d: DefiDef, rec: Record<string, number>, best: number) => (d.id === "eclair" ? Math.max(best, rec.eclair ?? 0) : rec[d.id] ?? 0);
@@ -21,6 +23,20 @@ export function DefiList() {
       <ul className="cards">
         {DEFIS.map((d) => {
           const rec = recordOf(d, progress.defiRecords, progress.bestDefi);
+          const a = access(progress, "defi", d.id);
+          if (!a.open) {
+            return (
+              <li key={d.id}>
+                <div className="card is-locked" aria-disabled="true">
+                  <span className="card-top"><span className="tag ghost">{d.mode === "chrono" ? `${CHRONO} s chrono` : `${SERIE_LENGTH} questions`}</span></span>
+                  <b className="card-title">{d.title}</b>
+                  <span className="muted small">{d.pitch}</span>
+                  <LockedNote after={a.after} />
+                </div>
+              </li>
+            );
+          }
+          const goal = PARCOURS.some((n) => n.kind === "defi" && n.ref === d.id) ? (d.id === "eclair" ? ECLAIR_PASS : DEFI_PASS) : null;
           return (
             <li key={d.id}>
               <Link href={`/niveau/1/defi?d=${d.id}`} className={`card${d.id === "eclair" ? " hot" : ""}`}>
@@ -30,7 +46,7 @@ export function DefiList() {
                 </span>
                 <b className="card-title">{d.title}</b>
                 <span className="muted small">{d.pitch}</span>
-                <span className="card-meta">Record : {rec}{d.mode === "serie" ? `/${SERIE_LENGTH}` : ""}</span>
+                <span className="card-meta">Record : {rec}{d.mode === "serie" ? `/${SERIE_LENGTH}` : ""}{goal !== null && (rec >= goal ? " · validé ✓" : ` · objectif ${goal}`)}</span>
               </Link>
             </li>
           );
@@ -54,13 +70,15 @@ export function DefiRun({ d }: { d: DefiDef }) {
   const [input, setInput] = useState("");
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [prevRecord, setPrevRecord] = useState(0);
+  const [combo, setCombo] = useState(0);
   const finished = useRef(false);
   const field = useRef<HTMLInputElement>(null);
+  const target = PARCOURS.some((n) => n.kind === "defi" && n.ref === d.id) ? (d.id === "eclair" ? ECLAIR_PASS : DEFI_PASS) : null;
 
   const start = useCallback(() => {
     finished.current = false;
     setPhase("count"); setCount(3); setLeft(CHRONO); setAsked(0); setScore(0);
-    setQ(generateQuestion(Math.random, d.kinds)); setInput(""); setFeedback(null);
+    setQ(generateQuestion(Math.random, d.kinds)); setInput(""); setFeedback(null); setCombo(0);
   }, [d]);
 
   useEffect(() => { start(); }, [start]);
@@ -105,7 +123,9 @@ export function DefiRun({ d }: { d: DefiDef }) {
     const nextScore = score + (ok ? 1 : 0);
     setScore(nextScore);
     const digits = q.answer >= 100 ? 0 : q.answer >= 10 ? 1 : 2;
-    setFeedback({ ok, text: ok ? "Juste." : `Raté : c'était ${fr(q.answer, digits)} ${q.unit}.` });
+    const c = ok ? combo + 1 : 0;
+    setCombo(c);
+    setFeedback({ ok, text: ok ? (c >= 3 ? `Juste · combo ×${c} !` : "Juste.") : `Raté : c'était ${fr(q.answer, digits)} ${q.unit}.` });
     const n = asked + 1;
     setAsked(n);
     if (d.mode === "serie" && n >= SERIE_LENGTH) { finish(nextScore); return; }
@@ -154,6 +174,7 @@ export function DefiRun({ d }: { d: DefiDef }) {
           <p className="kicker">Bilan</p>
           <div className="timer">{score}{d.mode === "serie" ? `/${SERIE_LENGTH}` : ""}</div>
           <p>{score > prevRecord ? "Nouveau record !" : `Record : ${prevRecord}${d.mode === "serie" ? `/${SERIE_LENGTH}` : ""}`}</p>
+          {target !== null && <p className={`st ${score >= target ? "ok" : "warn"}`}>{score >= target ? "Objectif de l'étape atteint." : `Objectif de l'étape : ${target}. Encore ${target - score} bonne${target - score > 1 ? "s" : ""} réponse${target - score > 1 ? "s" : ""}.`}</p>}
           <div className="seg center">
             <button className="btn pri big" onClick={start}>Rejouer</button>
             <Link className="btn big" href="/niveau/1/defi">Choisir un autre défi</Link>

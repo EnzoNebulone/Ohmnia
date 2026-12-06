@@ -1,36 +1,37 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { useProgress } from "./ProgressProvider";
-import { LEVELS, levelProgress, streak } from "@/lib/progress";
-import { SECTIONS, nextStep, sectionStatus } from "@/lib/nextStep";
+import { Lock } from "./Locked";
+import { LEVELS, XP_PER_LEVEL, levelOf, levelProgress, streak } from "@/lib/progress";
+import { nextStep, stepOf } from "@/lib/nextStep";
+import { PARCOURS, pathState, type NodeKind } from "@/lib/parcours";
 
-const PHARES = [
-  "Allumer et protéger une LED sur une pile 9 V",
-  "Consigner un circuit avant intervention",
-  "Câbler la cuisine d'un appartement neuf",
-  "Concevoir l'alimentation 12 V d'un éclairage LED",
-  "Réaliser une alarme à détecteur de présence",
-  "Câbler le démarrage d'un convoyeur avec inversion de sens",
-  "Diagnostiquer une panne dans une armoire en production",
-];
+const KIND: Record<NodeKind, [string, string]> = {
+  cours: ["C", "Cours"], atelier: ["A", "Atelier"], mission: ["M", "Mission"],
+  defi: ["D", "Défi"], montage: ["3D", "Établi 3D"], certif: ["★", "Certification"],
+};
 
-/** Tableau de bord : la prochaine étape en grand, puis le parcours. */
+/** Tableau de bord : la prochaine étape, puis la carte du niveau, étape par étape. */
 export function Dashboard() {
-  const { progress } = useProgress();
+  const { progress, loaded } = useProgress();
   const step = nextStep(progress);
   const lp = levelProgress(progress);
   const days = streak(progress.activeDays);
   const name = progress.profile?.name;
+  const states = pathState(progress);
+  const done = states.filter((s) => s.status === "done").length;
+  const current = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    // On ne fait défiler la carte que si l'étape en cours est loin dans le parcours.
+    if (loaded && done > 3) current.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [loaded]);
 
   return (
     <main className="band">
       <div className="wrap">
         <h1>{name ? `Bonjour ${name}` : "Ton parcours d'électricien"}</h1>
-        <p className="muted">
-          {days > 0 ? `Série de ${days} jour${days > 1 ? "s" : ""} · ` : ""}
-          Sept niveaux, des bases à l&apos;armoire industrielle. Chacun se termine par une certification pratique.
-        </p>
 
         <section className="hero-step">
           <div>
@@ -41,36 +42,54 @@ export function Dashboard() {
           <Link className="btn pri big" href={step.href}>{step.cta}</Link>
         </section>
 
+        <dl className="dash-kpis">
+          <div><dt>Étapes validées</dt><dd>{done}/{PARCOURS.length}</dd></div>
+          <div><dt>Niveau</dt><dd>{levelOf(progress.xp)}</dd></div>
+          <div><dt>Prochain niveau dans</dt><dd>{XP_PER_LEVEL - (progress.xp % XP_PER_LEVEL)} XP</dd></div>
+          <div><dt>Série</dt><dd>{days} jour{days > 1 ? "s" : ""}</dd></div>
+        </dl>
+
         <section className="dash-level">
           <div className="plrow">
-            <h2>Niveau 1 · Fondamentaux</h2>
+            <h2>Niveau 1 · {LEVELS[0].name}</h2>
             <span>{Math.round(lp[0] * 100)} %</span>
           </div>
           <div className="meter thin"><i style={{ width: `${lp[0] * 100}%` }} /></div>
-          <div className="dash-sections">
-            {SECTIONS.map((s) => {
-              const st = sectionStatus(progress, s.id);
+          <ol className="map">
+            {states.map(({ node, status, ratio }, i) => {
+              const [icon, kind] = KIND[node.kind];
+              const href = status === "current" ? step.href : stepOf(progress, node).href;
+              const body = (
+                <>
+                  <span className="pin">{status === "done" ? "✓" : status === "locked" ? <Lock /> : icon}</span>
+                  <span className="map-txt">
+                    <small>Étape {i + 1} · {kind}</small>
+                    <b>{node.title}</b>
+                    <span>{node.goal}</span>
+                    {status === "current" && ratio > 0 && <span className="meter thin"><i style={{ width: `${ratio * 100}%` }} /></span>}
+                  </span>
+                  <span className="map-chip">{status === "done" ? "Validée" : status === "current" ? "À faire" : ""}</span>
+                </>
+              );
               return (
-                <Link key={s.id} href={s.href} className="dash-card">
-                  <b>{s.label}</b>
-                  <span className="muted">{st.label}</span>
-                  <div className="meter thin"><i style={{ width: `${st.ratio * 100}%` }} /></div>
-                </Link>
+                <li key={node.id} className={status} ref={status === "current" ? current : undefined} aria-current={status === "current" ? "step" : undefined}>
+                  {status === "locked" ? body : <Link className="map-link" href={href}>{body}</Link>}
+                </li>
               );
             })}
-          </div>
+          </ol>
         </section>
 
-        <h2 style={{ marginTop: 32 }}>Le parcours</h2>
+        <h2 style={{ marginTop: 32 }}>Les sept niveaux</h2>
         <ol className="parcours">
           {LEVELS.map(({ name: lname, cert }, i) => (
             <li key={lname} className={i === 0 ? "open" : "locked"}>
               <span className="num">{i + 1}</span>
               <div>
                 <h3>{lname}</h3>
-                <p className="muted small">Mission phare : {PHARES[i]} · Certification : {cert}</p>
+                <p className="muted small">Certification : {cert}</p>
               </div>
-              {i === 0 ? <Link className="btn" href="/niveau/1/atelier">Ouvrir</Link> : <span className="muted small">Verrouillé</span>}
+              {i === 0 ? <span className="muted small">{Math.round(lp[0] * 100)} %</span> : <span className="muted small"><Lock /> Après le niveau {i}</span>}
             </li>
           ))}
         </ol>

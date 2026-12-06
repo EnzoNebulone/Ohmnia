@@ -7,6 +7,8 @@ import { LEDS } from "@/engine/leds";
 import { gradeMission, type Grade, type Mission } from "@/engine/mission";
 import { MISSIONS } from "@/content/niveau-1";
 import { ResistorPicker, Stars, fr } from "./ui";
+import { access } from "@/lib/parcours";
+import { LockedNote } from "../Locked";
 
 /** Toutes les missions du niveau, en cartes : un clic ouvre la mission en plein écran. */
 export function MissionList() {
@@ -21,6 +23,19 @@ export function MissionList() {
       <ul className="cards">
         {MISSIONS.map((m, i) => {
           const stars = progress.missions[m.id] ?? 0;
+          const a = access(progress, "mission", m.id);
+          if (!a.open) {
+            return (
+              <li key={m.id}>
+                <div className="card is-locked" aria-disabled="true">
+                  <span className="card-top"><span className="card-num">{i + 1}</span></span>
+                  <b className="card-title">{m.title}</b>
+                  <span className="muted small">{m.client}</span>
+                  <LockedNote after={a.after} />
+                </div>
+              </li>
+            );
+          }
           return (
             <li key={m.id}>
               <Link href={`/niveau/1/missions?m=${m.id}`} className={`card${m.id === next ? " hot" : ""}`}>
@@ -97,7 +112,7 @@ export function MissionPanel(props: {
       ) : (
         <div className="st warn">Calcule ta résistance, puis mets sous tension.</div>
       )}
-      {props.grade && props.grade.stars >= 2 && nextMission && (
+      {props.grade && props.grade.stars >= 2 && nextMission && access(progress, "mission", nextMission.id).open && (
         <Link className="btn pri big next-btn" href={`/niveau/1/missions?m=${nextMission.id}`}>Mission suivante : {nextMission.title} →</Link>
       )}
       <p className="muted small">

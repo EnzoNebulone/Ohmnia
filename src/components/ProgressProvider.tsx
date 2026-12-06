@@ -6,6 +6,10 @@ import {
   type Criterion, type Progress, type Stats,
 } from "@/lib/progress";
 import { cloudConfigured, supabase } from "@/lib/supabase";
+import { NODE_XP, PARCOURS, currentIndex, nodeDone } from "@/lib/parcours";
+import { stepOf } from "@/lib/nextStep";
+import { levelOf } from "@/lib/progress";
+import Link from "next/link";
 import { choose, fetchRemote, pushRemote } from "@/lib/sync";
 
 export interface CloudState {
@@ -47,11 +51,18 @@ function withBadge(p: Progress, id: string, today: string): Progress {
   return { ...p, badges: [...p.badges, id], badgeDates: { ...p.badgeDates, [id]: today } };
 }
 
-/** Règles appliquées après chaque changement : activité du jour, série, certification. */
-function settle(next: Progress): { p: Progress; events: string[] } {
+/** Règles appliquées après chaque changement : étapes validées, niveau, série, certification. */
+function settle(next: Progress, prev: Progress): { p: Progress; events: string[] } {
   const today = dayKey();
   const events: string[] = [];
   let p = markActive({ ...next, updatedAt: Date.now() }, today);
+  // Chaque étape du fil qui vient d'être validée rapporte un bonus et se fête.
+  for (const n of PARCOURS) {
+    if (n.kind !== "certif" && nodeDone(p, n) && !nodeDone(prev, n)) {
+      p = { ...p, xp: p.xp + NODE_XP };
+      events.push(`node:${n.id}`);
+    }
+  }
   if (streak(p.activeDays, today) >= 3 && !p.badges.includes("assidu")) {
     p = withBadge(p, "assidu", today);
     events.push("badge:assidu");
@@ -62,6 +73,7 @@ function settle(next: Progress): { p: Progress; events: string[] } {
     p = withBadge(p, "certifie", today);
     events.push("cert:niveau1");
   }
+  if (levelOf(p.xp) > levelOf(prev.xp)) events.push(`level:${levelOf(p.xp)}`);
   return { p, events };
 }
 
@@ -86,11 +98,19 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     timer.current = setTimeout(() => setMessage(""), 2600);
   }, []);
 
+  const [party, setParty] = useState<Party | null>(null);
   const announce = useCallback(
     (events: string[]) => {
+      const node = events.findLast((e) => e.startsWith("node:"));
+      const level = events.find((e) => e.startsWith("level:"));
+      if (events.includes("cert:niveau1")) setParty({ kind: "cert", title: "Certification obtenue", sub: "Bases de l'électricité · +200 XP. Le niveau 2 se prépare." });
+      else if (node) setParty({ kind: "node", id: node.slice(5), level: level ? +level.slice(6) : null });
+      else if (level) {
+        const n = +level.slice(6);
+        setParty((prev) => (prev?.kind === "node" ? { ...prev, level: n } : { kind: "level", title: `Niveau ${n} atteint`, sub: "Continue sur ta lancée : chaque étape rapporte de l'XP." }));
+      }
       for (const e of events) {
-        if (e === "cert:niveau1") setTimeout(() => toast("Certification obtenue : Bases de l'électricité · +200 XP"), 1200);
-        else if (e.startsWith("badge:")) {
+        if (e.startsWith("badge:")) {
           const b = BADGES.find((x) => x.id === e.slice(6));
           if (b) setTimeout(() => toast(`Badge débloqué : ${b.name}`), 900);
         }
@@ -102,7 +122,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const update = useCallback(
     (fn: (p: Progress) => Progress) => {
       setProgress((prev) => {
-        const { p, events } = settle(fn(prev));
+        const { p, events } = settle(fn(prev), prev);
         if (events.length) announce(events);
         return p;
       });
@@ -249,9 +269,62 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       value={{ progress, loaded, update, replace, award, badge, bump, toast, certCriteria: criteriaLevel1(progress), cloud }}
     >
       {children}
+      {party && <Celebration party={party} progress={progress} close={() => setParty(null)} />}
       <div className={`toast${message ? " on" : ""}`} role="status">
         {message}
       </div>
     </ProgressContext.Provider>
+  );
+}
+
+type Party = { kind: "node"; id: string; level: number | null } | { kind: "level" | "cert"; title: string; sub: string };
+
+const CONFETTI = Array.from({ length: 36 }, (_, i) => i);
+
+/** La fête : étape validée, ce qui vient de se débloquer, et la suite en un clic. */
+function Celebration({ party, progress, close }: { party: Party; progress: Progress; close: () => void }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [close]);
+  let title: string;
+  let sub: string;
+  let next: { href: string; title: string; cta: string } | null = null;
+  if (party.kind === "node") {
+    const i = PARCOURS.findIndex((n) => n.id === party.id);
+    const done = PARCOURS[i];
+    title = "Étape validée !";
+    sub = `${done?.title ?? ""} · +${NODE_XP} XP${party.level ? ` · Niveau ${party.level} atteint` : ""}`;
+    const cur = currentIndex(progress);
+    if (cur < PARCOURS.length) {
+      const st = stepOf(progress, PARCOURS[cur]);
+      next = { href: st.href, title: st.title, cta: st.cta };
+    }
+  } else {
+    title = party.title;
+    sub = party.sub;
+  }
+  return (
+    <div className="party" role="dialog" aria-modal="true" aria-label={title} onClick={close}>
+      <div className="confetti" aria-hidden="true">
+        {CONFETTI.map((i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 9) * 0.07}s`, background: ["#ffc700", "#f2f2f2", "#4fd685", "#ff5a4a", "#5a8bff"][i % 5] }} />)}
+      </div>
+      <div className="party-card" onClick={(e) => e.stopPropagation()}>
+        <div className="party-icon" aria-hidden="true">{party.kind === "cert" ? "★" : party.kind === "level" ? "↑" : "✓"}</div>
+        <h2>{title}</h2>
+        <p className="muted">{sub}</p>
+        {next && (
+          <div className="party-next">
+            <small>Débloqué</small>
+            <b>{next.title}</b>
+          </div>
+        )}
+        <div className="seg center">
+          {next ? <Link className="btn pri big" href={next.href} onClick={close}>{next.cta} →</Link> : <button className="btn pri big" onClick={close}>Continuer</button>}
+          {next && <button className="btn big" onClick={close}>Plus tard</button>}
+        </div>
+      </div>
+    </div>
   );
 }

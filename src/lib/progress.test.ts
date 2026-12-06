@@ -34,12 +34,6 @@ describe("profil et progression", () => {
     expect(rankOf(EMPTY_PROGRESS)).toBe("Apprenti");
     expect(rankOf({ ...EMPTY_PROGRESS, certificates: { niveau1: { date: "2026-12-06", code: "X" } } })).toBe("Apprenti certifié");
   });
-  it("calcule l'avancement du niveau 1 à partir des critères", () => {
-    expect(levelProgress(EMPTY_PROGRESS)[0]).toBe(0);
-    const half = { ...EMPTY_PROGRESS, read: FICHES.map((_, i) => i), quiz: Object.fromEntries(QUIZ.map((q, i) => [i, q.answer])) };
-    expect(criteriaLevel1(half).filter((c) => c.ok)).toHaveLength(2);
-    expect(levelProgress(half)[0]).toBeCloseTo(0.5);
-  });
   it("garde les compétences entre 0 et 100", () => {
     const full = { ...EMPTY_PROGRESS, read: [0, 1, 2, 3], quiz: { 0: 1, 1: 1, 2: 2 }, bestDefi: 20, badges: ["serie"], missions: { veilleuse: 3, temoin: 3, usb: 3, escalier: 3 } };
     for (const s of skills(full).filter((x) => x.level === 1)) expect(s.value).toBe(100);

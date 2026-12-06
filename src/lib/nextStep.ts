@@ -1,9 +1,10 @@
 /**
  * Le fil rouge : la prochaine chose utile à faire, pour qu'un seul clic y mène.
  */
-import { CHAPITRES, FICHES, MISSIONS, QUIZ } from "@/content/niveau-1";
+import { FICHES, MISSIONS, QUIZ } from "@/content/niveau-1";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import type { Progress } from "./progress";
+import { PARCOURS, access, currentIndex, type PathNode } from "./parcours";
 
 export type Section = "cours" | "atelier" | "missions" | "defi" | "etabli";
 
@@ -47,51 +48,40 @@ export function sectionStatus(p: Progress, s: Section): { ratio: number; label: 
   }
 }
 
-/** Ce qui reste à faire dans un chapitre du cours : une fiche, puis son quiz. */
-function chapterStep(p: Progress, ch: number): Step | null {
-  const unread = FICHES.findIndex((f, i) => f.chapitre === ch && !p.read.includes(i));
-  if (unread >= 0) {
-    const f = FICHES[unread];
-    return { title: `Lire la fiche « ${f.title} »`, detail: `Chapitre ${ch} · ${CHAPITRES[ch - 1]}. ${f.minutes} minutes de lecture.`, href: `/niveau/1/cours?f=${unread + 1}`, cta: "Ouvrir la fiche" };
+/** Une section est ouverte dès que son premier contenu du fil est atteint. */
+export function sectionOpen(p: Progress, s: Section): boolean {
+  switch (s) {
+    case "cours": return true;
+    case "atelier": return access(p, "atelier", "atelier").open;
+    case "missions": return access(p, "mission", MISSIONS[0].id).open;
+    case "defi": return access(p, "defi", "courant").open;
+    case "etabli": return access(p, "montage", "premiere-led").open;
   }
-  const left = QUIZ.filter((q, i) => q.chapitre === ch && p.quiz[i] === undefined).length;
-  if (left > 0) {
-    return { title: `Quiz du chapitre ${ch}`, detail: `${left} question${left > 1 ? "s" : ""} sur « ${CHAPITRES[ch - 1]} ».`, href: `/niveau/1/cours?f=quiz-${ch}`, cta: "Faire le quiz" };
-  }
-  return null;
 }
 
-/**
- * L'ordre du parcours : chapitre 1, atelier et missions LED pour pratiquer tout de suite,
- * puis les chapitres 2 à 8, l'établi 3D, le défi et la certification.
- */
+const CTA: Record<PathNode["kind"], string> = {
+  cours: "Ouvrir le cours", atelier: "Aller à l'atelier", mission: "Lancer la mission",
+  defi: "Lancer le défi", montage: "Ouvrir l'établi", certif: "Voir mon profil",
+};
+
+/** Le lien le plus utile pour une étape de cours : la première fiche non lue, sinon le quiz. */
+function coursHref(p: Progress, ch: number): string {
+  const unread = FICHES.findIndex((f, i) => f.chapitre === ch && !p.read.includes(i));
+  return unread >= 0 ? `/niveau/1/cours?f=${unread + 1}` : `/niveau/1/cours?f=quiz-${ch}`;
+}
+
+export function stepOf(p: Progress, n: PathNode): Step {
+  const i = PARCOURS.indexOf(n);
+  const href = n.kind === "cours" ? coursHref(p, +n.ref) : n.href;
+  const kind = { cours: "Cours", atelier: "Atelier", mission: "Mission", defi: "Défi", montage: "Établi 3D", certif: "Certification" }[n.kind];
+  return { title: `${kind} : ${n.title}`, detail: `Étape ${i + 1} sur ${PARCOURS.length} · ${n.goal}.`, href, cta: CTA[n.kind] };
+}
+
+/** La prochaine étape du fil conducteur. */
 export function nextStep(p: Progress): Step {
-  const first = chapterStep(p, 1);
-  if (first) return first;
-  if (!p.badges.includes("lumiere")) {
-    return { title: "Allumer ta première LED", detail: "Règle la résistance sur le banc et regarde le multimètre.", href: "/niveau/1/atelier", cta: "Aller à l'atelier" };
+  const i = currentIndex(p);
+  if (i >= PARCOURS.length) {
+    return { title: "Niveau 1 terminé", detail: "Le niveau 2, Sécurité et matériel, arrive dans une prochaine version.", href: "/niveau/1/defi?d=expert", cta: "Défi Fondamentaux complets" };
   }
-  const mission = MISSIONS.find((m) => (p.missions[m.id] ?? 0) < 2);
-  if (mission) {
-    return { title: `Mission : ${mission.title}`, detail: `${mission.client}. Vise ${mission.target.minMilliamps} à ${mission.target.maxMilliamps} mA.`, href: `/niveau/1/missions?m=${mission.id}`, cta: "Lancer la mission" };
-  }
-  for (let ch = 2; ch <= CHAPITRES.length; ch++) {
-    const step = chapterStep(p, ch);
-    if (step) return step;
-  }
-  if (p.bestDefi < 6) {
-    return { title: "Réussir 6 calculs au Calcul éclair", detail: `Ton record : ${p.bestDefi}. 60 secondes, loi d'Ohm et puissance.`, href: "/niveau/1/defi?d=eclair", cta: "Lancer le défi" };
-  }
-  const montage = MONTAGES.find((m) => m.xpPerStar > 0 && !((p.montages?.[m.id] ?? 0) > 0));
-  if (montage) {
-    return { title: `Établi 3D : ${montage.title}`, detail: montage.brief, href: `/niveau/1/etabli?m=${montage.id}`, cta: "Ouvrir l'établi" };
-  }
-  if (!p.certificates.niveau1) {
-    return { title: "Finir le quiz sans faute", detail: "C'est le dernier critère de ta certification.", href: `/niveau/1/cours?f=quiz-${QUIZ[Math.max(0, QUIZ.findIndex((q, i) => p.quiz[i] !== q.answer))].chapitre}`, cta: "Revoir le quiz" };
-  }
-  const perfect = MISSIONS.find((m) => (p.missions[m.id] ?? 0) < 3);
-  if (perfect) {
-    return { title: "Viser 3 étoiles partout", detail: `Il te manque des étoiles sur « ${perfect.title} ».`, href: `/niveau/1/missions?m=${perfect.id}`, cta: "Rejouer la mission" };
-  }
-  return { title: "Niveau 1 terminé", detail: "Le niveau 2, Sécurité et matériel, arrive dans une prochaine version.", href: "/niveau/1/defi", cta: "Choisir un défi" };
+  return stepOf(p, PARCOURS[i]);
 }

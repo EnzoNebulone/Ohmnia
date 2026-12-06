@@ -16,6 +16,9 @@ import { MissionList, MissionPanel } from "./niveau1/Missions";
 import { DefiList, DefiRun } from "./niveau1/Defis";
 import { MontageList, MontageView } from "./etabli/Etabli";
 import { MONTAGES } from "@/content/niveau-1/montages";
+import { Lock, Locked } from "./Locked";
+import { access } from "@/lib/parcours";
+import { sectionOpen } from "@/lib/nextStep";
 
 type Tab = "cours" | "atelier" | "missions" | "defi" | "etabli";
 const TABS: [Tab, string][] = [["cours", "Cours"], ["atelier", "Atelier"], ["missions", "Missions"], ["defi", "Défi"], ["etabli", "Établi 3D"]];
@@ -42,7 +45,8 @@ export function Level1() {
   const mission = tab === "missions" ? MISSIONS.find((m) => m.id === params.get("m")) : undefined;
   const defi = tab === "defi" ? DEFIS.find((d) => d.id === params.get("d")) : undefined;
 
-  const { badge, bump, toast } = useProgress();
+  const { badge, bump, toast, progress } = useProgress();
+  const atelierAccess = access(progress, "atelier", "atelier");
 
   // L'atelier réagit en direct : une LED trop alimentée grille.
   const atelierConfig: BenchConfig = {
@@ -51,7 +55,7 @@ export function Level1() {
   };
   const atelierReading = useMemo(() => readBench(atelierConfig), [JSON.stringify(atelierConfig)]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (tab !== "atelier" || atelier.burnt || !atelier.closed) return;
+    if (tab !== "atelier" || !atelierAccess.open || atelier.burnt || !atelier.closed) return;
     if (atelierReading.burnt) {
       const peak = atelierReading.current;
       setAtelier((a) => ({ ...a, burnt: true, peak }));
@@ -62,10 +66,11 @@ export function Level1() {
       badge("lumiere");
       if (atelier.ledCount === 3) badge("serie");
     }
-  }, [tab, atelierReading, atelier.burnt, atelier.closed, atelier.ledCount, badge, bump, toast]);
+  }, [tab, atelierAccess.open, atelierReading, atelier.burnt, atelier.closed, atelier.ledCount, badge, bump, toast]);
 
   let body: React.ReactNode;
   if (tab === "cours") body = <Cours />;
+  else if (tab === "atelier" && !atelierAccess.open) body = <Locked after={atelierAccess.after} what="L'atelier" />;
   else if (tab === "atelier") {
     const on = atelier.closed && !atelier.burnt;
     body = (
@@ -79,7 +84,9 @@ export function Level1() {
       </div>
     );
   } else if (tab === "missions") {
+    const ma = mission && access(progress, "mission", mission.id);
     if (!mission) body = <MissionList />;
+    else if (ma && !ma.open) body = <Locked after={ma.after} what={`La mission « ${mission.title} »`} />;
     else {
       const id = mission.id;
       const ri = msel[id] ?? I100;
@@ -107,10 +114,14 @@ export function Level1() {
         </div>
       );
     }
-  } else if (tab === "defi") body = defi ? <DefiRun key={defi.id} d={defi} /> : <DefiList />;
+  } else if (tab === "defi") {
+    const da = defi && access(progress, "defi", defi.id);
+    body = !defi ? <DefiList /> : da && !da.open ? <Locked after={da.after} what={`Le défi « ${defi.title} »`} /> : <DefiRun key={defi.id} d={defi} />;
+  }
   else {
     const montage = MONTAGES.find((m) => m.id === params.get("m"));
-    body = montage ? <MontageView key={montage.id} m={montage} /> : <MontageList />;
+    const mo = montage && access(progress, "montage", montage.id);
+    body = !montage ? <MontageList /> : mo && !mo.open ? <Locked after={mo.after} what={`Le montage « ${montage.title} »`} /> : <MontageView key={montage.id} m={montage} />;
   }
 
   return (
@@ -121,9 +132,14 @@ export function Level1() {
           <h1 className="h-level">Les fondamentaux de l&apos;électricité</h1>
         </div>
         <nav className="tabs" aria-label="Sections du niveau 1">
-          {TABS.map(([k, t]) => (
-            <Link key={k} href={`/niveau/1/${k}`} aria-current={tab === k ? "page" : undefined}>{t}</Link>
-          ))}
+          {TABS.map(([k, t]) => {
+            const open = sectionOpen(progress, k === "defi" ? "defi" : k);
+            return (
+              <Link key={k} href={`/niveau/1/${k}`} aria-current={tab === k ? "page" : undefined} className={open ? "" : "is-locked"}>
+                {!open && <Lock />}{t}
+              </Link>
+            );
+          })}
         </nav>
       </div>
       {body}

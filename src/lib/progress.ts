@@ -2,7 +2,8 @@
  * Profil et progression de l'apprenant. Stockés dans le navigateur pour l'instant ;
  * l'interface ProgressStore permettra de brancher une base de données.
  */
-import { FICHES, MISSIONS, QUIZ } from "@/content/niveau-1";
+import { MISSIONS, QUIZ } from "@/content/niveau-1";
+import { PARCOURS, nodeDone, type NodeKind } from "./parcours";
 
 export type Goal = "decouverte" | "bricolage" | "reconversion" | "pro";
 
@@ -164,7 +165,7 @@ export const BADGES: Badge[] = [
   { id: "mainsure", name: "Main sûre", description: "4 missions à 2 étoiles ou plus" },
   { id: "eclair", name: "Calcul éclair", description: "8 bonnes réponses au défi" },
   { id: "etabli", name: "Sur l'établi", description: "Valider un premier montage en 3D" },
-  { id: "sertisseur", name: "Sertisseur", description: "Sertir et contrôler les fils de la pile" },
+  { id: "mesureur", name: "Main de mesureur", description: "Mesurer un courant sans faire fondre le fusible" },
   { id: "assidu", name: "Assidu", description: "S'entraîner 3 jours d'affilée" },
   { id: "certifie", name: "Certifié", description: "Obtenir une première certification" },
 ];
@@ -187,21 +188,19 @@ export interface Criterion {
   ratio: number;
 }
 
+/** Critères de la certification : chaque famille d'étapes du fil conducteur, validée en entier. */
 export function criteriaLevel1(p: Progress): Criterion[] {
-  const quizOk = QUIZ.filter((q, i) => p.quiz[i] === q.answer).length;
-  const missionsOk = MISSIONS.filter((m) => (p.missions[m.id] ?? 0) >= 2).length;
-  return [
-    { label: `Lire les ${FICHES.length} fiches de cours`, ok: p.read.length >= FICHES.length, detail: `${p.read.length}/${FICHES.length}`, ratio: p.read.length / FICHES.length },
-    { label: "Réussir tous les quiz sans faute", ok: quizOk === QUIZ.length, detail: `${quizOk}/${QUIZ.length}`, ratio: quizOk / QUIZ.length },
-    { label: "4 missions à 2 étoiles ou plus", ok: missionsOk >= MISSIONS.length, detail: `${missionsOk}/${MISSIONS.length}`, ratio: missionsOk / MISSIONS.length },
-    { label: "6 bonnes réponses au défi", ok: p.bestDefi >= 6, detail: `record ${p.bestDefi}`, ratio: Math.min(p.bestDefi / 6, 1) },
-  ];
+  const groups: [NodeKind, string][] = [["cours", "chapitres de cours"], ["atelier", "atelier"], ["mission", "missions à 2 étoiles"], ["montage", "montages de l'établi"], ["defi", "défis réussis"]];
+  return groups.map(([kind, label]) => {
+    const nodes = PARCOURS.filter((n) => n.kind === kind);
+    const ok = nodes.filter((n) => nodeDone(p, n)).length;
+    return { label: kind === "atelier" ? "Allumer une LED à l'atelier" : `${nodes.length} ${label}`, ok: ok === nodes.length, detail: `${ok}/${nodes.length}`, ratio: ok / nodes.length };
+  });
 }
 
-/** Avancement de chaque niveau du parcours, de 0 à 1. Seul le niveau 1 existe pour l'instant. */
 export function levelProgress(p: Progress): number[] {
-  const c = criteriaLevel1(p);
-  const l1 = p.certificates.niveau1 ? 1 : c.reduce((s, x) => s + x.ratio, 0) / c.length;
+  const steps = PARCOURS.filter((n) => n.kind !== "certif");
+  const l1 = p.certificates.niveau1 ? 1 : steps.filter((n) => nodeDone(p, n)).length / steps.length;
   return LEVELS.map((_, i) => (i === 0 ? l1 : 0));
 }
 

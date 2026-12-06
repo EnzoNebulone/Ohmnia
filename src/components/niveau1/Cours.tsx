@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { nextStep } from "@/lib/nextStep";
 import { useProgress } from "../ProgressProvider";
 import { CHAPITRES, FICHES, QUIZ } from "@/content/niveau-1";
 import type { Bloc } from "@/content/niveau-1/cours";
 import { Rich } from "./ui";
+import { access, chapterOpen } from "@/lib/parcours";
+import { Lock, Locked } from "../Locked";
 
 type View = number | { quiz: number };
 const href = (f: View) => `/niveau/1/cours?f=${typeof f === "number" ? f + 1 : `quiz-${f.quiz}`}`;
@@ -17,7 +20,7 @@ export function Cours() {
   const params = useSearchParams();
   const { progress } = useProgress();
   const f = params.get("f") ?? "";
-  const firstUnread = FICHES.findIndex((_, i) => !progress.read.includes(i));
+  const firstUnread = FICHES.findIndex((f, i) => !progress.read.includes(i) && chapterOpen(progress, f.chapitre));
   const n = Number(f) - 1;
   const qm = /^quiz(?:-(\d+))?$/.exec(f);
   const view: View = qm ? { quiz: Math.min(Math.max(Number(qm[1] ?? 1), 1), CHAPITRES.length) }
@@ -38,6 +41,13 @@ export function Cours() {
           const qs = quizOf(ch);
           const ok = qs.filter(([q, i]) => progress.quiz[i] === q.answer).length;
           const allRead = fiches.every(([, i]) => progress.read.includes(i));
+          if (!chapterOpen(progress, ch)) {
+            return (
+              <details key={ch} className="toc-ch is-locked">
+                <summary aria-disabled="true"><span className="toc-chn"><Lock /></span><span>{title}</span></summary>
+              </details>
+            );
+          }
           return (
             <details key={ch} className="toc-ch" open={fiches.some(([, i]) => isCurrent(i)) || isCurrent({ quiz: ch })}>
               <summary><span className="toc-chn">{ch}</span><span>{title}</span>{allRead && ok === qs.length && <span className="done">✓</span>}</summary>
@@ -61,7 +71,12 @@ export function Cours() {
           );
         })}
       </nav>
-      {typeof view === "number" ? <FicheView i={view} /> : <Quiz ch={view.quiz} />}
+      {(() => {
+        const ch = typeof view === "number" ? FICHES[view].chapitre : view.quiz;
+        const a = access(progress, "cours", String(ch));
+        if (!a.open) return <Locked after={a.after} what={`Le chapitre « ${CHAPITRES[ch - 1]} »`} />;
+        return typeof view === "number" ? <FicheView i={view} /> : <Quiz ch={view.quiz} />;
+      })()}
     </div>
   );
 }
@@ -145,7 +160,6 @@ function Quiz({ ch }: { ch: number }) {
   const ok = items.filter(([q, i]) => progress.quiz[i] === q.answer).length;
   // Refaire n'efface que les réponses fausses de ce chapitre : l'XP des bonnes reste acquise.
   const retry = () => update((p) => ({ ...p, quiz: Object.fromEntries(Object.entries(p.quiz).filter(([k, v]) => QUIZ[+k]?.chapitre !== ch || QUIZ[+k]?.answer === v)) }));
-  const nextFiche = FICHES.findIndex((x) => x.chapitre === ch + 1);
 
   return (
     <article className="fiche">
@@ -172,9 +186,7 @@ function Quiz({ ch }: { ch: number }) {
           <p className="qscore">{ok}/{items.length} bonnes réponses</p>
           {ok < items.length
             ? <button className="btn pri big" onClick={retry}>Refaire les questions ratées</button>
-            : nextFiche >= 0
-              ? <Link className="btn pri big" href={href(nextFiche)}>Chapitre suivant →</Link>
-              : <Link className="btn pri big" href="/niveau/1/etabli">Passer à l&apos;établi →</Link>}
+            : <Link className="btn pri big" href={nextStep(progress).href}>Étape suivante →</Link>}
         </div>
       )}
     </article>
