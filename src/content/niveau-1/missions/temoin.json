@@ -1,0 +1,11 @@
+{
+  "id": "temoin",
+  "level": 1,
+  "title": "Voyant de tableau 12 V",
+  "client": "Atelier Morel, menuiserie",
+  "brief": "Un voyant vert indique que l'alimentation 12 V de l'atelier est présente. Il doit bien se voir en plein jour.",
+  "setup": { "volts": 12, "ledColor": "vert", "ledCount": 1 },
+  "target": { "minMilliamps": 15, "maxMilliamps": 20 },
+  "resistorWatts": 0.25,
+  "xpPerStar": 50
+}

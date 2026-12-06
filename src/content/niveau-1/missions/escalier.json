@@ -1,0 +1,11 @@
+{
+  "id": "escalier",
+  "level": 1,
+  "title": "Balisage d'escalier",
+  "client": "Gîte des Trois Chênes",
+  "brief": "Trois LED blanches en série sur un bloc 12 V marquent les marches de la cave.",
+  "setup": { "volts": 12, "ledColor": "blanc", "ledCount": 3 },
+  "target": { "minMilliamps": 10, "maxMilliamps": 15 },
+  "resistorWatts": 0.25,
+  "xpPerStar": 50
+}
