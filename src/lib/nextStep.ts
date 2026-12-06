@@ -2,6 +2,7 @@
  * Le fil rouge : la prochaine chose utile à faire, pour qu'un seul clic y mène.
  */
 import { MISSIONS } from "@/content/niveau-1";
+import { CONCEPTIONS } from "@/engine/schema";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { COURS, parseCoursRef } from "@/content/cours";
 import { MISSIONS_2 } from "@/content/niveau-2/missions";
@@ -38,7 +39,7 @@ export function sectionStatus(p: Progress, s: Section, level = 1): { ratio: numb
       return { ratio: done / total, label: `${done}/${total}` };
     }
     case "missions": {
-      const ids = level === 1 ? MISSIONS.map((m) => m.id) : MISSIONS_2.map((m) => m.id);
+      const ids = level === 1 ? [...MISSIONS.map((m) => m.id), ...CONCEPTIONS.map((m) => m.id)] : MISSIONS_2.map((m) => m.id);
       const stars = ids.reduce((n, id) => n + (p.missions[id] ?? 0), 0);
       return { ratio: stars / (ids.length * 3), label: `${stars}/${ids.length * 3} ★` };
     }

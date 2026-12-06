@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 2.3.0
+
+Livraison 3 des retours d'usage : défis refaits, schéma dessiné de A à Z.
+
+- **Défis en trois paliers** : chaque série de 10 questions monte d'un cran. D'abord 3 questions d'échauffement (la formule directe), puis 4 d'application (formule retournée, conversions, valeur normalisée à choisir), puis 3 situations (plusieurs étapes, cas concrets).
+- **Fini le même calcul répété** : plus de 100 modèles de questions au lieu d'un seul par défi. Une série ne repose jamais un modèle tant qu'il en reste d'autres, et alterne calculs et questions à choix.
+- **Correction expliquée** : en série, chaque réponse, juste ou fausse, affiche le calcul complet avant la question suivante. En chrono, l'explication s'affiche après une erreur.
+- **4 nouveaux défis** pour les chapitres ajoutés en v2.2 : Signaux et oscilloscope, Alimentation, Filtres, Dépannage. Ils prennent place dans le parcours.
+- **Missions « Concevoir le schéma »** : une feuille blanche et un cahier des charges. On pose soi-même la pile, les résistances (valeur au choix), les LED, les interrupteurs, le voltmètre et les fils, puis on met sous tension. Le schéma est simulé et corrigé point par point.
+- **6 missions de conception** : lampe de poche, commande à deux mains (ET : interrupteurs en série), appel depuis deux pièces (OU : en parallèle), deux voyants indépendants (une branche chacun), tension de référence (pont diviseur et voltmètre), guirlande économe (LED en série). Chacune se rejoue avec d'autres valeurs ; elles sont réparties dans le parcours.
+- Le brouillon de chaque schéma est gardé d'une visite à l'autre.
+
 ## 2.2.0
 
 Livraison 2 des retours d'usage : le cours du niveau 1 refait sur le plan de « The Art of Electronics » (chapitre 1 et annexes). Textes, schémas et exercices originaux ; le livre sert de plan.
