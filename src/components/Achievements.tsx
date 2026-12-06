@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useProgress } from "./ProgressProvider";
 import { BadgeGrid, certDate } from "./BadgeGrid";
 
@@ -33,7 +32,6 @@ export function Achievements() {
               </ul>
             </div>
           )}
-          <p className="small" style={{ marginTop: 12 }}><Link href="/profil">Voir tout mon profil</Link></p>
         </div>
       </div>
     </section>

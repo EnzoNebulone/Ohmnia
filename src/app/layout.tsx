@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import { ProgressProvider } from "@/components/ProgressProvider";
-import { Header } from "@/components/Header";
+import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
 const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-text" });
 const condensed = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-title" });
+
+export const viewport = { themeColor: "#0f0f10", colorScheme: "dark" };
 
 export const metadata: Metadata = {
   title: "Ohmnia",
@@ -17,8 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="fr" className={`${barlow.variable} ${condensed.variable}`}>
       <body>
         <ProgressProvider>
-          <Header />
-          {children}
+          <AppShell>{children}</AppShell>
         </ProgressProvider>
       </body>
     </html>
