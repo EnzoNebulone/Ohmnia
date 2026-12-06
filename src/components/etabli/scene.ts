@@ -9,6 +9,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { COLS, ROWS, RAILS, allHoles, holesOfStrip, parseHole, stripOf, type BoardState, type HoleId, type Part } from "@/engine/breadboard";
 import { colorBands, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
+import { Fx } from "./fx";
 
 const LED_RGB: Record<LedColor, number> = { rouge: 0xff2a1a, jaune: 0xffc400, vert: 0x22dd44, bleu: 0x2a6bff, blanc: 0xf4f4ff };
 const P = 1; // pas des trous (2,54 mm réels)
@@ -82,6 +83,14 @@ export class EtabliScene {
   private trayKey = "";
   private current: "board" | "sheet" = "board";
   private probeRest = new THREE.Vector3(19, 0, 13);
+  private fx: Fx;
+  /** LED déjà grillées : l'explosion ne se joue qu'une fois, au moment où ça arrive. */
+  private deadSeen = new Set<string>();
+  private built = false;
+  private hot: { mesh: THREE.Mesh; pos: THREE.Vector3 }[] = [];
+  private previewGroup = new THREE.Group();
+  private selRing: THREE.Mesh;
+  private selected: THREE.Object3D | null = null;
 
   constructor(private host: HTMLElement, private ev: SceneEvents) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -127,7 +136,13 @@ export class EtabliScene {
     this.sheetTex = new THREE.CanvasTexture(this.sheetCanvas);
     this.sheetTex.anisotropy = 8;
     this.buildSheet();
-    this.scene.add(this.partsGroup, this.probesGroup, this.trayGroup);
+    this.scene.add(this.partsGroup, this.probesGroup, this.trayGroup, this.previewGroup);
+    this.fx = new Fx(this.scene);
+    // Anneau lumineux sous l'outil en main.
+    this.selRing = new THREE.Mesh(new THREE.RingGeometry(1, 1.25, 48), new THREE.MeshBasicMaterial({ color: 0xffc700, transparent: true, opacity: 0.9, toneMapped: false, side: THREE.DoubleSide, depthWrite: false }));
+    this.selRing.rotation.x = -Math.PI / 2;
+    this.selRing.visible = false;
+    this.scene.add(this.selRing);
 
     const el = this.renderer.domElement;
     el.addEventListener("pointermove", this.onMove);
@@ -150,8 +165,14 @@ export class EtabliScene {
     return { x: ((v.x + 1) / 2) * el.clientWidth, y: ((1 - v.y) / 2) * el.clientHeight };
   }
 
+  /** Court-circuit : étincelles sur les bornes de la pile. */
+  shortCircuit() {
+    this.fx.spark(new THREE.Vector3(-26, FRONT_Y + 5, -6));
+  }
+
   dispose() {
     this.disposed = true;
+    this.fx.dispose();
     cancelAnimationFrame(this.frame);
     this.controls.dispose();
     this.renderer.dispose();
@@ -205,6 +226,22 @@ export class EtabliScene {
       if (base === undefined) continue;
       o.position.y = o.userData.action === this.input?.tool ? base + 0.9 + Math.sin(t * 3) * 0.15 : base;
     }
+    // Outil en main : anneau jaune qui pulse dessous.
+    if (this.selected && this.selRing.visible) {
+      const box = new THREE.Box3().setFromObject(this.selected);
+      const c = box.getCenter(new THREE.Vector3());
+      const r = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 + 0.6;
+      const lift = this.selected.userData.baseY !== undefined ? this.selected.position.y - (this.selected.userData.baseY as number) : 0;
+      this.selRing.position.set(c.x, Math.max(FRONT_Y + 0.1, box.min.y - lift + 0.35), c.z);
+      this.selRing.scale.setScalar(r * (1 + Math.sin(t * 5) * 0.06));
+      (this.selRing.material as THREE.MeshBasicMaterial).opacity = 0.65 + Math.sin(t * 5) * 0.25;
+    }
+    // Résistance surchargée : elle rougeoie et fume.
+    for (const h of this.hot) {
+      (h.mesh.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.6 + Math.sin(t * 6) * 0.3;
+      this.fx.heat(h.pos);
+    }
+    this.fx.tick();
     if (this.stamp) (this.stamp.material as THREE.MeshStandardMaterial).emissiveIntensity = this.input?.sheet.canValidate ? 0.5 + Math.sin(t * 4) * 0.35 : 0;
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
@@ -260,7 +297,7 @@ export class EtabliScene {
     this.hovered = h;
     this.hoverLabel = label;
     this.ev.hover(h, label);
-    if (repaint) this.paintHoles();
+    if (repaint) { this.paintHoles(); this.drawPreview(); }
   }
 
   /** Survol d'un objet : il s'éclaire. */
@@ -268,7 +305,7 @@ export class EtabliScene {
     if (o === this.hoverObj) return;
     const glow = (obj: THREE.Object3D | null, on: boolean) => obj?.traverse((m) => {
       if (m instanceof THREE.Mesh && m.material instanceof THREE.MeshStandardMaterial && !m.userData.keepEmissive) {
-        m.material.emissive.setHex(on ? 0x332a00 : 0x000000);
+        m.material.emissive.setHex(on ? 0x332a00 : obj === this.selected ? 0x5a4600 : 0x000000);
       }
     });
     glow(this.hoverObj, false);
@@ -432,6 +469,7 @@ export class EtabliScene {
   private rebuildParts(input: SceneInput) {
     this.clear(this.partsGroup);
     this.partHits = [];
+    this.hot = [];
     for (const p of input.parts) {
       const g = new THREE.Group();
       g.userData.partId = p.id;
@@ -452,7 +490,13 @@ export class EtabliScene {
         g.add(this.leg(a, ea), this.leg(b, eb));
         const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, bodyLen - 0.4, 6, 12), new THREE.MeshStandardMaterial({ color: 0xd8c3a0, roughness: 0.6 }));
         const st = input.sim.parts[p.id];
-        if (st?.overloaded) (body.material as THREE.MeshStandardMaterial).color.setHex(0x6b4a2a);
+        if (st?.overloaded && input.power) {
+          const mt = body.material as THREE.MeshStandardMaterial;
+          mt.color.setHex(0x6b3a1a);
+          mt.emissive.setHex(0xff4a10);
+          body.userData.keepEmissive = true;
+          this.hot.push({ mesh: body, pos: mid.clone().setY(y + 0.5) });
+        } else if (st?.overloaded) (body.material as THREE.MeshStandardMaterial).color.setHex(0x6b4a2a);
         body.position.copy(mid).setY(y);
         body.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
         body.castShadow = true;
@@ -473,8 +517,10 @@ export class EtabliScene {
         const ta = mid.clone().addScaledVector(dir, -0.25).setY(y);
         const tb = mid.clone().addScaledVector(dir, 0.25).setY(y);
         g.add(this.leg(a, ta), this.leg(b, tb));
+        // Une LED grillée : boîtier noirci et opaque, dôme fendu, trace de brûlé sur la plaque.
+        const dead = !!p.dead;
         const mat = new THREE.MeshStandardMaterial({
-          color: p.dead ? 0x2a2a2a : color, transparent: true, opacity: p.dead ? 1 : 0.78, roughness: 0.2,
+          color: dead ? 0x2a1d14 : color, transparent: !dead, opacity: dead ? 1 : 0.78, roughness: dead ? 0.95 : 0.2,
           emissive: lit ? color : 0x000000, emissiveIntensity: lit ? Math.min(0.6 + (st!.current * 1000) / 8, 3.5) : 0,
         });
         const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, 0.9, 20), mat);
@@ -483,6 +529,22 @@ export class EtabliScene {
         dome.position.copy(mid).setY(y + 0.9);
         cyl.castShadow = true;
         g.add(cyl, dome);
+        if (dead) {
+          dome.scale.set(1, 0.55, 1);
+          dome.rotation.z = 0.35;
+          dome.position.x += 0.12;
+          const crack = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 1.02), new THREE.MeshBasicMaterial({ color: 0x050505 }));
+          crack.position.copy(mid).setY(y + 0.7);
+          crack.rotation.y = 0.6;
+          const soot = new THREE.Mesh(new THREE.CircleGeometry(1.3, 24), new THREE.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: 0.75, depthWrite: false }));
+          soot.rotation.x = -Math.PI / 2;
+          soot.position.copy(mid).setY(0.03);
+          g.add(crack, soot);
+          if (!this.deadSeen.has(p.id)) {
+            this.deadSeen.add(p.id);
+            if (this.built) this.fx.burst(mid.clone().setY(y), color);
+          }
+        }
         if (lit) {
           const light = new THREE.PointLight(color, Math.min(st!.current * 1000 * 1.2, 40), 14, 2);
           light.position.copy(mid).setY(y + 1.6);
@@ -794,6 +856,9 @@ export class EtabliScene {
     this.drawSheet(input.sheet);
     this.rebuildParts(input);
     this.rebuildProbes(input);
+    this.built = true;
+    this.select(input.tool);
+    this.drawPreview();
     const knob = this.scene.getObjectByName("knob")!;
     knob.position.x = input.power ? 0.7 : -0.7;
     (this.powerLed.material as THREE.MeshStandardMaterial).emissive.setHex(input.power ? 0x33ff55 : 0x000000);
@@ -805,6 +870,41 @@ export class EtabliScene {
     ptr.rotation.y = { V: 0.9, A: -0.9, ohm: 2.3, beep: -2.3 }[input.mode] ?? 0;
     const fuse = this.scene.getObjectByName("fuse")!;
     fuse.visible = !input.fuse;
+  }
+
+  /** Met en valeur l'outil en main : il brille et un anneau jaune l'entoure. */
+  private select(action: string) {
+    const o = action ? this.tools.find((t) => t.userData.action === action) ?? null : null;
+    if (o === this.selected) return;
+    const glow = (obj: THREE.Object3D | null, hex: number) => obj?.traverse((m) => {
+      if (m instanceof THREE.Mesh && m.material instanceof THREE.MeshStandardMaterial && !m.userData.keepEmissive) m.material.emissive.setHex(hex);
+    });
+    glow(this.selected, 0x000000);
+    this.selected = o;
+    glow(o, 0x5a4600);
+    this.selRing.visible = !!o && o.visible;
+  }
+
+  /** Aperçu du fil ou du composant entre le premier trou choisi et le trou survolé. */
+  private drawPreview() {
+    this.clear(this.previewGroup);
+    const inp = this.input;
+    if (!inp?.pending || !this.hovered || this.hovered === inp.pending) return;
+    const [, kind, value] = inp.tool.split(":");
+    if (!["wire", "resistor", "led"].includes(kind)) return;
+    const a = holePos(inp.pending);
+    const b = holePos(this.hovered);
+    const same = kind !== "wire" && stripOf(inp.pending) === stripOf(this.hovered);
+    const h = Math.min(0.6 + a.distanceTo(b) * 0.12, 2.4);
+    const pts = [a.clone().setY(0.2), a.clone().lerp(b, 0.25).setY(h), a.clone().lerp(b, 0.75).setY(h), b.clone().setY(0.2)];
+    const color = same ? "#ff5a4a" : kind === "wire" ? value : "#ffc700";
+    const m = this.tube(pts, kind === "wire" ? 0.16 : 0.1, color, 0.6);
+    const mt = m.material as THREE.MeshStandardMaterial;
+    mt.transparent = true;
+    mt.opacity = 0.55;
+    mt.depthWrite = false;
+    m.castShadow = false;
+    this.previewGroup.add(m);
   }
 
   private rebuildProbes(input: SceneInput) {

@@ -36,7 +36,12 @@ interface Ctx {
   toast: (msg: string) => void;
   certCriteria: Criterion[];
   cloud: CloudState;
+  /** Mode test : tout est ouvert, les essais se font sur une copie qui n'est jamais enregistrée. */
+  testMode: boolean;
+  setTestMode: (on: boolean) => void;
 }
+
+const TEST_KEY = "ohmnia-test-mode";
 
 const ProgressContext = createContext<Ctx | null>(null);
 
@@ -86,9 +91,23 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  const [sandbox, setSandbox] = useState<Progress | null>(null);
+  const inSandbox = useRef(false);
+  inSandbox.current = sandbox !== null;
+
   useEffect(() => {
-    setProgress(localStore.load());
+    const p = localStore.load();
+    setProgress(p);
+    try { if (localStorage.getItem(TEST_KEY) === "1") setSandbox({ ...p, sandbox: true }); } catch { /* stockage indisponible */ }
     setLoaded(true);
+  }, []);
+
+  const progressRefReal = useRef(progress);
+  progressRefReal.current = progress;
+
+  const setTestMode = useCallback((on: boolean) => {
+    setSandbox(on ? { ...progressRefReal.current, sandbox: true } : null);
+    try { if (on) localStorage.setItem(TEST_KEY, "1"); else localStorage.removeItem(TEST_KEY); } catch { /* stockage indisponible */ }
   }, []);
 
   useEffect(() => {
@@ -126,6 +145,15 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback(
     (fn: (p: Progress) => Progress) => {
+      if (inSandbox.current) {
+        setSandbox((prev) => {
+          if (!prev) return prev;
+          const { p, events } = settle(fn(prev), prev);
+          if (events.length) announce(events);
+          return { ...p, sandbox: true };
+        });
+        return;
+      }
       setProgress((prev) => {
         const { p, events } = settle(fn(prev), prev);
         if (events.length) announce(events);
@@ -271,10 +299,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   return (
     <ProgressContext.Provider
-      value={{ progress, loaded, update, replace, award, badge, bump, toast, certCriteria: criteriaLevel1(progress), cloud }}
+      value={{ progress: sandbox ?? progress, loaded, update, replace, award, badge, bump, toast, certCriteria: criteriaLevel1(sandbox ?? progress), cloud, testMode: sandbox !== null, setTestMode }}
     >
       {children}
-      {party && <Celebration party={party} progress={progress} close={() => setParty(null)} />}
+      {party && <Celebration party={party} progress={sandbox ?? progress} close={() => setParty(null)} />}
       <div className={`toast${message ? " on" : ""}`} role="status">
         {message}
       </div>

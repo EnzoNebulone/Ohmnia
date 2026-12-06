@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { nextStep } from "@/lib/nextStep";
 import { useProgress } from "../ProgressProvider";
-import type { Bloc } from "@/content/niveau-1/cours";
+import type { Bloc, QuizQuestion } from "@/content/niveau-1/cours";
+import { QUIZ_SIZE, drawQuiz } from "@/content/quiz/draw";
 import { COURS, coursRef } from "@/content/cours";
-import { courseOf, withCourse } from "@/lib/progress";
+import { courseOf, quizPassed, withCourse } from "@/lib/progress";
 import { Rich } from "./ui";
 import { access, chapterOpen } from "@/lib/parcours";
 import { Lock, Locked } from "../Locked";
@@ -19,9 +20,8 @@ const hrefOf = (level: number) => (f: View) => `/niveau/${level}/cours?f=${typeo
 export function Cours({ level = 1 }: { level?: number }) {
   const params = useSearchParams();
   const { progress } = useProgress();
-  const { chapitres: CHAPITRES, fiches: FICHES, quiz: QUIZ } = COURS[level];
+  const { chapitres: CHAPITRES, fiches: FICHES } = COURS[level];
   const href = hrefOf(level);
-  const quizOf = (ch: number) => QUIZ.map((q, i) => [q, i] as const).filter(([q]) => q.chapitre === ch);
   const course = courseOf(progress, level);
   const f = params.get("f") ?? "";
   const firstUnread = FICHES.findIndex((f, i) => !course.read.includes(i) && chapterOpen(progress, level, f.chapitre));
@@ -42,8 +42,7 @@ export function Cours({ level = 1 }: { level?: number }) {
         {CHAPITRES.map((title, c) => {
           const ch = c + 1;
           const fiches = FICHES.map((x, i) => [x, i] as const).filter(([x]) => x.chapitre === ch);
-          const qs = quizOf(ch);
-          const ok = qs.filter(([q, i]) => course.quiz[i] === q.answer).length;
+          const quizOk = quizPassed(progress, level, ch);
           const allRead = fiches.every(([, i]) => course.read.includes(i));
           if (!chapterOpen(progress, level, ch)) {
             return (
@@ -54,7 +53,7 @@ export function Cours({ level = 1 }: { level?: number }) {
           }
           return (
             <details key={ch} className="toc-ch" open={fiches.some(([, i]) => isCurrent(i)) || isCurrent({ quiz: ch })}>
-              <summary><span className="toc-chn">{ch}</span><span>{title}</span>{allRead && ok === qs.length && <span className="done">✓</span>}</summary>
+              <summary><span className="toc-chn">{ch}</span><span>{title}</span>{allRead && quizOk && <span className="done">✓</span>}</summary>
               <ol>
                 {fiches.map(([x, i]) => (
                   <li key={i}>
@@ -65,9 +64,9 @@ export function Cours({ level = 1 }: { level?: number }) {
                   </li>
                 ))}
                 <li>
-                  <Link href={href({ quiz: ch })} aria-current={isCurrent({ quiz: ch }) ? "page" : undefined} className={ok === qs.length ? "read" : ""}>
-                    <span className="toc-n">{ok === qs.length ? "✓" : "?"}</span>
-                    <span><b>Quiz du chapitre</b><small>{ok}/{qs.length} justes</small></span>
+                  <Link href={href({ quiz: ch })} aria-current={isCurrent({ quiz: ch }) ? "page" : undefined} className={quizOk ? "read" : ""}>
+                    <span className="toc-n">{quizOk ? "✓" : "?"}</span>
+                    <span><b>Quiz du chapitre</b><small>{quizOk ? "réussi sans faute" : `${QUIZ_SIZE} questions au hasard`}</small></span>
                   </Link>
                 </li>
               </ol>
@@ -154,35 +153,58 @@ function FicheView({ level, i }: { level: number; i: number }) {
 
 function Quiz({ level, ch }: { level: number; ch: number }) {
   const { progress, update, award, badge, toast } = useProgress();
-  const { chapitres: CHAPITRES, quiz: QUIZ } = COURS[level];
-  const items = QUIZ.map((q, i) => [q, i] as const).filter(([q]) => q.chapitre === ch);
-  const given = courseOf(progress, level).quiz;
-  const answer = (i: number, j: number) => {
-    if (given[i] !== undefined) return;
-    const quiz = { ...given, [i]: j };
-    update((p) => withCourse(p, level, (c) => ({ ...c, quiz: { ...c.quiz, [i]: j } })));
-    if (j === QUIZ[i].answer) award(10, "bonne réponse");
-    else toast("Pas tout à fait : lis l'explication");
-    if (level === 1 && QUIZ.every((q, k) => quiz[k] === q.answer)) badge("quiz");
+  const { chapitres: CHAPITRES } = COURS[level];
+  const passed = quizPassed(progress, level, ch);
+  const [run, setRun] = useState<{ qs: QuizQuestion[]; given: number[]; n: number } | null>(null);
+  const start = () => setRun({ qs: drawQuiz(level, ch), given: [], n: (run?.n ?? 0) + 1 });
+  // Le tirage se fait côté navigateur, au premier affichage et à chaque nouvel essai.
+  useEffect(() => { setRun({ qs: drawQuiz(level, ch), given: [], n: 1 }); }, [level, ch]);
+  if (!run) return <article className="fiche"><p className="muted">Tirage des questions…</p></article>;
+
+  const total = run.qs.length;
+  const ok = run.qs.filter((q, i) => run.given[i] === q.answer).length;
+  const finished = run.given.length === total;
+  const current = run.given.length;
+
+  const answer = (j: number) => {
+    if (run.given[current] !== undefined) return;
+    const given = [...run.given, j];
+    setRun({ ...run, given });
+    const q = run.qs[current];
+    if (j === q.answer) { if (!passed) award(10, "bonne réponse"); }
+    else toast("Raté : l'essai est perdu, mais lis bien l'explication");
+    if (given.length === total) {
+      const perfect = run.qs.every((x, i) => given[i] === x.answer);
+      if (perfect && !passed) {
+        update((p) => withCourse(p, level, (c) => ({ ...c, passed: [...(c.passed ?? []), ch] })));
+        award(30, "quiz sans faute");
+        if (level === 1 && COURS[1].chapitres.every((_, c) => c + 1 === ch || quizPassed(progress, 1, c + 1))) badge("quiz");
+      }
+    }
   };
-  const answered = items.filter(([, i]) => given[i] !== undefined).length;
-  const ok = items.filter(([q, i]) => given[i] === q.answer).length;
-  // Refaire n'efface que les réponses fausses de ce chapitre : l'XP des bonnes reste acquise.
-  const retry = () => update((p) => withCourse(p, level, (c) => ({ ...c, quiz: Object.fromEntries(Object.entries(c.quiz).filter(([k, v]) => QUIZ[+k]?.chapitre !== ch || QUIZ[+k]?.answer === v)) })));
 
   return (
     <article className="fiche">
-      <p className="kicker">Chapitre {ch} · Quiz · {items.length} questions</p>
+      <p className="kicker">Chapitre {ch} · Quiz · essai {run.n}{passed ? " · déjà réussi" : ""}</p>
       <h2>{CHAPITRES[ch - 1]}</h2>
-      <p className="lead">Une seule réponse par question. L&apos;explication s&apos;affiche après ta réponse.</p>
-      {items.map(([q, i], k) => {
-        const a = given[i];
+      <p className="lead">
+        {total} questions tirées au hasard, valeurs nouvelles à chaque essai. Il faut un sans-faute pour valider le chapitre.
+        Une erreur et l&apos;essai suivant repart de zéro, avec d&apos;autres questions.
+      </p>
+      <div className="qdots" aria-label={`Question ${Math.min(run.given.length + 1, total)} sur ${total}`}>
+        {run.qs.map((q, i) => (
+          <span key={i} className={run.given[i] === undefined ? (i === run.given.length ? "cur" : "") : run.given[i] === q.answer ? "good" : "wrong"} />
+        ))}
+      </div>
+      {run.qs.map((q, i) => {
+        if (i > run.given.length) return null;
+        const a = run.given[i];
         return (
-          <div className="qcard" key={i}>
-            <p className="qtext"><span className="qn">{k + 1}</span>{q.question}</p>
+          <div className="qcard" key={`${run.n}-${i}`}>
+            <p className="qtext"><span className="qn">{i + 1}</span>{q.question}</p>
             <div className="qopts">
               {q.options.map((o, j) => (
-                <button key={j} disabled={a !== undefined} onClick={() => answer(i, j)}
+                <button key={j} disabled={a !== undefined} onClick={() => answer(j)}
                   className={a === undefined ? "" : j === q.answer ? "good" : j === a ? "wrong" : ""}>{o}</button>
               ))}
             </div>
@@ -190,12 +212,13 @@ function Quiz({ level, ch }: { level: number; ch: number }) {
           </div>
         );
       })}
-      {answered === items.length && (
+      {finished && (
         <div className="fiche-foot">
-          <p className="qscore">{ok}/{items.length} bonnes réponses</p>
-          {ok < items.length
-            ? <button className="btn pri big" onClick={retry}>Refaire les questions ratées</button>
-            : <Link className="btn pri big" href={nextStep(progress).href}>Étape suivante →</Link>}
+          <p className="qscore">{ok}/{total} bonnes réponses{ok === total ? " · chapitre validé ✓" : ""}</p>
+          {ok < total || passed
+            ? <button className={ok < total ? "btn pri big" : "btn big"} onClick={start}>{ok < total ? "Nouvel essai, d'autres questions" : "Rejouer pour t'entraîner"}</button>
+            : null}
+          {ok === total && <Link className="btn pri big" href={nextStep(progress).href}>Étape suivante →</Link>}
         </div>
       )}
     </article>

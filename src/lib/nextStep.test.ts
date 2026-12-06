@@ -11,16 +11,14 @@ describe("prochaine étape", () => {
     expect(nextStep(EMPTY_PROGRESS).title).toContain("Grandeurs");
     expect(nextStep({ ...EMPTY_PROGRESS, read: [0, 1, 2, 3] }).href).toBe("/niveau/1/cours?f=quiz-1");
   });
-  it("enchaîne atelier, défi puis mission", () => {
-    expect(nextStep(ch1).href).toBe("/niveau/1/atelier");
-    const lit = { ...ch1, badges: ["lumiere"] };
-    expect(nextStep(lit).href).toBe("/niveau/1/defi?d=courant");
-    expect(nextStep({ ...lit, defiRecords: { courant: 7 } }).href).toBe("/niveau/1/missions?m=veilleuse");
+  it("enchaîne défi puis mission", () => {
+    expect(nextStep(ch1).href).toBe("/niveau/1/defi?d=courant");
+    expect(nextStep({ ...ch1, defiRecords: { courant: 7 } }).href).toBe("/niveau/1/missions?m=veilleuse");
   });
   it("garde les sections fermées tant qu'on ne les a pas atteintes", () => {
     expect(sectionOpen(EMPTY_PROGRESS, "cours")).toBe(true);
     expect(sectionOpen(EMPTY_PROGRESS, "missions")).toBe(false);
-    expect(sectionOpen(ch1, "atelier")).toBe(true);
+    expect(sectionOpen(ch1, "defi")).toBe(true);
     expect(FICHES.length + QUIZ.length).toBeGreaterThan(40);
   });
 });

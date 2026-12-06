@@ -1,5 +1,6 @@
 /** Contenu du cours du niveau 1. Dans les textes, ce qui est entre ** est mis en gras. */
 import { FICHES_PLUS, QUIZ_PLUS } from "./chapitres";
+import { QUIZ_1_POOL } from "../quiz/plus";
 export type Bloc =
   | { kind: "p"; text: string }
   | { kind: "formule"; text: string; legende?: string }
@@ -123,4 +124,4 @@ const QUIZ_BASE: QuizQuestion[] = [
 
 /** L'ordre des fiches compte : la progression enregistre leur position. */
 export const FICHES: Fiche[] = [...FICHES_BASE, ...FICHES_PLUS];
-export const QUIZ: QuizQuestion[] = [...QUIZ_BASE, ...QUIZ_PLUS];
+export const QUIZ: QuizQuestion[] = [...QUIZ_BASE, ...QUIZ_PLUS, ...QUIZ_1_POOL];

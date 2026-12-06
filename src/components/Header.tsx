@@ -7,7 +7,7 @@ import { XP_PER_LEVEL, levelOf, rankOf } from "@/lib/progress";
 
 /** Barre du haut : XP et niveau, et le seul accès au profil. */
 export function Header({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean }) {
-  const { progress, loaded } = useProgress();
+  const { progress, loaded, testMode, setTestMode } = useProgress();
   const lv = levelOf(progress.xp);
   const pct = ((progress.xp % XP_PER_LEVEL) / XP_PER_LEVEL) * 100;
   const profile = progress.profile;
@@ -24,6 +24,11 @@ export function Header({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boo
           <div className="xptxt">{progress.xp} XP · encore {XP_PER_LEVEL - (progress.xp % XP_PER_LEVEL)}</div>
         </div>
       </div>
+      {testMode && (
+        <button className="test-chip" onClick={() => setTestMode(false)} title="Quitter le mode test : ta vraie progression revient">
+          Mode test · quitter
+        </button>
+      )}
       {loaded && (
         <Link href="/profil" className="me" aria-label={profile ? `Mon profil, ${profile.name}` : "Créer mon profil"}>
           {profile ? (

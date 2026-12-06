@@ -71,3 +71,11 @@ describe("niveau 2", () => {
     expect(levelProgress(all)[1]).toBe(1);
   });
 });
+
+describe("mode test", () => {
+  it("ouvre tout sans rien valider", () => {
+    const p = { ...EMPTY_PROGRESS, sandbox: true };
+    for (const n of PARCOURS) if (n.kind !== "certif") expect(access(p, n.kind, n.ref).open).toBe(true);
+    expect(currentIndex(p)).toBe(0);
+  });
+});

@@ -133,15 +133,4 @@ export const MONTAGES: Montage[] = [
     ],
     xpPerStar: 60,
   },
-  {
-    id: "libre",
-    title: "Établi libre",
-    client: "Bac à sable",
-    brief: "Toutes les pièces, une pile 9 V et le multimètre. Essaie ce que tu veux : série, parallèle, ponts, pannes.",
-    tips: ["Rien n'est noté ici, et rien ne coûte : une LED grillée se remplace."],
-    start: [],
-    tray: { resistors: "E12", leds: ["rouge", "jaune", "vert", "bleu", "blanc"] },
-    checks: () => [],
-    xpPerStar: 0,
-  },
 ];

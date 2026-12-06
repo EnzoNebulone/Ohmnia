@@ -11,6 +11,11 @@ import { formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
 import { MONTAGES, type Measure, type Montage } from "@/content/niveau-1/montages";
 import type { EtabliScene } from "./scene";
+import { FullscreenButton, useFullscreen } from "./fullscreen";
+
+/** Couleurs des bobines de fil (mêmes valeurs que dans la scène). */
+const WIRES: [string, string][] = [["#d33", "rouge"], ["#222", "noir"], ["#2a5bd8", "bleu"], ["#3f8a3f", "vert"], ["#e8a317", "jaune"]];
+const MODES: [MeterMode, string, string][] = [["V", "V⎓", "Tension : sondes de part et d'autre du composant"], ["A", "mA", "Courant : ouvre le circuit et insère le multimètre en série"], ["ohm", "Ω", "Résistance : hors tension"], ["beep", "BIP", "Continuité : bipe si c'est relié"]];
 
 /** La liste des montages de l'établi. */
 export function MontageList() {
@@ -60,6 +65,8 @@ const E12_TRAY = [100, 220, 330, 470, 680, 1000, 2200, 3300, 4700, 6800, 10000, 
 export function MontageView({ m }: { m: Montage }) {
   const { progress, update, award, badge, toast } = useProgress();
   const host = useRef<HTMLDivElement>(null);
+  const { ref: stage, full, toggle: toggleFull } = useFullscreen<HTMLDivElement>((w) => setMsg(w));
+  const [impact, setImpact] = useState(0);
   const scene = useRef<EtabliScene | null>(null);
   const [board, setBoard] = useState<Board>(() => ({ parts: m.start.map((p) => ({ ...p })), power: false, volts: 9, supply: true }));
   const [tool, setTool] = useState<string>("");
@@ -86,6 +93,20 @@ export function MontageView({ m }: { m: Montage }) {
     return measure(board, probes.mode, probes.red, probes.black);
   }, [board, probes, fuse]);
   const lcd = reading ? reading.display : probes.mode === "V" ? "0,00 V" : probes.mode === "A" ? (fuse ? "0,0 mA" : "FUSE") : "OL";
+
+  // Flash rouge et secousse de la scène après un accident.
+  useEffect(() => {
+    if (!impact) return;
+    const t = setTimeout(() => setImpact(0), 700);
+    return () => clearTimeout(t);
+  }, [impact]);
+
+  // Échap pose l'outil en main (le navigateur l'utilise d'abord pour quitter le plein écran).
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.fullscreenElement) { setTool(""); setPending(null); } };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
 
   // Messages éphémères.
   useEffect(() => {
@@ -123,18 +144,21 @@ export function MontageView({ m }: { m: Montage }) {
   // Conséquences physiques : LED grillée, résistance qui chauffe, court-circuit.
   useEffect(() => {
     if (sim.short) {
-      incident(`short${counter.current}`, "Court-circuit : la pile débite plus de 1 A. Alimentation coupée.");
+      incident(`short${counter.current++}`, "Court-circuit : la pile débite plus de 1 A. Étincelles, alimentation coupée.");
+      scene.current?.shortCircuit();
+      setImpact(Date.now());
       setBoard((b) => ({ ...b, power: false }));
       return;
     }
     const burnt = board.parts.filter((p) => p.kind === "led" && !p.dead && sim.parts[p.id]?.burnt);
     if (burnt.length) {
-      for (const p of burnt) incident(`burn${p.id}`, `La LED a grillé : ${Math.round(sim.parts[p.id].current * 1000)} mA pour 30 mA maximum.`);
+      for (const p of burnt) incident(`burn${p.id}`, `La LED a grillé : ${Math.round(sim.parts[p.id].current * 1000)} mA pour 30 mA maximum. Elle est morte : retire-la à la pince et prends-en une neuve.`);
+      setImpact(Date.now());
       badge("grille");
       setBoard((b) => ({ ...b, parts: b.parts.map((p) => (burnt.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
     }
     for (const p of board.parts) if (sim.parts[p.id]?.overloaded) incident(`hot${p.id}`, `La résistance ${formatOhms(p.ohms ?? 0)} chauffe : ${Math.round(sim.parts[p.id].power * 1000)} mW pour 250 mW.`);
-    if (Object.values(sim.parts).some((p) => p.lit)) badge("lumiere");
+    if (Object.values(sim.parts).some((p) => p.lit && !p.burnt)) badge("lumiere");
   }, [sim, board.parts, incident, badge]);
 
   // Fusible du multimètre, et journal des mesures (pour les contrôles).
@@ -246,23 +270,70 @@ export function MontageView({ m }: { m: Montage }) {
 
   return (
     <div className="etabli">
-      <div className="etabli-stage">
+      <div className={`etabli-stage${impact ? " impact" : ""}${full ? " full" : ""}`} ref={stage}>
         <div className="etabli-canvas" ref={host} />
         <div className="etabli-top">
           <Link href="/niveau/1/etabli" className="etabli-back" aria-label="Tous les montages">←</Link>
           <b>{m.title}</b>
           {done !== null && <span className="etabli-done"><Stars n={done} /></span>}
         </div>
+        <InHand tool={tool} pending={pending} drop={() => { setTool(""); setPending(null); }} pick={(t) => { setPending(null); setTool(t); }} />
+        {(tool === "tool:probe" || probes.red || probes.black) && (
+          <div className="meter-hud" aria-label="Multimètre">
+            <div className={`meter-lcd${lcd === "FUSE" ? " bad" : ""}`}>{lcd}</div>
+            <div className="meter-modes">
+              {MODES.map(([k, t, help]) => (
+                <button key={k} aria-pressed={probes.mode === k} title={help} onClick={() => setProbes((p) => ({ ...p, mode: k }))}>{t}</button>
+              ))}
+            </div>
+            <p className="meter-help">{MODES.find(([k]) => k === probes.mode)?.[2]}</p>
+            <div className="meter-probes">
+              <span className={`pr red${!probes.red || probes.black ? " next" : ""}`}>● {probes.red ? holeLabel(probes.red) : "à poser"}</span>
+              <span className={`pr black${probes.red && !probes.black ? " next" : ""}`}>● {probes.black ? holeLabel(probes.black) : "à poser"}</span>
+              <button className="btn small" onClick={() => { setProbes((p) => ({ ...p, red: null, black: null })); setTool(""); }}>Ranger</button>
+            </div>
+            {!fuse && <button className="btn small pri" onClick={() => { setFuse(true); setMsg("Fusible remplacé. Le multimètre mesure à nouveau les courants."); }}>Changer le fusible</button>}
+          </div>
+        )}
         <div className="etabli-hud">
           <span>{hint}</span>
           <span className="hud-right">
             <button className="btn icon" aria-label="Zoomer" onClick={() => scene.current?.zoom(0.8)}>+</button>
             <button className="btn icon" aria-label="Dézoomer" onClick={() => scene.current?.zoom(1.25)}>−</button>
             <button className="btn icon" aria-label="Recentrer" onClick={() => { setView("board"); scene.current?.view("board"); }}>⌂</button>
+            <FullscreenButton full={full} toggle={toggleFull} />
           </span>
         </div>
         {msg && <div className="etabli-msg" role="status">{msg}</div>}
       </div>
+    </div>
+  );
+}
+
+/** L'outil en main, toujours visible en haut à droite. Pour un fil, on change de couleur d'un clic. */
+function InHand({ tool, pending, drop, pick }: { tool: string; pending: HoleId | null; drop: () => void; pick: (t: string) => void }) {
+  const [, kind, value] = tool.split(":");
+  if (!kind) return <div className="inhand empty">Mains libres · prends un objet sur la table</div>;
+  let icon: React.ReactNode = null;
+  let name = "";
+  if (kind === "wire") { icon = <span className="sw" style={{ background: value }} />; name = `Fil ${WIRES.find(([c]) => c === value)?.[1] ?? ""}`; }
+  else if (kind === "resistor") { icon = <span className="sw res" />; name = `Résistance ${formatOhms(Number(value))}`; }
+  else if (kind === "led") { icon = <span className="sw led" style={{ background: LEDS[value as LedColor].hex }} />; name = `LED ${LEDS[value as LedColor].name.toLowerCase()}`; }
+  else if (kind === "remove") { icon = <span className="sw ico">✂</span>; name = "Pince coupante"; }
+  else if (kind === "probe") { icon = <span className="sw ico">⚡</span>; name = "Sondes du multimètre"; }
+  return (
+    <div className="inhand" role="status">
+      <span className="inhand-k">En main</span>
+      {icon}<b>{name}</b>
+      {pending && <span className="inhand-step">1er point : {holeLabel(pending)}</span>}
+      {kind === "wire" && (
+        <span className="inhand-wires" aria-label="Couleur du fil">
+          {WIRES.map(([c, n]) => (
+            <button key={c} aria-label={`Fil ${n}`} aria-pressed={c === value} style={{ background: c }} onClick={() => pick(`tool:wire:${c}`)} />
+          ))}
+        </span>
+      )}
+      <button className="btn small" onClick={drop} title="Poser l'outil (Échap)">Poser</button>
     </div>
   );
 }

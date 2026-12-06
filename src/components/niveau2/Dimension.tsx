@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { circuitVariant } from "@/engine/variant";
 import { useProgress } from "../ProgressProvider";
 import { Rich, Stars, fr } from "../niveau1/ui";
 import { LockedNote } from "../Locked";
@@ -56,15 +57,31 @@ export function DimensionList() {
 
 type Result = { checks: ReturnType<typeof checkCircuit>; ok: boolean; stars: number; oversized: boolean };
 
-export function DimensionView({ m }: { m: CircuitMission }) {
+/** Une mission se rejoue autant qu'on veut : chaque nouvel essai change la longueur du câble et repart de zéro. */
+export function DimensionView({ m: base }: { m: CircuitMission }) {
+  const { progress, loaded } = useProgress();
+  const [run, setRun] = useState<{ m: CircuitMission; failed: number; n: number } | null>(null);
+  useEffect(() => {
+    if (loaded) setRun((r) => r ?? { m: (progress.tries[base.id] ?? 0) > 0 || (progress.missions[base.id] ?? 0) > 0 ? circuitVariant(base) : base, failed: 0, n: 1 });
+  }, [loaded, base, progress.tries, progress.missions]);
+  if (!run) return null;
+  return (
+    <DimensionRun
+      key={run.n} m={run.m} n={run.n} failed={run.failed}
+      onFail={() => setRun((r) => r && { ...r, failed: r.failed + 1 })}
+      onReplay={() => setRun((r) => ({ m: circuitVariant(base), failed: 0, n: (r?.n ?? 0) + 1 }))}
+    />
+  );
+}
+
+function DimensionRun({ m, n, failed, onFail, onReplay }: { m: CircuitMission; n: number; failed: number; onFail: () => void; onReplay: () => void }) {
   const { progress, update, award, badge, bump } = useProgress();
   const [section, setSection] = useState<Section | null>(null);
   const [calibre, setCalibre] = useState<number | null>(null);
   const [rcd, setRcd] = useState<Rcd | null>(null);
   const [result, setResult] = useState<Result | null>(null);
-  const failed = progress.tries[m.id] ?? 0;
   const ready = section !== null && calibre !== null && rcd !== null;
-  const nextMission = MISSIONS_2[MISSIONS_2.indexOf(m) + 1];
+  const nextMission = MISSIONS_2[MISSIONS_2.findIndex((x) => x.id === m.id) + 1];
 
   const pick = <T,>(set: (v: T) => void) => (v: T) => { set(v); setResult(null); };
 
@@ -76,6 +93,7 @@ export function DimensionView({ m }: { m: CircuitMission }) {
     setResult({ checks, ...g });
     bump("missionAttempts");
     if (!g.ok) {
+      onFail();
       update((p) => ({ ...p, tries: { ...p.tries, [m.id]: (p.tries[m.id] ?? 0) + 1 } }));
       return;
     }
@@ -92,7 +110,7 @@ export function DimensionView({ m }: { m: CircuitMission }) {
     <div className="dim">
       <div className="dim-stage">
         <Link href="/niveau/2/missions" className="back">← Toutes les missions</Link>
-        <p className="kicker">{m.client}</p>
+        <p className="kicker">{m.client} · essai {n} · record <Stars n={progress.missions[m.id] ?? 0} /></p>
         <h2>{m.title}</h2>
         <p className="lead">{m.brief}</p>
         <Plan m={m} section={section} calibre={calibre} rcd={rcd} state={state} />
@@ -133,6 +151,11 @@ export function DimensionView({ m }: { m: CircuitMission }) {
               ))}
             </ul>
             <p className="small muted">{m.ibHow}.</p>
+            {result.ok && (
+              <button className={`btn${result.stars < 3 ? " pri" : ""}`} onClick={onReplay}>
+                {result.stars < 3 ? "Rejouer avec une autre longueur, pour les 3 étoiles" : "Rejouer avec une autre longueur"}
+              </button>
+            )}
             {result.ok && nextMission && access(progress, "mission", nextMission.id).open && (
               <Link className="btn pri" href={`/niveau/2/missions?m=${nextMission.id}`}>Mission suivante : {nextMission.title} →</Link>
             )}
