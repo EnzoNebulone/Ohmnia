@@ -1,0 +1,165 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useProgress } from "../ProgressProvider";
+import { DEFIS, SERIE_LENGTH, checkAnswer, colorName, generateQuestion, type DefiDef, type DefiQuestion } from "@/engine/defi";
+import { fr } from "./ui";
+
+const CHRONO = 60;
+const recordOf = (d: DefiDef, rec: Record<string, number>, best: number) => (d.id === "eclair" ? Math.max(best, rec.eclair ?? 0) : rec[d.id] ?? 0);
+
+/** La liste des défis : un clic lance le défi choisi. */
+export function DefiList() {
+  const { progress } = useProgress();
+  return (
+    <section className="pick">
+      <header className="pick-head">
+        <h2>Défis</h2>
+        <p className="muted">Choisis un défi. Les séries de 10 questions entraînent un calcul précis ; le Calcul éclair mélange tout, chrono en main.</p>
+      </header>
+      <ul className="cards">
+        {DEFIS.map((d) => {
+          const rec = recordOf(d, progress.defiRecords, progress.bestDefi);
+          return (
+            <li key={d.id}>
+              <Link href={`/niveau/1/defi?d=${d.id}`} className={`card${d.id === "eclair" ? " hot" : ""}`}>
+                <span className="card-top">
+                  <span className="tag ghost">{d.mode === "chrono" ? `${CHRONO} s chrono` : `${SERIE_LENGTH} questions`}</span>
+                  {d.id === "eclair" && <span className="tag">Certification</span>}
+                </span>
+                <b className="card-title">{d.title}</b>
+                <span className="muted small">{d.pitch}</span>
+                <span className="card-meta">Record : {rec}{d.mode === "serie" ? `/${SERIE_LENGTH}` : ""}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+type Phase = "count" | "run" | "end";
+
+/** Un défi en plein écran : décompte, questions, puis bilan. */
+export function DefiRun({ d }: { d: DefiDef }) {
+  const { progress, update, award, badge } = useProgress();
+  const [phase, setPhase] = useState<Phase>("count");
+  const [count, setCount] = useState(3);
+  const [left, setLeft] = useState(CHRONO);
+  const [asked, setAsked] = useState(0);
+  const [score, setScore] = useState(0);
+  const [q, setQ] = useState<DefiQuestion>(() => generateQuestion(Math.random, d.kinds));
+  const [input, setInput] = useState("");
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [prevRecord, setPrevRecord] = useState(0);
+  const finished = useRef(false);
+  const field = useRef<HTMLInputElement>(null);
+
+  const start = useCallback(() => {
+    finished.current = false;
+    setPhase("count"); setCount(3); setLeft(CHRONO); setAsked(0); setScore(0);
+    setQ(generateQuestion(Math.random, d.kinds)); setInput(""); setFeedback(null);
+  }, [d]);
+
+  useEffect(() => { start(); }, [start]);
+
+  const finish = useCallback((final: number) => {
+    if (finished.current) return;
+    finished.current = true;
+    setPhase("end");
+    setPrevRecord(recordOf(d, progress.defiRecords, progress.bestDefi));
+    if (final > 0) award(final * (d.mode === "chrono" ? 10 : 5), `défi ${d.title} : ${final} bonnes réponses`);
+    update((p) => ({
+      ...p,
+      bestDefi: d.id === "eclair" ? Math.max(p.bestDefi, final) : p.bestDefi,
+      defiRecords: { ...p.defiRecords, [d.id]: Math.max(p.defiRecords[d.id] ?? 0, final) },
+      stats: { ...p.stats, defiRuns: p.stats.defiRuns + 1, defiCorrect: p.stats.defiCorrect + final },
+    }));
+    if (d.id === "eclair" && final >= 8) badge("eclair");
+  }, [d, progress.defiRecords, progress.bestDefi, award, update, badge]);
+
+  // Décompte 3, 2, 1 avant de lancer.
+  useEffect(() => {
+    if (phase !== "count") return;
+    if (count <= 0) { setPhase("run"); return; }
+    const t = setTimeout(() => setCount((c) => c - 1), 600);
+    return () => clearTimeout(t);
+  }, [phase, count]);
+
+  useEffect(() => { if (phase === "run") field.current?.focus(); }, [phase]);
+
+  // Chrono.
+  useEffect(() => {
+    if (phase !== "run" || d.mode !== "chrono") return;
+    if (left <= 0) { finish(score); return; }
+    const t = setTimeout(() => setLeft((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [phase, left, score, d.mode, finish]);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const ok = checkAnswer(q, input);
+    if (ok === null) return;
+    const nextScore = score + (ok ? 1 : 0);
+    setScore(nextScore);
+    const digits = q.answer >= 100 ? 0 : q.answer >= 10 ? 1 : 2;
+    setFeedback({ ok, text: ok ? "Juste." : `Raté : c'était ${fr(q.answer, digits)} ${q.unit}.` });
+    const n = asked + 1;
+    setAsked(n);
+    if (d.mode === "serie" && n >= SERIE_LENGTH) { finish(nextScore); return; }
+    setQ(generateQuestion(Math.random, d.kinds));
+    setInput("");
+  };
+
+  return (
+    <section className="arena">
+      <div className="arena-bar">
+        <Link href="/niveau/1/defi" className="back">← Tous les défis</Link>
+        <b>{d.title}</b>
+      </div>
+
+      {phase === "count" && <div className="arena-count" aria-live="polite">{count || "Go"}</div>}
+
+      {phase === "run" && (
+        <>
+          <div className="defi-top">
+            <div>
+              <small className="muted">{d.mode === "chrono" ? "Temps" : "Question"}</small>
+              <div className="timer">{d.mode === "chrono" ? left : `${asked + 1}/${SERIE_LENGTH}`}</div>
+            </div>
+            <div><small className="muted">Score</small><div className="timer">{score}</div></div>
+          </div>
+          {d.mode === "chrono" && <div className="meter thin"><i style={{ width: `${(left / CHRONO) * 100}%` }} /></div>}
+          <form onSubmit={submit} className="arena-q">
+            {q.bands && (
+              <div className="bigres" aria-hidden="true">
+                {q.bands.map((c, i) => <span key={i} style={{ background: c }} title={colorName(c)} />)}
+              </div>
+            )}
+            <p className="question">{q.text}</p>
+            <div className="ansrow">
+              <input ref={field} inputMode="decimal" autoComplete="off" aria-label="Réponse" value={input} onChange={(e) => setInput(e.target.value)} />
+              <span>{q.unit}</span>
+              <button className="btn pri big" type="submit">Valider</button>
+            </div>
+            <p className={`fb ${feedback ? (feedback.ok ? "ok" : "bad") : ""}`} aria-live="polite">{feedback?.text ?? "Virgule acceptée, et « k » pour les kilo-ohms (2,2k)."}</p>
+          </form>
+        </>
+      )}
+
+      {phase === "end" && (
+        <div className="arena-end">
+          <p className="kicker">Bilan</p>
+          <div className="timer">{score}{d.mode === "serie" ? `/${SERIE_LENGTH}` : ""}</div>
+          <p>{score > prevRecord ? "Nouveau record !" : `Record : ${prevRecord}${d.mode === "serie" ? `/${SERIE_LENGTH}` : ""}`}</p>
+          <div className="seg center">
+            <button className="btn pri big" onClick={start}>Rejouer</button>
+            <Link className="btn big" href="/niveau/1/defi">Choisir un autre défi</Link>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

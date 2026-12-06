@@ -39,6 +39,8 @@ export interface Progress {
   missions: Record<string, number>;
   tries: Record<string, number>;
   bestDefi: number;
+  /** Meilleur score de chaque défi de la liste, par identifiant. */
+  defiRecords: Record<string, number>;
   badges: string[];
   /** Date d'obtention de chaque badge, AAAA-MM-JJ. */
   badgeDates: Record<string, string>;
@@ -53,7 +55,7 @@ export interface Progress {
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
 export const EMPTY_PROGRESS: Progress = {
-  version: 2, profile: null, xp: 0, read: [], quiz: {}, missions: {}, tries: {}, bestDefi: 0,
+  version: 2, profile: null, xp: 0, read: [], quiz: {}, missions: {}, tries: {}, bestDefi: 0, defiRecords: {},
   badges: [], badgeDates: {}, certificates: {}, activeDays: [], stats: EMPTY_STATS, updatedAt: 0,
 };
 
@@ -67,6 +69,9 @@ export function migrate(raw: unknown): Progress {
   if (!Array.isArray(p.activeDays)) p.activeDays = [];
   if (typeof p.xp !== "number" || p.xp < 0) p.xp = 0;
   if (typeof p.updatedAt !== "number") p.updatedAt = 0;
+  if (!p.defiRecords || typeof p.defiRecords !== "object") p.defiRecords = {};
+  // Le record de « Calcul éclair » est l'ancien record unique du défi.
+  if ((p.defiRecords.eclair ?? 0) < p.bestDefi) p.defiRecords = { ...p.defiRecords, eclair: p.bestDefi };
   if (p.profile && (typeof p.profile.name !== "string" || !p.profile.name.trim())) p.profile = null;
   return p;
 }
