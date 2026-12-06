@@ -13,7 +13,7 @@ export const GOALS: Record<Goal, string> = {
   pro: "Monter en compétences dans mon métier",
 };
 
-export const AVATAR_COLORS = ["#4f7b86", "#2e454e", "#c0533f", "#b88a1e", "#3f8a63", "#6b5a9e"];
+export const AVATAR_COLORS = ["#3a3a40", "#5b5b63", "#c0533f", "#b8860b", "#3f8a63", "#5a6ea8"];
 
 export interface Profile {
   name: string;

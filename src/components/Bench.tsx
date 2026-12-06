@@ -76,7 +76,7 @@ export function Bench({ config, reading, burnt, mode, onToggleSwitch }: Props) {
       {/* Pile */}
       <rect x="80" y="98" width="20" height="14" rx="2" fill="#b9bec9" />
       <rect x="80" y="286" width="20" height="10" rx="2" fill="#b9bec9" />
-      <rect x="52" y="110" width="76" height="178" rx="10" fill="#1c2232" />
+      <rect x="52" y="110" width="76" height="178" rx="10" fill="#26262b" />
       <rect x="52" y="110" width="76" height="46" rx="10" fill={batteryColor} />
       <rect x="52" y="140" width="76" height="16" fill={batteryColor} />
       <text x="90" y="225" textAnchor="middle" fill="#fff" className="sv-big">{config.volts} V</text>

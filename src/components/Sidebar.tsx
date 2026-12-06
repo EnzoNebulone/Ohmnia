@@ -19,8 +19,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     <nav className="sidebar" aria-label="Parcours">
       <Link href="/" className="logo" onClick={onNavigate}>
         <svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true">
-          <rect width="34" height="34" rx="8" fill="#4f7b86" />
-          <path d="M19 4 9 19h7l-2 11 11-16h-7z" fill="#d7eef3" />
+          <rect width="34" height="34" rx="8" fill="#ffc700" />
+          <path d="M19 4 9 19h7l-2 11 11-16h-7z" fill="#0f0f10" />
         </svg>
         Ohmnia
       </Link>

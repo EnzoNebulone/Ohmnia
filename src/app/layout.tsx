@@ -7,7 +7,7 @@ import "./globals.css";
 const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-text" });
 const condensed = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-title" });
 
-export const viewport = { themeColor: "#0d1416", colorScheme: "dark" };
+export const viewport = { themeColor: "#0f0f10", colorScheme: "dark" };
 
 export const metadata: Metadata = {
   title: "Ohmnia",
