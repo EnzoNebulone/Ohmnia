@@ -355,3 +355,44 @@ a.nav-item:hover{background:color-mix(in srgb,var(--c4) 6%,transparent);color:va
 }
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
 .toast{visibility:hidden;transition:transform .3s,visibility .3s}.toast.on{visibility:visible}
+
+/* v1.3 : établi 3D */
+.etabli{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.etabli-stage{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#0f0f10;height:calc(100vh - 210px);min-height:520px;position:sticky;top:76px}
+.etabli-canvas{position:absolute;inset:0}
+.etabli-canvas canvas{display:block;touch-action:none}
+.etabli-hud{position:absolute;left:0;right:0;bottom:0;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;background:linear-gradient(transparent,rgba(0,0,0,.75));font-size:15px;pointer-events:none}
+.etabli-hud .hud-right{pointer-events:auto}
+.etabli-msg{position:absolute;top:12px;left:12px;right:12px;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--c3) 18%,#0f0f10);border:1px solid var(--c3);font-weight:600}
+.etabli-panel{display:grid;gap:12px;background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:18px}
+.etabli-panel h2{font-size:28px}
+.tool-block{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.tool-block h3{font-size:19px}
+.tool-block .lab{margin:6px 0 0}
+.seg.col{flex-direction:column}
+.seg.col button{text-align:left;padding:8px 12px}
+.seg.sw button{display:inline-flex;align-items:center;gap:6px}
+.seg.sw i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.3)}
+.lcd{font:700 34px/1 var(--font-title),monospace;text-align:right;padding:12px 16px;border-radius:10px;background:#b9c79a;color:#17220f;font-variant-numeric:tabular-nums}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.checks li{color:var(--mut)}
+.checks li.ok{color:var(--ok);font-weight:600}
+.tips summary{min-height:40px;padding:4px 12px;font-size:15px}
+.tips ul{margin:0;padding:0 14px 12px 32px;display:grid;gap:6px;font-size:15px}
+.tool-block .st{margin:0}
+@media(max-width:1100px){.etabli{grid-template-columns:minmax(0,1fr)}.etabli-stage{position:relative;top:0;height:62vh;min-height:380px}}
+.wrap:has(.etabli){max-width:1600px}
+.etabli-hud .hud-right{display:flex;gap:6px;flex-wrap:wrap;justify-content:end}
+.etabli-hud .btn{background:rgba(15,15,16,.85)}
+.btn.icon{width:44px;padding:0;font-size:22px;font-weight:700}
+.etabli{grid-template-columns:minmax(0,1fr) 360px}
+@media(max-width:1100px){.etabli{grid-template-columns:minmax(0,1fr)}}
+.toc-ch{background:transparent;border:0;margin:0 0 4px}
+.toc-ch>summary{justify-content:flex-start;gap:10px;min-height:44px;padding:6px 10px;border-radius:10px;font-weight:600}
+.toc-ch>summary:hover{background:color-mix(in srgb,var(--c4) 6%,transparent)}
+.toc-ch>summary .done{margin-left:auto}
+.toc-chn{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:6px;background:var(--c2);color:var(--acc-ink);font:700 15px var(--font-title),sans-serif}
+.toc-ch ol{padding:2px 0 6px 14px}
+.toc-ch .toc-n{width:24px;height:24px;font-size:13px}
+.toc{max-height:calc(100vh - 100px);overflow-y:auto}
+@media(max-width:900px){.toc{max-height:none}.toc-ch ol{display:grid;overflow:visible}.toc-ch li{flex:auto}.toc a small{display:inline}}

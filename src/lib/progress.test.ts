@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FICHES, QUIZ } from "@/content/niveau-1";
 import { EMPTY_PROGRESS, criteriaLevel1, dayKey, levelProgress, markActive, migrate, rankOf, skills, streak } from "./progress";
 
 describe("profil et progression", () => {
@@ -35,7 +36,7 @@ describe("profil et progression", () => {
   });
   it("calcule l'avancement du niveau 1 à partir des critères", () => {
     expect(levelProgress(EMPTY_PROGRESS)[0]).toBe(0);
-    const half = { ...EMPTY_PROGRESS, read: [0, 1, 2, 3], quiz: { 0: 1, 1: 1, 2: 2 } };
+    const half = { ...EMPTY_PROGRESS, read: FICHES.map((_, i) => i), quiz: Object.fromEntries(QUIZ.map((q, i) => [i, q.answer])) };
     expect(criteriaLevel1(half).filter((c) => c.ok)).toHaveLength(2);
     expect(levelProgress(half)[0]).toBeCloseTo(0.5);
   });

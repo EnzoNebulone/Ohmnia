@@ -1,4 +1,5 @@
 /** Contenu du cours du niveau 1. Dans les textes, ce qui est entre ** est mis en gras. */
+import { FICHES_PLUS, QUIZ_PLUS } from "./chapitres";
 export type Bloc =
   | { kind: "p"; text: string }
   | { kind: "formule"; text: string; legende?: string }
@@ -6,7 +7,21 @@ export type Bloc =
   | { kind: "attention"; text: string }
   | { kind: "liste"; items: string[] };
 
+/** Les chapitres du parcours Fondamentaux, dans l'ordre. */
+export const CHAPITRES = [
+  "Grandeurs et loi d'Ohm",
+  "Lire un schéma et câbler",
+  "Mesurer au multimètre",
+  "Circuits série et parallèle",
+  "Diviseur de tension",
+  "Énergie et sources",
+  "Le condensateur",
+  "Dépanner avec méthode",
+];
+
 export interface Fiche {
+  /** Numéro de chapitre, à partir de 1. */
+  chapitre: number;
   title: string;
   minutes: number;
   /** Une phrase : ce que la fiche apprend. */
@@ -16,8 +31,9 @@ export interface Fiche {
   retenir: string[];
 }
 
-export const FICHES: Fiche[] = [
+const FICHES_BASE: Fiche[] = [
   {
+    chapitre: 1,
     title: "Tension, courant, résistance",
     minutes: 2,
     goal: "Savoir ce que mesurent les volts, les ampères et les ohms.",
@@ -36,6 +52,7 @@ export const FICHES: Fiche[] = [
     retenir: ["U pousse, I circule, R freine.", "1 A = 1 000 mA ; 1 kΩ = 1 000 Ω."],
   },
   {
+    chapitre: 1,
     title: "La loi d'Ohm",
     minutes: 2,
     goal: "Calculer une grandeur quand on connaît les deux autres.",
@@ -48,6 +65,7 @@ export const FICHES: Fiche[] = [
     retenir: ["U = R × I.", "Convertis en unités de base avant de calculer."],
   },
   {
+    chapitre: 1,
     title: "Puissance et échauffement",
     minutes: 2,
     goal: "Vérifier qu'un composant ne va pas chauffer jusqu'à casser.",
@@ -60,6 +78,7 @@ export const FICHES: Fiche[] = [
     retenir: ["P = R × I².", "Résistance standard : 0,25 W maximum, vise moins de 0,12 W."],
   },
   {
+    chapitre: 1,
     title: "Brancher une LED",
     minutes: 3,
     goal: "Choisir la résistance qui protège une LED.",
@@ -82,6 +101,7 @@ export const FICHES: Fiche[] = [
 ];
 
 export interface QuizQuestion {
+  chapitre: number;
   question: string;
   options: string[];
   answer: number;
@@ -89,13 +109,18 @@ export interface QuizQuestion {
   explain: string;
 }
 
-export const QUIZ: QuizQuestion[] = [
-  { question: "Une résistance de 100 Ω est traversée par 50 mA. Quelle tension à ses bornes ?", options: ["0,5 V", "5 V", "2 V", "50 V"], answer: 1, explain: "U = R × I = 100 × 0,05 = 5 V." },
+const QUIZ_BASE: QuizQuestion[] = [
+  { chapitre: 1, question: "Une résistance de 100 Ω est traversée par 50 mA. Quelle tension à ses bornes ?", options: ["0,5 V", "5 V", "2 V", "50 V"], answer: 1, explain: "U = R × I = 100 × 0,05 = 5 V." },
   {
+    chapitre: 1,
     question: "Pourquoi place-t-on une résistance en série avec une LED ?",
     options: ["Pour augmenter la luminosité", "Pour limiter le courant", "Pour inverser la polarité", "Elle ne sert à rien"],
     answer: 1,
     explain: "Sans elle, le courant monte jusqu'à faire griller la LED.",
   },
-  { question: "Alimentation 5 V, LED rouge (Uf = 2 V), 10 mA visés. Quelle résistance ?", options: ["200 Ω", "500 Ω", "300 Ω", "3 kΩ"], answer: 2, explain: "R = (5 − 2) / 0,01 = 300 Ω." },
+  { chapitre: 1, question: "Alimentation 5 V, LED rouge (Uf = 2 V), 10 mA visés. Quelle résistance ?", options: ["200 Ω", "500 Ω", "300 Ω", "3 kΩ"], answer: 2, explain: "R = (5 − 2) / 0,01 = 300 Ω." },
 ];
+
+/** L'ordre des fiches compte : la progression enregistre leur position. */
+export const FICHES: Fiche[] = [...FICHES_BASE, ...FICHES_PLUS];
+export const QUIZ: QuizQuestion[] = [...QUIZ_BASE, ...QUIZ_PLUS];

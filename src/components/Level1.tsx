@@ -14,9 +14,11 @@ import { Atelier, type AtelierState } from "./niveau1/Atelier";
 import { Cours } from "./niveau1/Cours";
 import { MissionList, MissionPanel } from "./niveau1/Missions";
 import { DefiList, DefiRun } from "./niveau1/Defis";
+import { MontageList, MontageView } from "./etabli/Etabli";
+import { MONTAGES } from "@/content/niveau-1/montages";
 
-type Tab = "cours" | "atelier" | "missions" | "defi";
-const TABS: [Tab, string][] = [["cours", "Cours"], ["atelier", "Atelier"], ["missions", "Missions"], ["defi", "Défi"]];
+type Tab = "cours" | "atelier" | "missions" | "defi" | "etabli";
+const TABS: [Tab, string][] = [["cours", "Cours"], ["atelier", "Atelier"], ["missions", "Missions"], ["defi", "Défi"], ["etabli", "Établi 3D"]];
 const isTab = (x: string | undefined): x is Tab => TABS.some(([k]) => k === x);
 const I100 = E12.indexOf(100);
 
@@ -105,14 +107,18 @@ export function Level1() {
         </div>
       );
     }
-  } else body = defi ? <DefiRun key={defi.id} d={defi} /> : <DefiList />;
+  } else if (tab === "defi") body = defi ? <DefiRun key={defi.id} d={defi} /> : <DefiList />;
+  else {
+    const montage = MONTAGES.find((m) => m.id === params.get("m"));
+    body = montage ? <MontageView key={montage.id} m={montage} /> : <MontageList />;
+  }
 
   return (
     <>
       <div className="head">
         <div>
           <p className="kicker">Niveau 1 · Fondamentaux</p>
-          <h1 className="h-level">Allumer une LED sans la griller</h1>
+          <h1 className="h-level">Les fondamentaux de l&apos;électricité</h1>
         </div>
         <nav className="tabs" aria-label="Sections du niveau 1">
           {TABS.map(([k, t]) => (
