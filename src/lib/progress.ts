@@ -46,13 +46,15 @@ export interface Progress {
   /** Jours où l'apprenant s'est entraîné, AAAA-MM-JJ, triés. */
   activeDays: string[];
   stats: Stats;
+  /** Dernière modification, en millisecondes depuis 1970 (0 = jamais). */
+  updatedAt: number;
 }
 
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
 export const EMPTY_PROGRESS: Progress = {
   version: 2, profile: null, xp: 0, read: [], quiz: {}, missions: {}, tries: {}, bestDefi: 0,
-  badges: [], badgeDates: {}, certificates: {}, activeDays: [], stats: EMPTY_STATS,
+  badges: [], badgeDates: {}, certificates: {}, activeDays: [], stats: EMPTY_STATS, updatedAt: 0,
 };
 
 /** Remet d'aplomb une progression lue (version 1 ou fichier importé) en complétant les champs manquants. */
@@ -64,6 +66,7 @@ export function migrate(raw: unknown): Progress {
   if (!Array.isArray(p.read)) p.read = [];
   if (!Array.isArray(p.activeDays)) p.activeDays = [];
   if (typeof p.xp !== "number" || p.xp < 0) p.xp = 0;
+  if (typeof p.updatedAt !== "number") p.updatedAt = 0;
   if (p.profile && (typeof p.profile.name !== "string" || !p.profile.name.trim())) p.profile = null;
   return p;
 }
