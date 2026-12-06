@@ -10,7 +10,7 @@ import { LAST_LEVEL, currentLevel, pathState, type NodeKind } from "@/lib/parcou
 import { levelOpen } from "@/lib/nextStep";
 
 const KIND: Record<NodeKind, [string, string]> = {
-  cours: ["C", "Cours"], atelier: ["A", "Atelier"], mission: ["M", "Mission"],
+  cours: ["C", "Cours"], mission: ["M", "Mission"],
   defi: ["D", "Défi"], montage: ["3D", "Établi 3D"], certif: ["★", "Certification"],
 };
 
@@ -75,7 +75,7 @@ export function Dashboard() {
               );
               return (
                 <li key={node.id} className={status} ref={status === "current" ? current : undefined} aria-current={status === "current" ? "step" : undefined}>
-                  {status === "locked" ? body : <Link className="map-link" href={href}>{body}</Link>}
+                  {status === "locked" && !progress.sandbox ? body : <Link className="map-link" href={href}>{body}</Link>}
                 </li>
               );
             })}
@@ -98,7 +98,7 @@ export function Dashboard() {
             );
             return (
               <li key={lname} className={open ? "open" : "locked"}>
-                {open ? <Link className="lvl-link" href={`/niveau/${i + 1}/${i === 0 ? "atelier" : "cours"}`}>{body}</Link> : body}
+                {open ? <Link className="lvl-link" href={`/niveau/${i + 1}/cours`}>{body}</Link> : body}
               </li>
             );
           })}

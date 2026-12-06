@@ -9,9 +9,9 @@ import { COURS, coursRef, parseCoursRef } from "@/content/cours";
 import { MISSIONS_2 } from "@/content/niveau-2/missions";
 import { SCENARIOS } from "@/content/niveau-2/tableau";
 import { DEFIS, SERIE_LENGTH } from "@/engine/defi";
-import { courseOf, type Progress } from "./progress";
+import { courseOf, quizPassed, type Progress } from "./progress";
 
-export type NodeKind = "cours" | "atelier" | "mission" | "defi" | "montage" | "certif";
+export type NodeKind = "cours" | "mission" | "defi" | "montage" | "certif";
 
 export interface PathNode {
   id: string;
@@ -68,7 +68,6 @@ const tableau = (id: string): PathNode => {
 
 const NIVEAU_1: PathNode[] = [
   cours(1, 1),
-  { id: "atelier", level: 1, kind: "atelier", ref: "atelier", title: "Première lumière", goal: "Allumer une LED sur le banc de l'atelier", href: "/niveau/1/atelier" },
   defi("courant"),
   mission("veilleuse"),
   mission("temoin"),
@@ -131,13 +130,12 @@ const BONUS: Record<string, string> = {
   "defi:resistance": "montage-courant",
   "defi:couleurs": "cours-2",
   "defi:expert": "defi-eclair",
-  "montage:libre": "montage-premiere-led",
 };
 
 export function chapterDone(p: Progress, level: number, ch: number): boolean {
   const { fiches, quiz } = COURS[level];
   const c = courseOf(p, level);
-  return fiches.every((f, i) => f.chapitre !== ch || c.read.includes(i)) && quiz.every((q, i) => q.chapitre !== ch || c.quiz[i] === q.answer);
+  return fiches.every((f, i) => f.chapitre !== ch || c.read.includes(i)) && quizPassed(p, level, ch);
 }
 
 export function defiRecord(p: Progress, id: string): number {
@@ -147,7 +145,6 @@ export function defiRecord(p: Progress, id: string): number {
 export function nodeDone(p: Progress, n: PathNode): boolean {
   switch (n.kind) {
     case "cours": return chapterDone(p, ...parseCoursRef(n.ref));
-    case "atelier": return p.badges.includes("lumiere");
     case "mission": return (p.missions[n.ref] ?? 0) >= 2;
     case "defi": return defiRecord(p, n.ref) >= defiPass(n.ref);
     case "montage": return (p.montages?.[n.ref] ?? 0) >= 1;
@@ -161,10 +158,10 @@ export function nodeRatio(p: Progress, n: PathNode): number {
   switch (n.kind) {
     case "cours": {
       const [level, ch] = parseCoursRef(n.ref);
-      const { fiches, quiz } = COURS[level];
+      const { fiches } = COURS[level];
       const c = courseOf(p, level);
-      const items = fiches.filter((f) => f.chapitre === ch).length + quiz.filter((q) => q.chapitre === ch).length;
-      const ok = fiches.filter((f, i) => f.chapitre === ch && c.read.includes(i)).length + quiz.filter((q, i) => q.chapitre === ch && c.quiz[i] === q.answer).length;
+      const items = fiches.filter((f) => f.chapitre === ch).length + 1;
+      const ok = fiches.filter((f, i) => f.chapitre === ch && c.read.includes(i)).length + (quizPassed(p, level, ch) ? 1 : 0);
       return ok / items;
     }
     case "mission": return (p.missions[n.ref] ?? 0) / 2;
@@ -196,6 +193,7 @@ export const doneCount = (p: Progress) => currentIndex(p);
 
 /** Pour un contenu donné : est-il accessible, et sinon, quelle étape le débloque ? */
 export function access(p: Progress, kind: Exclude<NodeKind, "certif">, ref: string): { open: true } | { open: false; after: PathNode } {
+  if (p.sandbox) return { open: true };
   const cur = currentIndex(p);
   const bonus = BONUS[`${kind}:${ref}`];
   if (bonus) {

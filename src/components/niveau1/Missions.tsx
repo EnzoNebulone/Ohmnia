@@ -56,7 +56,7 @@ export function MissionList() {
 }
 
 export function MissionPanel(props: {
-  m: Mission; ri: number; setRi: (ri: number) => void;
+  m: Mission; run: { tries: number; n: number }; onTry: () => void; onReplay: () => void; ri: number; setRi: (ri: number) => void;
   reversed: boolean; toggleRev: () => void; grade: Grade | null; setGrade: (g: Grade) => void;
 }) {
   const { progress, update, award, badge, bump } = useProgress();
@@ -66,12 +66,14 @@ export function MissionPanel(props: {
   const nextMission = MISSIONS[idx + 1];
 
   const test = () => {
-    const tryNumber = (progress.tries[m.id] ?? 0) + 1;
+    // La 3e étoile se gagne au premier essai de l'essai en cours : rejouer donne une nouvelle chance, avec d'autres valeurs.
+    const tryNumber = props.run.tries + 1;
+    props.onTry();
     const g = gradeMission(m, { ohms: E12[props.ri], reversed: props.reversed, tryNumber });
     props.setGrade(g);
     const prev = progress.missions[m.id] ?? 0;
     const missions = { ...progress.missions, [m.id]: Math.max(prev, g.stars) };
-    update((p) => ({ ...p, tries: { ...p.tries, [m.id]: tryNumber }, missions: { ...p.missions, [m.id]: Math.max(p.missions[m.id] ?? 0, g.stars) } }));
+    update((p) => ({ ...p, tries: { ...p.tries, [m.id]: (p.tries[m.id] ?? 0) + 1 }, missions: { ...p.missions, [m.id]: Math.max(p.missions[m.id] ?? 0, g.stars) } }));
     if (g.stars > prev) award((g.stars - prev) * m.xpPerStar, `mission ${m.title}`);
     if (g.stars >= 1) badge("lumiere");
     if (g.stars === 3) badge("parfait");
@@ -87,7 +89,7 @@ export function MissionPanel(props: {
     <>
       <Link href="/niveau/1/missions" className="back">← Toutes les missions</Link>
       <div className="brief">
-        <p className="kicker">Mission {idx + 1} sur {MISSIONS.length} · <Stars n={progress.missions[m.id] ?? 0} /></p>
+        <p className="kicker">Mission {idx + 1} sur {MISSIONS.length} · essai {props.run.n} · record <Stars n={progress.missions[m.id] ?? 0} /></p>
         <h2>{m.title}</h2>
         <p className="muted small">Client : {m.client}</p>
         <p>{m.brief}</p>
@@ -112,11 +114,16 @@ export function MissionPanel(props: {
       ) : (
         <div className="st warn">Calcule ta résistance, puis mets sous tension.</div>
       )}
+      {props.grade && (
+        <button className={`btn big${props.grade.stars < 3 ? " pri" : ""}`} onClick={props.onReplay}>
+          {props.grade.stars < 3 ? "Rejouer avec d'autres valeurs, pour les 3 étoiles" : "Rejouer avec d'autres valeurs"}
+        </button>
+      )}
       {props.grade && props.grade.stars >= 2 && nextMission && access(progress, "mission", nextMission.id).open && (
         <Link className="btn pri big next-btn" href={`/niveau/1/missions?m=${nextMission.id}`}>Mission suivante : {nextMission.title} →</Link>
       )}
       <p className="muted small">
-        ★ ça marche · ★★ courant dans la plage et résistance non surchargée · ★★★ réussi du premier essai (essais : {progress.tries[m.id] ?? 0})
+        ★ ça marche · ★★ courant dans la plage et résistance non surchargée · ★★★ réussi du premier coup. Chaque nouvel essai change le courant demandé et te redonne ta chance.
       </p>
     </>
   );

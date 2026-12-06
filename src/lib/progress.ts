@@ -2,7 +2,8 @@
  * Profil et progression de l'apprenant. Stockés dans le navigateur pour l'instant ;
  * l'interface ProgressStore permettra de brancher une base de données.
  */
-import { MISSIONS, QUIZ } from "@/content/niveau-1";
+import { MISSIONS } from "@/content/niveau-1";
+import { COURS } from "@/content/cours";
 import { PARCOURS, nodeDone, type NodeKind, type PathNode } from "./parcours";
 
 export type Goal = "decouverte" | "bricolage" | "reconversion" | "pro";
@@ -37,6 +38,8 @@ export interface Progress {
   xp: number;
   read: number[];
   quiz: Record<number, number>;
+  /** Chapitres du niveau 1 dont un quiz a été réussi sans faute. */
+  quizPassed?: number[];
   missions: Record<string, number>;
   tries: Record<string, number>;
   bestDefi: number;
@@ -55,9 +58,28 @@ export interface Progress {
   stats: Stats;
   /** Dernière modification, en millisecondes depuis 1970 (0 = jamais). */
   updatedAt: number;
+  /** Mode test : tout est ouvert et rien n'est enregistré. Jamais sauvegardé. */
+  sandbox?: boolean;
 }
 
-export interface CourseState { read: number[]; quiz: Record<number, number> }
+export interface CourseState {
+  read: number[];
+  /** Anciennes réponses question par question (avant la v2.1), gardées pour ne rien perdre. */
+  quiz: Record<number, number>;
+  /** Chapitres dont un quiz a été réussi sans faute. */
+  passed?: number[];
+}
+
+/** Nombre de questions de chaque niveau avant la v2.1 : un chapitre sans faute à l'époque reste validé. */
+const LEGACY_QUIZ: Record<number, number> = { 1: 20, 2: 18 };
+
+/** Le quiz du chapitre a-t-il été réussi sans faute ? */
+export function quizPassed(p: Progress, level: number, ch: number): boolean {
+  const c = courseOf(p, level);
+  if (c.passed?.includes(ch)) return true;
+  const old = COURS[level].quiz.map((q, i) => [q, i] as const).filter(([q, i]) => q.chapitre === ch && i < (LEGACY_QUIZ[level] ?? 0));
+  return old.length > 0 && old.every(([q, i]) => c.quiz[i] === q.answer);
+}
 
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
@@ -71,6 +93,7 @@ export function migrate(raw: unknown): Progress {
   if (!raw || typeof raw !== "object") return EMPTY_PROGRESS;
   const r = raw as Partial<Progress>;
   const p: Progress = { ...EMPTY_PROGRESS, ...r, version: 2, stats: { ...EMPTY_STATS, ...(r.stats ?? {}) } };
+  delete p.sandbox;
   if (!Array.isArray(p.badges)) p.badges = [];
   if (!Array.isArray(p.read)) p.read = [];
   if (!Array.isArray(p.activeDays)) p.activeDays = [];
@@ -87,13 +110,13 @@ export function migrate(raw: unknown): Progress {
 
 /** Fiches lues et réponses aux quiz d'un niveau. */
 export function courseOf(p: Progress, level: number): CourseState {
-  if (level === 1) return { read: p.read, quiz: p.quiz };
+  if (level === 1) return { read: p.read, quiz: p.quiz, passed: p.quizPassed ?? [] };
   return p.courses?.[level] ?? { read: [], quiz: {} };
 }
 
 export function withCourse(p: Progress, level: number, fn: (c: CourseState) => CourseState): Progress {
   const c = fn(courseOf(p, level));
-  if (level === 1) return { ...p, read: c.read, quiz: c.quiz };
+  if (level === 1) return { ...p, read: c.read, quiz: c.quiz, quizPassed: c.passed ?? [] };
   return { ...p, courses: { ...p.courses, [level]: c } };
 }
 
@@ -175,7 +198,6 @@ export interface Badge {
 export const BADGES: Badge[] = [
   { id: "lumiere", name: "Première lumière", description: "Allumer une LED" },
   { id: "grille", name: "Odeur de brûlé", description: "Griller une LED (ça arrive)" },
-  { id: "serie", name: "Guirlande", description: "Allumer 3 LED en série" },
   { id: "fiches", name: "Théorie en poche", description: "Lire toutes les fiches du niveau 1" },
   { id: "quiz", name: "Sans faute", description: "Tous les quiz du niveau 1 sans faute" },
   { id: "parfait", name: "Du premier coup", description: "3 étoiles sur une mission" },
@@ -211,12 +233,12 @@ export interface Criterion {
 
 /** Critères de la certification d'un niveau : chaque famille d'étapes du fil conducteur, validée en entier. */
 export function criteria(p: Progress, level: number): Criterion[] {
-  const groups: [NodeKind, string][] = [["cours", "chapitres de cours"], ["atelier", "atelier"], ["mission", "missions à 2 étoiles"], ["montage", "montages de l'établi"], ["defi", "défis réussis"]];
+  const groups: [NodeKind, string][] = [["cours", "chapitres de cours"], ["mission", "missions à 2 étoiles"], ["montage", "montages de l'établi"], ["defi", "défis réussis"]];
   return groups.flatMap(([kind, label]) => {
     const nodes = PARCOURS.filter((n) => n.level === level && n.kind === kind);
     if (!nodes.length) return [];
     const ok = nodes.filter((n) => nodeDone(p, n)).length;
-    return [{ label: kind === "atelier" ? "Allumer une LED à l'atelier" : `${nodes.length} ${label}`, ok: ok === nodes.length, detail: `${ok}/${nodes.length}`, ratio: ok / nodes.length }];
+    return [{ label: `${nodes.length} ${label}`, ok: ok === nodes.length, detail: `${ok}/${nodes.length}`, ratio: ok / nodes.length }];
   });
 }
 
@@ -250,15 +272,15 @@ const pct = (x: number) => Math.round(Math.max(0, Math.min(1, x)) * 100);
 /** Maîtrise par compétence, calculée à partir de ce que l'apprenant a réellement fait. */
 export function skills(p: Progress): Skill[] {
   const read = (i: number) => (p.read.includes(i) ? 1 : 0);
-  const quiz = (i: number) => (p.quiz[i] === QUIZ[i]?.answer ? 1 : 0);
+  const quiz = (ch: number) => (quizPassed(p, 1, ch) ? 1 : 0);
   const stars = (id: string) => (p.missions[id] ?? 0) / 3;
   const allStars = MISSIONS.reduce((s, m) => s + stars(m.id), 0) / MISSIONS.length;
   const defi = Math.min(p.bestDefi / 8, 1);
   return [
-    { name: "Loi d'Ohm", level: 1, value: pct(0.2 * read(0) + 0.2 * read(1) + 0.2 * quiz(0) + 0.4 * defi), detail: "Fiches 1 et 2, quiz, défi" },
+    { name: "Loi d'Ohm", level: 1, value: pct(0.2 * read(0) + 0.2 * read(1) + 0.2 * quiz(1) + 0.4 * defi), detail: "Fiches 1 et 2, quiz, défi" },
     { name: "Puissance et échauffement", level: 1, value: pct(0.4 * read(2) + 0.3 * defi + 0.3 * allStars), detail: "Fiche 3, défi, missions" },
-    { name: "LED et résistance de limitation", level: 1, value: pct(0.2 * read(3) + 0.15 * quiz(1) + 0.15 * quiz(2) + 0.5 * allStars), detail: "Fiche 4, quiz, missions" },
-    { name: "Montage en série", level: 1, value: pct(0.5 * (p.badges.includes("serie") ? 1 : 0) + 0.5 * stars("escalier")), detail: "Atelier à 3 LED, mission escalier" },
+    { name: "LED et résistance de limitation", level: 1, value: pct(0.2 * read(3) + 0.3 * quiz(1) + 0.5 * allStars), detail: "Fiche 4, quiz, missions" },
+    { name: "Montage en série", level: 1, value: pct(stars("escalier")), detail: "Mission escalier" },
     { name: "Prévention du risque électrique", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && (n.kind === "montage" || ["2.1", "2.2", "2.3"].includes(n.ref)))), detail: "Cours 1 à 3, consignations sur l'établi" },
     { name: "Protections et dimensionnement", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && (n.kind === "mission" || ["2.4", "2.5", "2.6", "ib", "chute", "terre"].includes(n.ref)))), detail: "Cours 4 à 6, missions, défis" },
     { name: "Lecture de schémas", level: 3, value: 0, detail: "Niveau 3" },

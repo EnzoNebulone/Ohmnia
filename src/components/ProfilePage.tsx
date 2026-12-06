@@ -240,6 +240,13 @@ function ProfileView() {
         </div>
       </section>
 
+      <section className="band">
+        <div className="wrap">
+          <h2>Mode test</h2>
+          <TestMode />
+        </div>
+      </section>
+
       <section className="band alt">
         <div className="wrap">
           <h2>Sauvegarde en ligne</h2>
@@ -249,6 +256,22 @@ function ProfileView() {
         </div>
       </section>
     </main>
+  );
+}
+
+/** Interrupteur du mode test : tout ouvrir sans toucher à la vraie progression. */
+function TestMode() {
+  const { testMode, setTestMode } = useProgress();
+  return (
+    <div className="testmode">
+      <p className="muted">
+        Ouvre toutes les étapes, tous les niveaux et tous les établis pour les essayer librement.
+        Rien n&apos;est enregistré : en quittant le mode test, ta vraie progression revient telle quelle.
+      </p>
+      <button className={testMode ? "btn" : "btn pri"} onClick={() => setTestMode(!testMode)}>
+        {testMode ? "Quitter le mode test" : "Activer le mode test"}
+      </button>
+    </div>
   );
 }
 

@@ -51,10 +51,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           }
           const inLevel = path.startsWith(base);
           const sections = sectionsOf(level);
-          const section = sections.find((s) => path === s.href)?.id ?? (path === base ? sections[level === 1 ? 1 : 0].id : null);
+          const section = sections.find((s) => path === s.href)?.id ?? (path === base ? sections[0].id : null);
           return (
             <li key={l.name} className="open">
-              <Link href={sections[level === 1 ? 1 : 0].href} className={`nav-item level${inLevel ? " on" : ""}`} onClick={onNavigate}>
+              <Link href={sections[0].href} className={`nav-item level${inLevel ? " on" : ""}`} onClick={onNavigate}>
                 <span className="lnum">{level}</span>
                 <span className="lname">{l.name}</span>
                 <span className="lpct">{Math.round(lp[i] * 100)} %</span>

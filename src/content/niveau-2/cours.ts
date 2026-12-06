@@ -5,6 +5,7 @@
  * Les valeurs sont celles qu'on retient en formation ; la norme fait foi pour un chantier réel.
  */
 import type { Fiche, QuizQuestion } from "../niveau-1/cours";
+import { QUIZ_2_POOL } from "../quiz/plus";
 
 export const CHAPITRES_2 = [
   "Le courant et le corps humain",
@@ -389,7 +390,7 @@ export const FICHES_2: Fiche[] = [
   },
 ];
 
-export const QUIZ_2: QuizQuestion[] = [
+const QUIZ_2_BASE: QuizQuestion[] = [
   // 1
   { chapitre: 1, question: "À partir de quel courant devient-il impossible de lâcher une pièce sous tension ?", options: ["0,5 mA", "10 mA", "500 mA", "2 A"], answer: 1, explain: "Vers 10 mA, les muscles se contractent : la main se referme sur la pièce." },
   { chapitre: 1, question: "Mains mouillées (R corps ≈ 1 000 Ω), contact avec le 230 V. Quel courant ?", options: ["2,3 mA", "23 mA", "230 mA", "2,3 A"], answer: 2, explain: "I = 230 / 1 000 = 0,23 A = 230 mA : danger de mort." },
@@ -415,3 +416,6 @@ export const QUIZ_2: QuizQuestion[] = [
   { chapitre: 6, question: "RA = 40 Ω et courant de défaut 5 A. Tension de contact ?", options: ["8 V", "45 V", "200 V", "230 V"], answer: 2, explain: "Uc = RA × Id = 40 × 5 = 200 V." },
   { chapitre: 6, question: "Valeur maximale de RA avec un différentiel de 500 mA (UL = 50 V) ?", options: ["10 Ω", "100 Ω", "1 667 Ω", "500 Ω"], answer: 1, explain: "RA ≤ 50 / 0,5 = 100 Ω." },
 ];
+
+/** Les nouvelles questions viennent après les anciennes : la progression enregistre leur position. */
+export const QUIZ_2: QuizQuestion[] = [...QUIZ_2_BASE, ...QUIZ_2_POOL];

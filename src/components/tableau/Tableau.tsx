@@ -9,6 +9,7 @@ import { SCENARIOS, type TableauScenario } from "@/content/niveau-2/tableau";
 import { ALL_PAIRS, DEVICES, TERMINAL_NAMES, allClosed, ancestors, device, isLive, pairKey, toggle, vatReading, type PanelState, type Terminal } from "@/engine/tableau";
 import { access } from "@/lib/parcours";
 import type { TableauScene } from "./scene";
+import { FullscreenButton, useFullscreen } from "../etabli/fullscreen";
 
 /** La liste des interventions sur le tableau. */
 export function TableauList() {
@@ -68,6 +69,7 @@ export function TableauView({ m }: { m: TableauScenario }) {
   const [trips, setTrips] = useState(0);
   const [faultSeen, setFaultSeen] = useState(false);
   const [tool, setTool] = useState("");
+  const { ref: stage, full, toggle: toggleFull } = useFullscreen<HTMLDivElement>((w) => setMsg(w));
   const [ppe, setPpe] = useState({ gants: false, ecran: false });
   const [vat, setVat] = useState<Vat>(FRESH_VAT);
   const [replaced, setReplaced] = useState(false);
@@ -258,19 +260,28 @@ export function TableauView({ m }: { m: TableauScenario }) {
 
   return (
     <div className="etabli">
-      <div className="etabli-stage">
+      <div className={`etabli-stage${full ? " full" : ""}`} ref={stage}>
         <div className="etabli-canvas" ref={host} />
         <div className="etabli-top">
           <Link href="/niveau/2/etabli" className="etabli-back" aria-label="Toutes les interventions">←</Link>
           <b>{m.title}</b>
           {done !== null && <span className="etabli-done"><Stars n={done} /></span>}
         </div>
+        {tool ? (
+          <div className="inhand" role="status">
+            <span className="inhand-k">En main</span>
+            <span className="sw ico">{tool === "tool:vat" ? "⚡" : tool === "tool:lock" ? "🔒" : "🪛"}</span>
+            <b>{tool === "tool:vat" ? "VAT" : tool === "tool:lock" ? "Cadenas" : tool === "tool:screw" ? "Tournevis isolé" : tool.slice(5)}</b>
+            <button className="btn small" onClick={() => setTool("")} title="Poser l'outil">Poser</button>
+          </div>
+        ) : <div className="inhand empty">Mains libres · prends un objet sur le plan de travail</div>}
         <div className="etabli-hud">
           <span>{hover ?? `${toolLine}${ppeLine}`}</span>
           <span className="hud-right">
             <button className="btn icon" aria-label="Zoomer" onClick={() => scene.current?.zoom(0.8)}>+</button>
             <button className="btn icon" aria-label="Dézoomer" onClick={() => scene.current?.zoom(1.25)}>−</button>
             <button className="btn icon" aria-label="Recentrer" onClick={() => { setView("all"); scene.current?.view("all"); }}>⌂</button>
+            <FullscreenButton full={full} toggle={toggleFull} />
           </span>
         </div>
         {msg && <div className="etabli-msg" role="status">{msg}</div>}

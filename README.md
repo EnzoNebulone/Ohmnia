@@ -32,7 +32,7 @@ Sans configuration, Ohmnia garde la progression dans le navigateur. Pour la sauv
 | --- | --- |
 | `src/engine/` | Moteur de circuits (analyse nodale, LED, interrupteurs), banc du niveau 1, correction des missions, défi. Sans dépendance à React, testé avec Vitest. |
 | `src/content/niveau-1/` | Contenu du niveau 1 : fiches de cours, quiz et missions au format JSON. |
-| `src/components/` | Interface : banc de test en SVG, atelier, missions, cours, défi, progression. |
+| `src/components/` | Interface : banc de test en SVG, missions, cours, défis, établis 3D, progression. |
 | `src/lib/sync.ts`, `src/lib/supabase.ts` | Sauvegarde en ligne : client Supabase, choix entre version locale et en ligne. |
 | `supabase/migrations/` | Script SQL de la table `progress` et de ses règles d'accès. |
 | `src/lib/progress.ts` | Profil et progression (XP, badges datés, certificats, activité, compétences). Stockés dans le navigateur, avec export et import JSON depuis la page profil. |

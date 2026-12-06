@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 2.1.0
+
+Retours d'usage de la v2.0.
+
+- **Mode test** : un interrupteur dans le profil ouvre tous les niveaux, étapes, missions, défis et établis. On joue sur une copie : rien n'est enregistré, et la vraie progression revient telle quelle en quittant (bouton « Mode test · quitter » dans l'en-tête).
+- **Quiz tirés au hasard** : chaque essai pioche 5 questions dans le chapitre, dont des calculs aux valeurs nouvelles à chaque fois (loi d'Ohm, résistance de LED, série et parallèle, pont diviseur, autonomie, constante de temps, courant dans le corps, chute de tension, terre). Réponses mélangées. Il faut un sans-faute pour valider le chapitre ; une erreur et l'essai suivant repart de zéro avec d'autres questions. 56 nouvelles questions. Les chapitres déjà validés le restent.
+- **Missions rejouables** : après chaque mise sous tension, « Rejouer avec d'autres valeurs » relance la mission avec un autre courant demandé (niveau 1) ou une autre longueur de câble (niveau 2). La 3e étoile se gagne au premier essai d'une partie, donc toujours en refaisant le calcul.
+- **Établi 3D plus réaliste** : une LED trop alimentée grille pour de vrai (éclair, étincelles, claquement, fumée, boîtier noirci et fendu, trace de brûlé sur la plaque) ; une résistance surchargée rougeoie et fume ; un court-circuit fait jaillir des étincelles. Flash rouge et secousse de l'écran à chaque accident.
+- **Outil en main** : l'objet pris brille et un anneau jaune l'entoure sur la table, et un bandeau « En main » l'affiche en permanence avec un bouton Poser (ou Échap).
+- **Câblage** : la couleur du fil se change d'un clic dans le bandeau ; un aperçu du fil ou du composant suit la souris entre le premier trou et le second (rouge si les deux pattes tombent dans la même bande).
+- **Multimètre** : dès qu'on prend les sondes, un écran lisible affiche la mesure, le calibre se choisit d'un clic (V, mA, Ω, BIP) avec ce qu'il faut savoir pour chacun, la sonde à poser ensuite est indiquée, et le fusible se change depuis le même écran.
+- **Plein écran** pour les deux établis 3D.
+- Supprimés : l'atelier (banc 2D) et l'établi libre.
+
 ## 2.0.0
 
 - **Niveau 2 · Sécurité et matériel**, débloqué par la certification du niveau 1. 21 étapes dans le même fil conducteur, avec sa propre certification « Prévention du risque électrique ».
