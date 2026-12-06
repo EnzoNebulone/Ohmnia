@@ -5,8 +5,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { E12, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
-import { GRID, canPlace, danglingEnds, junctions, key, labels, simulate, thirdPoint, type Pt, type SKind, type SPart, type Sheet, type SimState } from "@/engine/schema";
-import { CONCEPTIONS, DIFFICULTES, gradeConception, type ConceptionGrade, type ConceptionMission, type Variant } from "@/engine/conceptions";
+import { CAPS, GRID, INDUCTANCES, SECONDARIES, WATTS, ZENERS, canPlace, danglingEnds, formatFarads, formatHenries, formatHz, isElectro, junctions, key, labels, measureSignal, secondaryOf, simulate, thirdPoint, type Pt, type SKind, type SPart, type Sheet, type SimState, type TimeSim } from "@/engine/schema";
+import { CONCEPTIONS, DIFFICULTES, PRESET_OHMS, gradeConception, previewTime, type ConceptionGrade, type ConceptionMission, type Variant } from "@/engine/conceptions";
+import type { Wave } from "@/engine/circuit";
 import { Stars } from "./ui";
 import { access } from "@/lib/parcours";
 import { FullscreenButton, useFullscreen } from "../etabli/fullscreen";
@@ -21,6 +22,20 @@ type Tool = "select" | "gomme" | SKind | `led:${LedColor}`;
 const NAMES: Record<SKind, string> = {
   pile: "pile", resistance: "résistance", led: "LED", inter: "interrupteur", inverseur: "inverseur", lampe: "lampe",
   moteur: "moteur", voltmetre: "voltmètre", amperemetre: "ampèremètre", fil: "fil",
+  condensateur: "condensateur", diode: "diode", zener: "diode zener", bobine: "bobine", gbf: "générateur de signaux", oscillo: "voie d'oscilloscope",
+  transfo: "transformateur", charge: "module (charge)",
+};
+
+const FIRST_HINT: Partial<Record<SKind, string>> = {
+  pile: "Clique la borne + de la pile.", led: "Clique le côté anode (+) de la LED.", inverseur: "Clique le commun de l'inverseur.",
+  diode: "Clique l'anode (le côté du triangle).", zener: "Clique l'anode. Une zener régule montée en inverse : anode vers le −.",
+  condensateur: "Clique la première armature. Un électrolytique : d'abord la borne +.", gbf: "Clique la sortie du signal.",
+  oscillo: "Clique le point à mesurer (la pointe de la sonde).", transfo: "Clique la première borne du primaire.",
+};
+const PENDING_HINT: Partial<Record<SKind, string>> = {
+  pile: "Clique la borne −.", led: "Clique le côté cathode (−).", inverseur: "Clique la sortie 1. La sortie 2 sera juste à côté.",
+  diode: "Clique la cathode (le côté de la barre).", zener: "Clique la cathode (le côté de la barre).", gbf: "Clique la masse du générateur.",
+  oscillo: "Clique où accrocher la pince de masse.", transfo: "Clique la seconde borne du primaire, deux carreaux plus loin. Le secondaire se pose à côté.",
 };
 
 const draftKey = (id: string) => `ohmnia-schema-${id}`;
@@ -77,7 +92,8 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
   useEffect(() => { if (loaded) localStorage.setItem(draftKey(m.id), JSON.stringify(sheet)); }, [sheet, loaded, m.id]);
 
   const lab = useMemo(() => labels(sheet), [sheet]);
-  const sim = useMemo(() => (powered ? simulate(sheet, v.volts) : null), [powered, sheet, v.volts]);
+  const sim = useMemo(() => (powered && !m.time ? simulate(sheet, v.volts, { nominal: v.nominal }) : null), [powered, sheet, v, m.time]);
+  const tsim = useMemo(() => (powered && m.time ? previewTime(m, sheet, v) : null), [powered, sheet, v, m]);
   const dangling = useMemo(() => danglingEnds(sheet), [sheet]);
   const dots = useMemo(() => junctions(sheet), [sheet]);
 
@@ -90,7 +106,14 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
 
   const pal = m.palette;
   const countOf = (k: SKind, color?: LedColor) => sheet.parts.filter((p) => p.kind === k && (!color || p.color === color)).length;
-  const limit = (k: SKind): number => ({ pile: 1, inter: pal.inter ?? 0, inverseur: pal.inverseur ?? 0, lampe: pal.lampe ?? 0, moteur: pal.moteur ?? 0, voltmetre: pal.voltmetre ? 1 : 0, amperemetre: pal.amperemetre ? 1 : 0, resistance: pal.resistances ?? 3, led: pal.ledMax ?? 1, fil: Infinity }[k]);
+  const src = pal.gbf || pal.secteur;
+  const limit = (k: SKind): number => ({
+    pile: pal.piles ?? (src || m.need.pile === 0 ? 0 : 1), inter: pal.inter ?? 0, inverseur: pal.inverseur ?? 0, lampe: pal.lampe ?? 0, moteur: pal.moteur ?? 0,
+    voltmetre: pal.voltmetre ? 1 : 0, amperemetre: pal.amperemetre ? 1 : 0, resistance: pal.resistances ?? 3, led: pal.ledMax ?? 1, fil: Infinity,
+    condensateur: pal.condensateur ?? 0, diode: pal.diode ?? 0, zener: pal.zener ?? 0, bobine: pal.bobine ?? 0, gbf: src ? 1 : 0, oscillo: pal.oscillo ?? 0,
+    transfo: pal.transfo ? 1 : 0, charge: pal.charge ? 1 : 0,
+  }[k]);
+  const preset = pal.secteur?.(v);
   const full_ = (t: Tool) => {
     if (t === "select" || t === "gomme" || t === "fil") return false;
     if (t.startsWith("led:")) return countOf("led", t.slice(4) as LedColor) >= limit("led");
@@ -98,7 +121,10 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
   };
 
   const tools: { t: Tool; label: string; kind: SKind; color?: LedColor }[] = [
-    { t: "pile", label: `Pile ${v.volts} V`, kind: "pile" },
+    ...(limit("pile") > 0 ? [{ t: "pile" as Tool, label: `Pile ${v.volts.toLocaleString("fr-FR")} V${limit("pile") > 1 ? ` (×${limit("pile")})` : ""}`, kind: "pile" as SKind }] : []),
+    ...(src ? [{ t: "gbf" as Tool, label: preset?.label ?? "Générateur", kind: "gbf" as SKind }] : []),
+    ...(pal.transfo ? [{ t: "transfo" as Tool, label: "Transformateur", kind: "transfo" as SKind }] : []),
+    ...(pal.charge ? [{ t: "charge" as Tool, label: `Module ${formatOhms(v.load ?? 1000)}`, kind: "charge" as SKind }] : []),
     { t: "fil", label: "Fil", kind: "fil" },
     ...((pal.resistances ?? 3) > 0 ? [{ t: "resistance" as Tool, label: "Résistance", kind: "resistance" as SKind }] : []),
     ...(pal.led ?? []).map((c) => ({ t: `led:${c}` as Tool, label: `LED ${LEDS[c].name.toLowerCase()}`, kind: "led" as SKind, color: c })),
@@ -108,6 +134,11 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     ...((pal.inverseur ?? 0) > 0 ? [{ t: "inverseur" as Tool, label: "Inverseur", kind: "inverseur" as SKind }] : []),
     ...(pal.voltmetre ? [{ t: "voltmetre" as Tool, label: "Voltmètre", kind: "voltmetre" as SKind }] : []),
     ...(pal.amperemetre ? [{ t: "amperemetre" as Tool, label: "Ampèremètre", kind: "amperemetre" as SKind }] : []),
+    ...((pal.condensateur ?? 0) > 0 ? [{ t: "condensateur" as Tool, label: "Condensateur", kind: "condensateur" as SKind }] : []),
+    ...((pal.diode ?? 0) > 0 ? [{ t: "diode" as Tool, label: (pal.diode ?? 0) > 1 ? `Diode (×${pal.diode})` : "Diode", kind: "diode" as SKind }] : []),
+    ...((pal.zener ?? 0) > 0 ? [{ t: "zener" as Tool, label: "Zener", kind: "zener" as SKind }] : []),
+    ...((pal.bobine ?? 0) > 0 ? [{ t: "bobine" as Tool, label: "Bobine", kind: "bobine" as SKind }] : []),
+    ...((pal.oscillo ?? 0) > 0 ? [{ t: "oscillo" as Tool, label: (pal.oscillo ?? 0) > 1 ? "Oscilloscope (2 voies)" : "Oscilloscope", kind: "oscillo" as SKind }] : []),
   ];
 
   const toSvg = (e: React.PointerEvent | React.MouseEvent) => {
@@ -130,6 +161,7 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     for (const part of sheet.parts) {
       let d = distSeg(p, px(part.a), px(part.b));
       if (part.kind === "inverseur") d = Math.min(d, distSeg(p, px(part.b), px(thirdPoint(part))));
+      if (part.kind === "transfo") { const [c2, d2] = secondaryOf(part); d = Math.min(d, distSeg(p, px(c2), px(d2))); }
       if (d < bd) { bd = d; best = part; }
     }
     return best;
@@ -164,7 +196,14 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     if (why) { setMsg(why); return; }
     const id = `p${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
     const part: SPart = { id, kind, a: pending, b: pt };
-    if (kind === "resistance") part.ohms = 1000;
+    if (kind === "resistance") { part.ohms = 1000; if (pal.watts) part.watts = 0.25; }
+    if (kind === "condensateur") part.farads = 1e-5;
+    if (kind === "zener") part.vz = 5.1;
+    if (kind === "bobine") { part.henries = 0.1; part.ohms = 50; }
+    if (kind === "gbf") { part.wave = preset?.wave ?? { shape: "sine", peak: 1, freq: 1000, offset: 0 }; if (preset) part.ohms = PRESET_OHMS; }
+    if (kind === "oscillo") part.ch = countOf("oscillo") === 0 || sheet.parts.some((x) => x.kind === "oscillo" && x.ch === 2) ? 1 : 2;
+    if (kind === "transfo") part.secondary = 12;
+    if (kind === "charge") part.ohms = v.load ?? 1000;
     if (kind === "led") part.color = tool.slice(4) as LedColor;
     if (kind === "inter") part.closed = false;
     if (kind === "inverseur") part.pos = 0;
@@ -230,8 +269,8 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
   const hint = msg ?? (tool === "select" ? "Clique un composant pour le régler. Un clic sur un interrupteur ou un inverseur le manœuvre."
     : tool === "gomme" ? "Clique un élément pour l'effacer."
     : tool === "fil" ? (pending ? "Clique le point suivant pour prolonger le fil. Échap ou clic droit pour arrêter." : "Clique un point pour commencer un fil. Un fil se branche n'importe où le long d'un autre.")
-    : pending ? (tool === "pile" ? "Clique la borne −." : tool.startsWith("led") ? "Clique le côté cathode (−)." : tool === "inverseur" ? "Clique la sortie 1. La sortie 2 sera juste à côté." : "Clique la seconde borne, à au moins deux carreaux.")
-    : tool === "pile" ? "Clique la borne + de la pile." : tool.startsWith("led") ? "Clique le côté anode (+) de la LED." : tool === "inverseur" ? "Clique le commun de l'inverseur." : "Clique la première borne.");
+    : pending ? (PENDING_HINT[kindOf(tool)] ?? "Clique la seconde borne, à au moins deux carreaux.")
+    : (FIRST_HINT[kindOf(tool)] ?? "Clique la première borne."));
 
   return (
     <div className={`cstage${full ? " is-full" : ""}`} ref={stage}>
@@ -246,7 +285,7 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
           const [x, y] = px([i % COLS, Math.floor(i / COLS)]);
           return <circle key={i} cx={x} cy={y} r={1.8} fill={LINE} />;
         })}
-        {sheet.parts.map((p) => <PartSvg key={p.id} p={p} label={lab[p.id]} volts={v.volts} sim={sim} selected={p.id === selected} />)}
+        {sheet.parts.map((p) => <PartSvg key={p.id} p={p} label={lab[p.id]} volts={v.volts} sim={sim} tsim={tsim} selected={p.id === selected} />)}
         {dots.map((d) => { const [x, y] = px(d); return <circle key={key(d)} cx={x} cy={y} r={4.5} fill={INK} />; })}
         {dangling.map((d, i) => { const [x, y] = px(d); return <circle key={`${key(d)}-${i}`} cx={x} cy={y} r={4} fill="none" stroke={RED} strokeWidth={1.5} />; })}
         {pending && (() => { const [x, y] = px(pending); return <circle cx={x} cy={y} r={7} fill="none" stroke={ACC} strokeWidth={2} />; })()}
@@ -307,7 +346,44 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
           {(sel.kind === "inter" || sel.kind === "inverseur") && (
             <button className="btn" onClick={() => toggleSwitch(sel)}>{sel.kind === "inter" ? (sel.closed ? "Ouvrir" : "Fermer") : `Passer en position ${sel.pos === 1 ? 1 : 2}`}</button>
           )}
-          {(sel.kind === "led" || sel.kind === "pile") && <button className="btn" onClick={() => patch(sel.id, { a: sel.b, b: sel.a })}>Retourner</button>}
+          {sel.kind === "resistance" && pal.watts && (
+            <label className="prop-row">Puissance
+              <select value={sel.watts ?? 0.25} onChange={(e) => patch(sel.id, { watts: +e.target.value })}>{WATTS.map((w) => <option key={w} value={w}>{w.toLocaleString("fr-FR")} W</option>)}</select>
+            </label>
+          )}
+          {sel.kind === "condensateur" && (
+            <div className="rpick">
+              <button className="hud-btn" onClick={() => patch(sel.id, { farads: CAPS[Math.max(0, CAPS.indexOf(sel.farads ?? 1e-5) - 1)] })} aria-label="Valeur inférieure">−</button>
+              <b>{formatFarads(sel.farads ?? 1e-5)}</b>
+              <button className="hud-btn" onClick={() => patch(sel.id, { farads: CAPS[Math.min(CAPS.length - 1, CAPS.indexOf(sel.farads ?? 1e-5) + 1)] })} aria-label="Valeur supérieure">+</button>
+              <input type="range" min={0} max={CAPS.length - 1} value={Math.max(0, CAPS.indexOf(sel.farads ?? 1e-5))} onChange={(e) => patch(sel.id, { farads: CAPS[+e.target.value] })} aria-label="Capacité" />
+              <small className="muted">{isElectro(sel.farads ?? 1e-5) ? "Électrolytique : polarisé, 25 V max, + vers le +" : "Céramique : sans polarité"}</small>
+            </div>
+          )}
+          {sel.kind === "bobine" && (
+            <div className="rpick">
+              <button className="hud-btn" onClick={() => patch(sel.id, { henries: INDUCTANCES[Math.max(0, INDUCTANCES.indexOf(sel.henries ?? 0.1) - 1)] })} aria-label="Valeur inférieure">−</button>
+              <b>{formatHenries(sel.henries ?? 0.1)}</b>
+              <button className="hud-btn" onClick={() => patch(sel.id, { henries: INDUCTANCES[Math.min(INDUCTANCES.length - 1, INDUCTANCES.indexOf(sel.henries ?? 0.1) + 1)] })} aria-label="Valeur supérieure">+</button>
+              <small className="muted">Résistance du fil : {sel.ohms ?? 50} Ω</small>
+            </div>
+          )}
+          {sel.kind === "zener" && (
+            <label className="prop-row">Tension zener
+              <select value={sel.vz ?? 5.1} onChange={(e) => patch(sel.id, { vz: +e.target.value })}>{ZENERS.map((z) => <option key={z} value={z}>{z.toLocaleString("fr-FR")} V</option>)}</select>
+            </label>
+          )}
+          {sel.kind === "transfo" && (
+            <label className="prop-row">Secondaire
+              <select value={sel.secondary ?? 12} onChange={(e) => patch(sel.id, { secondary: +e.target.value })}>{SECONDARIES.map((x) => <option key={x} value={x}>230 V / {x} V</option>)}</select>
+            </label>
+          )}
+          {sel.kind === "oscillo" && (pal.oscillo ?? 0) > 1 && (
+            <button className="btn" onClick={() => patch(sel.id, { ch: sel.ch === 2 ? 1 : 2 })}>Passer sur la voie {sel.ch === 2 ? 1 : 2}</button>
+          )}
+          {sel.kind === "gbf" && !preset && <GbfPanel wave={sel.wave ?? { shape: "sine", peak: 1, freq: 1000 }} set={(w) => patch(sel.id, { wave: w })} />}
+          {sel.kind === "gbf" && preset && <p className="small muted">Source imposée par le client : on ne la règle pas.</p>}
+          {(["led", "pile", "diode", "zener", "condensateur", "oscillo", "gbf"] as SKind[]).includes(sel.kind) && <button className="btn" onClick={() => patch(sel.id, { a: sel.b, b: sel.a })}>Retourner</button>}
           <button className="btn" onClick={() => { edit({ parts: sheet.parts.filter((p) => p.id !== sel.id) }); setSelected(null); }}>Supprimer</button>
         </div>
       )}
@@ -320,6 +396,7 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
             <button className="hud-btn" onClick={() => { setGrade(null); setPowered(false); }} aria-label="Fermer la correction">×</button>
           </div>
           {sim && <p className="small muted">Pile : {sim.sourceMA.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mA · clique les interrupteurs pour essayer</p>}
+          {tsim && <p className="small muted">Simulation sur {fmtTime(tsim.t.at(-1) ?? 0)}{m.time?.(v).toggleAt !== undefined ? `, interrupteur basculé à ${fmtTime(m.time(v).toggleAt!)}` : ""}.</p>}
           <ul className="checks">{grade.checks.map((c, i) => <li key={i} className={c.ok ? "ok" : "bad"}>{c.ok ? "✓" : "✗"} {c.text}</li>)}</ul>
           <div className="hud-actions">
             <button className={`btn${grade.stars < 3 ? " pri" : ""}`} onClick={replay}>{grade.stars < 3 ? "Autres valeurs, pour les 3 étoiles" : "Rejouer, autres valeurs"}</button>
@@ -328,6 +405,7 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
         </div>
       )}
 
+      {tsim && tsim.scopes.length > 0 && <Scope sim={tsim} />}
       <p className={`hud hud-hint ${msg ? "bad" : ""}`} aria-live="polite">{hint}</p>
       <button className="btn pri big hud-power" disabled={!sheet.parts.length} onClick={powerOn}>⏻ Mettre sous tension</button>
     </div>
@@ -393,6 +471,46 @@ function Symbol({ kind, closed, pos, lit, glow, color, burnt, small, len }: { ki
       <circle r={16} fill={PAN} stroke={ACC} strokeWidth={sw} />
       <text y={6} fill={ACC} fontSize={17} fontWeight={700} textAnchor="middle">V</text>
     </>);
+    case "condensateur": {
+      return g(<>
+        <line x1={-5} y1={-14} x2={-5} y2={14} stroke={INK} strokeWidth={2.6 / s} />
+        {color === "polar" ? <path d="M5 -14 Q 9 0 5 14" fill="none" stroke={INK} strokeWidth={2.6 / s} /> : <line x1={5} y1={-14} x2={5} y2={14} stroke={INK} strokeWidth={2.6 / s} />}
+        {color === "polar" && !small && <text x={-16} y={-10} fill={ACC} fontSize={13} fontWeight={700}>+</text>}
+        {burnt && <path d="M-14 -14 L14 14 M14 -14 L-14 14" stroke={RED} strokeWidth={2} />}
+      </>);
+    }
+    case "diode": case "zener": return g(<>
+      <polygon points="-11,-11 -11,11 9,0" fill={lit ? OK : PAN} stroke={burnt ? RED : INK} strokeWidth={sw} />
+      <line x1={9} y1={-11} x2={9} y2={11} stroke={burnt ? RED : INK} strokeWidth={2.4 / s} />
+      {kind === "zener" && <path d="M9 -11 L14 -15 M9 11 L4 15" stroke={INK} strokeWidth={2 / s} />}
+    </>);
+    case "bobine": return g(<>
+      <path d="M-22 0 a5.5 5.5 0 0 1 11 0 a5.5 5.5 0 0 1 11 0 a5.5 5.5 0 0 1 11 0 a5.5 5.5 0 0 1 11 0" fill="none" stroke={INK} strokeWidth={sw} />
+    </>);
+    case "gbf": return g(<>
+      <circle r={16} fill={PAN} stroke={ACC} strokeWidth={sw} />
+      <path d="M-9 0 q4.5 -10 9 0 t9 0" fill="none" stroke={ACC} strokeWidth={2 / s} />
+      {!small && <text x={-24} y={-12} fill={ACC} fontSize={12} fontWeight={700}>~</text>}
+    </>);
+    case "oscillo": return g(<>
+      <rect x={-18} y={-13} width={36} height={26} rx={4} fill="#0b1a10" stroke={color === "ch2" ? "#4fc3ff" : ACC} strokeWidth={sw} />
+      <path d="M-13 3 q4 -12 8 0 t8 0 t8 0" fill="none" stroke={color === "ch2" ? "#4fc3ff" : ACC} strokeWidth={1.6 / s} />
+      {!small && <text x={-24} y={-16} fill={MUT} fontSize={10}>⏚</text>}
+    </>);
+    case "charge": return g(<>
+      <rect x={-22} y={-11} width={44} height={22} rx={3} fill="#22303a" stroke={INK} strokeWidth={sw} />
+      <text y={4} fill={INK} fontSize={10} fontWeight={700} textAnchor="middle">{small ? "RL" : "module"}</text>
+    </>);
+    case "transfo": {
+      const coil = (y: number) => <path d={`M-22 ${y} a5.5 5.5 0 0 1 11 0 a5.5 5.5 0 0 1 11 0 a5.5 5.5 0 0 1 11 0 a5.5 5.5 0 0 1 11 0`} fill="none" stroke={INK} strokeWidth={sw} />;
+      const d2 = small ? 12 : STEP * 2;
+      return g(<>
+        {coil(0)}
+        <g transform={`translate(0 ${d2}) scale(1 -1)`}>{coil(0)}</g>
+        <line x1={-20} y1={d2 / 2 - 3} x2={20} y2={d2 / 2 - 3} stroke={MUT} strokeWidth={2 / s} />
+        <line x1={-20} y1={d2 / 2 + 3} x2={20} y2={d2 / 2 + 3} stroke={MUT} strokeWidth={2 / s} />
+      </>);
+    }
     case "amperemetre": return g(<>
       <circle r={16} fill={PAN} stroke={ACC} strokeWidth={sw} />
       <text y={6} fill={ACC} fontSize={17} fontWeight={700} textAnchor="middle">A</text>
@@ -400,9 +518,12 @@ function Symbol({ kind, closed, pos, lit, glow, color, burnt, small, len }: { ki
   }
 }
 
-const BODY: Record<SKind, number> = { inter: 21, inverseur: 21, voltmetre: 16, amperemetre: 16, lampe: 15, moteur: 16, pile: 4, led: 11, resistance: 22, fil: 0 };
+const BODY: Record<SKind, number> = {
+  inter: 21, inverseur: 21, voltmetre: 16, amperemetre: 16, lampe: 15, moteur: 16, pile: 4, led: 11, resistance: 22, fil: 0,
+  condensateur: 5, diode: 11, zener: 11, bobine: 22, gbf: 16, oscillo: 18, transfo: 22, charge: 22,
+};
 
-function PartSvg({ p, label, volts, sim, selected }: { p: SPart; label?: string; volts: number; sim: SimState | null; selected: boolean }) {
+function PartSvg({ p, label, volts, sim, tsim, selected }: { p: SPart; label?: string; volts: number; sim: SimState | null; tsim: TimeSim | null; selected: boolean }) {
   const [x1, y1] = px(p.a), [x2, y2] = px(p.b);
   const color = selected ? ACC : INK;
   if (p.kind === "fil") return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={selected ? ACC : INK} strokeWidth={2.4} strokeLinecap="round" />;
@@ -410,18 +531,23 @@ function PartSvg({ p, label, volts, sim, selected }: { p: SPart; label?: string;
   const len = Math.hypot(x2 - x1, y2 - y1);
   const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
   const body = BODY[p.kind];
-  const led = sim?.leds.find((l) => l.id === p.id);
+  const led = sim?.leds.find((l) => l.id === p.id) ?? tsim?.leds.find((l) => l.id === p.id);
+  const dead = !!tsim?.burnt.includes(p.id);
   const load = sim?.loads.find((l) => l.id === p.id);
   const vert = Math.abs(x2 - x1) < 1;
   const [lx, ly] = vert ? [cx + 30, cy + 4] : [cx, cy - 26];
   const fmt = (x: number, d = 1) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
-  const sub = p.kind === "resistance" ? formatOhms(p.ohms ?? 1000) : p.kind === "pile" ? `${volts} V`
+  const sub = p.kind === "resistance" ? `${formatOhms(p.ohms ?? 1000)}${p.watts ? ` · ${p.watts.toLocaleString("fr-FR")} W` : ""}` : p.kind === "pile" ? `${volts} V`
     : p.kind === "led" && led ? (led.burnt ? "grillée" : led.lit ? `${fmt(led.mA)} mA` : "éteinte")
     : load ? (load.kind === "lampe" ? (load.on ? "allumée" : load.ratio > 0.3 ? "faible" : "éteinte") : load.on ? "tourne" : load.ratio > 0.3 ? "lent" : "arrêt")
     : p.kind === "voltmetre" && sim ? `${fmt(Math.abs(sim.volts[p.id] ?? 0), 2)} V`
     : p.kind === "amperemetre" && sim ? `${fmt(sim.amps[p.id] ?? 0)} mA`
-    : p.kind === "inter" ? (p.closed ? "fermé" : "ouvert") : p.kind === "inverseur" ? `pos. ${(p.pos ?? 0) + 1}` : "";
-  const over = sim?.overloaded.includes(p.id);
+    : p.kind === "inter" ? (p.closed ? "fermé" : "ouvert") : p.kind === "inverseur" ? `pos. ${(p.pos ?? 0) + 1}`
+    : dead ? (p.kind === "condensateur" ? "éclaté" : "grillé")
+    : p.kind === "condensateur" ? formatFarads(p.farads ?? 1e-5) : p.kind === "zener" ? `${(p.vz ?? 5.1).toLocaleString("fr-FR")} V` : p.kind === "bobine" ? formatHenries(p.henries ?? 0.1)
+    : p.kind === "gbf" ? waveLabel(p.wave) : p.kind === "oscillo" ? `voie ${p.ch ?? 1}` : p.kind === "transfo" ? `230 / ${p.secondary ?? 12} V` : p.kind === "charge" ? formatOhms(p.ohms ?? 1000)
+    : p.kind === "diode" && led ? "" : "";
+  const over = sim?.overloaded.includes(p.id) || tsim?.overloaded.includes(p.id);
   const good = led?.lit || load?.on;
   return (
     <g>
@@ -429,11 +555,78 @@ function PartSvg({ p, label, volts, sim, selected }: { p: SPart; label?: string;
         <line x1={-len / 2} y1={0} x2={-body} y2={0} stroke={color} strokeWidth={2.4} />
         <line x1={body} y1={0} x2={len / 2} y2={0} stroke={color} strokeWidth={2.4} />
         {selected && <rect x={-body - 8} y={-22} width={body * 2 + 16} height={44} rx={8} fill="none" stroke={ACC} strokeDasharray="4 4" />}
-        <Symbol kind={p.kind} closed={p.closed} pos={p.pos} lit={led?.lit || load?.on} glow={load?.kind === "lampe" ? load.ratio : undefined} burnt={led?.burnt} color={p.kind === "led" ? LEDS[p.color ?? "rouge"].hex : undefined} len={len} />
+        {p.kind === "transfo" && <>
+          <line x1={-len / 2} y1={STEP * 2} x2={-body} y2={STEP * 2} stroke={color} strokeWidth={2.4} />
+          <line x1={body} y1={STEP * 2} x2={len / 2} y2={STEP * 2} stroke={color} strokeWidth={2.4} />
+        </>}
+        <Symbol kind={p.kind} closed={p.closed} pos={p.pos} lit={led?.lit || load?.on} glow={load?.kind === "lampe" ? load.ratio : undefined} burnt={led?.burnt || dead}
+          color={p.kind === "led" ? LEDS[p.color ?? "rouge"].hex : p.kind === "condensateur" && isElectro(p.farads ?? 1e-5) ? "polar" : p.kind === "oscillo" && p.ch === 2 ? "ch2" : undefined} len={len} />
         {over && <circle r={26} fill={RED} opacity={0.25} />}
       </g>
       <text x={lx} y={ly} fill={selected ? ACC : INK} fontSize={13} fontWeight={700} textAnchor={vert ? "start" : "middle"}>{label}</text>
       {sub && <text x={lx} y={ly + (vert ? 16 : -14)} fill={good ? OK : led?.burnt || over ? RED : MUT} fontSize={12} textAnchor={vert ? "start" : "middle"}>{sub}</text>}
     </g>
+  );
+}
+
+const fmtTime = (t: number) => (t >= 1 ? `${t.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} s` : t >= 1e-3 ? `${(t * 1e3).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} ms` : `${(t * 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} µs`);
+const fmtV = (x: number) => `${x.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} V`;
+const SHAPES: [Wave["shape"], string][] = [["sine", "Sinus"], ["square", "Carré"], ["triangle", "Triangle"]];
+
+function waveLabel(w?: Wave) {
+  if (!w) return "";
+  const name = SHAPES.find(([k]) => k === w.shape)?.[1] ?? "";
+  return `${name} ${fmtV(w.peak)} crête · ${formatHz(w.freq)}${w.offset ? ` · +${fmtV(w.offset)}` : ""}`;
+}
+
+/** Réglages du générateur de signaux, comme ses boutons en façade. */
+function GbfPanel({ wave, set }: { wave: Wave; set: (w: Wave) => void }) {
+  const num = (k: "peak" | "freq" | "offset", label: string, unit: string, step: number) => (
+    <label className="prop-row">{label}
+      <span><input type="number" step={step} value={wave[k] ?? 0} onChange={(e) => set({ ...wave, [k]: Math.max(k === "offset" ? -50 : 0, +e.target.value || 0) })} /> {unit}</span>
+    </label>
+  );
+  return (
+    <div className="gbf-panel">
+      <div className="seg">{SHAPES.map(([k, l]) => <button key={k} className={`btn${wave.shape === k ? " pri" : ""}`} onClick={() => set({ ...wave, shape: k })}>{l}</button>)}</div>
+      {num("peak", "Amplitude crête", "V", 0.1)}
+      {num("freq", "Fréquence", "Hz", 10)}
+      {num("offset", "Décalage", "V", 0.1)}
+      <small className="muted">Efficace (sinus) : {fmtV(wave.peak / Math.SQRT2)} · crête à crête : {fmtV(2 * wave.peak)}</small>
+    </div>
+  );
+}
+
+const NICE = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200];
+
+/** L'écran de l'oscilloscope, dans le rendu : 10 divisions sur 8, calibres choisis automatiquement. */
+function Scope({ sim }: { sim: TimeSim }) {
+  const W = 300, H = 200;
+  const n = sim.t.length;
+  const k0 = Math.floor(n * 0.5);
+  const t = sim.t.slice(k0);
+  const traces = [...sim.scopes].sort((a, b) => a.ch - b.ch).map((s) => ({ ...s, v: s.v.slice(k0) }));
+  const vmax = Math.max(1e-3, ...traces.flatMap((s) => s.v.map(Math.abs)));
+  const vdiv = NICE.find((x) => x * 4 >= vmax) ?? 200;
+  const span = (t.at(-1) ?? 0) - (t[0] ?? 0);
+  const tdiv = NICE.map((x) => x / 1000).concat(NICE).find((x) => x * 10 >= span) ?? span / 10;
+  const pts = (v: number[]) => v.map((y, i) => `${(((t[i] - t[0]) / (tdiv * 10)) * W).toFixed(1)},${(H / 2 - (y / (vdiv * 4)) * (H / 2)).toFixed(1)}`).join(" ");
+  const COL: Record<number, string> = { 1: "#FFC700", 2: "#4fc3ff" };
+  return (
+    <div className="hud hud-scope" aria-label="Écran de l'oscilloscope">
+      <svg viewBox={`0 0 ${W} ${H}`} className="scope-screen">
+        <rect width={W} height={H} fill="#07140c" />
+        {Array.from({ length: 11 }, (_, i) => <line key={`x${i}`} x1={(i * W) / 10} y1={0} x2={(i * W) / 10} y2={H} stroke="#1c3a26" strokeWidth={i === 5 ? 1.2 : 0.6} />)}
+        {Array.from({ length: 9 }, (_, i) => <line key={`y${i}`} x1={0} y1={(i * H) / 8} x2={W} y2={(i * H) / 8} stroke="#1c3a26" strokeWidth={i === 4 ? 1.2 : 0.6} />)}
+        {traces.map((s) => <polyline key={s.id} points={pts(s.v)} fill="none" stroke={COL[s.ch]} strokeWidth={1.6} />)}
+      </svg>
+      <div className="scope-meta">
+        <span>{fmtV(vdiv)}/div · {fmtTime(tdiv)}/div</span>
+        {traces.map((s) => {
+          const m = measureSignal(t, s.v);
+          return <span key={s.id} style={{ color: COL[s.ch] }}>CH{s.ch} · {fmtV(m.pp)} cc · {fmtV(m.rms)} eff · moy. {fmtV(m.mean)}{m.freq ? ` · ${formatHz(m.freq)}` : ""}</span>;
+        })}
+      </div>
+    </div>
   );
 }

@@ -3,12 +3,13 @@
  * reliés par des fils. On en tire une netlist pour le moteur nodal, puis on corrige
  * selon le cahier des charges de la mission (voir conceptions.ts).
  */
-import { solve, type Component } from "./circuit";
+import { solve, transient, type Component, type Trace, type Wave } from "./circuit";
 import { LEDS, type LedColor } from "./leds";
 import { formatOhms } from "./e12";
 
 export type Pt = readonly [number, number];
-export type SKind = "pile" | "resistance" | "led" | "inter" | "inverseur" | "lampe" | "moteur" | "voltmetre" | "amperemetre" | "fil";
+export type SKind = "pile" | "resistance" | "led" | "inter" | "inverseur" | "lampe" | "moteur" | "voltmetre" | "amperemetre" | "fil"
+  | "condensateur" | "diode" | "zener" | "bobine" | "gbf" | "oscillo" | "transfo" | "charge";
 
 export interface SPart {
   id: string;
@@ -22,6 +23,20 @@ export interface SPart {
   closed?: boolean;
   /** Inverseur : 0 = commun relié à la sortie 1, 1 = à la sortie 2. */
   pos?: 0 | 1;
+  /** Résistance : puissance admissible, en watts (0,25 W par défaut). */
+  watts?: number;
+  /** Condensateur, en farads. */
+  farads?: number;
+  /** Bobine, en henrys. */
+  henries?: number;
+  /** Zener : tension de claquage. */
+  vz?: number;
+  /** Générateur de signaux : a = sortie, b = masse. */
+  wave?: Wave;
+  /** Oscilloscope : voie 1 ou 2 ; a = pointe, b = pince de masse. */
+  ch?: 1 | 2;
+  /** Transformateur : tension secondaire pour 230 V au primaire. */
+  secondary?: number;
 }
 
 export interface Sheet { parts: SPart[] }
@@ -37,13 +52,23 @@ export function thirdPoint(p: Pick<SPart, "a" | "b">): Pt {
   return [p.b[0] - dy, p.b[1] + dx];
 }
 
+/** Secondaire d'un transformateur : deux carreaux à côté du primaire, perpendiculairement. */
+export function secondaryOf(p: Pick<SPart, "a" | "b">): [Pt, Pt] {
+  const dx = Math.sign(p.b[0] - p.a[0]), dy = Math.sign(p.b[1] - p.a[1]);
+  return [[p.a[0] - 2 * dy, p.a[1] + 2 * dx], [p.b[0] - 2 * dy, p.b[1] + 2 * dx]];
+}
+
 /** Toutes les bornes d'un composant. */
 export function terminals(p: SPart): Pt[] {
-  return p.kind === "inverseur" ? [p.a, p.b, thirdPoint(p)] : [p.a, p.b];
+  return p.kind === "inverseur" ? [p.a, p.b, thirdPoint(p)] : p.kind === "transfo" ? [p.a, p.b, ...secondaryOf(p)] : [p.a, p.b];
 }
 
 /** Longueur minimale (en pas de grille) d'un composant : la place de son symbole. */
-export const MIN_SPAN: Record<SKind, number> = { pile: 2, resistance: 2, led: 2, inter: 2, inverseur: 2, lampe: 2, moteur: 2, voltmetre: 2, amperemetre: 2, fil: 1 };
+export const MIN_SPAN: Record<SKind, number> = {
+  pile: 2, resistance: 2, led: 2, inter: 2, inverseur: 2, lampe: 2, moteur: 2, voltmetre: 2, amperemetre: 2, fil: 1,
+  condensateur: 2, diode: 2, zener: 2, bobine: 2, gbf: 2, oscillo: 2, transfo: 2, charge: 2,
+};
+const inGrid = (c: Pt) => c[0] >= 0 && c[1] >= 0 && c[0] < GRID.cols && c[1] < GRID.rows;
 
 /** Peut-on poser cette pièce entre a et b ? Renvoie la raison sinon. */
 export function canPlace(kind: SKind, a: Pt, b: Pt): string | null {
@@ -53,12 +78,19 @@ export function canPlace(kind: SKind, a: Pt, b: Pt): string | null {
   if (len < MIN_SPAN[kind]) return "Laisse au moins deux carreaux pour le symbole.";
   if (kind === "inverseur") {
     const c = thirdPoint({ a, b });
-    if (c[0] < 0 || c[1] < 0 || c[0] >= GRID.cols || c[1] >= GRID.rows) return "Il faut un carreau libre à côté de la sortie pour la seconde position.";
+    if (!inGrid(c)) return "Il faut un carreau libre à côté de la sortie pour la seconde position.";
+  }
+  if (kind === "transfo") {
+    if (len !== 2) return "Le primaire du transformateur fait exactement deux carreaux.";
+    if (!secondaryOf({ a, b }).every(inGrid)) return "Il faut deux carreaux libres à côté du primaire pour le secondaire.";
   }
   return null;
 }
 
-const PREFIX: Record<SKind, string> = { pile: "G", resistance: "R", led: "D", inter: "S", inverseur: "K", lampe: "L", moteur: "M", voltmetre: "V", amperemetre: "A", fil: "" };
+const PREFIX: Record<SKind, string> = {
+  pile: "G", resistance: "R", led: "D", inter: "S", inverseur: "K", lampe: "L", moteur: "M", voltmetre: "V", amperemetre: "A", fil: "",
+  condensateur: "C", diode: "D", zener: "DZ", bobine: "L", gbf: "GBF", oscillo: "CH", transfo: "T", charge: "RL",
+};
 
 /** Repère affiché de chaque composant (R1, D1, S1…), dans l'ordre de pose. */
 export function labels(sheet: Sheet): Record<string, string> {
@@ -107,7 +139,12 @@ export const AMPEREMETRE_OHMS = 0.1;
 /** Une lampe ou un moteur est prévu pour la tension de la pile : 2 W pour la lampe, 3 W pour le moteur. */
 export const loadOhms = (kind: "lampe" | "moteur", volts: number) => (volts * volts) / (kind === "lampe" ? 2 : 3);
 
-export interface SimOpts { closed?: Record<string, boolean>; pos?: Record<string, 0 | 1>; without?: string[] }
+export interface SimOpts { /** Tension nominale des lampes et moteurs, si elle diffère de celle de la pile. */ nominal?: number; closed?: Record<string, boolean>; pos?: Record<string, 0 | 1>; without?: string[]; /** Interrupteurs qui basculent à cet instant (simulation dans le temps). */ toggleAt?: Record<string, number> }
+
+export const OSCILLO_OHMS = 1e6;
+export const GBF_OHMS = 50;
+/** Un électrolytique à partir de 1 µF : polarisé, 25 V au plus. */
+export const isElectro = (f: number) => f >= 1e-6;
 
 export function netlist(sheet: Sheet, volts: number, opts: SimOpts = {}): Component[] {
   const node = nodesOf(sheet);
@@ -117,16 +154,35 @@ export function netlist(sheet: Sheet, volts: number, opts: SimOpts = {}): Compon
     const a = node(p.a), b = node(p.b);
     switch (p.kind) {
       case "pile": out.push({ kind: "source", id: p.id, plus: a, minus: b, volts }); break;
-      case "resistance": out.push({ kind: "resistor", id: p.id, a, b, ohms: p.ohms ?? 1000, maxWatts: 0.25 }); break;
+      case "resistance": out.push({ kind: "resistor", id: p.id, a, b, ohms: p.ohms ?? 1000, maxWatts: p.watts ?? 0.25 }); break;
+      case "charge": out.push({ kind: "resistor", id: p.id, a, b, ohms: p.ohms ?? 1000, maxWatts: Infinity }); break;
+      case "condensateur": {
+        const f = p.farads ?? 1e-6;
+        out.push({ kind: "capacitor", id: p.id, a, b, farads: f, polarized: isElectro(f), maxVolts: isElectro(f) ? 25 : 63 });
+        break;
+      }
+      case "diode": out.push({ kind: "diode", id: p.id, anode: a, cathode: b, vf: 0.7, rs: 0.5, imax: 30 }); break; // 1N4007 : 30 A en pointe
+      case "zener": out.push({ kind: "diode", id: p.id, anode: a, cathode: b, vf: 0.7, rs: 2, imax: 0.2, zener: p.vz ?? 5.1 }); break;
+      case "bobine": out.push({ kind: "inductor", id: p.id, a, b, henries: p.henries ?? 0.1, ohms: p.ohms ?? 50 }); break;
+      case "gbf": out.push({ kind: "source", id: p.id, plus: a, minus: b, volts: 0, internalOhms: p.ohms ?? GBF_OHMS, wave: p.wave ?? { shape: "sine", peak: 1, freq: 1000 } }); break;
+      case "oscillo": out.push({ kind: "resistor", id: p.id, a, b, ohms: OSCILLO_OHMS, maxWatts: Infinity }); break;
+      case "transfo": {
+        const [c, d] = secondaryOf(p);
+        out.push({ kind: "resistor", id: `${p.id}:p`, a, b, ohms: 1e5, maxWatts: Infinity });
+        out.push({ kind: "vcvs", id: p.id, plus: node(c), minus: node(d), cp: a, cn: b, gain: (p.secondary ?? 12) / 230, internalOhms: 0.5 });
+        // Le secondaire est isolé du primaire : une fuite infime évite qu'il flotte.
+        out.push({ kind: "resistor", id: `${p.id}:iso`, a: node(d), b, ohms: 1e9, maxWatts: Infinity });
+        break;
+      }
       case "led": out.push({ kind: "led", id: p.id, anode: a, cathode: b, color: p.color ?? "rouge" }); break;
-      case "inter": out.push({ kind: "switch", id: p.id, a, b, closed: opts.closed?.[p.id] ?? !!p.closed }); break;
+      case "inter": out.push({ kind: "switch", id: p.id, a, b, closed: opts.closed?.[p.id] ?? !!p.closed, toggleAt: opts.toggleAt?.[p.id] }); break;
       case "inverseur": {
         const pos = opts.pos?.[p.id] ?? p.pos ?? 0;
         out.push({ kind: "switch", id: `${p.id}:1`, a, b, closed: pos === 0 });
         out.push({ kind: "switch", id: `${p.id}:2`, a, b: node(thirdPoint(p)), closed: pos === 1 });
         break;
       }
-      case "lampe": case "moteur": out.push({ kind: "resistor", id: p.id, a, b, ohms: loadOhms(p.kind, volts), maxWatts: Infinity }); break;
+      case "lampe": case "moteur": out.push({ kind: "resistor", id: p.id, a, b, ohms: loadOhms(p.kind, opts.nominal ?? volts), maxWatts: Infinity }); break;
       case "voltmetre": out.push({ kind: "resistor", id: p.id, a, b, ohms: VOLTMETRE_OHMS, maxWatts: Infinity }); break;
       case "amperemetre": out.push({ kind: "resistor", id: p.id, a, b, ohms: AMPEREMETRE_OHMS, maxWatts: Infinity }); break;
       case "fil": break;
@@ -170,8 +226,7 @@ export function simulate(sheet: Sheet, volts: number, opts: SimOpts = {}): SimSt
     };
   }
   const r = solve(netlist(sheet, volts, opts));
-  const src = parts.find((p) => p.kind === "pile")!;
-  const sourceMA = Math.abs(r.components[src.id]?.current ?? 0) * 1000;
+  const sourceMA = Math.max(...parts.filter((p) => p.kind === "pile").map((p) => Math.abs(r.components[p.id]?.current ?? 0) * 1000));
   const currents: Record<string, number> = {};
   for (const [id, c] of Object.entries(r.components)) currents[id] = Math.abs(c.current) * 1000;
   const leds = parts.filter((p) => p.kind === "led").map((p) => {
@@ -181,7 +236,7 @@ export function simulate(sheet: Sheet, volts: number, opts: SimOpts = {}): SimSt
   });
   const loads = parts.filter((p) => p.kind === "lampe" || p.kind === "moteur").map((p) => {
     const kind = p.kind as "lampe" | "moteur";
-    const ratio = Math.abs(r.components[p.id].voltage) / volts;
+    const ratio = Math.abs(r.components[p.id].voltage) / (opts.nominal ?? volts);
     return { id: p.id, label: lab[p.id], kind, ratio, on: ratio >= ON_RATIO[kind] };
   });
   const vm: Record<string, number> = {}, am: Record<string, number> = {};
@@ -191,6 +246,72 @@ export function simulate(sheet: Sheet, volts: number, opts: SimOpts = {}): SimSt
   }
   const overloaded = parts.filter((p) => p.kind === "resistance" && r.components[p.id].overloaded).map((p) => p.id);
   return { leds, loads, volts: vm, amps: am, sourceMA, short: sourceMA > SHORT_MA, overloaded, currents };
+}
+
+export interface ScopeTrace { id: string; ch: 1 | 2; label: string; v: number[] }
+export interface TimeSim {
+  trace: Trace;
+  t: number[];
+  /** Ce que voit chaque voie de l'oscilloscope. */
+  scopes: ScopeTrace[];
+  /** Tension aux bornes de chaque composant, à chaque instant (a moins b). */
+  across: (id: string) => number[];
+  /** Courant dans un composant, en mA, à chaque instant. */
+  mA: (id: string) => number[];
+  /** Composants détruits pendant la simulation. */
+  burnt: string[];
+  /** Courant maximal fourni par les sources, en mA. */
+  sourceMA: number;
+  short: boolean;
+  /** Résistances dont la puissance moyenne dépasse leur puissance admissible. */
+  overloaded: string[];
+  /** LED allumées : courant moyen au-dessus de 1 mA. */
+  leds: { id: string; label: string; color: LedColor; mA: number; lit: boolean; burnt: boolean }[];
+}
+
+/** Simulation dans le temps : pour les condensateurs, les bobines et les signaux alternatifs. */
+export function simulateTime(sheet: Sheet, volts: number, o: { tEnd: number; dt: number; wave?: Partial<Wave> } & SimOpts): TimeSim {
+  const node = nodesOf(sheet);
+  const lab = labels(sheet);
+  const comps = netlist(sheet, volts, o).map((c) => (c.kind === "source" && c.wave && o.wave ? { ...c, wave: { ...c.wave, ...o.wave } } : c));
+  const src = sheet.parts.find((p) => p.kind === "pile" || p.kind === "gbf");
+  const ground = src ? node(src.b) : undefined;
+  const trace = comps.some((c) => c.kind === "source") ? transient(comps, { tEnd: o.tEnd, dt: o.dt, ground }) : { t: [], v: {}, i: {}, burnt: [] };
+  const zero = trace.t.map(() => 0);
+  const vOf = (n: string) => trace.v[n] ?? zero;
+  const across = (id: string) => {
+    const p = sheet.parts.find((x) => x.id === id);
+    if (!p) return zero;
+    const a = vOf(node(p.a)), b = vOf(node(p.b));
+    return a.map((x, k) => x - b[k]);
+  };
+  const mA = (id: string) => (trace.i[id] ?? zero).map((x) => x * 1000);
+  const mean = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0);
+  const sources = sheet.parts.filter((p) => p.kind === "pile" || p.kind === "gbf");
+  const sourceMA = Math.max(0, ...sources.flatMap((p) => mA(p.id).map(Math.abs)));
+  const overloaded = sheet.parts.filter((p) => p.kind === "resistance" && mean(across(p.id).map((u, k) => (u * mA(p.id)[k]) / 1000)) > (p.watts ?? 0.25)).map((p) => p.id);
+  const burnt = trace.burnt.filter((id) => sheet.parts.some((p) => p.id === id && p.kind !== "resistance"));
+  const leds = sheet.parts.filter((p) => p.kind === "led").map((p) => {
+    const m = mean(mA(p.id).map((x) => Math.max(0, x)));
+    return { id: p.id, label: lab[p.id], color: p.color ?? "rouge", mA: m, lit: m > 1 && !burnt.includes(p.id), burnt: burnt.includes(p.id) };
+  });
+  const scopes = sheet.parts.filter((p) => p.kind === "oscillo").map((p) => ({ id: p.id, ch: p.ch ?? 1, label: lab[p.id], v: across(p.id) }));
+  // Un appel de courant bref (condensateur vide) n'est pas un court-circuit : on regarde la moyenne.
+  const avgSource = Math.max(0, ...sources.map((p) => mean(mA(p.id).map(Math.abs))));
+  return { trace, t: trace.t, scopes, across, mA, burnt, sourceMA, short: avgSource > SHORT_MA, overloaded, leds };
+}
+
+/** Mesures d'un signal, comme les affiche un oscilloscope. */
+export function measureSignal(t: number[], v: number[]): { max: number; min: number; pp: number; mean: number; rms: number; freq: number } {
+  if (!v.length) return { max: 0, min: 0, pp: 0, mean: 0, rms: 0, freq: 0 };
+  const max = Math.max(...v), min = Math.min(...v);
+  const mean = v.reduce((s, x) => s + x, 0) / v.length;
+  const rms = Math.sqrt(v.reduce((s, x) => s + x * x, 0) / v.length);
+  // Fréquence : passages montants par la valeur moyenne.
+  const mid = (max + min) / 2, ups: number[] = [];
+  for (let k = 1; k < v.length; k++) if (v[k - 1] < mid && v[k] >= mid) ups.push(t[k]);
+  const freq = ups.length >= 2 && max - min > 1e-3 ? (ups.length - 1) / (ups.at(-1)! - ups[0]) : 0;
+  return { max, min, pp: max - min, mean, rms, freq };
 }
 
 /** Bornes reliées à rien : une patte en l'air. */
@@ -231,8 +352,32 @@ export function partLabel(p: SPart, volts: number): string {
     case "voltmetre": return "V";
     case "amperemetre": return "mA";
     case "fil": return "";
+    case "condensateur": return formatFarads(p.farads ?? 1e-6);
+    case "diode": return "1N4007";
+    case "zener": return `${(p.vz ?? 5.1).toLocaleString("fr-FR")} V`;
+    case "bobine": return formatHenries(p.henries ?? 0.1);
+    case "gbf": return "signal";
+    case "oscillo": return `voie ${p.ch ?? 1}`;
+    case "transfo": return `230 / ${p.secondary ?? 12} V`;
+    case "charge": return formatOhms(p.ohms ?? 1000);
   }
 }
+
+const fr = (x: number) => x.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+export function formatFarads(f: number): string {
+  if (f >= 1e-6) return `${fr(f * 1e6)} µF`;
+  if (f >= 1e-9) return `${fr(f * 1e9)} nF`;
+  return `${fr(f * 1e12)} pF`;
+}
+export const formatHenries = (h: number) => (h >= 1 ? `${fr(h)} H` : h >= 1e-3 ? `${fr(h * 1e3)} mH` : `${fr(h * 1e6)} µH`);
+export const formatHz = (f: number) => (f >= 1000 ? `${fr(f / 1000)} kHz` : `${fr(f)} Hz`);
+/** Valeurs de condensateurs disponibles : série E6, de 1 nF à 4 700 µF. */
+export const CAPS: number[] = [1e-9, 1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3].flatMap((d) => [1, 1.5, 2.2, 3.3, 4.7, 6.8].map((m) => +(m * d).toPrecision(2))).filter((f) => f <= 4.7e-3);
+/** Bobines disponibles, de 100 µH à 1 H. */
+export const INDUCTANCES: number[] = [1e-4, 1e-3, 1e-2, 1e-1].flatMap((d) => [1, 2.2, 4.7].map((m) => +(m * d).toPrecision(2))).concat([1]);
+export const ZENERS = [3.3, 4.7, 5.1, 6.2, 9.1, 12];
+export const WATTS = [0.25, 0.5, 1, 2, 5];
+export const SECONDARIES = [6, 9, 12, 18, 24];
 
 /** Pour les tests et les corrigés : un schéma juste se dessine aussi en code. */
 export function sheetOf(parts: Omit<SPart, "id">[]): Sheet {

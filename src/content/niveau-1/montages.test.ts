@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { MONTAGES, type Measure } from "./montages";
 import { measure, simulate, type Board, type MeterMode, type Part } from "@/engine/breadboard";
+import { LiveBench, type ScopeProbes } from "@/engine/live";
 
-type Step = { parts?: (ps: Part[]) => Part[]; power?: boolean; m?: [MeterMode, string, string] };
+type Step = { parts?: (ps: Part[]) => Part[]; power?: boolean; m?: [MeterMode, string, string]; scope?: [string, string]; run?: number };
 const W = (id: string, a: string, b: string): Part => ({ id, kind: "wire", a, b, wire: "#d33" });
 const R = (id: string, a: string, b: string, ohms: number): Part => ({ id, kind: "resistor", a, b, ohms });
 const L = (id: string, a: string, b: string, color: Part["color"]): Part => ({ id, kind: "led", a, b, color });
+const C = (id: string, a: string, b: string, farads: number): Part => ({ id, kind: "capacitor", a, b, farads });
+const D = (id: string, a: string, b: string): Part => ({ id, kind: "diode", a, b });
 const add = (...x: Part[]) => (ps: Part[]) => [...ps, ...x];
 const del = (...ids: string[]) => (ps: Part[]) => ps.filter((p) => !ids.includes(p.id));
 
@@ -27,16 +30,35 @@ const SOLUTIONS: Record<string, Step[]> = {
   "led-inversee": [{ power: true, m: ["V", "e8", "T-:2"] }, { m: ["V", "e13", "e17"] }, { parts: (ps) => [...del("i3")(ps), L("i3b", "c13", "c17", "rouge")] }],
   "resistance-court": [{ m: ["ohm", "e3", "e9"] }, { parts: del("c3") }, { power: true }],
   "trois-led": [{ parts: add(...(["rouge", "jaune", "vert"] as const).flatMap((c, k) => [W(`w${k}`, `T+:${3 + 8 * k}`, `a${2 + 8 * k}`), R(`r${k}`, `b${2 + 8 * k}`, `b${6 + 8 * k}`, 1000), L(`d${k}`, `c${6 + 8 * k}`, `c${8 + 8 * k}`, c), W(`x${k}`, `d${8 + 8 * k}`, `T-:${9 + 8 * k}`)])), power: true }],
+  "code-couleur": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 680), L("d", "c7", "c11", "rouge"), W("w2", "d11", "T-:11")), power: true }],
+  "gbf-oscillo": [{ parts: add(R("r", "T+:3", "T-:4", 1000)), scope: ["T+:8", "T-:9"], power: true, run: 0.12 }],
+  "led-clignote": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 470), L("d", "c7", "c11", "rouge"), W("w2", "d11", "T-:11")), power: true, run: 2.2 }],
+  "condo-remanence": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 1000), L("d", "c7", "c11", "rouge"), W("w2", "d11", "T-:11"), C("c", "T+:14", "T-:15", 1000e-6)), power: true, run: 1 }, { power: false, run: 0.5 }],
+  "rc-oscillo": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b8", 10000), C("c", "c8", "T-:9", 100e-6)), scope: ["d8", "T-:20"] }, { power: true, run: 3 }],
+  "redresseur-oscillo": [{ parts: add(D("d", "T+:2", "a5"), C("c", "b5", "T-:5", 1000e-6), R("r", "c5", "T-:7", 1000)), scope: ["d5", "T-:20"], power: true, run: 0.5 }],
+  "passe-bas-oscillo": [{ parts: add(R("r", "T+:2", "a8", 4700), C("c", "b8", "T-:8", 470e-9)), scope: ["c8", "T-:20"], power: true, run: 0.12 }],
   "blanches-serie": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 220), L("d1", "c7", "c11", "blanc"), L("d2", "d11", "d15", "blanc"), W("w2", "e15", "T-:15")), power: true }],
 };
 
 function play(id: string) {
   const mo = MONTAGES.find((x) => x.id === id)!;
-  let board: Board = { parts: mo.start.map((p) => ({ ...p })), power: false, volts: 9, supply: true };
+  let board: Board = { parts: mo.start.map((p) => ({ ...p })), power: false, volts: 9, supply: true, gen: mo.gen };
   const log: Measure[] = [];
+  const bench = new LiveBench();
+  const scope: ScopeProbes = { tip: null, gnd: null };
+  let live = null;
   for (const s of SOLUTIONS[id]) {
     if (s.parts) board = { ...board, parts: s.parts(board.parts) };
     if (s.power !== undefined) board = { ...board, power: s.power };
+    if (s.scope) [scope.tip, scope.gnd] = s.scope;
+    if (s.run) {
+      for (let k = 0; k < Math.round(s.run / 0.06); k++) {
+        live = bench.tick(board, { scope, span: 0.06, maxSteps: 5000 });
+        expect(live.short, `${id} : court-circuit`).toBe(false);
+        for (const p of board.parts) expect(live.parts[p.id]?.burnt ?? false, `${id} : ${p.id} détruit`).toBe(false);
+      }
+      continue;
+    }
     const sim = simulate(board);
     expect(sim.short, `${id} : court-circuit`).toBe(false);
     for (const p of board.parts) expect(sim.parts[p.id]?.burnt ?? false, `${id} : ${p.id} grillée`).toBe(false);
@@ -46,7 +68,7 @@ function play(id: string) {
       log.push({ mode, red, black, value: r.value, power: board.power });
     }
   }
-  return mo.checks({ board, sim: simulate(board), log });
+  return mo.checks({ board, sim: live ?? simulate(board), log, events: bench.events, scope: { ...scope, stats: bench.stats(board) } });
 }
 
 describe("montages de l'établi", () => {
@@ -67,5 +89,25 @@ describe("montages de l'établi", () => {
       const board: Board = { parts: m.start.map((p) => ({ ...p })), power: false, volts: 9, supply: true };
       expect(m.checks({ board, sim: simulate(board), log: [] }).every((c) => c.ok), m.id).toBe(false);
     }
+  });
+  it("erreurs typiques sur l'établi dans le temps", () => {
+    const failing = (id: string, steps: Step[]) => {
+      SOLUTIONS[`__${id}`] = steps;
+      const mo = MONTAGES.find((x) => x.id === id)!;
+      MONTAGES.push({ ...mo, id: `__${id}` });
+      try { return play(`__${id}`).filter((c) => !c.ok).map((c) => c.label); } finally { MONTAGES.pop(); delete SOLUTIONS[`__${id}`]; }
+    };
+    // Lissage trop faible : 100 µF laisse 2 V d'ondulation.
+    expect(failing("redresseur-oscillo", [{ parts: add(D("d", "T+:2", "a5"), C("c", "b5", "T-:5", 100e-6), R("r", "c5", "T-:7", 1000)), scope: ["d5", "T-:20"], power: true, run: 0.5 }])).toContain("Ondulation sous 1 V");
+    // Sans condensateur, la LED s'éteint net.
+    expect(failing("condo-remanence", [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 1000), L("d", "c7", "c11", "rouge"), W("w2", "d11", "T-:11")), power: true, run: 0.3 }, { power: false, run: 0.3 }])).toContain("Elle reste allumée après la coupure");
+    // Constante de temps trop courte : la charge est instantanée à l'écran.
+    expect(failing("rc-oscillo", [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b8", 1000), C("c", "c8", "T-:9", 10e-6)), scope: ["d8", "T-:20"] }, { power: true, run: 1 }])).toContain("Courbe de charge vue à l'écran");
+  });
+  it("un électrolytique à l'envers éclate", () => {
+    const board: Board = { parts: [C("c", "T-:3", "T+:4", 1000e-6)], power: true, volts: 9, supply: true };
+    const bench = new LiveBench();
+    const s = bench.tick(board);
+    expect(s.parts.c.burnt).toBe(true);
   });
 });

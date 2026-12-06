@@ -4,7 +4,9 @@
  * pour chaque position des interrupteurs ; la correction est commune à toutes.
  */
 import { LEDS, type LedColor } from "./leds";
-import { labels, simulate, type SKind, type Sheet, type SimState } from "./schema";
+import { labels, nodesOf, simulate, simulateTime, type SKind, type Sheet, type SimOpts, type SimState, type TimeSim } from "./schema";
+import type { Wave } from "./circuit";
+import { AVANCEES } from "./conceptions-avancees";
 
 export type Difficulte = "facile" | "moyen" | "difficile";
 export const DIFFICULTES: Record<Difficulte, { label: string; xp: number }> = {
@@ -22,6 +24,12 @@ export interface Variant {
   target?: number;
   /** Courant maximal fourni par la pile, en mA. */
   total?: number;
+  /** Tension nominale des lampes, si elle diffère de celle de la pile. */
+  nominal?: number;
+  /** Valeur de la charge imposée (module, en ohms). */
+  load?: number;
+  /** Paramètres propres à la mission. */
+  p?: Record<string, number>;
 }
 
 export interface Palette {
@@ -36,6 +44,36 @@ export interface Palette {
   resistances?: number;
   /** Nombre maximal de LED de chaque couleur. */
   ledMax?: number;
+  /** Nombre de piles fournies (1 par défaut). */
+  piles?: number;
+  condensateur?: number;
+  diode?: number;
+  zener?: number;
+  bobine?: number;
+  /** Générateur de signaux réglable. */
+  gbf?: boolean;
+  /** Source alternative imposée (secteur, transformateur, émetteur) : non réglable. */
+  secteur?: (v: Variant) => { label: string; wave: Wave };
+  /** Nombre de voies d'oscilloscope. */
+  oscillo?: number;
+  transfo?: boolean;
+  /** Une charge imposée (module), de la valeur de la variante. */
+  charge?: boolean;
+  /** Choix de la puissance des résistances. */
+  watts?: boolean;
+}
+
+/** Ce que reçoivent les contrôles propres à une mission. */
+export interface Ctx {
+  sheet: Sheet;
+  v: Variant;
+  of: (k: SKind) => Sheet["parts"];
+  lab: Record<string, string>;
+  /** Nœud électrique d'un point. */
+  node: ReturnType<typeof nodesOf>;
+  dc: (o?: SimOpts) => SimState;
+  /** Simulation dans le temps, avec le réglage de la mission (et d'éventuelles surcharges). */
+  time: (o?: Partial<{ tEnd: number; dt: number; wave: Partial<Wave> }> & SimOpts) => TimeSim;
 }
 
 /** Sorties observées : « led:rouge » (toutes les LED rouges), « lampe », « moteur ». */
@@ -74,6 +112,12 @@ export interface ConceptionMission {
   volt?: boolean;
   /** L'ampèremètre doit mesurer le courant de la LED, ou celui de la pile. */
   amp?: "led" | "pile";
+  /** Mission en simulation dans le temps : durée, pas, et instant où les interrupteurs basculent. */
+  time?: (v: Variant) => { tEnd: number; dt: number; toggleAt?: number };
+  /** Contrôles propres à la mission. */
+  extra?: (c: Ctx) => Check[];
+  /** Chapitre du cours qui l'ouvre. */
+  chapitre?: number;
   xpPerStar: number;
 }
 
@@ -109,6 +153,15 @@ function describe(sheet: Sheet, sw: string[], inv: string[], c: { closed: Record
   return parts.length ? `Avec ${parts.join(", ")}` : "Sous tension";
 }
 
+/** Résistance interne d'une source imposée (secteur, transformateur). */
+export const PRESET_OHMS = 0.5;
+
+const NEED_NAMES: Record<string, string> = {
+  inter: "interrupteur", inverseur: "inverseur", lampe: "lampe", moteur: "moteur", voltmetre: "voltmètre", amperemetre: "ampèremètre",
+  pile: "pile", condensateur: "condensateur", diode: "diode", zener: "diode zener", bobine: "bobine", gbf: "générateur", oscillo: "voie d'oscilloscope",
+  transfo: "transformateur", charge: "charge", resistance: "résistance",
+};
+
 export interface ConceptionGrade { stars: 0 | 1 | 2 | 3; checks: Check[] }
 
 /** La correction commune : les contrôles de base, puis ceux que demande la mission. */
@@ -116,21 +169,61 @@ export function checkConception(m: ConceptionMission, sheet: Sheet, v: Variant):
   const out: Check[] = [];
   const of = (k: SKind) => sheet.parts.filter((p) => p.kind === k);
   const piles = of("pile").length;
-  out.push({ ok: piles === 1, hard: true, text: piles === 0 ? "Il manque la pile." : piles > 1 ? "Une seule pile est fournie." : "Alimentation présente." });
-  if (piles !== 1) return out;
+  const wantPiles = m.need.pile ?? (m.need.gbf ? 0 : 1);
+  const srcs = piles + of("gbf").length;
+  if (wantPiles > 0 || piles > 0) {
+    const ok = piles === wantPiles;
+    out.push({ ok, hard: true, text: ok ? "Alimentation présente." : piles === 0 ? "Il manque la pile." : wantPiles === 0 ? "Pas de pile dans cette mission : le signal vient du générateur." : piles < wantPiles ? `Il faut ${wantPiles} piles (tu en as posé ${piles}).` : wantPiles === 1 ? "Une seule pile est fournie." : `${wantPiles} piles seulement sont fournies.` });
+    if (!ok) return out;
+  }
 
   // Ce qu'il faut poser.
   const missing: string[] = [];
   for (const [what, n] of Object.entries(m.need)) {
     const have = what.startsWith("led:") ? of("led").filter((p) => p.color === what.slice(4)).length : of(what as SKind).length;
     if (have !== n) {
-      const name = what.startsWith("led:") ? `LED ${LEDS[what.slice(4) as LedColor].name.toLowerCase()}` : { inter: "interrupteur", inverseur: "inverseur", lampe: "lampe", moteur: "moteur", voltmetre: "voltmètre", amperemetre: "ampèremètre" }[what] ?? what;
+      const name = what.startsWith("led:") ? `LED ${LEDS[what.slice(4) as LedColor].name.toLowerCase()}` : NEED_NAMES[what] ?? what;
       missing.push(`${n} ${name}${n! > 1 ? "s" : ""} (tu en as posé ${have})`);
     }
   }
   if ((m.minR ?? 0) > of("resistance").length) missing.push(`au moins ${m.minR} résistances`);
   out.push({ ok: !missing.length, hard: true, text: missing.length ? `Il faut ${missing.join(", ")}.` : "Tous les composants demandés sont posés." });
   if (missing.length) return out;
+
+  const lab0 = labels(sheet);
+  const node = nodesOf(sheet);
+  const baseOpts: SimOpts = { nominal: v.nominal };
+  let memo: TimeSim | null = null;
+  const ctx: Ctx = {
+    sheet, v, of, lab: lab0, node,
+    dc: (o) => simulate(sheet, v.volts, { ...baseOpts, ...o }),
+    time: (o) => {
+      const cfg = m.time?.(v) ?? { tEnd: 0.05, dt: 1e-4 };
+      const toggleAt = cfg.toggleAt !== undefined ? Object.fromEntries(of("inter").map((p) => [p.id, cfg.toggleAt!])) : undefined;
+      if (!o && memo) return memo;
+      // Une source imposée (secteur, transformateur, antenne) garde toujours son signal, et a une faible résistance interne.
+      const preset = m.palette.secteur?.(v).wave;
+      const wave = preset || o?.wave ? { ...preset, ...o?.wave } : undefined;
+      const sh = preset ? { parts: sheet.parts.map((p) => (p.kind === "gbf" ? { ...p, ohms: PRESET_OHMS, wave: preset } : p)) } : sheet;
+      const r = simulateTime(sh, v.volts, { tEnd: cfg.tEnd, dt: cfg.dt, toggleAt, ...baseOpts, ...o, wave });
+      if (!o) memo = r;
+      return r;
+    },
+  };
+
+  if (m.time) {
+    if (!srcs) return out;
+    const sim = ctx.time();
+    out.push({ ok: !sim.short, hard: true, text: sim.short ? "Court-circuit : la source débite sans rien pour limiter le courant." : "Pas de court-circuit." });
+    const dead = sim.burnt.map((id) => {
+      const p = sheet.parts.find((x) => x.id === id)!;
+      return p.kind === "condensateur" ? `${lab0[id]} a éclaté (monté à l'envers ou trop de tension)` : `${lab0[id]} a grillé`;
+    });
+    out.push({ ok: !dead.length, hard: true, text: dead.length ? `${dead.join(", ")}.` : "Aucun composant détruit." });
+    if (sim.overloaded.length) out.push({ ok: false, hard: false, text: `${sim.overloaded.map((id) => lab0[id]).join(", ")} chauffe au-delà de sa puissance.` });
+    if (m.extra && !sim.short && !dead.length) out.push(...m.extra(ctx));
+    return out;
+  }
 
   // Toutes les positions des interrupteurs et inverseurs.
   const sw = of("inter").map((p) => p.id), inv = of("inverseur").map((p) => p.id);
@@ -140,7 +233,7 @@ export function checkConception(m: ConceptionMission, sheet: Sheet, v: Variant):
     const k = inv.map((_, i) => ((mask >> (sw.length + i)) & 1) as 0 | 1);
     combos.push({ s, k, closed: Object.fromEntries(sw.map((id, i) => [id, s[i]])), pos: Object.fromEntries(inv.map((id, i) => [id, k[i]])) });
   }
-  const states = combos.map((c) => ({ c, sim: simulate(sheet, v.volts, { closed: c.closed, pos: c.pos }) }));
+  const states = combos.map((c) => ({ c, sim: simulate(sheet, v.volts, { ...baseOpts, closed: c.closed, pos: c.pos }) }));
 
   const short = states.find((x) => x.sim.short);
   out.push({ ok: !short, hard: true, text: short ? `${describe(sheet, sw, inv, short.c)} : court-circuit, la pile débite sans rien pour limiter le courant.` : "Pas de court-circuit." });
@@ -176,7 +269,7 @@ export function checkConception(m: ConceptionMission, sheet: Sheet, v: Variant):
   if (m.independent) {
     const all = states[states.length - 1];
     const leds = of("led");
-    const dep = leds.find((l) => !simulate(sheet, v.volts, { closed: all.c.closed, pos: all.c.pos, without: [l.id] }).leds.some((x) => x.lit));
+    const dep = leds.find((l) => !simulate(sheet, v.volts, { ...baseOpts, closed: all.c.closed, pos: all.c.pos, without: [l.id] }).leds.some((x) => x.lit));
     out.push({ ok: !dep, hard: true, text: dep ? `Sans ${lab[dep.id]}, les autres s'éteignent aussi : elles sont sur le même chemin. Donne à chaque LED sa propre branche.` : "Chaque LED a sa propre branche." });
   }
   if (m.range) {
@@ -206,7 +299,20 @@ export function checkConception(m: ConceptionMission, sheet: Sheet, v: Variant):
     const ok = read > 0.3 && Math.abs(read - ref) <= Math.max(0.05 * ref, 0.1);
     out.push({ ok, hard: true, text: ok ? `L'ampèremètre lit ${fmA(read)}.` : read <= 0.3 ? "L'ampèremètre ne voit passer aucun courant : il se branche en série, dans le circuit." : `L'ampèremètre lit ${fmA(read)}, mais ce n'est pas le courant ${m.amp === "pile" ? "de la pile" : "de la LED"} (${fmA(ref)}).` });
   }
+  if (m.extra && !short && !burnt.length) out.push(...m.extra(ctx));
   return out;
+}
+
+/** La simulation dans le temps qu'affiche l'éditeur : même réglage que la correction, interrupteurs d'abord fermés. */
+export function previewTime(m: ConceptionMission, sheet: Sheet, v: Variant): TimeSim | null {
+  if (!m.time) return null;
+  const cfg = m.time(v);
+  const inters = sheet.parts.filter((p) => p.kind === "inter");
+  const toggleAt = cfg.toggleAt !== undefined ? Object.fromEntries(inters.map((p) => [p.id, cfg.toggleAt!])) : undefined;
+  const closed = cfg.toggleAt !== undefined ? Object.fromEntries(inters.map((p) => [p.id, true])) : undefined;
+  const preset = m.palette.secteur?.(v).wave;
+  const sh = preset ? { parts: sheet.parts.map((p) => (p.kind === "gbf" ? { ...p, ohms: PRESET_OHMS, wave: preset } : p)) } : sheet;
+  return simulateTime(sh, v.volts, { tEnd: cfg.tEnd, dt: cfg.dt, toggleAt, closed, nominal: v.nominal });
 }
 
 /** ★ ça marche (aucune exigence bloquante ratée) · ★★ tout le cahier des charges · ★★★ du premier coup. */
@@ -222,7 +328,7 @@ const plage = (v: Variant) => `entre ${v.min} et ${v.max} mA`;
 /** Chaque interrupteur commande sa sortie, dans n'importe quel ordre de pose. */
 const each = (outs: string[]): Logic[] => permutations(outs).map((perm) => (s) => Object.fromEntries(perm.map((o, i) => [o, s[i]])));
 
-export const CONCEPTIONS: ConceptionMission[] = [
+const BASE: ConceptionMission[] = [
   // ——— Facile ———
   {
     id: "veilleuse", title: "Veilleuse de chambre", client: "Léa, maman d'un enfant de 4 ans", difficulty: "facile",
@@ -445,6 +551,8 @@ export const CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: xp("difficile"),
   },
 ];
+
+export const CONCEPTIONS: ConceptionMission[] = [...BASE, ...AVANCEES];
 
 /** Les missions d'une difficulté, dans l'ordre. */
 export const conceptionsOf = (d: Difficulte) => CONCEPTIONS.filter((m) => m.difficulty === d);

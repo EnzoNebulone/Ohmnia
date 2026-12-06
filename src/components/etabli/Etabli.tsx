@@ -6,8 +6,10 @@ import { useProgress } from "../ProgressProvider";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
 import { Stars } from "../niveau1/ui";
-import { RAILS, canPlace, holeLabel, holesOfStrip, measure, simulate, stripOf, type Board, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
+import { RAILS, canPlace, electro, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
 import { formatOhms } from "@/engine/e12";
+import { formatFarads } from "@/engine/schema";
+import { LiveBench, type ScopeProbes } from "@/engine/live";
 import { LEDS, type LedColor } from "@/engine/leds";
 import { MONTAGES, type Measure, type Montage } from "@/content/niveau-1/montages";
 import type { EtabliScene } from "./scene";
@@ -49,7 +51,11 @@ export function MontageView({ m }: { m: Montage }) {
   const { ref: stage, full, toggle: toggleFull } = useFullscreen<HTMLDivElement>((w) => setMsg(w));
   const [impact, setImpact] = useState(0);
   const scene = useRef<EtabliScene | null>(null);
-  const [board, setBoard] = useState<Board>(() => ({ parts: m.start.map((p) => ({ ...p })), power: false, volts: 9, supply: true }));
+  const [board, setBoard] = useState<Board>(() => ({ parts: m.start.map((p) => ({ ...p })), power: false, volts: 9, supply: true, gen: m.gen }));
+  const [scopeP, setScopeP] = useState<ScopeProbes>({ tip: null, gnd: null });
+  const bench = useRef(new LiveBench());
+  const [liveSim, setLiveSim] = useState<BoardState | null>(null);
+  const [scopeView, setScopeView] = useState<{ v: number[]; info: string; vdiv: number }>({ v: [], info: "", vdiv: 1 });
   const [tool, setTool] = useState<string>("");
   const [pending, setPending] = useState<HoleId | null>(null);
   const [hover, setHover] = useState<HoleId | null>(null);
@@ -65,14 +71,47 @@ export function MontageView({ m }: { m: Montage }) {
   const counter = useRef(0);
   const seen = useRef(new Set<string>());
 
-  const tray = useMemo(() => ({ resistors: m.tray.resistors === "E12" ? E12_TRAY : m.tray.resistors, leds: m.tray.leds }), [m]);
+  const tray = useMemo(() => ({ ...m.tray, resistors: m.tray.resistors === "E12" ? E12_TRAY : m.tray.resistors }), [m]);
 
-  const sim = useMemo(() => simulate(board, fuse ? probes : undefined), [board, probes, fuse]);
+  // Circuit qui vit dans le temps (condensateurs, GBF) : on avance par petits pas, 16 images par seconde.
+  const live = isLive(board);
+  useEffect(() => {
+    if (!live) { setLiveSim(null); return; }
+    const b = bench.current;
+    const run = () => {
+      const s = b.tick(board, { probes: fuse ? probes : undefined, scope: scopeP });
+      setLiveSim(s);
+      if (m.scope) {
+        const v = b.screen(board);
+        const st = b.stats(board);
+        const vmax = Math.max(0.05, ...v.map(Math.abs));
+        const vdiv = NICE_V.find((x) => x * 4 >= vmax) ?? 50;
+        const tdiv = b.window(board) / 10;
+        setScopeView({ v, vdiv, info: scopeP.tip && scopeP.gnd ? `${fmtNum(vdiv)} V/div · ${fmtT(tdiv)}/div${st ? ` · ${fmtNum(st.pp)} V cc · moy. ${fmtNum(st.mean)} V` : ""}` : "" });
+      }
+    };
+    run();
+    const id = setInterval(run, 60);
+    return () => clearInterval(id);
+  }, [live, board, probes, fuse, scopeP, m.scope]);
+
+  const dcSim = useMemo(() => simulate(board, fuse ? probes : undefined), [board, probes, fuse]);
+  const sim = live && liveSim ? liveSim : dcSim;
   const reading = useMemo(() => {
     if (!probes.red || !probes.black) return null;
     if (probes.mode === "A" && !fuse) return { value: NaN, display: "FUSE" };
+    if (live && liveSim && (probes.mode === "V" || probes.mode === "A")) {
+      // Le multimètre affiche une moyenne : ce qu'il lit sur un signal qui bouge.
+      if (probes.mode === "V") {
+        const v = (liveSim.volts[stripOf(probes.red)] ?? 0) - (liveSim.volts[stripOf(probes.black)] ?? 0);
+        return { value: Math.round(v * 100) / 100, display: `${fr2(v)} V` };
+      }
+      const i = liveSim.parts.__shunt?.current ?? 0;
+      if (Math.abs(i) > 0.4) return { value: NaN, display: "FUSE", fuseBlown: true, warning: "Trop de courant à travers le multimètre : son fusible a fondu. Un ampèremètre se branche en série." };
+      return { value: Math.round(i * 10000) / 10, display: `${fr1(i * 1000)} mA` };
+    }
     return measure(board, probes.mode, probes.red, probes.black);
-  }, [board, probes, fuse]);
+  }, [board, probes, fuse, live, liveSim]);
   const lcd = reading ? reading.display : probes.mode === "V" ? "0,00 V" : probes.mode === "A" ? (fuse ? "0,0 mA" : "FUSE") : "OL";
 
   // Flash rouge et secousse de la scène après un accident.
@@ -138,7 +177,15 @@ export function MontageView({ m }: { m: Montage }) {
       badge("grille");
       setBoard((b) => ({ ...b, parts: b.parts.map((p) => (burnt.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
     }
-    for (const p of board.parts) if (sim.parts[p.id]?.overloaded) incident(`hot${p.id}`, `La résistance ${formatOhms(p.ohms ?? 0)} chauffe : ${Math.round(sim.parts[p.id].power * 1000)} mW pour 250 mW.`);
+    const popped = board.parts.filter((p) => p.kind === "capacitor" && !p.dead && sim.parts[p.id]?.burnt);
+    if (popped.length) {
+      for (const p of popped) incident(`pop${p.id}`, (sim.parts[p.id]?.voltage ?? 0) < 0
+        ? "Le condensateur électrolytique a éclaté : il était monté à l'envers. Sa borne + (patte longue) va toujours vers le +. Retire-le à la pince."
+        : "Le condensateur a éclaté : tension trop forte pour lui. Retire-le à la pince.");
+      setImpact(Date.now());
+      setBoard((b) => ({ ...b, parts: b.parts.map((p) => (popped.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
+    }
+    for (const p of board.parts) if (p.kind === "resistor" && sim.parts[p.id]?.overloaded) incident(`hot${p.id}`, `La résistance ${formatOhms(p.ohms ?? 0)} chauffe : ${Math.round(sim.parts[p.id].power * 1000)} mW pour 250 mW.`);
     if (Object.values(sim.parts).some((p) => p.lit && !p.burnt)) badge("lumiere");
   }, [sim, board.parts, incident, badge]);
 
@@ -158,7 +205,10 @@ export function MontageView({ m }: { m: Montage }) {
     }
   }, [reading, probes, board.power, incident, badge]);
 
-  const ctx = { board, sim, log };
+  // La scène ne se reconstruit que si ce qu'on voit change (LED, surchauffe), pas à chaque pas de calcul.
+  const visKey = JSON.stringify(Object.entries(sim.parts).map(([id, p]) => [id, p.lit ? Math.round(p.current * 2000) : 0, !!p.overloaded, !!p.burnt]));
+  const sceneSim = useMemo(() => sim, [visKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ctx = { board, sim, log, events: { ...bench.current.events }, scope: { ...scopeP, stats: bench.current.stats(board) } };
   const checks = m.checks(ctx);
   const allOk = checks.length > 0 && checks.every((c) => c.ok);
   const stars = Math.max(1, 3 - incidents);
@@ -184,8 +234,10 @@ export function MontageView({ m }: { m: Montage }) {
   }), [m, JSON.stringify(checks), incidents, stars, allOk, done]);
 
   useEffect(() => {
-    scene.current?.update({ parts: board.parts, sim, power: board.power, red: probes.red, black: probes.black, pending, lcd, mode: probes.mode, tool, fuse, tray, sheet });
-  }, [board, sim, probes, pending, lcd, tool, fuse, tray, sheet, tick]);
+    scene.current?.update({ parts: board.parts, sim: sceneSim, power: board.power, red: probes.red, black: probes.black, pending, lcd, mode: probes.mode, tool, fuse, tray, sheet, gen: m.gen?.label ?? null, scope: m.scope ? scopeP : null });
+  }, [board, sceneSim, probes, pending, lcd, tool, fuse, tray, sheet, tick, scopeP, m]);
+
+  useEffect(() => { scene.current?.drawScope(scopeView.v, scopeView.info, scopeView.vdiv); }, [scopeView, tick]);
 
   useEffect(() => { scene.current?.view(view); }, [view, tick]);
 
@@ -207,13 +259,14 @@ export function MontageView({ m }: { m: Montage }) {
       }
       if (a.startsWith("mode:")) { setProbes((p) => ({ ...p, mode: a.slice(5) as MeterMode })); return; }
       if (a === "probes:away") { setProbes((p) => ({ ...p, red: null, black: null })); setTool(""); return; }
+      if (a === "scope:away") { setScopeP({ tip: null, gnd: null }); bench.current.clearScope(); setTool(""); return; }
       if (a.startsWith("tool:")) { setView("board"); pick(a); }
     },
     clickPart: (id) => {
       if (tool === "tool:remove") {
         const part = board.parts.find((p) => p.id === id);
         setBoard((b) => ({ ...b, parts: b.parts.filter((p) => p.id !== id) }));
-        if (part) setMsg(`${partName(part)} retiré${part.kind === "resistor" || part.kind === "led" ? "e" : ""}.`);
+        if (part) setMsg(`${partName(part, m.tray.hideValues)} retiré${part.kind === "resistor" || part.kind === "led" || part.kind === "diode" ? "e" : ""}.`);
         return;
       }
       if (tool === "tool:probe") {
@@ -232,6 +285,11 @@ export function MontageView({ m }: { m: Montage }) {
         setProbes((pr) => (!pr.red || pr.black ? { ...pr, red: h, black: null } : { ...pr, black: h }));
         return;
       }
+      if (tool === "tool:scope") {
+        bench.current.clearScope();
+        setScopeP((sp) => (!sp.tip || sp.gnd ? { tip: h, gnd: null } : { ...sp, gnd: h }));
+        return;
+      }
       if (!pending) { setPending(h); return; }
       const err = canPlace(board, pending, h);
       if (err) { setMsg(err); setPending(null); return; }
@@ -239,6 +297,8 @@ export function MontageView({ m }: { m: Montage }) {
       const [, kind, value] = tool.split(":");
       const part: Part = kind === "wire" ? { id, kind: "wire", a: pending, b: h, wire: value }
         : kind === "resistor" ? { id, kind: "resistor", a: pending, b: h, ohms: Number(value) }
+        : kind === "capacitor" ? { id, kind: "capacitor", a: pending, b: h, farads: Number(value) }
+        : kind === "diode" ? { id, kind: "diode", a: pending, b: h }
         : { id, kind: "led", a: pending, b: h, color: value as LedColor };
       if (part.kind !== "wire" && stripOf(part.a) === stripOf(part.b)) setMsg("Attention : les deux pattes sont dans la même bande, le composant est court-circuité.");
       setBoard((b) => ({ ...b, parts: [...b.parts, part] }));
@@ -247,7 +307,7 @@ export function MontageView({ m }: { m: Montage }) {
   };
 
   const hint = pending ? `Premier point : ${holeLabel(pending)}. Clique le second.`
-    : hoverLabel ?? (hover ? `${holeLabel(hover)} · relié à ${describeStrip(hover)}` : toolLine(tool, probes));
+    : hoverLabel ?? (hover ? `${holeLabel(hover)} · relié à ${describeStrip(hover)}` : toolLine(tool, probes, scopeP, m.tray.hideValues));
 
   return (
     <div className="etabli">
@@ -258,7 +318,7 @@ export function MontageView({ m }: { m: Montage }) {
           <b>{m.title}</b>
           {done !== null && <span className="etabli-done"><Stars n={done} /></span>}
         </div>
-        <InHand tool={tool} pending={pending} drop={() => { setTool(""); setPending(null); }} pick={(t) => { setPending(null); setTool(t); }} />
+        <InHand hide={m.tray.hideValues} tool={tool} pending={pending} drop={() => { setTool(""); setPending(null); }} pick={(t) => { setPending(null); setTool(t); }} />
         {(tool === "tool:probe" || probes.red || probes.black) && (
           <div className="meter-hud" aria-label="Multimètre">
             <div className={`meter-lcd${lcd === "FUSE" ? " bad" : ""}`}>{lcd}</div>
@@ -274,6 +334,17 @@ export function MontageView({ m }: { m: Montage }) {
               <button className="btn small" onClick={() => { setProbes((p) => ({ ...p, red: null, black: null })); setTool(""); }}>Ranger</button>
             </div>
             {!fuse && <button className="btn small pri" onClick={() => { setFuse(true); setMsg("Fusible remplacé. Le multimètre mesure à nouveau les courants."); }}>Changer le fusible</button>}
+          </div>
+        )}
+        {m.scope && (tool === "tool:scope" || scopeP.tip) && (
+          <div className="scope-hud" aria-label="Oscilloscope">
+            <ScopeTrace v={scopeView.v} vdiv={scopeView.vdiv} />
+            <p className="meter-help">{scopeView.info || (scopeP.tip ? "Pose la pince de masse (sur T−)." : "Clique le point à observer : la pointe de la sonde.")}</p>
+            <div className="meter-probes">
+              <span className={`pr yellow${!scopeP.tip || scopeP.gnd ? " next" : ""}`}>● {scopeP.tip ? holeLabel(scopeP.tip) : "pointe à poser"}</span>
+              <span className={`pr black${scopeP.tip && !scopeP.gnd ? " next" : ""}`}>⏚ {scopeP.gnd ? holeLabel(scopeP.gnd) : "masse à poser"}</span>
+              <button className="btn small" onClick={() => { setScopeP({ tip: null, gnd: null }); bench.current.clearScope(); setTool(""); }}>Ranger</button>
+            </div>
           </div>
         )}
         <div className="etabli-hud">
@@ -292,13 +363,16 @@ export function MontageView({ m }: { m: Montage }) {
 }
 
 /** L'outil en main, toujours visible en haut à droite. Pour un fil, on change de couleur d'un clic. */
-function InHand({ tool, pending, drop, pick }: { tool: string; pending: HoleId | null; drop: () => void; pick: (t: string) => void }) {
+function InHand({ tool, pending, drop, pick, hide }: { tool: string; pending: HoleId | null; drop: () => void; pick: (t: string) => void; hide?: boolean }) {
   const [, kind, value] = tool.split(":");
   if (!kind) return <div className="inhand empty">Mains libres · prends un objet sur la table</div>;
   let icon: React.ReactNode = null;
   let name = "";
   if (kind === "wire") { icon = <span className="sw" style={{ background: value }} />; name = `Fil ${WIRES.find(([c]) => c === value)?.[1] ?? ""}`; }
-  else if (kind === "resistor") { icon = <span className="sw res" />; name = `Résistance ${formatOhms(Number(value))}`; }
+  else if (kind === "resistor") { icon = <span className="sw res" />; name = hide ? "Résistance (lis ses anneaux)" : `Résistance ${formatOhms(Number(value))}`; }
+  else if (kind === "capacitor") { icon = <span className="sw cap" />; name = `Condensateur ${formatFarads(Number(value))}`; }
+  else if (kind === "diode") { icon = <span className="sw dio" />; name = "Diode 1N4007"; }
+  else if (kind === "scope") { icon = <span className="sw ico">∿</span>; name = "Sonde de l'oscilloscope"; }
   else if (kind === "led") { icon = <span className="sw led" style={{ background: LEDS[value as LedColor].hex }} />; name = `LED ${LEDS[value as LedColor].name.toLowerCase()}`; }
   else if (kind === "remove") { icon = <span className="sw ico">✂</span>; name = "Pince coupante"; }
   else if (kind === "probe") { icon = <span className="sw ico">⚡</span>; name = "Sondes du multimètre"; }
@@ -319,19 +393,24 @@ function InHand({ tool, pending, drop, pick }: { tool: string; pending: HoleId |
   );
 }
 
-function toolLine(tool: string, probes: Probes): string {
+function toolLine(tool: string, probes: Probes, scope: ScopeProbes, hide?: boolean): string {
   const [, kind, value] = tool.split(":");
-  if (!kind) return "Clique un objet sur la table : bobine de fil, résistance, LED, pince, sondes, multimètre, pile ou fiche.";
+  if (!kind) return "Clique un objet sur la table : bobine de fil, composant du bac, pince, sondes, multimètre, alimentation ou fiche.";
   if (kind === "wire") return "Fil en main : clique un trou, puis un autre.";
-  if (kind === "resistor") return `Résistance ${formatOhms(Number(value))} en main : clique les deux trous.`;
+  if (kind === "resistor") return `${hide ? "Résistance" : `Résistance ${formatOhms(Number(value))}`} en main : clique les deux trous.`;
+  if (kind === "capacitor") return electro(Number(value)) ? `Électrolytique ${formatFarads(Number(value))} en main : d'abord la borne + (patte longue), puis la borne −.` : `Condensateur ${formatFarads(Number(value))} en main : clique les deux trous (pas de sens).`;
+  if (kind === "diode") return "Diode en main : clique l'anode, puis la cathode (côté bague grise).";
+  if (kind === "scope") return scope.tip && !scope.gnd ? "Sonde posée : clique maintenant le point de masse (en général T−)." : "Sonde en main : clique le point à observer.";
   if (kind === "led") return `LED ${LEDS[value as LedColor].name.toLowerCase()} en main : anode (patte longue, côté +) puis cathode.`;
   if (kind === "remove") return "Pince en main : clique une pièce pour la retirer.";
   return `Sondes en main : ${probes.red ? (probes.black ? `${holeLabel(probes.red)} → ${holeLabel(probes.black)}` : "clique le point de la sonde noire") : "clique le point de la sonde rouge"}.`;
 }
 
-function partName(p: Part) {
+function partName(p: Part, hide?: boolean) {
   if (p.kind === "wire") return "Fil";
-  if (p.kind === "resistor") return `Résistance ${formatOhms(p.ohms ?? 0)}`;
+  if (p.kind === "resistor") return hide ? "Résistance" : `Résistance ${formatOhms(p.ohms ?? 0)}`;
+  if (p.kind === "capacitor") return `Condensateur ${formatFarads(p.farads ?? 0)}`;
+  if (p.kind === "diode") return "Diode";
   return `LED ${LEDS[p.color ?? "rouge"].name.toLowerCase()}`;
 }
 
@@ -340,4 +419,24 @@ function describeStrip(h: HoleId) {
   if ((RAILS as readonly string[]).includes(s)) return `tout le rail ${s.replace("-", "−")}`;
   const hs = holesOfStrip(s);
   return `${hs[0]} à ${hs.at(-1)}`;
+}
+
+const NICE_V = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50];
+const fr2 = (x: number) => x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fr1 = (x: number) => x.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fmtNum = (x: number) => x.toLocaleString("fr-FR", { maximumFractionDigits: Math.abs(x) < 1 ? 2 : 1 });
+const fmtT = (s: number) => (s >= 1 ? `${fmtNum(s)} s` : s >= 1e-3 ? `${fmtNum(s * 1000)} ms` : `${fmtNum(s * 1e6)} µs`);
+
+/** Écran de l'oscilloscope, en surimpression (le même que sur la table). */
+function ScopeTrace({ v, vdiv }: { v: number[]; vdiv: number }) {
+  const W = 300, H = 200;
+  const pts = v.map((y, i) => `${((i / Math.max(v.length - 1, 1)) * W).toFixed(1)},${Math.max(-4, Math.min(H + 4, H / 2 - (y / (vdiv * 4)) * (H / 2))).toFixed(1)}`).join(" ");
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="scope-screen">
+      <rect width={W} height={H} fill="#07140c" />
+      {Array.from({ length: 11 }, (_, i) => <line key={`x${i}`} x1={(i * W) / 10} y1={0} x2={(i * W) / 10} y2={H} stroke="#1c3a26" strokeWidth={i === 5 ? 1.2 : 0.6} />)}
+      {Array.from({ length: 9 }, (_, i) => <line key={`y${i}`} x1={0} y1={(i * H) / 8} x2={W} y2={(i * H) / 8} stroke="#1c3a26" strokeWidth={i === 4 ? 1.2 : 0.6} />)}
+      {v.length > 1 && <polyline points={pts} fill="none" stroke="#FFC700" strokeWidth={1.8} />}
+    </svg>
+  );
 }

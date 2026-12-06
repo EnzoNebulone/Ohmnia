@@ -621,3 +621,67 @@ a.tree-node:hover{border-color:var(--c3)}
 .tree-certif.done .pin{background:var(--c3);color:var(--on-acc)}
 .tree-certif.current{border-style:solid}
 .party-unlocked{margin:6px 0 0}
+
+/* Oscilloscope et générateur dans l'éditeur */
+.hud-scope{left:190px;bottom:64px;width:min(340px,calc(100% - 480px));min-width:250px;padding:8px}
+.scope-screen{display:block;width:100%;height:auto;border-radius:8px}
+.scope-meta{display:grid;gap:2px;margin-top:6px;font:600 12px/1.35 ui-monospace,monospace;color:var(--mut)}
+.prop-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.prop-row select,.prop-row input{background:var(--c0);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font:inherit}
+.prop-row input{width:90px}
+.gbf-panel{display:grid;gap:6px}
+.gbf-panel .seg{display:flex;gap:4px}.gbf-panel .seg .btn{padding:4px 8px;font-size:13px}
+.rpick small{grid-column:1/-1}
+@media(max-width:900px){.hud-scope{left:8px;right:8px;width:auto;bottom:118px}}
+
+/* Établi : oscilloscope en surimpression (à gauche, le multimètre est à droite). */
+.scope-hud{position:absolute;right:12px;top:66px;width:260px;display:grid;gap:8px;padding:12px;border-radius:14px;background:rgba(20,20,22,.92);border:1px solid var(--line)}
+.meter-probes .pr.yellow{color:#FFC700}
+.inhand .sw.cap{border-radius:4px;width:12px;height:18px;background:linear-gradient(90deg,#1d3f8a 0 70%,#cfd6e6 70%)}
+.inhand .sw.dio{border-radius:4px;width:24px;height:9px;background:linear-gradient(90deg,#18181a 0 72%,#c8ccd2 72% 84%,#18181a 84%)}
+@media(max-width:600px){.scope-hud{width:auto;left:12px;top:110px}}
+
+/* Fil rouge en chemin : chapitres, hexagones qui serpentent, trophées. */
+.chemin{position:relative;max-width:560px;margin:18px auto 0}
+.chemin-banner{position:sticky;top:66px;z-index:4;display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 16px;border-radius:16px;background:var(--c3);color:#0f0f10;box-shadow:0 6px 0 #b38b00}
+.chemin-banner small{display:block;font-weight:700;opacity:.75;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+.chemin-banner b{font-family:var(--font-title),sans-serif;font-size:20px;line-height:1.1}
+.chemin-banner .btn{background:#0f0f10;color:var(--c3);border-color:#0f0f10;white-space:nowrap}
+.chemin-div{display:flex;align-items:center;gap:12px;margin:34px 0 0;font-size:15px;color:var(--mut);font-weight:700;text-align:center}
+.chemin-div::before,.chemin-div::after{content:"";flex:1;height:2px;background:var(--line);border-radius:2px}
+.chemin-div span{max-width:70%}
+.chemin-map{position:relative;width:100%;max-width:400px;margin:0 auto}
+.chemin-road{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.chemin-road path,.chemin-road line{fill:none;stroke:var(--c2);stroke-width:10;stroke-linecap:round}
+.chemin-road .on{stroke:#3fbf6a}
+.chemin-road .dots{stroke-width:5;stroke-dasharray:1 12}
+.chemin-road .dots.on{stroke:#ffc700}
+.hex-wrap{position:absolute;transform:translate(-50%,-39px);display:flex;flex-direction:column;align-items:center;width:108px;z-index:1}
+.hex-wrap.sel{z-index:3}
+.hex{position:relative;width:70px;height:78px;border:0;padding:0;background:none;filter:drop-shadow(0 6px 0 var(--hex-d,#1d1d21))}
+.hex::before{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--hex,#2e2e33)}
+.hex-face{position:relative;display:grid;place-items:center;height:100%;font-weight:800;font-size:22px;color:var(--hex-ink,#9a9aa0)}
+.hex-face svg{width:22px;height:22px}
+.hex-wrap.done{--hex:#3fbf6a;--hex-d:#26803f;--hex-ink:#0f0f10}
+.hex-wrap.done .hex-face{font-size:30px}
+.hex-wrap.current{--hex:#ffc700;--hex-d:#b38b00;--hex-ink:#0f0f10}
+.hex-wrap.locked{--hex:#2a2a2f;--hex-d:#18181b;--hex-ink:#6d6d73}
+.hex-wrap.sommet .hex::after{content:"★";position:absolute;right:-6px;top:-4px;width:22px;height:22px;border-radius:50%;background:#0f0f10;border:2px solid var(--c3);color:var(--c3);font-size:12px;display:grid;place-items:center}
+.hex-wrap.hex-next .hex{animation:hexpulse 1.6s ease-in-out infinite}
+@keyframes hexpulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.hex-wrap.hex-next::before{content:"";position:absolute;top:-4px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,rgba(255,199,0,.35),transparent 70%);z-index:-1}
+.hex:hover{transform:translateY(-3px)}
+.hex:active{transform:translateY(3px);filter:drop-shadow(0 3px 0 var(--hex-d,#1d1d21))}
+.hex-label{margin-top:8px;padding:2px 6px;border-radius:6px;background:rgba(15,15,16,.88);font-size:12px;line-height:1.2;text-align:center;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 3px #0f0f10}
+.hex-wrap.locked .hex-label{color:var(--mut)}
+.hex-wrap.trophy .hex{width:84px;height:94px;--hex:#2a2a2f;--hex-d:#18181b}
+.hex-wrap.trophy .hex-face{font-size:34px;filter:grayscale(1) opacity(.5)}
+.hex-wrap.trophy.done .hex{--hex:#ffc700;--hex-d:#b38b00}
+.hex-wrap.trophy.done .hex-face{filter:none}
+.hex-pop{position:absolute;top:100%;margin-top:8px;width:260px;display:grid;gap:6px;padding:14px;border-radius:14px;background:var(--c1);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.5);text-align:left;z-index:5}
+.hex-pop small{color:var(--mut);font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.05em}
+.hex-pop p{margin:0;font-size:14px;color:var(--mut)}
+.hex-pop .btn{justify-self:start}
+.chemin-fab{position:fixed;right:24px;bottom:24px;z-index:6;width:56px;height:56px;border-radius:16px;border:2px solid var(--line);background:var(--c1);color:var(--c3);font-size:26px;font-weight:800;box-shadow:0 5px 0 #0a0a0b}
+.chemin-fab:active{transform:translateY(3px);box-shadow:0 2px 0 #0a0a0b}
+@media(max-width:600px){.chemin-banner{top:58px;padding:10px 12px}.chemin-banner b{font-size:16px}.chemin-banner .btn{white-space:normal;font-size:13px;padding:8px 10px;text-align:center;max-width:42%}}

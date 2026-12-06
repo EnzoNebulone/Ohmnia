@@ -1,9 +1,10 @@
 /**
  * Les montages de l'établi 3D : un vrai câblage sur breadboard, contrôlé au multimètre.
  */
-import type { Board, BoardState, HoleId, MeterMode, Part } from "@/engine/breadboard";
-import { stripOf } from "@/engine/breadboard";
+import type { Board, BoardState, Generator, HoleId, MeterMode, Part } from "@/engine/breadboard";
+import { simulate, stripOf } from "@/engine/breadboard";
 import type { LedColor } from "@/engine/leds";
+import type { LiveEvents, ScopeStats } from "@/engine/live";
 
 export interface Measure { mode: MeterMode; red: HoleId; black: HoleId; value: number; power: boolean }
 
@@ -11,6 +12,10 @@ export interface MontageCtx {
   board: Board;
   sim: BoardState;
   log: Measure[];
+  /** Établi « dans le temps » : ce qui s'est passé depuis le début. */
+  events?: LiveEvents;
+  /** Oscilloscope : où sont la sonde et la pince de masse, et ce que montre l'écran. */
+  scope?: { tip: HoleId | null; gnd: HoleId | null; stats: ScopeStats | null };
 }
 
 export interface Check { label: string; ok: boolean }
@@ -20,13 +25,19 @@ export type Difficulte = "facile" | "moyen" | "difficile";
 export interface Montage {
   id: string;
   difficulty: Difficulte;
+  /** Chapitre du cours qui l'ouvre (montages ajoutés en v2.5). */
+  chapitre?: number;
   title: string;
   client: string;
   brief: string;
   /** Conseils de méthode, affichés repliés. */
   tips: string[];
   start: Part[];
-  tray: { resistors: number[] | "E12"; leds: LedColor[] };
+  tray: { resistors: number[] | "E12"; leds: LedColor[]; caps?: number[]; diodes?: boolean; hideValues?: boolean };
+  /** Générateur à la place de la pile 9 V. */
+  gen?: Generator;
+  /** Un oscilloscope est posé sur la table. */
+  scope?: boolean;
   checks: (c: MontageCtx) => Check[];
   xpPerStar: number;
 }
@@ -42,6 +53,33 @@ const across = (m: Measure, a: string, b: string, both = false) =>
 const volt = (c: MontageCtx, a: string, b: string, lo: number, hi: number) =>
   c.log.some((m) => m.mode === "V" && m.power && across(m, a, b) && m.value >= lo && m.value <= hi);
 const noDead = (c: MontageCtx) => !c.board.parts.some((p) => p.dead);
+
+/** Les bandes reliées par des fils forment un même nœud : on renvoie le représentant de chaque bande. */
+export function nets(board: Board): (h: HoleId | string) => string {
+  const up = new Map<string, string>();
+  const find = (x: string): string => { const y = up.get(x); if (!y || y === x) return x; const r = find(y); up.set(x, r); return r; };
+  for (const p of board.parts) if (p.kind === "wire") { const a = find(stripOf(p.a)); const b = find(stripOf(p.b)); if (a !== b) up.set(a, b); }
+  return (h) => find(h.includes(":") || /^[a-j]\d+$/.test(h) ? stripOf(h) : h);
+}
+const ofKind = (c: MontageCtx, k: Part["kind"]) => c.board.parts.filter((p) => p.kind === k && !p.dead);
+/** Sonde sur le nœud `tipNet`, masse sur T−. */
+const scopeOn = (c: MontageCtx, ok: (tipNet: string, net: (h: string) => string) => boolean) => {
+  const s = c.scope;
+  if (!s?.tip || !s.gnd) return false;
+  const net = nets(c.board);
+  return net(s.gnd) === net("T-") && ok(net(s.tip), net);
+};
+const tau = (c: MontageCtx) => {
+  // Le condensateur et la résistance qui le charge : un même nœud entre eux.
+  const net = nets(c.board);
+  let best = 0;
+  for (const cap of ofKind(c, "capacitor")) for (const r of ofKind(c, "resistor")) {
+    const shared = [net(r.a), net(r.b)].includes(net(cap.a));
+    if (shared) best = Math.max(best, (r.ohms ?? 0) * (cap.farads ?? 0));
+  }
+  return best;
+};
+const GBF = (shape: "sine" | "square", peak: number, freq: number, label: string, offset = 0, ohms = 50): Generator => ({ wave: { shape, peak, freq, offset }, ohms, label });
 
 export const MONTAGES: Montage[] = [
   {
@@ -478,6 +516,196 @@ export const MONTAGES: Montage[] = [
       ];
     },
     xpPerStar: 90,
+  },
+  // ——— v2.5 : une épreuve sur table pour les notions des chapitres 7 à 13 ———
+  {
+    id: "code-couleur",
+    difficulty: "facile",
+    chapitre: 7,
+    title: "Lire le code couleur",
+    client: "Le bac sans étiquettes",
+    brief: "Les étiquettes du bac se sont décollées. Choisis la résistance au seul code couleur pour qu'une LED rouge sur 9 V tire entre 8 et 13 mA.",
+    tips: [
+      "Calcule d'abord : R = (9 − 2) / 0,010 ≈ 700 Ω. Cherche la valeur E12 la plus proche.",
+      "680 Ω s'écrit bleu, gris, marron : 6, 8 et un zéro. 470 Ω : jaune, violet, marron. 1 kΩ : marron, noir, rouge.",
+      "L'ohmmètre lève le doute : mesure la résistance avant de la poser.",
+    ],
+    start: [],
+    tray: { resistors: [220, 470, 680, 1000, 2200, 4700], leds: ["rouge"], hideValues: true },
+    checks: (c) => {
+      const lit = litLeds(c);
+      return [
+        { label: "LED rouge allumée", ok: lit.length > 0 },
+        { label: "Courant entre 8 et 13 mA", ok: lit.some((p) => ma(c, p.id) >= 8 && ma(c, p.id) <= 13) },
+        { label: "Aucune LED grillée", ok: lit.length > 0 && noDead(c) },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "gbf-oscillo",
+    difficulty: "facile",
+    chapitre: 9,
+    title: "Premier signal à l'oscilloscope",
+    client: "Le labo de physique",
+    brief: "La pile est remplacée par un générateur basse fréquence : sinus, 5 V crête, 1 kHz. Charge-le avec une résistance d'au moins 1 kΩ entre les rails du haut, puis visualise la tension à l'oscilloscope.",
+    tips: [
+      "La pince de masse de l'oscilloscope va toujours sur le − (le rail T−). La pointe de la sonde va sur le point à observer.",
+      "Un sinus de 5 V crête va de +5 à −5 V : 10 V crête à crête. Le multimètre en continu affiche presque 0 : c'est la moyenne.",
+      "Le GBF a une résistance interne de 50 Ω : sous 1 kΩ, il perd un peu de tension.",
+    ],
+    start: [],
+    tray: { resistors: [1000, 2200, 4700], leds: [] },
+    gen: GBF("sine", 5, 1000, "GBF ∿ 1 kHz · 5 V"),
+    scope: true,
+    checks: (c) => {
+      const net = nets(c.board);
+      const load = ofKind(c, "resistor").some((r) => (r.ohms ?? 0) >= 1000 && new Set([net(r.a), net(r.b)]).size === 2 && [net(r.a), net(r.b)].every((n) => n === net("T+") || n === net("T-")));
+      const pp = c.scope?.stats?.pp ?? 0;
+      return [
+        { label: "Une charge de 1 kΩ ou plus entre T+ et T−", ok: load },
+        { label: "Sonde sur T+, pince de masse sur T−", ok: scopeOn(c, (t, n) => t === n("T+")) },
+        { label: "Sinus de 9 à 10,5 V crête à crête à l'écran", ok: load && c.board.power && pp >= 9 && pp <= 10.5 },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "led-clignote",
+    difficulty: "moyen",
+    chapitre: 8,
+    title: "Une LED qui clignote au GBF",
+    client: "Balise de chantier",
+    brief: "Le GBF sort des créneaux de 0 à 9 V à 2 Hz. Branche une LED rouge et sa résistance pour qu'elle clignote, entre 5 et 20 mA quand elle est allumée.",
+    tips: [
+      "Un créneau, c'est une pile qu'on allume et éteint : à 2 Hz, la LED s'allume deux fois par seconde.",
+      "À l'état haut il y a 9 V, comme la pile : R ≈ (9 − 2) / 0,010.",
+      "Laisse tourner : la fiche compte les allumages.",
+    ],
+    start: [],
+    tray: { resistors: [100, 220, 470, 1000], leds: ["rouge"] },
+    gen: GBF("square", 4.5, 2, "GBF ⊓ 2 Hz · 0–9 V", 4.5),
+    checks: (c) => {
+      const high = simulate({ ...c.board, gen: undefined, volts: 9, power: true });
+      const on = leds(c).filter((p) => !p.dead).map((p) => high.parts[p.id]?.current ?? 0).filter((i) => i > 0.0005);
+      const blinks = c.events?.blinks ?? 0;
+      return [
+        { label: "La LED clignote (3 allumages au moins)", ok: blinks >= 3 },
+        { label: "5 à 20 mA à l'état haut", ok: on.some((i) => i >= 0.005 && i <= 0.02) },
+        { label: "Aucune LED grillée", ok: blinks >= 3 && noDead(c) },
+      ];
+    },
+    xpPerStar: 80,
+  },
+  {
+    id: "condo-remanence",
+    difficulty: "moyen",
+    chapitre: 10,
+    title: "La LED qui s'éteint doucement",
+    client: "Veilleuse de couloir",
+    brief: "Quand on coupe la pile, la veilleuse doit s'éteindre doucement au lieu de s'arrêter net. Ajoute un condensateur électrolytique de réserve entre les rails, à côté de la LED et de sa résistance.",
+    tips: [
+      "Le condensateur se charge sous tension et se vide dans la LED à la coupure : plus C et R sont grands, plus c'est long (τ = R × C).",
+      "Un électrolytique a un sens : sa borne + (patte longue) va vers le +. À l'envers, il chauffe et éclate.",
+      "Pose-le, mets sous tension, puis coupe et regarde la LED.",
+    ],
+    start: [],
+    tray: { resistors: [470, 1000, 2200], leds: ["rouge"], caps: [100e-6, 1000e-6] },
+    checks: (c) => {
+      const net = nets(c.board);
+      const good = ofKind(c, "capacitor").some((p) => (p.farads ?? 0) >= 1e-6 && net(p.a) === net("T+") && net(p.b) === net("T-"));
+      return [
+        { label: "Électrolytique entre T+ et T−, + vers le +", ok: good },
+        { label: "LED allumée sous tension", ok: (c.events?.blinks ?? 0) >= 1 },
+        { label: "Elle reste allumée après la coupure", ok: good && !!c.events?.afterglow },
+        { label: "Aucun composant détruit", ok: good && noDead(c) },
+      ];
+    },
+    xpPerStar: 80,
+  },
+  {
+    id: "rc-oscillo",
+    difficulty: "difficile",
+    chapitre: 10,
+    title: "Voir la charge d'un condensateur",
+    client: "Temporisation d'éclairage",
+    brief: "Monte une résistance en série avec un condensateur entre T+ et T−, choisis-les pour une constante de temps entre 0,5 et 3 s, puis observe la courbe de charge à l'oscilloscope au moment où tu mets sous tension.",
+    tips: [
+      "τ = R × C : 10 kΩ × 100 µF = 1 s. La tension atteint 63 % de 9 V au bout de τ, et presque tout au bout de 5τ.",
+      "Pose la sonde sur la borne + du condensateur et la masse sur T− AVANT de mettre sous tension : l'écran défile sur 2 s.",
+      "Pour recommencer, retire le condensateur à la pince et pose-en un autre : il arrive déchargé.",
+    ],
+    start: [],
+    tray: { resistors: [1000, 4700, 10000, 22000], leds: [], caps: [10e-6, 100e-6] },
+    scope: true,
+    checks: (c) => {
+      const t = tau(c);
+      return [
+        { label: "τ = R × C entre 0,5 et 3 s", ok: t >= 0.5 && t <= 3 },
+        { label: "Sonde sur la borne + du condensateur, masse sur T−", ok: scopeOn(c, (tip, net) => ofKind(c, "capacitor").some((p) => net(p.a) === tip && tip !== net("T+"))) },
+        { label: "Courbe de charge vue à l'écran", ok: t >= 0.5 && !!c.events?.chargeSeen },
+        { label: "Aucun composant détruit", ok: t > 0 && noDead(c) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "redresseur-oscillo",
+    difficulty: "moyen",
+    chapitre: 12,
+    title: "Redresser et lisser",
+    client: "Alimentation d'un vieux poste radio",
+    brief: "Le transformateur sort 12 V crête alternatifs à 50 Hz sur les rails du haut. Fabrique une tension continue : une diode, un condensateur de lissage et une charge de 1 kΩ. À l'oscilloscope, plus d'alternance négative et une ondulation sous 1 V.",
+    tips: [
+      "La diode (bague grise = cathode) ne laisse passer que les alternances positives. Sa sortie va sur une colonne libre, la charge entre cette colonne et T−.",
+      "Le condensateur se met en parallèle de la charge, + côté cathode. Ondulation ≈ I / (f × C) : 11 mA / (50 × 100 µF) ≈ 2 V, c'est trop.",
+      "Masse de l'oscilloscope sur T−, sonde sur la sortie.",
+    ],
+    start: [],
+    tray: { resistors: [1000, 2200], leds: [], caps: [100e-6, 1000e-6], diodes: true },
+    gen: GBF("sine", 12, 50, "Transfo ∿ 50 Hz · 12 V crête", 0, 0.5),
+    scope: true,
+    checks: (c) => {
+      const net = nets(c.board);
+      const out = ofKind(c, "diode").map((d) => net(d.b));
+      const st = c.scope?.stats;
+      const onOut = scopeOn(c, (tip) => out.includes(tip));
+      return [
+        { label: "Sonde sur la sortie de la diode, masse sur T−", ok: onOut },
+        { label: "Tension positive en sortie (moyenne > 5 V)", ok: onOut && !!st && st.mean > 5 },
+        { label: "Aucune alternance négative", ok: onOut && !!st && st.min > -0.5 },
+        { label: "Ondulation sous 1 V", ok: onOut && !!st && st.mean > 5 && st.pp < 1 },
+        { label: "Aucun composant détruit", ok: onOut && noDead(c) },
+      ];
+    },
+    xpPerStar: 90,
+  },
+  {
+    id: "passe-bas-oscillo",
+    difficulty: "difficile",
+    chapitre: 13,
+    title: "Adoucir des créneaux",
+    client: "Studio de musique",
+    brief: "Le GBF sort des créneaux de 0 à 10 V à 1 kHz. Avec une résistance et un condensateur, fais un filtre passe-bas : à l'écran, sur le condensateur, il doit rester entre 0,3 et 4 V crête à crête.",
+    tips: [
+      "R en série depuis T+, puis C entre la sortie et T− : le condensateur n'a pas le temps de suivre les fronts.",
+      "Fréquence de coupure fc = 1 / (2π R C). Pour adoucir fort un signal de 1 kHz, vise fc nettement plus bas, vers 100 Hz.",
+      "Trop de filtrage écrase tout : sous 0,3 V, on ne voit plus le signal.",
+    ],
+    start: [],
+    tray: { resistors: [1000, 4700, 10000], leds: [], caps: [10e-9, 100e-9, 470e-9] },
+    gen: GBF("square", 5, 1000, "GBF ⊓ 1 kHz · 0–10 V", 5),
+    scope: true,
+    checks: (c) => {
+      const st = c.scope?.stats;
+      const onC = scopeOn(c, (tip, net) => tip !== net("T+") && ofKind(c, "capacitor").some((p) => net(p.a) === tip || net(p.b) === tip));
+      return [
+        { label: "Sonde sur le condensateur, masse sur T−", ok: onC },
+        { label: "Moins de 4 V crête à crête", ok: onC && !!st && st.pp < 4 },
+        { label: "Le signal passe encore (0,3 V ou plus)", ok: onC && !!st && st.pp >= 0.3 && st.mean > 3 },
+      ];
+    },
+    xpPerStar: 100,
   },
 ];
 
