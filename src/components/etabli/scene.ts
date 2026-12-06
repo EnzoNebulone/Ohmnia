@@ -1,17 +1,19 @@
 /**
- * La scène 3D de l'établi : table, tapis, breadboard, pile, multimètre, pièces et sondes.
- * Classe impérative pilotée par le composant React ; aucune logique électrique ici.
+ * La scène 3D de l'établi : table, tapis, breadboard, pile, multimètre, bac à composants, outils.
+ * Tout se choisit dans la scène : chaque objet utile porte une « action » qui remonte au composant React.
+ * Aucune logique électrique ici.
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { COLS, ROWS, RAILS, allHoles, holesOfStrip, parseHole, stripOf, type BoardState, type HoleId, type Part } from "@/engine/breadboard";
-import { colorBands } from "@/engine/e12";
-import type { LedColor } from "@/engine/leds";
+import { colorBands, formatOhms } from "@/engine/e12";
+import { LEDS, type LedColor } from "@/engine/leds";
 
 const LED_RGB: Record<LedColor, number> = { rouge: 0xff2a1a, jaune: 0xffc400, vert: 0x22dd44, bleu: 0x2a6bff, blanc: 0xf4f4ff };
 const P = 1; // pas des trous (2,54 mm réels)
 const RAIL_Z: Record<string, number> = { "T+": -9, "T-": -8, "B-": 8, "B+": 9 };
+export const WIRE_COLORS: [string, string][] = [["#d33", "rouge"], ["#222", "noir"], ["#2a5bd8", "bleu"], ["#3f8a3f", "vert"], ["#e8a317", "jaune"]];
 
 export function holePos(h: HoleId): THREE.Vector3 {
   const p = parseHole(h)!;
@@ -25,21 +27,27 @@ export interface SceneInput {
   parts: Part[];
   sim: BoardState;
   power: boolean;
-  supply: boolean;
   red: HoleId | null;
   black: HoleId | null;
   pending: HoleId | null;
   lcd: string;
-  /** Avancement du sertissage, pour la vue rapprochée. */
-  crimp: { stripMm: number | null; twisted: boolean; ferrule: boolean; crimped: boolean; leads: number };
+  mode: string;
+  /** Action de l'outil en main, pour le mettre en évidence. */
+  tool: string;
+  fuse: boolean;
+  tray: { resistors: number[]; leds: LedColor[] };
+  /** Contenu de la fiche de contrôle posée sur la table. */
+  sheet: { title: string; brief: string; checks: { label: string; ok: boolean }[]; footer: string; canValidate: boolean; done: number | null };
 }
 
 export interface SceneEvents {
-  hover: (h: HoleId | null) => void;
+  hover: (h: HoleId | null, label: string | null) => void;
   clickHole: (h: HoleId) => void;
   clickPart: (id: string) => void;
-  togglePower: () => void;
+  action: (a: string) => void;
 }
+
+const FRONT_Y = -1.3; // dessus de la table (tapis)
 
 export class EtabliScene {
   private renderer: THREE.WebGLRenderer;
@@ -51,21 +59,29 @@ export class EtabliScene {
   private holeIndex = new Map<HoleId, number>();
   private partsGroup = new THREE.Group();
   private probesGroup = new THREE.Group();
-  private supplyGroup = new THREE.Group();
-  private crimpGroup = new THREE.Group();
+  private trayGroup = new THREE.Group();
   private lcdCanvas = document.createElement("canvas");
   private lcdTex: THREE.CanvasTexture;
-  private powerLed: THREE.Mesh;
+  private sheetCanvas = document.createElement("canvas");
+  private sheetTex: THREE.CanvasTexture;
+  private powerLed!: THREE.Mesh;
+  private stamp!: THREE.Mesh;
   private ray = new THREE.Raycaster();
   private mouse = new THREE.Vector2();
   private hovered: HoleId | null = null;
+  private hoverObj: THREE.Object3D | null = null;
   private highlighted: HoleId[] = [];
   private input: SceneInput | null = null;
   private frame = 0;
   private camGoal: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
   private down = { x: 0, y: 0 };
   private disposed = false;
-  private clickables: THREE.Object3D[] = [];
+  /** Objets fixes cliquables (outils, bac, multimètre, pile, fiche). */
+  private tools: THREE.Object3D[] = [];
+  private partHits: THREE.Object3D[] = [];
+  private trayKey = "";
+  private current: "board" | "sheet" = "board";
+  private probeRest = new THREE.Vector3(19, 0, 13);
 
   constructor(private host: HTMLElement, private ev: SceneEvents) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -77,9 +93,9 @@ export class EtabliScene {
     (this.renderer.domElement as HTMLCanvasElement & { etabli?: EtabliScene }).etabli = this;
 
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 500);
-    this.camera.position.set(0, 34, 30);
+    this.camera.position.set(0, 50, 40);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.target.set(0, 0, 1);
+    this.controls.target.set(0, 0, 5);
     this.controls.enableDamping = true;
     this.controls.maxPolarAngle = Math.PI * 0.47;
     this.controls.minDistance = 8;
@@ -89,38 +105,47 @@ export class EtabliScene {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.5;
-    this.scene.fog = new THREE.Fog(0x0f0f10, 90, 180);
+    this.scene.fog = new THREE.Fog(0x0f0f10, 110, 200);
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x303034, 1.4));
     const sun = new THREE.DirectionalLight(0xffffff, 2.2);
     sun.position.set(-20, 40, 18);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 35, bottom: -35 });
+    Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 40, bottom: -40 });
     this.scene.add(sun);
 
     this.buildTable();
     this.holeIds = allHoles();
     this.holes = this.buildBoard();
     this.buildMeter();
+    Object.assign(this.lcdCanvas, { width: 256, height: 128 });
     this.lcdTex = new THREE.CanvasTexture(this.lcdCanvas);
-    (this.scene.getObjectByName("lcd") as THREE.Mesh).material = new THREE.MeshBasicMaterial({ map: this.lcdTex });
-    this.powerLed = this.buildBattery();
-    this.buildTools();
-    this.scene.add(this.partsGroup, this.probesGroup, this.supplyGroup, this.crimpGroup);
+    (this.scene.getObjectByName("lcd") as THREE.Mesh).material = new THREE.MeshBasicMaterial({ map: this.lcdTex, toneMapped: false });
+    this.buildBattery();
+    this.buildCutter();
+    Object.assign(this.sheetCanvas, { width: 600, height: 792 });
+    this.sheetTex = new THREE.CanvasTexture(this.sheetCanvas);
+    this.sheetTex.anisotropy = 8;
+    this.buildSheet();
+    this.scene.add(this.partsGroup, this.probesGroup, this.trayGroup);
 
     const el = this.renderer.domElement;
     el.addEventListener("pointermove", this.onMove);
     el.addEventListener("pointerdown", this.onDown);
     el.addEventListener("pointerup", this.onUp);
-    el.addEventListener("pointerleave", () => this.setHover(null));
+    el.addEventListener("pointerleave", () => { this.setHover(null); this.setHoverObj(null); });
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
     this.loop();
   }
 
-  /** Position à l'écran d'un trou, en pixels du canevas (sert aux tests de bout en bout). */
-  project(h: HoleId): { x: number; y: number } {
-    const v = holePos(h).project(this.camera);
+  /** Position à l'écran d'un trou ou d'un objet nommé, en pixels du canevas (tests de bout en bout). */
+  project(h: string): { x: number; y: number } {
+    const target = parseHole(h) ? holePos(h) : (() => {
+      const o = this.tools.find((t) => t.userData.action === h) ?? this.scene.getObjectByName(h);
+      return o ? new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()) : new THREE.Vector3();
+    })();
+    const v = target.clone().project(this.camera);
     const el = this.renderer.domElement;
     return { x: ((v.x + 1) / 2) * el.clientWidth, y: ((1 - v.y) / 2) * el.clientHeight };
   }
@@ -133,23 +158,21 @@ export class EtabliScene {
     this.renderer.domElement.remove();
   }
 
-  /** Vues prédéfinies. */
-  view(name: "board" | "crimp") {
+  /** Vue d'ensemble, ou fiche de contrôle de près. */
+  view(name: "board" | "sheet") {
     this.current = name;
-    if (name === "crimp") {
-      this.camGoal = { pos: new THREE.Vector3(-22, 14, 27), target: new THREE.Vector3(-24, 0, 14) };
+    if (name === "sheet") {
+      this.camGoal = { pos: new THREE.Vector3(-27, 30, 30), target: new THREE.Vector3(-28, -1, 16) };
       return;
     }
-    // Recul calculé pour voir la pile, la breadboard et le multimètre, quelle que soit la largeur.
-    const halfW = 21;
+    const halfW = 39;
     const fov = (this.camera.fov * Math.PI) / 180;
-    const dist = Math.max(halfW / Math.tan(fov / 2) / Math.max(this.camera.aspect, 0.4), 26);
-    const dir = new THREE.Vector3(0, 0.88, 0.48).normalize();
-    this.camGoal = { pos: dir.multiplyScalar(dist).add(new THREE.Vector3(0, 0, 2)), target: new THREE.Vector3(0, 0, 2) };
+    const dist = Math.max(halfW / Math.tan(fov / 2) / Math.max(this.camera.aspect, 0.4), 48);
+    const dir = new THREE.Vector3(0, 0.9, 0.44).normalize();
+    const c = new THREE.Vector3(-1, 0, 7);
+    this.camGoal = { pos: dir.multiplyScalar(dist).add(c), target: c };
   }
-  private current: "board" | "crimp" = "board";
 
-  /** Rapproche (f < 1) ou éloigne (f > 1) la caméra de sa cible. */
   zoom(f: number) {
     const t = this.controls.target;
     const pos = this.camera.position.clone().sub(t).multiplyScalar(f).add(t);
@@ -175,27 +198,34 @@ export class EtabliScene {
       this.controls.target.lerp(this.camGoal.target, 0.12);
       if (this.camera.position.distanceTo(this.camGoal.pos) < 0.05) this.camGoal = null;
     }
+    // L'outil en main flotte légèrement.
+    const t = performance.now() / 1000;
+    for (const o of this.tools) {
+      const base = o.userData.baseY as number | undefined;
+      if (base === undefined) continue;
+      o.position.y = o.userData.action === this.input?.tool ? base + 0.9 + Math.sin(t * 3) * 0.15 : base;
+    }
+    if (this.stamp) (this.stamp.material as THREE.MeshStandardMaterial).emissiveIntensity = this.input?.sheet.canValidate ? 0.5 + Math.sin(t * 4) * 0.35 : 0;
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
   };
 
   // ——— Interaction ———
-  private pick(e: PointerEvent) {
+  private pick(e: PointerEvent): { hole?: HoleId; part?: string; tool?: THREE.Object3D } {
     const r = this.renderer.domElement.getBoundingClientRect();
     this.mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     this.ray.setFromCamera(this.mouse, this.camera);
-    const hits = this.ray.intersectObjects([this.holes, ...this.clickables], true);
+    const hits = this.ray.intersectObjects([this.holes, ...this.tools, ...this.partHits], true);
     for (const h of hits) {
       if (h.object === this.holes && h.instanceId !== undefined) return { hole: this.holeIds[h.instanceId] };
       let o: THREE.Object3D | null = h.object;
-      while (o && !o.userData.partId && !o.userData.power) o = o.parent;
+      while (o && !o.userData.partId && !o.userData.action) o = o.parent;
       if (o?.userData.partId) return { part: o.userData.partId as string };
-      if (o?.userData.power) return { power: true };
+      if (o?.userData.action) return { tool: o };
     }
     // Sinon, le trou le plus proche du point visé sur le plateau (tolérance d'un demi-pas).
-    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    const pt = this.ray.ray.intersectPlane(plane, new THREE.Vector3());
-    if (pt) {
+    const pt = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+    if (pt && Math.abs(pt.x) < COLS / 2 + 1 && Math.abs(pt.z) < 10.5) {
       let best: HoleId | null = null;
       let d = 0.6;
       for (const id of this.holeIds) {
@@ -210,23 +240,60 @@ export class EtabliScene {
 
   private onMove = (e: PointerEvent) => {
     const p = this.pick(e);
-    this.setHover(p.hole ?? null);
-    this.renderer.domElement.style.cursor = p.hole || p.part || p.power ? "pointer" : "grab";
+    this.setHoverObj(p.tool ?? null);
+    this.setHover(p.hole ?? null, (p.tool?.userData.label as string | undefined) ?? null);
+    this.renderer.domElement.style.cursor = p.hole || p.part || p.tool ? "pointer" : "grab";
   };
   private onDown = (e: PointerEvent) => { this.down = { x: e.clientX, y: e.clientY }; };
   private onUp = (e: PointerEvent) => {
     if (Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > 5) return; // c'était une rotation
     const p = this.pick(e);
-    if (p.power) this.ev.togglePower();
+    if (p.tool) this.ev.action(p.tool.userData.action);
     else if (p.part) this.ev.clickPart(p.part);
     else if (p.hole) this.ev.clickHole(p.hole);
   };
 
-  private setHover(h: HoleId | null) {
-    if (h === this.hovered) return;
+  private hoverLabel: string | null = null;
+  private setHover(h: HoleId | null, label: string | null = null) {
+    if (h === this.hovered && label === this.hoverLabel) return;
+    const repaint = h !== this.hovered;
     this.hovered = h;
-    this.ev.hover(h);
-    this.paintHoles();
+    this.hoverLabel = label;
+    this.ev.hover(h, label);
+    if (repaint) this.paintHoles();
+  }
+
+  /** Survol d'un objet : il s'éclaire. */
+  private setHoverObj(o: THREE.Object3D | null) {
+    if (o === this.hoverObj) return;
+    const glow = (obj: THREE.Object3D | null, on: boolean) => obj?.traverse((m) => {
+      if (m instanceof THREE.Mesh && m.material instanceof THREE.MeshStandardMaterial && !m.userData.keepEmissive) {
+        m.material.emissive.setHex(on ? 0x332a00 : 0x000000);
+      }
+    });
+    glow(this.hoverObj, false);
+    glow(o, true);
+    this.hoverObj = o;
+  }
+
+  /** Enregistre un objet cliquable posé sur la table. */
+  private tool<T extends THREE.Object3D>(o: T, action: string, label: string, float = true): T {
+    o.userData.action = action;
+    o.userData.label = label;
+    if (float) o.userData.baseY = o.position.y;
+    // Volume de clic invisible : un objet fin (sondes, pince, résistance) reste facile à attraper.
+    if (o instanceof THREE.Group && action !== "sheet") {
+      o.updateMatrixWorld(true);
+      const box = new THREE.Box3();
+      for (const c of o.children) box.union(new THREE.Box3().setFromObject(c, true).applyMatrix4(o.matrixWorld.clone().invert()));
+      const size = box.getSize(new THREE.Vector3()).addScalar(0.6);
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      hit.position.copy(box.getCenter(new THREE.Vector3()));
+      hit.userData.keepEmissive = true;
+      o.add(hit);
+    }
+    this.tools.push(o);
+    return o;
   }
 
   private paintHoles() {
@@ -248,7 +315,7 @@ export class EtabliScene {
     this.holes.instanceColor!.needsUpdate = true;
   }
 
-  // ——— Décor ———
+
   private buildTable() {
     const wood = new THREE.Mesh(new THREE.BoxGeometry(150, 2, 90), new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.85 }));
     wood.position.y = -2.6;
@@ -302,145 +369,25 @@ export class EtabliScene {
 
   private label(text: string, x: number, z: number, size: number, color = "#666") {
     const cv = document.createElement("canvas");
-    cv.width = cv.height = 64;
+    const aspect = Math.max(1, text.length * 0.62);
+    cv.height = 64;
+    cv.width = Math.round(64 * aspect);
     const ctx = cv.getContext("2d")!;
     ctx.fillStyle = color;
     ctx.font = "bold 44px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, 32, 34);
-    const s = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true }));
+    ctx.fillText(text, cv.width / 2, 34);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.anisotropy = 4;
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(size, size / aspect), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
     s.rotation.x = -Math.PI / 2;
     s.position.set(x, 0.02, z);
     return s;
   }
 
-  private buildBattery(): THREE.Mesh {
-    const g = new THREE.Group();
-    g.position.set(-26, -1.3, -2);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(6, 4.6, 9), new THREE.MeshStandardMaterial({ color: 0x26262b, roughness: 0.5 }));
-    body.position.y = 2.3;
-    body.castShadow = true;
-    g.add(body);
-    const band = new THREE.Mesh(new THREE.BoxGeometry(6.05, 2, 5), new THREE.MeshStandardMaterial({ color: 0xffc700 }));
-    band.position.set(0, 2.3, 0.5);
-    g.add(band);
-    const nine = this.label("9V", 0, 0.5, 3, "#0f0f10");
-    nine.position.y = 4.62;
-    g.add(nine);
-    // Interrupteur cliquable.
-    const sw = new THREE.Group();
-    sw.userData.power = true;
-    const base = new THREE.Mesh(new THREE.BoxGeometry(3, 0.8, 2), new THREE.MeshStandardMaterial({ color: 0x111 }));
-    const knob = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 1.4), new THREE.MeshStandardMaterial({ color: 0xe8e8e8 }));
-    knob.name = "knob";
-    knob.position.set(-0.6, 0.6, 0);
-    sw.add(base, knob);
-    sw.position.set(0, 4.9, -3);
-    g.add(sw);
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 12), new THREE.MeshStandardMaterial({ color: 0x331111, emissive: 0x000000 }));
-    led.position.set(1.8, 4.9, -3);
-    g.add(led);
-    this.clickables.push(sw);
-    this.scene.add(g);
-    // Bornier à vis au bout des rails du haut.
-    const tb = new THREE.Mesh(new THREE.BoxGeometry(2, 1.6, 3.2), new THREE.MeshStandardMaterial({ color: 0x2f7d4a }));
-    tb.position.set(-(COLS + 6) / 2 * P, 0.1, -8.5);
-    tb.castShadow = true;
-    this.scene.add(tb);
-    for (const z of [-9.2, -7.8]) {
-      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.2, 16), new THREE.MeshStandardMaterial({ color: 0xbfc3c8, metalness: 0.8, roughness: 0.3 }));
-      screw.position.set(-(COLS + 6) / 2 * P, 0.95, z);
-      this.scene.add(screw);
-    }
-    return led;
-  }
-
-  private buildMeter() {
-    const g = new THREE.Group();
-    g.position.set(27, -1.3, 0);
-    g.rotation.y = -0.25;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(9, 2.2, 15), new THREE.MeshStandardMaterial({ color: 0xffc700, roughness: 0.6 }));
-    body.position.y = 1.1;
-    body.castShadow = true;
-    g.add(body);
-    const face = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.2, 13.4), new THREE.MeshStandardMaterial({ color: 0x2a2a2e }));
-    face.position.y = 2.25;
-    g.add(face);
-    const lcd = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2));
-    lcd.name = "lcd";
-    lcd.rotation.x = -Math.PI / 2;
-    lcd.position.set(0, 2.37, -4);
-    g.add(lcd);
-    const dial = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 0.6, 32), new THREE.MeshStandardMaterial({ color: 0x111114 }));
-    dial.position.set(0, 2.6, 1.5);
-    g.add(dial);
-    const ptr = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 1.6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    ptr.name = "dialptr";
-    ptr.position.set(0, 2.95, 1.5);
-    g.add(ptr);
-    for (const [x, c] of [[-1.8, 0xd8322a], [0, 0x111111], [1.8, 0xd8322a]] as const) {
-      const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 16), new THREE.MeshStandardMaterial({ color: c }));
-      jack.position.set(x, 2.4, 5.6);
-      g.add(jack);
-    }
-    g.name = "meter";
-    this.scene.add(g);
-  }
-
-  private buildTools() {
-    // Pince à dénuder et pince à sertir posées près du poste de sertissage.
-    const handle = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
-    const steel = new THREE.MeshStandardMaterial({ color: 0xaab0b8, metalness: 0.85, roughness: 0.35 });
-    const plier = (x: number, z: number, color: number, rot: number) => {
-      const g = new THREE.Group();
-      for (const s of [-1, 1]) {
-        const h = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 7), handle(color));
-        h.position.set(s * 0.8, 0, 3.5);
-        h.rotation.y = s * 0.1;
-        h.castShadow = true;
-        g.add(h);
-      }
-      const head = new THREE.Mesh(new THREE.BoxGeometry(2, 0.8, 3), steel);
-      head.position.z = -1.2;
-      head.castShadow = true;
-      g.add(head);
-      g.position.set(x, -0.9, z);
-      g.rotation.y = rot;
-      this.scene.add(g);
-    };
-    plier(-38, 12, 0xc0533f, 0.4);
-    plier(-36, 22, 0x2a5bd8, 0.9);
-    // Boîte d'embouts.
-    const box = new THREE.Mesh(new THREE.BoxGeometry(5, 1.4, 3.5), new THREE.MeshStandardMaterial({ color: 0x3a3a40 }));
-    box.position.set(-16, -0.6, 20);
-    box.castShadow = true;
-    this.scene.add(box);
-    for (let i = 0; i < 4; i++) {
-      const c = [0xf4f4f4, 0x2a5bd8, 0xd8322a, 0x111111][i];
-      const f = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1, 8), new THREE.MeshStandardMaterial({ color: c }));
-      f.position.set(-17.6 + i * 1.1, 0.4, 20);
-      this.scene.add(f);
-    }
-  }
-
-  // ——— Mise à jour ———
-  update(input: SceneInput) {
-    this.input = input;
-    this.paintHoles();
-    this.drawLcd(input.lcd);
-    this.rebuildParts(input);
-    this.rebuildProbes(input);
-    this.rebuildSupply(input);
-    const knob = this.scene.getObjectByName("knob")!;
-    knob.position.x = input.power ? 0.6 : -0.6;
-    (this.powerLed.material as THREE.MeshStandardMaterial).emissive.setHex(input.power && input.supply ? 0x33ff55 : 0x000000);
-  }
-
   private drawLcd(text: string) {
     const c = this.lcdCanvas;
-    c.width = 256;
-    c.height = 128;
     const x = c.getContext("2d")!;
     x.fillStyle = "#b9c79a";
     x.fillRect(0, 0, 256, 128);
@@ -484,7 +431,7 @@ export class EtabliScene {
 
   private rebuildParts(input: SceneInput) {
     this.clear(this.partsGroup);
-    this.clickables = this.clickables.filter((o) => o.userData.power);
+    this.partHits = [];
     for (const p of input.parts) {
       const g = new THREE.Group();
       g.userData.partId = p.id;
@@ -545,20 +492,335 @@ export class EtabliScene {
         g.add(this.label("+", a.x + 0.45, a.z - 0.45, 0.8, "#ffc700"));
       }
       this.partsGroup.add(g);
-      this.clickables.push(g);
+      this.partHits.push(g);
     }
+  }
+
+
+  private buildBattery() {
+    const g = new THREE.Group();
+    g.position.set(-26, FRONT_Y, -2);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(6, 4.6, 9), new THREE.MeshStandardMaterial({ color: 0x26262b, roughness: 0.5 }));
+    body.position.y = 2.3;
+    body.castShadow = true;
+    g.add(body);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(6.05, 2, 5), new THREE.MeshStandardMaterial({ color: 0xffc700 }));
+    band.position.set(0, 2.3, 0.5);
+    g.add(band);
+    const nine = this.label("9V", 0, 0.5, 3, "#0f0f10");
+    nine.position.y = 4.62;
+    g.add(nine);
+    // Interrupteur : clic = marche / arrêt.
+    const sw = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.8, 2.2), new THREE.MeshStandardMaterial({ color: 0x111111 }));
+    const knob = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 1.6), new THREE.MeshStandardMaterial({ color: 0xe8e8e8 }));
+    knob.name = "knob";
+    knob.position.set(-0.7, 0.6, 0);
+    sw.add(base, knob);
+    sw.position.set(0, 4.9, -3);
+    g.add(this.tool(sw, "power", "Interrupteur de la pile : clique pour mettre sous tension ou couper", false));
+    this.powerLed = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), new THREE.MeshStandardMaterial({ color: 0x331111 }));
+    this.powerLed.userData.keepEmissive = true;
+    this.powerLed.position.set(2.2, 4.9, -3);
+    g.add(this.powerLed);
+    this.scene.add(g);
+    // Bornier à vis et fils de la pile, déjà raccordés aux rails du haut.
+    const tbx = -(COLS + 6) / 2 * P;
+    const tb = new THREE.Mesh(new THREE.BoxGeometry(2, 1.6, 3.2), new THREE.MeshStandardMaterial({ color: 0x2f7d4a }));
+    tb.position.set(tbx, 0.1, -8.5);
+    tb.castShadow = true;
+    this.scene.add(tb);
+    for (const [z, color] of [[-9.2, 0xd8322a], [-7.8, 0x111111]] as const) {
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.2, 16), new THREE.MeshStandardMaterial({ color: 0xbfc3c8, metalness: 0.8, roughness: 0.3 }));
+      screw.position.set(tbx, 0.95, z);
+      this.scene.add(screw);
+      const start = new THREE.Vector3(-26 + (z < -8.5 ? -1 : 1), 3.4, -6.4);
+      const end = new THREE.Vector3(tbx, 0.5, z);
+      this.scene.add(this.tube([start, start.clone().add(new THREE.Vector3(0, 0.5, -2)), new THREE.Vector3(tbx - 3, 1.5, z), end], 0.18, color));
+      const rail = holePos(`${z < -8.5 ? "T+" : "T-"}:1`);
+      this.scene.add(this.tube([end.clone().setY(0.4), new THREE.Vector3((end.x + rail.x) / 2, 0.7, z), rail.clone().setY(0.2), rail.clone().setY(-0.2)], 0.07, 0xc8ccd2, 0.3));
+    }
+  }
+
+  private buildMeter() {
+    const g = new THREE.Group();
+    g.name = "meter";
+    g.position.set(27, FRONT_Y, 0);
+    g.rotation.y = -0.25;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(10, 2.2, 16), new THREE.MeshStandardMaterial({ color: 0xffc700, roughness: 0.6 }));
+    body.position.y = 1.1;
+    body.castShadow = true;
+    body.userData.keepEmissive = true;
+    g.add(body);
+    const face = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.2, 14.4), new THREE.MeshStandardMaterial({ color: 0x2a2a2e }));
+    face.position.y = 2.25;
+    g.add(face);
+    const lcd = new THREE.Mesh(new THREE.PlaneGeometry(7, 3.4));
+    lcd.name = "lcd";
+    lcd.rotation.x = -Math.PI / 2;
+    lcd.position.set(0, 2.37, -4.4);
+    g.add(lcd);
+    // Sélecteur : quatre positions cliquables autour du bouton.
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.6, 32), new THREE.MeshStandardMaterial({ color: 0x111114 }));
+    dial.position.set(0, 2.6, 1.6);
+    g.add(dial);
+    const ptr = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 1.4), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    ptr.name = "dialptr";
+    ptr.position.set(0, 2.95, 1.6);
+    g.add(ptr);
+    const modes: [string, string, number, number, string][] = [
+      ["mode:V", "V⎓", -2.9, -0.4, "Multimètre en voltmètre (V continu)"],
+      ["mode:A", "mA", 2.9, -0.4, "Multimètre en ampèremètre (mA) : à brancher en série"],
+      ["mode:ohm", "Ω", -2.9, 3.6, "Multimètre en ohmmètre : hors tension"],
+      ["mode:beep", "BIP", 2.9, 3.6, "Test de continuité : bipe si c'est relié"],
+    ];
+    for (const [action, text, x, z, label] of modes) {
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.3, 1.6), new THREE.MeshStandardMaterial({ color: 0x3a3a40 }));
+      pad.position.set(x, 2.45, z);
+      pad.name = action;
+      const t = this.label(text, 0, 0, 1.6, "#f2f2f2");
+      t.position.set(0, 0.17, 0);
+      pad.add(t);
+      g.add(this.tool(pad, action, label, false));
+    }
+    for (const [x, c] of [[-2.4, 0xd8322a], [0, 0x111111], [2.4, 0xd8322a]] as const) {
+      const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.3, 16), new THREE.MeshStandardMaterial({ color: c }));
+      jack.position.set(x, 2.4, 6.2);
+      g.add(jack);
+    }
+    // Fusible de rechange, à côté de l'appareil.
+    const fuse = new THREE.Group();
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 2.4, 14), new THREE.MeshStandardMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.6, roughness: 0.1 }));
+    glass.rotation.z = Math.PI / 2;
+    const caps = [-1.2, 1.2].map((x) => {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.5, 14), new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.9, roughness: 0.3 }));
+      c.rotation.z = Math.PI / 2;
+      c.position.x = x;
+      return c;
+    });
+    fuse.add(glass, ...caps);
+    fuse.position.set(7.5, 0.5, 6);
+    fuse.name = "fuse";
+    g.add(this.tool(fuse, "fuse", "Fusible de rechange du multimètre"));
+    this.scene.add(g);
+    // Sondes au repos : clic = prendre les sondes.
+    const rest = new THREE.Group();
+    for (const [dx, color] of [[0, 0xd8322a], [1.6, 0x111111]] as const) {
+      const h = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.32, 4, 12), new THREE.MeshStandardMaterial({ color }));
+      h.rotation.z = Math.PI / 2;
+      h.position.set(0, 0.4, dx);
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.04, 1.4, 8), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.9, roughness: 0.2 }));
+      pin.rotation.z = Math.PI / 2;
+      pin.position.set(-2.6, 0.4, dx);
+      rest.add(h, pin);
+    }
+    rest.position.set(this.probeRest.x, FRONT_Y, this.probeRest.z);
+    rest.name = "probes";
+    this.scene.add(this.tool(rest, "tool:probe", "Sondes du multimètre : clique pour les prendre, puis clique deux points"));
+  }
+
+  /** Pince coupante : l'outil pour retirer une pièce. */
+  private buildCutter() {
+    const g = new THREE.Group();
+    const steel = new THREE.MeshStandardMaterial({ color: 0xaab0b8, metalness: 0.85, roughness: 0.35 });
+    for (const s of [-1, 1]) {
+      const h = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 6), new THREE.MeshStandardMaterial({ color: 0xc0533f, roughness: 0.7 }));
+      h.position.set(s * 0.8, 0, 3);
+      h.rotation.y = s * 0.12;
+      h.castShadow = true;
+      g.add(h);
+    }
+    const head = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.6, 4), steel);
+    head.rotation.x = -Math.PI / 2;
+    head.position.z = -1.1;
+    head.castShadow = true;
+    g.add(head);
+    g.position.set(-21, FRONT_Y + 0.4, 15);
+    g.rotation.y = 0.5;
+    g.name = "cutter";
+    this.scene.add(this.tool(g, "tool:remove", "Pince coupante : clique-la, puis clique une pièce pour la retirer"));
+  }
+
+  /** Fiche de contrôle : consignes et contrôles, et le tampon « Valider ». */
+  private buildSheet() {
+    const g = new THREE.Group();
+    g.position.set(-29, FRONT_Y + 0.2, 13);
+    g.rotation.y = 0.18;
+    const board = new THREE.Mesh(new THREE.BoxGeometry(11, 0.35, 14.5), new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.8 }));
+    board.castShadow = true;
+    g.add(board);
+    const paper = new THREE.Mesh(new THREE.PlaneGeometry(10, 13.2), new THREE.MeshBasicMaterial({ map: this.sheetTex, toneMapped: false }));
+    paper.rotation.x = -Math.PI / 2;
+    paper.position.y = 0.2;
+    g.add(paper);
+    const clip = new THREE.Mesh(new THREE.BoxGeometry(4, 0.6, 1), new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.9, roughness: 0.3 }));
+    clip.position.set(0, 0.4, -7);
+    g.add(clip);
+    g.name = "sheet";
+    this.scene.add(this.tool(g, "sheet", "Fiche de contrôle : clique pour la lire de près", false));
+    this.stamp = new THREE.Mesh(new THREE.BoxGeometry(6, 1, 2.2), new THREE.MeshStandardMaterial({ color: 0xffc700, emissive: 0xffc700, emissiveIntensity: 0 }));
+    this.stamp.userData.keepEmissive = true;
+    this.stamp.position.set(-28.5, FRONT_Y + 0.5, 23.2);
+    this.stamp.rotation.y = 0.18;
+    this.stamp.castShadow = true;
+    const t = this.label("VALIDER", 0, 0, 5.4, "#0f0f10");
+    t.position.y = 0.51;
+    this.stamp.add(t);
+    this.stamp.name = "validate";
+    this.scene.add(this.tool(this.stamp, "validate", "Tampon « Valider » : actif quand tous les contrôles sont verts", false));
+  }
+
+  private drawSheet(s: SceneInput["sheet"]) {
+    const c = this.sheetCanvas;
+    const x = c.getContext("2d")!;
+    x.textAlign = "left";
+    x.fillStyle = "#f4f1e8";
+    x.fillRect(0, 0, 600, 792);
+    x.fillStyle = "#1a1a1c";
+    x.font = "bold 40px sans-serif";
+    let y = 80;
+    for (const line of wrap(x, s.title, 540)) { x.fillText(line, 30, y); y += 46; }
+    x.font = "24px sans-serif";
+    x.fillStyle = "#444";
+    y += 6;
+    for (const line of wrap(x, s.brief, 540)) { x.fillText(line, 30, y); y += 32; }
+    y += 20;
+    x.fillStyle = "#1a1a1c";
+    x.font = "bold 26px sans-serif";
+    x.fillText("CONTRÔLES", 30, y);
+    y += 40;
+    x.font = "26px sans-serif";
+    for (const ch of s.checks) {
+      x.fillStyle = ch.ok ? "#1f8a4c" : "#888";
+      x.fillText(ch.ok ? "✔" : "☐", 30, y);
+      x.fillStyle = ch.ok ? "#1f8a4c" : "#333";
+      for (const [k, line] of wrap(x, ch.label, 490).entries()) { x.fillText(line, 70, y + k * 32); }
+      y += 32 * wrap(x, ch.label, 490).length + 12;
+    }
+    x.fillStyle = "#555";
+    x.font = "22px sans-serif";
+    y = Math.max(y + 10, 700);
+    for (const line of wrap(x, s.footer, 540)) { x.fillText(line, 30, y); y += 28; }
+    if (s.done !== null) {
+      x.save();
+      x.translate(400, 620);
+      x.rotate(-0.25);
+      x.strokeStyle = "#c0332a";
+      x.lineWidth = 8;
+      x.strokeRect(-150, -55, 300, 110);
+      x.fillStyle = "#c0332a";
+      x.font = "bold 44px sans-serif";
+      x.textAlign = "center";
+      x.fillText("VALIDÉ", 0, -2);
+      x.font = "bold 36px sans-serif";
+      x.fillText("★".repeat(s.done) + "☆".repeat(3 - s.done), 0, 40);
+      x.restore();
+    }
+    this.sheetTex.needsUpdate = true;
+  }
+
+  /** Bac à composants : bobines de fil, résistances, LED. Reconstruit quand le contenu change. */
+  private buildTray(tray: SceneInput["tray"]) {
+    const key = JSON.stringify(tray);
+    if (key === this.trayKey) return;
+    this.trayKey = key;
+    this.tools = this.tools.filter((t) => !this.trayGroup.children.includes(t));
+    this.clear(this.trayGroup);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(34, 0.8, 11), new THREE.MeshStandardMaterial({ color: 0x2c2c31, roughness: 0.8 }));
+    base.position.set(0, FRONT_Y + 0.4, 17.5);
+    base.receiveShadow = true;
+    this.trayGroup.add(base);
+    const y0 = FRONT_Y + 0.8;
+    // Bobines de fil.
+    WIRE_COLORS.forEach(([c, name], i) => {
+      const g = new THREE.Group();
+      const spool = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1.1, 24), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.2, 12), new THREE.MeshStandardMaterial({ color: 0xeeeeee }));
+      g.add(spool, core);
+      g.position.set(-15 + i * 2.6, y0 + 0.55, 14.6);
+      g.children.forEach((m) => (m.castShadow = true));
+      this.trayGroup.add(this.tool(g, `tool:wire:${c}`, `Fil ${name} : clique-le, puis clique deux trous`));
+    });
+    // LED, une par couleur disponible.
+    tray.leds.forEach((col, i) => {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: LED_RGB[col], transparent: true, opacity: 0.85, roughness: 0.2 });
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, 0.9, 20), mat);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat);
+      dome.position.y = 0.45;
+      const lead = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.9, roughness: 0.3 });
+      for (const [dx, len] of [[-0.2, 1.6], [0.2, 1.2]] as const) {
+        const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, len, 6), lead);
+        l.position.set(dx, -0.45 - len / 2, 0);
+        g.add(l);
+      }
+      g.add(cyl, dome);
+      g.rotation.z = Math.PI / 2.4;
+      g.position.set(4 + i * 2.4, y0 + 0.6, 14.6);
+      this.trayGroup.add(this.tool(g, `tool:led:${col}`, `LED ${LEDS[col].name.toLowerCase()} : clique-la, puis l'anode (+) et la cathode`));
+    });
+    // Résistances, couchées, étiquetées.
+    const n = tray.resistors.length;
+    const step = Math.min(2.6, 31 / Math.max(n, 1));
+    tray.resistors.forEach((ohms, i) => {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 1.4, 6, 12), new THREE.MeshStandardMaterial({ color: 0xd8c3a0, roughness: 0.6 }));
+      body.rotation.z = Math.PI / 2;
+      g.add(body);
+      colorBands(ohms).forEach((c, k) => {
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.12, 14), new THREE.MeshStandardMaterial({ color: c }));
+        band.rotation.z = Math.PI / 2;
+        band.position.x = -0.6 + k * 0.36 + (k === 3 ? 0.18 : 0);
+        g.add(band);
+      });
+      const lead = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.6, 6), new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.9, roughness: 0.3 }));
+      lead.rotation.z = Math.PI / 2;
+      g.add(lead);
+      g.rotation.y = Math.PI / 2;
+      g.position.set(-15.5 + step / 2 + i * step, y0 + 0.4, 19.3);
+      const tag = this.label(formatOhms(ohms).replace(" ", ""), g.position.x, 21.6, Math.min(2.4, step * 0.95), "#f2f2f2");
+      tag.position.y = y0 + 0.02;
+      this.trayGroup.add(tag);
+      this.trayGroup.add(this.tool(g, `tool:resistor:${ohms}`, `Résistance ${formatOhms(ohms)} : clique-la, puis clique les deux trous`));
+    });
+  }
+
+  // ——— Mise à jour ———
+  update(input: SceneInput) {
+    this.input = input;
+    this.buildTray(input.tray);
+    this.paintHoles();
+    this.drawLcd(input.lcd);
+    this.drawSheet(input.sheet);
+    this.rebuildParts(input);
+    this.rebuildProbes(input);
+    const knob = this.scene.getObjectByName("knob")!;
+    knob.position.x = input.power ? 0.7 : -0.7;
+    (this.powerLed.material as THREE.MeshStandardMaterial).emissive.setHex(input.power ? 0x33ff55 : 0x000000);
+    for (const m of ["mode:V", "mode:A", "mode:ohm", "mode:beep"]) {
+      const pad = this.scene.getObjectByName(m) as THREE.Mesh;
+      (pad.material as THREE.MeshStandardMaterial).color.setHex(m === `mode:${input.mode}` ? 0xffc700 : 0x3a3a40);
+    }
+    const ptr = this.scene.getObjectByName("dialptr")!;
+    ptr.rotation.y = { V: 0.9, A: -0.9, ohm: 2.3, beep: -2.3 }[input.mode] ?? 0;
+    const fuse = this.scene.getObjectByName("fuse")!;
+    fuse.visible = !input.fuse;
   }
 
   private rebuildProbes(input: SceneInput) {
     this.clear(this.probesGroup);
+    const rest = this.scene.getObjectByName("probes")!;
+    const out = !!(input.red || input.black || input.tool === "tool:probe");
+    rest.visible = !out;
+    if (!out) return;
     const meter = this.scene.getObjectByName("meter")!;
     const jacks: [HoleId | null, number, number, THREE.Vector3][] = [
-      [input.red, 0xd8322a, 1.8, new THREE.Vector3(18, 0, 12)],
-      [input.black, 0x111111, 0, new THREE.Vector3(20, 0, 14)],
+      [input.red, 0xd8322a, 2.4, this.probeRest.clone().add(new THREE.Vector3(-2, 0, -1))],
+      [input.black, 0x111111, 0, this.probeRest.clone().add(new THREE.Vector3(0, 0, 1))],
     ];
-    for (const [hole, color, jx, rest] of jacks) {
-      const jack = meter.localToWorld(new THREE.Vector3(jx, 2.5, 5.6));
-      const tip = hole ? holePos(hole).setY(0.05) : rest.clone().setY(-1.1);
+    for (const [hole, color, jx, restPos] of jacks) {
+      const jack = meter.localToWorld(new THREE.Vector3(jx, 2.5, 6.2));
+      const tip = hole ? holePos(hole).setY(0.05) : restPos.clone().setY(FRONT_Y + 0.2);
       const handleTop = tip.clone().add(new THREE.Vector3(hole ? 0.4 : 3, hole ? 4 : 0.4, hole ? 1.2 : 0));
       const pts = [jack, jack.clone().add(new THREE.Vector3(0, 1, 2)), handleTop.clone().lerp(jack, 0.5).setY(Math.max(handleTop.y, 1) + 2), handleTop];
       this.probesGroup.add(this.tube(pts, 0.14, color, 0.7));
@@ -572,59 +834,20 @@ export class EtabliScene {
       pin.quaternion.copy(handle.quaternion);
       this.probesGroup.add(handle, pin);
     }
-    const ptr = this.scene.getObjectByName("dialptr")!;
-    const angle = { V: -0.6, A: 0.6, ohm: 1.4, beep: 2.1 }[this.mode] ?? 0;
-    ptr.rotation.y = angle;
+    // Clic sur une sonde posée = ranger les sondes.
+    this.probesGroup.userData.action = "probes:away";
+    this.probesGroup.userData.label = "Sondes : clique-les pour les ranger";
+    if (!this.tools.includes(this.probesGroup)) this.tools.push(this.probesGroup);
   }
+}
 
-  private mode: string = "V";
-  setMode(m: string) { this.mode = m; }
-
-  private rebuildSupply(input: SceneInput) {
-    this.clear(this.supplyGroup);
-    this.clear(this.crimpGroup);
-    const tbx = -(COLS + 6) / 2 * P;
-    const from = (z: number) => new THREE.Vector3(-26 + (z < -8.5 ? -1 : 1), 3.4, -6.4);
-    // Fils de la pile : vers le bornier si raccordés, sinon posés sur le poste de sertissage.
-    const leads: [number, number, number][] = [[0xd8322a, -9.2, 0], [0x111111, -7.8, 1]];
-    for (const [color, z, k] of leads) {
-      const start = from(z);
-      if (input.supply) {
-        const end = new THREE.Vector3(tbx, 0.5, z);
-        this.supplyGroup.add(this.tube([start, start.clone().add(new THREE.Vector3(0, 0.5, -2)), new THREE.Vector3(tbx - 3, 1.5, z), end], 0.18, color));
-        // Pont entre bornier et rail.
-        const rail = holePos(`${z < -8.5 ? "T+" : "T-"}:1`);
-        this.supplyGroup.add(this.tube([end.clone().setY(0.4), new THREE.Vector3((end.x + rail.x) / 2, 0.7, z), rail.clone().setY(0.2), rail.clone().setY(-0.2)], 0.07, 0xc8ccd2, 0.3));
-      } else {
-        const done = k < input.crimp.leads;
-        const endX = -26 + k * 4;
-        const end = new THREE.Vector3(endX, -1.05, 15);
-        this.supplyGroup.add(this.tube([start, start.clone().add(new THREE.Vector3(0, -2, 4)), new THREE.Vector3(endX, -1.0, 8), end], 0.18, color));
-        // Bout du fil, en gros plan : cuivre dénudé, embout.
-        const working = k === input.crimp.leads;
-        const strip = done ? 8 : working ? input.crimp.stripMm ?? 0 : 0;
-        const scale = 0.12; // 1 mm = 0,12 unité
-        const tipStart = end.clone();
-        if (strip > 0) {
-          const cu = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, strip * scale, 10), new THREE.MeshStandardMaterial({ color: 0xc87533, metalness: 0.8, roughness: done || (working && input.crimp.twisted) ? 0.25 : 0.7 }));
-          cu.rotation.x = Math.PI / 2;
-          cu.position.copy(tipStart).add(new THREE.Vector3(0, 0, (strip * scale) / 2));
-          this.crimpGroup.add(cu);
-        }
-        if (done || (working && input.crimp.ferrule)) {
-          const crimped = done || input.crimp.crimped;
-          const fer = new THREE.Mesh(
-            crimped ? new THREE.BoxGeometry(0.26, 0.26, 8 * scale) : new THREE.CylinderGeometry(0.17, 0.17, 8 * scale, 12),
-            new THREE.MeshStandardMaterial({ color: 0xd9dde2, metalness: 0.9, roughness: 0.25 }),
-          );
-          if (!crimped) fer.rotation.x = Math.PI / 2;
-          fer.position.copy(tipStart).add(new THREE.Vector3(0, 0, (8 * scale) / 2));
-          const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.2, 0.5, 12), new THREE.MeshStandardMaterial({ color: 0xf4f4f4 }));
-          collar.rotation.x = Math.PI / 2;
-          collar.position.copy(tipStart).add(new THREE.Vector3(0, 0, -0.1));
-          this.crimpGroup.add(fer, collar);
-        }
-      }
-    }
+function wrap(x: CanvasRenderingContext2D, text: string, width: number): string[] {
+  const out: string[] = [];
+  let line = "";
+  for (const w of text.split(" ")) {
+    const t = line ? `${line} ${w}` : w;
+    if (x.measureText(t).width > width && line) { out.push(line); line = w; } else line = t;
   }
+  if (line) out.push(line);
+  return out;
 }

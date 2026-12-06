@@ -396,3 +396,61 @@ a.nav-item:hover{background:color-mix(in srgb,var(--c4) 6%,transparent);color:va
 .toc-ch .toc-n{width:24px;height:24px;font-size:13px}
 .toc{max-height:calc(100vh - 100px);overflow-y:auto}
 @media(max-width:900px){.toc{max-height:none}.toc-ch ol{display:grid;overflow:visible}.toc-ch li{flex:auto}.toc a small{display:inline}}
+
+/* v1.4 : célébrations, carte du parcours, verrous */
+.party{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.72);animation:fade .2s ease-out}
+.party-card{position:relative;z-index:1;width:min(440px,100%);padding:28px 24px;border-radius:20px;background:var(--c1);border:1px solid var(--c3);text-align:center;box-shadow:0 20px 80px rgba(255,199,0,.18);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.party-card h2{font-size:clamp(30px,5vw,40px);margin:8px 0 4px}
+.party-icon{display:grid;place-items:center;width:76px;height:76px;margin:0 auto;border-radius:50%;background:var(--c3);color:var(--on-acc);font:700 44px/1 var(--font-title),sans-serif;animation:pulse 1.4s ease-in-out infinite}
+.party-next{display:grid;gap:2px;margin:18px 0 6px;padding:12px 14px;border-radius:12px;border:1px dashed var(--c3);background:color-mix(in srgb,var(--c3) 8%,transparent)}
+.party-next small{color:var(--acc-ink);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+.confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall 1.8s cubic-bezier(.3,.6,.5,1) forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}}
+@keyframes pulse{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--c3) 0%,transparent),0 0 0 0 transparent}0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c3) 55%,transparent)}}
+@media(prefers-reduced-motion:reduce){.party,.party-card,.party-icon,.confetti i{animation:none}.confetti{display:none}}
+.lock{flex:none;vertical-align:-2px}
+.locked-screen{display:grid;justify-items:center;gap:10px;max-width:520px;margin:40px auto;padding:32px 24px;text-align:center;border-radius:20px;background:var(--pan);border:1px solid var(--line)}
+.locked-icon{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--c2);color:var(--mut)}
+.locked-icon .lock{width:28px;height:28px}
+.card.is-locked{opacity:.5;cursor:not-allowed;filter:grayscale(1)}
+.card.is-locked:hover{transform:none;border-color:var(--line)}
+.locked-note{display:flex;gap:6px;align-items:center}
+.toc a.is-locked,.toc-ch.is-locked>summary{color:var(--mut);opacity:.55;cursor:not-allowed}
+.nav-item.sub.is-locked{opacity:.45}
+/* Carte du parcours */
+.map{list-style:none;margin:20px 0 0;padding:0;position:relative}
+.map::before{content:"";position:absolute;left:31px;top:24px;bottom:24px;width:4px;border-radius:2px;background:var(--c2)}
+.map li{position:relative;display:grid;grid-template-columns:66px minmax(0,1fr) auto;gap:14px;align-items:center;padding:8px 0}
+.map .pin{position:relative;z-index:1;display:grid;place-items:center;width:66px;height:66px;border-radius:50%;background:var(--c1);border:3px solid var(--c2);color:var(--mut);font:700 20px var(--font-title),sans-serif}
+.map .done .pin{background:var(--ok);border-color:var(--ok);color:var(--on-acc)}
+.map .current .pin{background:var(--c3);border-color:var(--c3);color:var(--on-acc);animation:pulse 1.6s ease-in-out infinite;transform:scale(1.08)}
+.map .locked .pin{opacity:.6}
+.map .locked .map-txt{opacity:.5}
+.map-txt small{display:block;color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.map-txt b{display:block;font:700 21px/1.15 var(--font-title),sans-serif}
+.map-txt span{color:var(--mut);font-size:14px}
+.map .current .map-txt small{color:var(--acc-ink)}
+.map .meter.thin{width:160px;margin:6px 0 0}
+.map a.map-link{display:contents;color:inherit;text-decoration:none}
+.map li:has(a.map-link:hover) .pin{border-color:var(--c3)}
+.map-chip{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.map .done .map-chip{color:var(--ok)}
+.map .current .map-chip{background:var(--c3);color:var(--on-acc)}
+.dash-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.dash-kpis div{padding:14px;border-radius:14px;background:var(--pan);border:1px solid var(--line)}
+.dash-kpis dt{font-size:13px;color:var(--mut)}.dash-kpis dd{margin:0;font:700 30px/1.1 var(--font-title),sans-serif}
+@media(max-width:600px){.map li{grid-template-columns:54px minmax(0,1fr)}.map .pin{width:54px;height:54px}.map::before{left:25px}.map-chip{grid-column:2}.map .meter.thin{width:100%}}
+.tabs a.is-locked{color:var(--mut);opacity:.6;gap:6px}
+
+/* v1.4 · établi immersif : la scène occupe tout, un fin bandeau seulement */
+.etabli{display:block}
+.etabli-stage{position:relative;top:0;height:calc(100vh - 150px);min-height:520px}
+.etabli-top{position:absolute;top:12px;left:12px;display:flex;gap:10px;align-items:center;padding:6px 12px 6px 6px;border-radius:999px;background:rgba(15,15,16,.8);border:1px solid var(--line);font-size:15px}
+.etabli-back{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--line);color:var(--ink);text-decoration:none}
+.etabli-back:hover{background:var(--c3);color:#0f0f10}
+.etabli-msg{top:60px;left:50%;right:auto;transform:translateX(-50%);max-width:min(640px,90%)}
+@media(max-width:1100px){.etabli-stage{height:calc(100vh - 170px);min-height:420px}}
+@media(max-width:600px){.etabli-stage{height:68vh;min-height:360px}}

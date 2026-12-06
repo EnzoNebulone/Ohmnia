@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useProgress } from "./ProgressProvider";
 import { LEVELS, levelProgress } from "@/lib/progress";
-import { SECTIONS, nextStep, sectionStatus } from "@/lib/nextStep";
+import { SECTIONS, nextStep, sectionOpen, sectionStatus } from "@/lib/nextStep";
+import { Lock } from "./Locked";
 
 /** Menu latéral : le fil rouge du parcours, chaque section à un clic. */
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -48,6 +49,13 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 {SECTIONS.map((s) => {
                   const st = sectionStatus(progress, s.id);
                   const on = section === s.id;
+                  if (!sectionOpen(progress, s.id)) {
+                    return (
+                      <li key={s.id}>
+                        <span className="nav-item sub is-locked" aria-disabled="true"><Lock /><span className="lname">{s.label}</span><span className="lpct">verrouillé</span></span>
+                      </li>
+                    );
+                  }
                   return (
                     <li key={s.id}>
                       <Link href={s.href} className={`nav-item sub${on ? " on" : ""}`} aria-current={on ? "page" : undefined} onClick={onNavigate}>

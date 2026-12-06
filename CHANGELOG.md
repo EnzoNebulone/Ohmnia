@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.4.0
+
+- **Un parcours unique de 27 étapes** pour le niveau 1 : cours, atelier, défis, missions et montages s'enchaînent dans un ordre pensé (chaque notion est vue, pratiquée, mesurée, puis chronométrée). La certification est la 27e étape.
+- **Tout se débloque** : une étape s'ouvre quand la précédente est validée. Les onglets, chapitres, missions, défis et montages verrouillés affichent un cadenas et l'étape à valider pour les ouvrir. Quelques bonus se débloquent en chemin (défis Résistance, Code couleur, Expert, établi libre).
+- **Récompenses** : chaque étape validée rapporte 40 XP et ouvre une célébration (confettis, « Débloqué : … » et un bouton vers la suite). Passage de niveau célébré. Combo dans les défis. Objectif de chaque défi affiché sur sa carte.
+- **Tableau de bord** : la prochaine étape en grand, la carte du parcours avec les étapes faites, en cours et verrouillées, et les chiffres clés.
+- **Établi 3D immersif** : plus aucun panneau à côté de la scène. On prend les composants dans le bac posé sur la table (bobines de fil, résistances étiquetées, LED), la pince coupante pour retirer une pièce, les sondes pour mesurer. Le calibre se choisit sur le multimètre, la pile s'allume par son interrupteur, le fusible de rechange est à côté de l'appareil. Les consignes et les contrôles sont sur une fiche posée sur la table, qu'on valide d'un coup de tampon. Le survol d'un objet l'éclaire et dit à quoi il sert.
+- Le sertissage est supprimé (montage « Raccorder la pile » retiré, la pile est déjà raccordée). Le badge « Sertisseur » devient « Main de mesureur ».
+
 ## 1.3.0
 
 - **Établi 3D** (Three.js) : une table avec tapis antistatique, une breadboard de 30 colonnes, une pile 9 V avec interrupteur et bornier à vis, un multimètre avec ses sondes, des pinces. On câble trou par trou (fils, résistances, LED), on met sous tension, on mesure. Le survol d'un trou montre toute la bande à laquelle il est relié.
