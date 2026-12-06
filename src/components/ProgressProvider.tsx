@@ -1,16 +1,23 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { BADGES, EMPTY_PROGRESS, localStore, type Progress } from "@/lib/progress";
-import { MISSIONS, QUIZ } from "@/content/niveau-1";
+import {
+  BADGES, EMPTY_PROGRESS, criteriaLevel1, dayKey, localStore, markActive, streak,
+  type Criterion, type Progress, type Stats,
+} from "@/lib/progress";
 
 interface Ctx {
   progress: Progress;
+  /** false tant que la progression n'est pas lue depuis le navigateur. */
+  loaded: boolean;
   update: (fn: (p: Progress) => Progress) => void;
+  /** Remplace toute la progression (import, remise à zéro). */
+  replace: (p: Progress) => void;
   award: (xp: number, why: string) => void;
   badge: (id: string) => void;
+  bump: (stat: keyof Stats, by?: number) => void;
   toast: (msg: string) => void;
-  certCriteria: { label: string; ok: boolean; detail: string }[];
+  certCriteria: Criterion[];
 }
 
 const ProgressContext = createContext<Ctx | null>(null);
@@ -21,15 +28,27 @@ export function useProgress(): Ctx {
   return c;
 }
 
-export function criteriaLevel1(p: Progress) {
-  const quizOk = QUIZ.filter((q, i) => p.quiz[i] === q.answer).length;
-  const missionsOk = MISSIONS.filter((m) => (p.missions[m.id] ?? 0) >= 2).length;
-  return [
-    { label: "Lire les 4 fiches de cours", ok: p.read.length >= 4, detail: `${p.read.length}/4` },
-    { label: "Réussir le quiz sans faute", ok: quizOk === QUIZ.length, detail: `${quizOk}/${QUIZ.length}` },
-    { label: "4 missions à 2 étoiles ou plus", ok: missionsOk >= MISSIONS.length, detail: `${missionsOk}/${MISSIONS.length}` },
-    { label: "6 bonnes réponses au défi", ok: p.bestDefi >= 6, detail: `record ${p.bestDefi}` },
-  ];
+function withBadge(p: Progress, id: string, today: string): Progress {
+  if (p.badges.includes(id)) return p;
+  return { ...p, badges: [...p.badges, id], badgeDates: { ...p.badgeDates, [id]: today } };
+}
+
+/** Règles appliquées après chaque changement : activité du jour, série, certification. */
+function settle(next: Progress): { p: Progress; events: string[] } {
+  const today = dayKey();
+  const events: string[] = [];
+  let p = markActive(next, today);
+  if (streak(p.activeDays, today) >= 3 && !p.badges.includes("assidu")) {
+    p = withBadge(p, "assidu", today);
+    events.push("badge:assidu");
+  }
+  if (!p.certificates.niveau1 && criteriaLevel1(p).every((c) => c.ok)) {
+    const code = "OH-N1-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    p = { ...p, xp: p.xp + 200, certificates: { ...p.certificates, niveau1: { date: today, code } } };
+    p = withBadge(p, "certifie", today);
+    events.push("cert:niveau1");
+  }
+  return { p, events };
 }
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
@@ -53,18 +72,31 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     timer.current = setTimeout(() => setMessage(""), 2600);
   }, []);
 
-  const update = useCallback((fn: (p: Progress) => Progress) => {
-    setProgress((p) => {
-      const next = fn(p);
-      // Certification du niveau 1 : délivrée dès que tous les critères sont remplis.
-      if (!next.certificates.niveau1 && criteriaLevel1(next).every((c) => c.ok)) {
-        const code = "OH-N1-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-        const date = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-        return { ...next, xp: next.xp + 200, certificates: { ...next.certificates, niveau1: { date, code } } };
+  const announce = useCallback(
+    (events: string[]) => {
+      for (const e of events) {
+        if (e === "cert:niveau1") setTimeout(() => toast("Certification obtenue : Bases de l'électricité · +200 XP"), 1200);
+        else if (e.startsWith("badge:")) {
+          const b = BADGES.find((x) => x.id === e.slice(6));
+          if (b) setTimeout(() => toast(`Badge débloqué : ${b.name}`), 900);
+        }
       }
-      return next;
-    });
-  }, []);
+    },
+    [toast],
+  );
+
+  const update = useCallback(
+    (fn: (p: Progress) => Progress) => {
+      setProgress((prev) => {
+        const { p, events } = settle(fn(prev));
+        if (events.length) announce(events);
+        return p;
+      });
+    },
+    [announce],
+  );
+
+  const replace = useCallback((p: Progress) => setProgress(p), []);
 
   const award = useCallback(
     (xp: number, why: string) => {
@@ -76,18 +108,24 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const badge = useCallback(
     (id: string) => {
-      setProgress((p) => {
+      update((p) => {
         if (p.badges.includes(id)) return p;
-        const b = BADGES.find((x) => x.id === id);
-        if (b) setTimeout(() => toast(`Badge débloqué : ${b.name}`), 900);
-        return { ...p, badges: [...p.badges, id] };
+        announce([`badge:${id}`]);
+        return withBadge(p, id, dayKey());
       });
     },
-    [toast],
+    [update, announce],
+  );
+
+  const bump = useCallback(
+    (stat: keyof Stats, by = 1) => update((p) => ({ ...p, stats: { ...p.stats, [stat]: p.stats[stat] + by } })),
+    [update],
   );
 
   return (
-    <ProgressContext.Provider value={{ progress, update, award, badge, toast, certCriteria: criteriaLevel1(progress) }}>
+    <ProgressContext.Provider
+      value={{ progress, loaded, update, replace, award, badge, bump, toast, certCriteria: criteriaLevel1(progress) }}
+    >
       {children}
       <div className={`toast${message ? " on" : ""}`} role="status">
         {message}
