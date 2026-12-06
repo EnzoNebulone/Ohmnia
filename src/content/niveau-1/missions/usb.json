@@ -1,0 +1,11 @@
+{
+  "id": "usb",
+  "level": 1,
+  "title": "Lampe de lecture USB",
+  "client": "Sami, étudiant",
+  "brief": "Une LED bleue branchée sur un port USB 5 V pour lire le soir.",
+  "setup": { "volts": 5, "ledColor": "bleu", "ledCount": 1 },
+  "target": { "minMilliamps": 15, "maxMilliamps": 20 },
+  "resistorWatts": 0.25,
+  "xpPerStar": 50
+}

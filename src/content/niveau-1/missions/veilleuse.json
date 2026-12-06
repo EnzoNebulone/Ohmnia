@@ -1,0 +1,11 @@
+{
+  "id": "veilleuse",
+  "level": 1,
+  "title": "Veilleuse de chambre",
+  "client": "Léa, maman d'un enfant de 4 ans",
+  "brief": "Une petite lumière rouge qui reste allumée toute la nuit sur une pile 9 V. Elle doit rester douce.",
+  "setup": { "volts": 9, "ledColor": "rouge", "ledCount": 1 },
+  "target": { "minMilliamps": 5, "maxMilliamps": 10 },
+  "resistorWatts": 0.25,
+  "xpPerStar": 50
+}
