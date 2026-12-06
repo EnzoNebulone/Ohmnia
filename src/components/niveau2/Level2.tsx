@@ -30,15 +30,15 @@ export function Level2() {
   else if (tab === "missions") {
     const m = MISSIONS_2.find((x) => x.id === params.get("m"));
     const a = m && access(progress, "mission", m.id);
-    body = !m ? <DimensionList /> : a && !a.open ? <Locked after={a.after} what={`La mission « ${m.title} »`} /> : <DimensionView key={m.id} m={m} />;
+    body = !m ? <DimensionList /> : a && !a.open ? <Locked after={a.after} reason={a.reason} what={`La mission « ${m.title} »`} /> : <DimensionView key={m.id} m={m} />;
   } else if (tab === "defi") {
     const d = defisOf(2).find((x) => x.id === params.get("d"));
     const a = d && access(progress, "defi", d.id);
-    body = !d ? <DefiList level={2} /> : a && !a.open ? <Locked after={a.after} what={`Le défi « ${d.title} »`} /> : <DefiRun key={d.id} d={d} />;
+    body = !d ? <DefiList level={2} /> : a && !a.open ? <Locked after={a.after} reason={a.reason} what={`Le défi « ${d.title} »`} /> : <DefiRun key={d.id} d={d} />;
   } else {
     const m = SCENARIOS.find((x) => x.id === params.get("m"));
     const a = m && access(progress, "montage", m.id);
-    body = !m ? <TableauList /> : a && !a.open ? <Locked after={a.after} what={`L'intervention « ${m.title} »`} /> : <TableauView key={m.id} m={m} />;
+    body = !m ? <TableauList /> : a && !a.open ? <Locked after={a.after} reason={a.reason} what={`L'intervention « ${m.title} »`} /> : <TableauView key={m.id} m={m} />;
   }
 
   return (

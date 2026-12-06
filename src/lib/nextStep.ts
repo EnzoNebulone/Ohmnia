@@ -1,8 +1,7 @@
 /**
  * Le fil rouge : la prochaine chose utile à faire, pour qu'un seul clic y mène.
  */
-import { MISSIONS } from "@/content/niveau-1";
-import { CONCEPTIONS } from "@/engine/schema";
+import { CONCEPTIONS, DIFFICULTES } from "@/engine/conceptions";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { COURS, parseCoursRef } from "@/content/cours";
 import { MISSIONS_2 } from "@/content/niveau-2/missions";
@@ -39,7 +38,7 @@ export function sectionStatus(p: Progress, s: Section, level = 1): { ratio: numb
       return { ratio: done / total, label: `${done}/${total}` };
     }
     case "missions": {
-      const ids = level === 1 ? [...MISSIONS.map((m) => m.id), ...CONCEPTIONS.map((m) => m.id)] : MISSIONS_2.map((m) => m.id);
+      const ids = level === 1 ? CONCEPTIONS.map((m) => m.id) : MISSIONS_2.map((m) => m.id);
       const stars = ids.reduce((n, id) => n + (p.missions[id] ?? 0), 0);
       return { ratio: stars / (ids.length * 3), label: `${stars}/${ids.length * 3} ★` };
     }
@@ -81,12 +80,13 @@ function coursHref(p: Progress, ref: string): string {
   return unread >= 0 ? `/niveau/${level}/cours?f=${unread + 1}` : `/niveau/${level}/cours?f=quiz-${ch}`;
 }
 
+const BRANCH: Record<PathNode["branch"], string> = { cours: "Cours", schemas: "Schémas", etabli: "Établi 3D", defis: "Défis", certif: "Certification" };
+
 export function stepOf(p: Progress, n: PathNode): Step {
-  const nodes = levelNodes(n.level);
-  const i = nodes.indexOf(n);
   const href = n.kind === "cours" ? coursHref(p, n.ref) : n.href;
   const kind = { cours: "Cours", mission: "Mission", defi: "Défi", montage: "Établi 3D", certif: "Certification" }[n.kind];
-  return { title: `${kind} : ${n.title}`, detail: `Niveau ${n.level} · étape ${i + 1} sur ${nodes.length} · ${n.goal}.`, href, cta: CTA[n.kind] };
+  const tier = n.difficulty ? ` · ${DIFFICULTES[n.difficulty].label.toLowerCase()}` : "";
+  return { title: `${kind} : ${n.title}`, detail: `Niveau ${n.level} · branche ${BRANCH[n.branch]}${tier}${n.optional ? " · sommet facultatif" : ""} · ${n.goal}.`, href, cta: CTA[n.kind] };
 }
 
 /** La prochaine étape du fil conducteur. */

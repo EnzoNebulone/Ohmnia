@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
-import { LockedNote } from "../Locked";
+import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
 import { Stars } from "../niveau1/ui";
 import { RAILS, canPlace, holeLabel, holesOfStrip, measure, simulate, stripOf, type Board, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
@@ -17,44 +17,25 @@ import { FullscreenButton, useFullscreen } from "./fullscreen";
 const WIRES: [string, string][] = [["#d33", "rouge"], ["#222", "noir"], ["#2a5bd8", "bleu"], ["#3f8a3f", "vert"], ["#e8a317", "jaune"]];
 const MODES: [MeterMode, string, string][] = [["V", "V⎓", "Tension : sondes de part et d'autre du composant"], ["A", "mA", "Courant : ouvre le circuit et insère le multimètre en série"], ["ohm", "Ω", "Résistance : hors tension"], ["beep", "BIP", "Continuité : bipe si c'est relié"]];
 
-/** La liste des montages de l'établi. */
+/** La liste des montages de l'établi, en trois paliers. */
 export function MontageList() {
   const { progress } = useProgress();
-  const next = MONTAGES.find((m) => m.xpPerStar > 0 && !(progress.montages[m.id] > 0))?.id;
+  const items: DiffItem[] = MONTAGES.map((m) => {
+    const a = access(progress, "montage", m.id);
+    return {
+      id: m.id, title: m.title, client: m.client, meta: m.brief, difficulty: m.difficulty, stars: progress.montages[m.id] ?? 0,
+      href: `/niveau/1/etabli?m=${m.id}`, lock: a.open ? { open: true } : { open: false, reason: a.reason },
+    };
+  });
+  // Un montage réussi l'est dès 1 étoile : on le compte comme fait.
+  const hot = items.find((x) => x.lock.open && x.stars < 1)?.id;
   return (
     <section className="pick">
       <header className="pick-head">
         <h2>Établi 3D</h2>
         <p className="muted">Une table, une breadboard, une pile, des fils et un multimètre. Tout se fait sur la table : tu prends les composants dans le bac, tu câbles, tu mesures, puis tu tamponnes la fiche.</p>
       </header>
-      <ul className="cards">
-        {MONTAGES.map((m, i) => {
-          const a = access(progress, "montage", m.id);
-          if (!a.open) return (
-            <li key={m.id}>
-              <div className="card is-locked" aria-disabled="true">
-                <span className="card-top"><span className="card-num">{m.xpPerStar ? i + 1 : "∞"}</span></span>
-                <b className="card-title">{m.title}</b>
-                <span className="muted small">{m.client}</span>
-                <LockedNote after={a.after} />
-              </div>
-            </li>
-          );
-          return (
-          <li key={m.id}>
-            <Link href={`/niveau/1/etabli?m=${m.id}`} className={`card${m.id === next ? " hot" : ""}`}>
-              <span className="card-top">
-                <span className="card-num">{m.xpPerStar ? i + 1 : "∞"}</span>
-                {m.id === next ? <span className="tag">À faire</span> : m.xpPerStar ? <Stars n={progress.montages[m.id] ?? 0} /> : <span className="tag ghost">Libre</span>}
-              </span>
-              <b className="card-title">{m.title}</b>
-              <span className="muted small">{m.client}</span>
-              <span className="card-meta">{m.brief}</span>
-            </Link>
-          </li>
-          );
-        })}
-      </ul>
+      <DiffGroups items={items} hot={hot} doneAt={1} />
     </section>
   );
 }

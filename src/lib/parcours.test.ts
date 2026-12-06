@@ -6,6 +6,9 @@ import { MISSIONS_2 } from "@/content/niveau-2/missions";
 import { SCENARIOS } from "@/content/niveau-2/tableau";
 import { criteria } from "./progress";
 import { FICHES, QUIZ } from "@/content/niveau-1";
+import { MONTAGES } from "@/content/niveau-1/montages";
+import { CONCEPTIONS } from "@/engine/conceptions";
+import { openNodes, unlockedBy } from "./parcours";
 
 const everything = {
   ...EMPTY_PROGRESS,
@@ -13,21 +16,26 @@ const everything = {
   quiz: Object.fromEntries(QUIZ.map((q, i) => [i, q.answer])),
   quizPassed: COURS[1].chapitres.map((_, c) => c + 1),
   badges: ["lumiere"],
-  missions: { veilleuse: 2, temoin: 2, usb: 2, escalier: 3, "sch-torche": 2, "sch-deux-mains": 2, "sch-sonnette": 2, "sch-deux-voyants": 2, "sch-reference": 2, "sch-guirlande": 2 },
-  montages: { "premiere-led": 1, courant: 2, diviseur: 3, panne: 1 },
+  missions: Object.fromEntries(CONCEPTIONS.filter((m) => m.difficulty !== "difficile").map((m) => [m.id, m.id === "escalier" ? 3 : 2])),
+  montages: Object.fromEntries(MONTAGES.filter((m) => m.difficulty !== "difficile").map((m) => [m.id, 2])),
   defiRecords: { courant: 7, tension: 8, led: 7, assoc: 9, diviseur: 7, autonomie: 10, puissance: 7, rc: 7, eclair: 6, signaux: 7, alim: 7, filtres: 7, depannage: 7 },
 };
 
 describe("fil conducteur", () => {
-  it("alterne théorie et pratique sans doublon", () => {
+  it("forme un arbre sans doublon ni prérequis inconnu", () => {
     expect(new Set(PARCOURS.map((n) => n.id)).size).toBe(PARCOURS.length);
+    const ids = new Set(PARCOURS.map((n) => n.id));
+    for (const n of PARCOURS) for (const a of [...n.after, ...(n.need?.of ?? [])]) expect(ids.has(a), `${n.id} → ${a}`).toBe(true);
+    // Chaque mission et chaque montage du niveau 1 est dans l'arbre.
+    for (const m of CONCEPTIONS) expect(ids.has(`mission-${m.id}`), m.id).toBe(true);
+    for (const m of MONTAGES) expect(ids.has(`montage-${m.id}`), m.id).toBe(true);
     expect(PARCOURS[0].kind).toBe("cours");
     expect(PARCOURS.at(-1)!.kind).toBe("certif");
   });
   it("verrouille ce qui n'est pas atteint et dit ce qui le débloque", () => {
     const a = access(EMPTY_PROGRESS, "mission", "veilleuse");
     expect(a.open).toBe(false);
-    if (!a.open) expect(a.after.id).toBe("defi-courant");
+    if (!a.open) expect(a.after.id).toBe("defi-led");
     expect(access(EMPTY_PROGRESS, "cours", "1").open).toBe(true);
     expect(access(EMPTY_PROGRESS, "cours", "2").open).toBe(false);
     expect(access(EMPTY_PROGRESS, "defi", "expert").open).toBe(false);
@@ -42,6 +50,32 @@ describe("fil conducteur", () => {
     expect(criteriaLevel1(everything).every((c) => c.ok)).toBe(true);
     expect(levelProgress(everything)[0]).toBe(1);
     expect(levelProgress(EMPTY_PROGRESS)[0]).toBe(0);
+  });
+});
+
+describe("arbre", () => {
+  const ch = (k: number) => FICHES.flatMap((f, i) => (f.chapitre <= k ? [i] : []));
+  const upTo = (k: number) => ({ ...EMPTY_PROGRESS, read: ch(k), quizPassed: Array.from({ length: k }, (_, i) => i + 1) });
+  it("plusieurs étapes s'ouvrent en même temps, dans plusieurs branches", () => {
+    const open = openNodes(upTo(2));
+    expect(open.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(open.map((n) => n.branch)).size).toBeGreaterThanOrEqual(3);
+    expect(unlockedBy(upTo(2), "cours-2").map((n) => n.id)).toEqual(expect.arrayContaining(["mission-sch-torche", "mission-cabane", "mission-ventilo", "defi-led", "cours-3"]));
+  });
+  it("un palier moyen demande quelques réussites du palier facile", () => {
+    const p = upTo(4);
+    const a = access(p, "mission", "sch-sonnette");
+    expect(a.open).toBe(false);
+    if (!a.open) expect(a.reason).toMatch(/Encore 3 étapes faciles/);
+    const q = { ...p, missions: { "sch-torche": 2, cabane: 2, ventilo: 3 } };
+    expect(access(q, "mission", "sch-sonnette").open).toBe(true);
+    expect(access(q, "mission", "va-et-vient").open).toBe(false);
+  });
+  it("les sommets difficiles sont facultatifs pour la certification", () => {
+    const req = PARCOURS.find((n) => n.id === "certif")!.after;
+    expect(req).not.toContain("mission-va-et-vient");
+    expect(req).not.toContain("montage-panne");
+    expect(req).toContain("mission-escalier");
   });
 });
 

@@ -14,9 +14,11 @@ describe("prochaine étape", () => {
     // Ordre de lecture : après « Tension, courant, résistance » vient « Unités et préfixes », ajoutée en v2.2.
     expect(nextStep({ ...EMPTY_PROGRESS, read: [0] }).href).toBe(`/niveau/1/cours?f=${FICHES.findIndex((f) => f.title === "Unités et préfixes") + 1}`);
   });
-  it("enchaîne défi puis mission", () => {
+  it("enchaîne défi puis chapitre suivant, puis les premiers schémas", () => {
     expect(nextStep(ch1).href).toBe("/niveau/1/defi?d=courant");
-    expect(nextStep({ ...ch1, defiRecords: { courant: 7 } }).href).toBe("/niveau/1/missions?m=veilleuse");
+    expect(nextStep({ ...ch1, defiRecords: { courant: 7 } }).title).toContain("Lire et dessiner un schéma");
+    const ch2 = FICHES.flatMap((f, i) => (f.chapitre <= 2 ? [i] : []));
+    expect(nextStep({ ...ch1, read: ch2, quizPassed: [1, 2], defiRecords: { courant: 7 } }).href).toBe("/niveau/1/missions?m=sch-torche");
   });
   it("garde les sections fermées tant qu'on ne les a pas atteintes", () => {
     expect(sectionOpen(EMPTY_PROGRESS, "cours")).toBe(true);

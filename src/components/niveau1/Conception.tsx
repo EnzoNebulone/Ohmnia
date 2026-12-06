@@ -5,19 +5,23 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { E12, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
-import {
-  CONCEPTIONS, canPlace, danglingEnds, gradeConception, junctions, key, labels, simulate,
-  type ConceptionGrade, type ConceptionMission, type Pt, type SKind, type SPart, type Sheet, type Variant,
-} from "@/engine/schema";
-import { ResistorPicker, Stars } from "./ui";
+import { GRID, canPlace, danglingEnds, junctions, key, labels, simulate, thirdPoint, type Pt, type SKind, type SPart, type Sheet, type SimState } from "@/engine/schema";
+import { CONCEPTIONS, DIFFICULTES, gradeConception, type ConceptionGrade, type ConceptionMission, type Variant } from "@/engine/conceptions";
+import { Stars } from "./ui";
 import { access } from "@/lib/parcours";
+import { FullscreenButton, useFullscreen } from "../etabli/fullscreen";
 
-const COLS = 15, ROWS = 9, STEP = 48, M = 24;
+const { cols: COLS, rows: ROWS } = GRID;
+const STEP = 48, M = 24;
 const W = M * 2 + (COLS - 1) * STEP, H = M * 2 + (ROWS - 1) * STEP;
 const px = (p: Pt) => [M + p[0] * STEP, M + p[1] * STEP] as const;
-const INK = "#F2F2F2", MUT = "#9A9AA0", ACC = "#FFC700", LINE = "#2E2E33", OK = "#4ADE80", RED = "#FF5A4E";
+const INK = "#F2F2F2", MUT = "#9A9AA0", ACC = "#FFC700", LINE = "#2E2E33", OK = "#4ADE80", RED = "#FF5A4E", PAN = "#1A1A1C";
 
 type Tool = "select" | "gomme" | SKind | `led:${LedColor}`;
+const NAMES: Record<SKind, string> = {
+  pile: "pile", resistance: "résistance", led: "LED", inter: "interrupteur", inverseur: "inverseur", lampe: "lampe",
+  moteur: "moteur", voltmetre: "voltmètre", amperemetre: "ampèremètre", fil: "fil",
+};
 
 const draftKey = (id: string) => `ohmnia-schema-${id}`;
 
@@ -40,13 +44,16 @@ function distSeg(p: readonly [number, number], a: readonly [number, number], b: 
   return Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
 }
 
-/** Une mission de conception : le cahier des charges, la feuille de dessin, la correction. */
+/**
+ * Une mission de conception, tout dans le rendu : la feuille occupe la scène,
+ * le cahier des charges, les outils et la correction flottent par-dessus. Plein écran possible.
+ */
 export function ConceptionView({ m }: { m: ConceptionMission }) {
   const { progress, update, award, badge, bump } = useProgress();
   const [sheet, setSheet] = useState<Sheet>({ parts: [] });
   const [history, setHistory] = useState<Sheet[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [tool, setTool] = useState<Tool>("fil");
+  const [tool, setTool] = useState<Tool>("pile");
   const [pending, setPending] = useState<Pt | null>(null);
   const [hover, setHover] = useState<Pt | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -55,13 +62,15 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
   const [run, setRun] = useState({ n: 1, tries: 0 });
   const [grade, setGrade] = useState<ConceptionGrade | null>(null);
   const [powered, setPowered] = useState(false);
+  const [briefOpen, setBriefOpen] = useState(true);
   const svg = useRef<SVGSVGElement>(null);
+  const { ref: stage, full, toggle } = useFullscreen<HTMLDivElement>((w) => setMsg(w));
   const v: Variant = m.variants[vi % m.variants.length];
 
   // Le brouillon se garde d'une visite à l'autre ; une mission déjà tentée commence sur d'autres valeurs.
   useEffect(() => {
     setSheet(loadDraft(m.id));
-    if ((progress.tries[m.id] ?? 0) > 0) setVi(1 + Math.floor(Math.random() * (m.variants.length - 1)));
+    if ((progress.tries[m.id] ?? 0) > 0 && m.variants.length > 1) setVi(1 + Math.floor(Math.random() * (m.variants.length - 1)));
     setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.id]);
@@ -79,36 +88,57 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     setGrade(null);
   };
 
-  const countOf = (k: SKind) => sheet.parts.filter((p) => p.kind === k).length;
-  const limits: Partial<Record<SKind, number>> = { pile: 1, inter: m.palette.inter ?? 0, voltmetre: m.palette.voltmetre ? 1 : 0, resistance: m.palette.maxResistances ?? 3, led: 3 };
-  const full = (k: SKind) => limits[k] !== undefined && countOf(k) >= limits[k]!;
+  const pal = m.palette;
+  const countOf = (k: SKind, color?: LedColor) => sheet.parts.filter((p) => p.kind === k && (!color || p.color === color)).length;
+  const limit = (k: SKind): number => ({ pile: 1, inter: pal.inter ?? 0, inverseur: pal.inverseur ?? 0, lampe: pal.lampe ?? 0, moteur: pal.moteur ?? 0, voltmetre: pal.voltmetre ? 1 : 0, amperemetre: pal.amperemetre ? 1 : 0, resistance: pal.resistances ?? 3, led: pal.ledMax ?? 1, fil: Infinity }[k]);
+  const full_ = (t: Tool) => {
+    if (t === "select" || t === "gomme" || t === "fil") return false;
+    if (t.startsWith("led:")) return countOf("led", t.slice(4) as LedColor) >= limit("led");
+    return countOf(t as SKind) >= limit(t as SKind);
+  };
 
-  const tools: { t: Tool; label: string; kind: SKind }[] = [
+  const tools: { t: Tool; label: string; kind: SKind; color?: LedColor }[] = [
+    { t: "pile", label: `Pile ${v.volts} V`, kind: "pile" },
     { t: "fil", label: "Fil", kind: "fil" },
-    { t: "pile", label: "Pile", kind: "pile" },
-    { t: "resistance", label: "Résistance", kind: "resistance" },
-    ...(m.palette.led ?? []).map((c) => ({ t: `led:${c}` as Tool, label: `LED ${LEDS[c].name.toLowerCase()}`, kind: "led" as SKind })),
-    ...((m.palette.inter ?? 0) > 0 ? [{ t: "inter" as Tool, label: "Interrupteur", kind: "inter" as SKind }] : []),
-    ...(m.palette.voltmetre ? [{ t: "voltmetre" as Tool, label: "Voltmètre", kind: "voltmetre" as SKind }] : []),
+    ...((pal.resistances ?? 3) > 0 ? [{ t: "resistance" as Tool, label: "Résistance", kind: "resistance" as SKind }] : []),
+    ...(pal.led ?? []).map((c) => ({ t: `led:${c}` as Tool, label: `LED ${LEDS[c].name.toLowerCase()}`, kind: "led" as SKind, color: c })),
+    ...((pal.lampe ?? 0) > 0 ? [{ t: "lampe" as Tool, label: "Lampe", kind: "lampe" as SKind }] : []),
+    ...((pal.moteur ?? 0) > 0 ? [{ t: "moteur" as Tool, label: "Moteur", kind: "moteur" as SKind }] : []),
+    ...((pal.inter ?? 0) > 0 ? [{ t: "inter" as Tool, label: "Interrupteur", kind: "inter" as SKind }] : []),
+    ...((pal.inverseur ?? 0) > 0 ? [{ t: "inverseur" as Tool, label: "Inverseur", kind: "inverseur" as SKind }] : []),
+    ...(pal.voltmetre ? [{ t: "voltmetre" as Tool, label: "Voltmètre", kind: "voltmetre" as SKind }] : []),
+    ...(pal.amperemetre ? [{ t: "amperemetre" as Tool, label: "Ampèremètre", kind: "amperemetre" as SKind }] : []),
   ];
 
+  const toSvg = (e: React.PointerEvent | React.MouseEvent) => {
+    const el = svg.current!;
+    const pt = el.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    const q = pt.matrixTransform(el.getScreenCTM()!.inverse());
+    return [q.x, q.y] as const;
+  };
   const pointAt = (e: React.PointerEvent | React.MouseEvent): Pt | null => {
-    const r = svg.current?.getBoundingClientRect();
-    if (!r) return null;
-    const x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H;
+    if (!svg.current) return null;
+    const [x, y] = toSvg(e);
     const gx = Math.round((x - M) / STEP), gy = Math.round((y - M) / STEP);
     if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) return null;
     return [gx, gy];
   };
   const partAt = (e: React.MouseEvent): SPart | null => {
-    const r = svg.current!.getBoundingClientRect();
-    const p = [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H] as const;
-    let best: SPart | null = null, bd = 14;
+    const p = toSvg(e);
+    let best: SPart | null = null, bd = 16;
     for (const part of sheet.parts) {
-      const d = distSeg(p, px(part.a), px(part.b));
+      let d = distSeg(p, px(part.a), px(part.b));
+      if (part.kind === "inverseur") d = Math.min(d, distSeg(p, px(part.b), px(thirdPoint(part))));
       if (d < bd) { bd = d; best = part; }
     }
     return best;
+  };
+
+  const toggleSwitch = (part: SPart) => {
+    const change = part.kind === "inter" ? { closed: !part.closed } : { pos: (part.pos === 1 ? 0 : 1) as 0 | 1 };
+    setSheet({ parts: sheet.parts.map((p) => (p === part ? { ...p, ...change } : p)) });
+    if (!powered) setGrade(null);
   };
 
   const click = (e: React.MouseEvent) => {
@@ -117,11 +147,8 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
       const part = partAt(e);
       if (!part) { setSelected(null); return; }
       if (tool === "gomme") { edit({ parts: sheet.parts.filter((p) => p !== part) }); setSelected(null); return; }
-      if (part.kind === "inter") {
-        // Un interrupteur se manœuvre d'un clic, sous tension ou non.
-        setSheet({ parts: sheet.parts.map((p) => (p === part ? { ...p, closed: !p.closed } : p)) });
-        if (!powered) setGrade(null);
-      }
+      // Un interrupteur ou un inverseur se manœuvre d'un clic, sous tension ou non.
+      if (part.kind === "inter" || part.kind === "inverseur") toggleSwitch(part);
       setSelected(part.id);
       return;
     }
@@ -129,7 +156,7 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     if (!pt) return;
     const kind: SKind = tool.startsWith("led:") ? "led" : (tool as SKind);
     if (!pending) {
-      if (kind !== "fil" && full(kind)) { setMsg("Tu as déjà posé tous les composants de ce type fournis pour la mission."); return; }
+      if (full_(tool)) { setMsg("Tu as déjà posé tous les composants de ce type fournis pour la mission."); return; }
       setPending(pt);
       return;
     }
@@ -140,16 +167,32 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     if (kind === "resistance") part.ohms = 1000;
     if (kind === "led") part.color = tool.slice(4) as LedColor;
     if (kind === "inter") part.closed = false;
+    if (kind === "inverseur") part.pos = 0;
     edit({ parts: [...sheet.parts, part] });
     if (kind === "fil") setPending(pt); // les fils s'enchaînent : chaque clic prolonge le tracé
-    else { setPending(null); setSelected(id); }
+    else {
+      setPending(null);
+      setSelected(id);
+      if (full_(tool) || countOf(kind) + 1 >= limit(kind)) setTool("fil");
+    }
   };
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPending(null); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.fullscreenElement) setPending(null);
+      if ((e.key === "z" || e.key === "Z") && (e.ctrlKey || e.metaKey)) undo();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  });
+
+  const undo = () => {
+    if (!history.length) return;
+    setSheet(history.at(-1)!);
+    setHistory((h) => h.slice(0, -1));
+    setPowered(false);
+    setGrade(null);
+  };
 
   const sel = sheet.parts.find((p) => p.id === selected) ?? null;
   const patch = (id: string, change: Partial<SPart>) => edit({ parts: sheet.parts.map((p) => (p.id === id ? { ...p, ...change } : p)) });
@@ -160,10 +203,14 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     const g = gradeConception(m, sheet, v, tryNumber);
     setGrade(g);
     setPowered(true);
+    setSelected(null);
     const prev = progress.missions[m.id] ?? 0;
     update((p) => ({ ...p, tries: { ...p.tries, [m.id]: (p.tries[m.id] ?? 0) + 1 }, missions: { ...p.missions, [m.id]: Math.max(p.missions[m.id] ?? 0, g.stars) } }));
     if (g.stars > prev) award((g.stars - prev) * m.xpPerStar, `schéma ${m.title}`);
+    if (g.stars >= 1) badge("lumiere");
     if (g.stars === 3) badge("parfait");
+    const missions = { ...progress.missions, [m.id]: Math.max(prev, g.stars) };
+    if (CONCEPTIONS.filter((x) => (missions[x.id] ?? 0) >= 2).length >= 8) badge("mainsure");
     bump("missionAttempts");
     if (simulate(sheet, v.volts).leds.some((l) => l.burnt)) { badge("grille"); bump("ledsBurnt"); }
   };
@@ -173,150 +220,145 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     setRun({ n: run.n + 1, tries: 0 });
     setGrade(null);
     setPowered(false);
+    setBriefOpen(true);
   };
 
-  const idx = CONCEPTIONS.findIndex((x) => x.id === m.id);
-  const next = CONCEPTIONS[idx + 1];
-  const preview = pending && hover ? hover : null;
+  const same = CONCEPTIONS.filter((x) => x.difficulty === m.difficulty);
+  const idx = same.findIndex((x) => x.id === m.id);
+  const next = CONCEPTIONS.slice(CONCEPTIONS.indexOf(m) + 1).find((x) => access(progress, "mission", x.id).open && (progress.missions[x.id] ?? 0) < 2);
+  const kindOf = (t: Tool): SKind => (t.startsWith("led:") ? "led" : (t as SKind));
+  const hint = msg ?? (tool === "select" ? "Clique un composant pour le régler. Un clic sur un interrupteur ou un inverseur le manœuvre."
+    : tool === "gomme" ? "Clique un élément pour l'effacer."
+    : tool === "fil" ? (pending ? "Clique le point suivant pour prolonger le fil. Échap ou clic droit pour arrêter." : "Clique un point pour commencer un fil. Un fil se branche n'importe où le long d'un autre.")
+    : pending ? (tool === "pile" ? "Clique la borne −." : tool.startsWith("led") ? "Clique le côté cathode (−)." : tool === "inverseur" ? "Clique la sortie 1. La sortie 2 sera juste à côté." : "Clique la seconde borne, à au moins deux carreaux.")
+    : tool === "pile" ? "Clique la borne + de la pile." : tool.startsWith("led") ? "Clique le côté anode (+) de la LED." : tool === "inverseur" ? "Clique le commun de l'inverseur." : "Clique la première borne.");
 
   return (
-    <div className="concept">
-      <div className="concept-head">
-        <Link href="/niveau/1/missions" className="back">← Toutes les missions</Link>
-        <p className="kicker">Concevoir le schéma · {idx + 1} sur {CONCEPTIONS.length} · essai {run.n} · record <Stars n={progress.missions[m.id] ?? 0} /></p>
-        <h2>{m.title}</h2>
-        <p className="muted small">Client : {m.client}</p>
-        <p>{m.brief(v)}</p>
-        <ul className="specs">{m.specs(v).map((s, i) => <li key={i}>{s}</li>)}</ul>
+    <div className={`cstage${full ? " is-full" : ""}`} ref={stage}>
+      <svg
+        ref={svg} viewBox={`${-8} ${-8} ${W + 16} ${H + 16}`} preserveAspectRatio="xMidYMid meet" className={`cstage-svg tool-${tool.split(":")[0]}`} role="application"
+        aria-label="Feuille de schéma : clique un point de la grille, puis un second, pour poser l'élément choisi"
+        onPointerMove={(e) => setHover(pointAt(e))} onPointerLeave={() => setHover(null)} onClick={click}
+        onContextMenu={(e) => { e.preventDefault(); setPending(null); }}
+      >
+        <rect x={-8} y={-8} width={W + 16} height={H + 16} rx={14} fill="#141416" />
+        {Array.from({ length: COLS * ROWS }, (_, i) => {
+          const [x, y] = px([i % COLS, Math.floor(i / COLS)]);
+          return <circle key={i} cx={x} cy={y} r={1.8} fill={LINE} />;
+        })}
+        {sheet.parts.map((p) => <PartSvg key={p.id} p={p} label={lab[p.id]} volts={v.volts} sim={sim} selected={p.id === selected} />)}
+        {dots.map((d) => { const [x, y] = px(d); return <circle key={key(d)} cx={x} cy={y} r={4.5} fill={INK} />; })}
+        {dangling.map((d, i) => { const [x, y] = px(d); return <circle key={`${key(d)}-${i}`} cx={x} cy={y} r={4} fill="none" stroke={RED} strokeWidth={1.5} />; })}
+        {pending && (() => { const [x, y] = px(pending); return <circle cx={x} cy={y} r={7} fill="none" stroke={ACC} strokeWidth={2} />; })()}
+        {hover && pending && (() => {
+          const [x1, y1] = px(pending), [x2, y2] = px(hover);
+          const bad = !!canPlace(kindOf(tool), pending, hover);
+          return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={bad ? RED : ACC} strokeDasharray="6 5" strokeWidth={2} pointerEvents="none" />;
+        })()}
+        {hover && tool !== "select" && tool !== "gomme" && (() => { const [x, y] = px(hover); return <circle cx={x} cy={y} r={5} fill={ACC} opacity={0.6} pointerEvents="none" />; })()}
+      </svg>
+
+      {/* En-tête flottant : retour, mission, plein écran. */}
+      <div className="hud hud-top">
+        <Link href="/niveau/1/missions" className="hud-btn" aria-label="Toutes les missions">←</Link>
+        <button className="hud-title" onClick={() => setBriefOpen((o) => !o)} aria-expanded={briefOpen}>
+          <span className={`diff diff-${m.difficulty}`}>{DIFFICULTES[m.difficulty].label} {idx + 1}/{same.length}</span>
+          <b>{m.title}</b>
+          <Stars n={progress.missions[m.id] ?? 0} />
+          <span className="muted small">essai {run.n} · {briefOpen ? "masquer" : "cahier des charges"}</span>
+        </button>
+        <FullscreenButton full={full} toggle={toggle} />
       </div>
 
-      <div className="concept-tools" role="toolbar" aria-label="Outils de dessin">
-        <button aria-pressed={tool === "select"} onClick={() => { setTool("select"); setPending(null); }}>Sélection</button>
-        {tools.map(({ t, label, kind }) => (
-          <button key={t} aria-pressed={tool === t} disabled={kind !== "fil" && full(kind)} onClick={() => { setTool(t); setPending(null); setSelected(null); }}>
-            <ToolIcon kind={kind} color={t.startsWith("led:") ? (t.slice(4) as LedColor) : undefined} />{label}
+      {briefOpen && (
+        <div className="hud hud-brief">
+          <p className="muted small">Client : {m.client}</p>
+          <p>{m.brief(v)}</p>
+          <ul className="specs">{m.specs(v).map((s, i) => <li key={i}>{s}</li>)}</ul>
+        </div>
+      )}
+
+      {/* Boîte à outils, sur le bord gauche de la scène. */}
+      <div className="hud hud-tools" role="toolbar" aria-label="Outils de dessin">
+        {tools.map(({ t, label, kind, color }) => (
+          <button key={t} aria-pressed={tool === t} disabled={full_(t)} title={label} onClick={() => { setTool(t); setPending(null); setSelected(null); }}>
+            <ToolIcon kind={kind} color={color} /><span>{label}</span>
           </button>
         ))}
-        <button aria-pressed={tool === "gomme"} onClick={() => { setTool("gomme"); setPending(null); }}>Gomme</button>
-        <span className="sep" />
-        <button disabled={!history.length} onClick={() => { setSheet(history.at(-1)!); setHistory((h) => h.slice(0, -1)); setPowered(false); setGrade(null); }}>Annuler</button>
-        <button disabled={!sheet.parts.length} onClick={() => edit({ parts: [] })}>Tout effacer</button>
+        <hr />
+        <button aria-pressed={tool === "select"} onClick={() => { setTool("select"); setPending(null); }}><span className="ico">⌖</span><span>Régler</span></button>
+        <button aria-pressed={tool === "gomme"} onClick={() => { setTool("gomme"); setPending(null); }}><span className="ico">⌫</span><span>Gomme</span></button>
+        <button disabled={!history.length} onClick={undo}><span className="ico">↶</span><span>Annuler</span></button>
+        <button disabled={!sheet.parts.length} onClick={() => edit({ parts: [] })}><span className="ico">✕</span><span>Tout effacer</span></button>
       </div>
 
-      <div className="concept-main">
-        <div className="sheet">
-          <svg
-            ref={svg} viewBox={`0 0 ${W} ${H}`} className={`sheet-svg tool-${tool.split(":")[0]}`} role="application"
-            aria-label="Feuille de schéma : clique un point de la grille, puis un second, pour poser l'élément choisi"
-            onPointerMove={(e) => setHover(pointAt(e))} onPointerLeave={() => setHover(null)} onClick={click}
-            onContextMenu={(e) => { e.preventDefault(); setPending(null); }}
-          >
-            {Array.from({ length: COLS * ROWS }, (_, i) => {
-              const [x, y] = px([i % COLS, Math.floor(i / COLS)]);
-              return <circle key={i} cx={x} cy={y} r={1.6} fill={LINE} />;
-            })}
-            {sheet.parts.map((p) => <PartSvg key={p.id} p={p} label={lab[p.id]} volts={v.volts} sim={sim} selected={p.id === selected} />)}
-            {dots.map((d) => { const [x, y] = px(d); return <circle key={key(d)} cx={x} cy={y} r={4.5} fill={INK} />; })}
-            {dangling.map((d, i) => { const [x, y] = px(d); return <circle key={`${key(d)}-${i}`} cx={x} cy={y} r={4} fill="none" stroke={RED} strokeWidth={1.5} />; })}
-            {pending && (() => {
-              const [x, y] = px(pending);
-              return <circle cx={x} cy={y} r={7} fill="none" stroke={ACC} strokeWidth={2} />;
-            })()}
-            {preview && pending && (() => {
-              const [x1, y1] = px(pending), [x2, y2] = px(preview);
-              const kind: SKind = tool.startsWith("led:") ? "led" : (tool as SKind);
-              const bad = !!canPlace(kind, pending, preview);
-              return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={bad ? RED : ACC} strokeDasharray="6 5" strokeWidth={2} pointerEvents="none" />;
-            })()}
-            {hover && tool !== "select" && tool !== "gomme" && (() => { const [x, y] = px(hover); return <circle cx={x} cy={y} r={5} fill={ACC} opacity={0.6} pointerEvents="none" />; })()}
-          </svg>
-          <p className={`sheet-hint ${msg ? "bad" : ""}`} aria-live="polite">
-            {msg ?? (tool === "select" ? "Clique un composant pour le régler. Clique un interrupteur pour l'ouvrir ou le fermer."
-              : tool === "gomme" ? "Clique un élément pour l'effacer."
-              : tool === "fil" ? (pending ? "Clique le point suivant pour prolonger le fil. Échap ou clic droit pour arrêter." : "Clique un point pour commencer un fil.")
-              : pending ? (tool === "pile" ? "Clique la borne −." : tool.startsWith("led") ? "Clique le côté cathode (−)." : "Clique la seconde borne, à au moins deux carreaux.")
-              : tool === "pile" ? "Clique la borne + de la pile." : tool.startsWith("led") ? "Clique le côté anode (+) de la LED." : "Clique la première borne.")}
-          </p>
+      {/* Réglages du composant choisi. */}
+      {sel && sel.kind !== "fil" && !grade && (
+        <div className="hud hud-prop">
+          <p className="ex-title">{lab[sel.id]} · {sel.kind === "led" ? `LED ${LEDS[sel.color ?? "rouge"].name.toLowerCase()}` : NAMES[sel.kind]}</p>
+          {sel.kind === "resistance" && (
+            <div className="rpick">
+              <button className="hud-btn" onClick={() => patch(sel.id, { ohms: E12[Math.max(0, E12.indexOf(sel.ohms ?? 1000) - 1)] })} aria-label="Valeur inférieure">−</button>
+              <b>{formatOhms(sel.ohms ?? 1000)}</b>
+              <button className="hud-btn" onClick={() => patch(sel.id, { ohms: E12[Math.min(E12.length - 1, E12.indexOf(sel.ohms ?? 1000) + 1)] })} aria-label="Valeur supérieure">+</button>
+              <input type="range" min={0} max={E12.length - 1} value={Math.max(0, E12.indexOf(sel.ohms ?? 1000))} onChange={(e) => patch(sel.id, { ohms: E12[+e.target.value] })} aria-label="Valeur de la résistance" />
+            </div>
+          )}
+          {(sel.kind === "inter" || sel.kind === "inverseur") && (
+            <button className="btn" onClick={() => toggleSwitch(sel)}>{sel.kind === "inter" ? (sel.closed ? "Ouvrir" : "Fermer") : `Passer en position ${sel.pos === 1 ? 1 : 2}`}</button>
+          )}
+          {(sel.kind === "led" || sel.kind === "pile") && <button className="btn" onClick={() => patch(sel.id, { a: sel.b, b: sel.a })}>Retourner</button>}
+          <button className="btn" onClick={() => { edit({ parts: sheet.parts.filter((p) => p.id !== sel.id) }); setSelected(null); }}>Supprimer</button>
         </div>
+      )}
 
-        <aside className="concept-side">
-          {sel && sel.kind !== "fil" ? (
-            <div className="prop">
-              <p className="ex-title">{lab[sel.id]} · {sel.kind === "resistance" ? "résistance" : sel.kind === "led" ? `LED ${LEDS[sel.color ?? "rouge"].name.toLowerCase()}` : sel.kind === "inter" ? "interrupteur" : sel.kind === "pile" ? `pile ${v.volts} V` : "voltmètre"}</p>
-              {sel.kind === "resistance" && (
-                <ResistorPicker ri={Math.max(0, E12.indexOf(sel.ohms ?? 1000))} onChange={(ri) => patch(sel.id, { ohms: E12[ri] })} />
-              )}
-              {sel.kind === "inter" && (
-                <button className="btn" onClick={() => setSheet({ parts: sheet.parts.map((p) => (p.id === sel.id ? { ...p, closed: !p.closed } : p)) })}>
-                  {sel.closed ? "Ouvrir" : "Fermer"} {lab[sel.id]}
-                </button>
-              )}
-              {(sel.kind === "led" || sel.kind === "pile") && (
-                <button className="btn" onClick={() => patch(sel.id, { a: sel.b, b: sel.a })}>Retourner {sel.kind === "led" ? "la LED" : "la pile"}</button>
-              )}
-              <button className="btn" onClick={() => { edit({ parts: sheet.parts.filter((p) => p.id !== sel.id) }); setSelected(null); }}>Supprimer</button>
-            </div>
-          ) : (
-            <div className="prop muted small">
-              <p>Pose d&apos;abord la pile, puis les composants, puis relie-les par des fils. Un fil se branche n&apos;importe où le long d&apos;un autre fil.</p>
-              <p>Les cercles rouges signalent une borne reliée à rien.</p>
-            </div>
-          )}
+      {/* Correction, sous tension. */}
+      {grade && (
+        <div className={`hud hud-result ${grade.stars >= 2 ? "ok" : grade.stars ? "warn" : "bad"}`}>
+          <div className="hud-result-top">
+            <Stars n={grade.stars} />
+            <button className="hud-btn" onClick={() => { setGrade(null); setPowered(false); }} aria-label="Fermer la correction">×</button>
+          </div>
+          {sim && <p className="small muted">Pile : {sim.sourceMA.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mA · clique les interrupteurs pour essayer</p>}
+          <ul className="checks">{grade.checks.map((c, i) => <li key={i} className={c.ok ? "ok" : "bad"}>{c.ok ? "✓" : "✗"} {c.text}</li>)}</ul>
+          <div className="hud-actions">
+            <button className={`btn${grade.stars < 3 ? " pri" : ""}`} onClick={replay}>{grade.stars < 3 ? "Autres valeurs, pour les 3 étoiles" : "Rejouer, autres valeurs"}</button>
+            {grade.stars >= 2 && next && <Link className="btn pri" href={`/niveau/1/missions?m=${next.id}`}>Suivante : {next.title} →</Link>}
+          </div>
+        </div>
+      )}
 
-          <button className="btn pri big" disabled={!sheet.parts.length} onClick={powerOn}>Mettre sous tension</button>
-          {sim && (
-            <p className="small muted">
-              Pile : {sim.sourceMA.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mA
-              {Object.entries(sim.volts).map(([id, u]) => ` · ${lab[id]} : ${Math.abs(u).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} V`)}
-            </p>
-          )}
-          {grade && (
-            <div className={`st ${grade.stars >= 2 ? "ok" : grade.stars ? "warn" : "bad"}`}>
-              <Stars n={grade.stars} />
-              <ul className="checks">
-                {grade.checks.map((c, i) => <li key={i} className={c.ok ? "ok" : "bad"}>{c.ok ? "✓" : "✗"} {c.text}</li>)}
-              </ul>
-            </div>
-          )}
-          {grade && (
-            <button className={`btn big${grade.stars < 3 ? " pri" : ""}`} onClick={replay}>
-              {grade.stars < 3 ? "Rejouer avec d'autres valeurs, pour les 3 étoiles" : "Rejouer avec d'autres valeurs"}
-            </button>
-          )}
-          {grade && grade.stars >= 2 && next && access(progress, "mission", next.id).open && (
-            <Link className="btn pri big" href={`/niveau/1/missions?m=${next.id}`}>Schéma suivant : {next.title} →</Link>
-          )}
-          <p className="muted small">★ ça marche · ★★ tout le cahier des charges · ★★★ du premier coup. Chaque nouvel essai change les valeurs.</p>
-        </aside>
-      </div>
+      <p className={`hud hud-hint ${msg ? "bad" : ""}`} aria-live="polite">{hint}</p>
+      <button className="btn pri big hud-power" disabled={!sheet.parts.length} onClick={powerOn}>⏻ Mettre sous tension</button>
     </div>
   );
 }
 
 function ToolIcon({ kind, color }: { kind: SKind; color?: LedColor }) {
   return (
-    <svg viewBox="-20 -12 40 24" className="tool-ico" aria-hidden="true">
-      <Symbol kind={kind} closed={false} lit={false} color={color ? LEDS[color].hex : undefined} small />
+    <svg viewBox="-22 -14 44 28" className="tool-ico" aria-hidden="true">
+      <Symbol kind={kind} color={color ? LEDS[color].hex : undefined} small len={44} />
     </svg>
   );
 }
 
 /** Le symbole d'un composant, dessiné à l'horizontale autour de l'origine, borne a à gauche. */
-function Symbol({ kind, closed, lit, color, burnt, small }: { kind: SKind; closed?: boolean; lit?: boolean; color?: string; burnt?: boolean; small?: boolean }) {
-  const s = small ? 0.62 : 1;
-  const st = { stroke: INK, strokeWidth: 2 / s, fill: "none" } as const;
+function Symbol({ kind, closed, pos, lit, glow, color, burnt, small, len }: { kind: SKind; closed?: boolean; pos?: 0 | 1; lit?: boolean; glow?: number; color?: string; burnt?: boolean; small?: boolean; len: number }) {
+  const s = small ? 0.6 : 1;
+  const sw = 2 / s;
   const g = (children: React.ReactNode) => <g transform={`scale(${s})`}>{children}</g>;
   switch (kind) {
-    case "fil": return g(<line x1={-24} y1={0} x2={24} y2={0} {...st} />);
-    case "resistance": return g(<rect x={-22} y={-8} width={44} height={16} rx={2} fill="#1A1A1C" stroke={INK} strokeWidth={2 / s} />);
+    case "fil": return g(<line x1={-28} y1={0} x2={28} y2={0} stroke={INK} strokeWidth={sw} />);
+    case "resistance": return g(<rect x={-22} y={-8} width={44} height={16} rx={2} fill={PAN} stroke={INK} strokeWidth={sw} />);
     case "pile": return g(<>
+      {small && <line x1={-28} y1={0} x2={28} y2={0} stroke={INK} strokeWidth={sw} />}
       <line x1={-4} y1={-16} x2={-4} y2={16} stroke={INK} strokeWidth={2.4 / s} />
-      <line x1={4} y1={-8} x2={4} y2={8} stroke={INK} strokeWidth={5 / s} />
+      <rect x={1} y={-8} width={6} height={16} fill={INK} />
       {!small && <text x={-14} y={-12} fill={ACC} fontSize={13} fontWeight={700} textAnchor="middle">+</text>}
     </>);
     case "led": return g(<>
-      {lit && <circle r={22} fill={color} opacity={0.28} />}
-      <polygon points="-11,-12 -11,12 11,0" fill={lit ? color : burnt ? "#111" : "#1A1A1C"} stroke={burnt ? RED : color ?? INK} strokeWidth={2 / s} />
+      {lit && <circle r={24} fill={color} opacity={0.3} />}
+      <polygon points="-11,-12 -11,12 11,0" fill={lit ? color : burnt ? "#111" : PAN} stroke={burnt ? RED : color ?? INK} strokeWidth={sw} />
       <line x1={11} y1={-12} x2={11} y2={12} stroke={burnt ? RED : color ?? INK} strokeWidth={2.4 / s} />
       {!small && <path d="M2 -14 L10 -22 M6 -22 L10 -22 L10 -18 M10 -12 L18 -20 M14 -20 L18 -20 L18 -16" stroke={lit ? color : MUT} strokeWidth={1.6} fill="none" />}
       {burnt && !small && <path d="M-8 -8 L8 8 M8 -8 L-8 8" stroke={RED} strokeWidth={2} />}
@@ -324,45 +366,74 @@ function Symbol({ kind, closed, lit, color, burnt, small }: { kind: SKind; close
     case "inter": return g(<>
       <circle cx={-18} cy={0} r={3} fill={INK} />
       <circle cx={18} cy={0} r={3} fill={INK} />
-      <line x1={-18} y1={0} x2={closed ? 18 : 14} y2={closed ? 0 : -14} {...st} strokeWidth={2.4 / s} />
+      <line x1={-18} y1={0} x2={closed ? 18 : 14} y2={closed ? 0 : -14} stroke={INK} strokeWidth={2.4 / s} />
+    </>);
+    case "inverseur": {
+      const y2 = small ? 12 : STEP;
+      return g(<>
+        <circle cx={-18} cy={0} r={3} fill={INK} />
+        <circle cx={18} cy={0} r={3} fill={INK} />
+        <circle cx={18} cy={14} r={3} fill={INK} />
+        {!small && <polyline points={`18,14 ${len / 2},14 ${len / 2},${y2}`} fill="none" stroke={INK} strokeWidth={2.4} />}
+        <line x1={-18} y1={0} x2={18} y2={pos === 1 ? 14 : 0} stroke={ACC} strokeWidth={2.6 / s} />
+        {!small && <><text x={24} y={-6} fill={MUT} fontSize={10}>1</text><text x={24} y={28} fill={MUT} fontSize={10}>2</text></>}
+      </>);
+    }
+    case "lampe": return g(<>
+      {(glow ?? 0) > 0 && <circle r={30} fill={ACC} opacity={0.12 + 0.35 * Math.min(glow!, 1)} />}
+      <circle r={15} fill={(glow ?? 0) >= 0.8 ? "#ffe680" : PAN} stroke={INK} strokeWidth={sw} />
+      <path d="M-10.6 -10.6 L10.6 10.6 M10.6 -10.6 L-10.6 10.6" stroke={(glow ?? 0) >= 0.8 ? "#8a6a00" : INK} strokeWidth={sw} />
+    </>);
+    case "moteur": return g(<>
+      <circle r={16} fill={PAN} stroke={lit ? OK : INK} strokeWidth={sw} />
+      <text y={6} fill={lit ? OK : INK} fontSize={17} fontWeight={700} textAnchor="middle">M</text>
+      {lit && !small && <path d="M-22 -10 A 24 24 0 0 1 10 -22" fill="none" stroke={OK} strokeWidth={2} className="spin" />}
     </>);
     case "voltmetre": return g(<>
-      <circle r={16} fill="#1A1A1C" stroke={ACC} strokeWidth={2 / s} />
+      <circle r={16} fill={PAN} stroke={ACC} strokeWidth={sw} />
       <text y={6} fill={ACC} fontSize={17} fontWeight={700} textAnchor="middle">V</text>
+    </>);
+    case "amperemetre": return g(<>
+      <circle r={16} fill={PAN} stroke={ACC} strokeWidth={sw} />
+      <text y={6} fill={ACC} fontSize={17} fontWeight={700} textAnchor="middle">A</text>
     </>);
   }
 }
 
-function PartSvg({ p, label, volts, sim, selected }: { p: SPart; label?: string; volts: number; sim: ReturnType<typeof simulate> | null; selected: boolean }) {
+const BODY: Record<SKind, number> = { inter: 21, inverseur: 21, voltmetre: 16, amperemetre: 16, lampe: 15, moteur: 16, pile: 4, led: 11, resistance: 22, fil: 0 };
+
+function PartSvg({ p, label, volts, sim, selected }: { p: SPart; label?: string; volts: number; sim: SimState | null; selected: boolean }) {
   const [x1, y1] = px(p.a), [x2, y2] = px(p.b);
   const color = selected ? ACC : INK;
-  if (p.kind === "fil") {
-    const hot = sim && (sim.currents[p.id] ?? 0) > 0;
-    return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={selected ? ACC : hot ? INK : INK} strokeWidth={2.4} strokeLinecap="round" />;
-  }
+  if (p.kind === "fil") return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={selected ? ACC : INK} strokeWidth={2.4} strokeLinecap="round" />;
   const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
   const len = Math.hypot(x2 - x1, y2 - y1);
   const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
-  const body = p.kind === "inter" ? 21 : p.kind === "voltmetre" ? 16 : p.kind === "pile" ? 5 : p.kind === "led" ? 11 : 22;
+  const body = BODY[p.kind];
   const led = sim?.leds.find((l) => l.id === p.id);
+  const load = sim?.loads.find((l) => l.id === p.id);
   const vert = Math.abs(x2 - x1) < 1;
-  const [lx, ly] = vert ? [cx + 30, cy + 4] : [cx, cy - 24];
+  const [lx, ly] = vert ? [cx + 30, cy + 4] : [cx, cy - 26];
+  const fmt = (x: number, d = 1) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
   const sub = p.kind === "resistance" ? formatOhms(p.ohms ?? 1000) : p.kind === "pile" ? `${volts} V`
-    : p.kind === "led" && led ? (led.burnt ? "grillée" : led.lit ? `${led.mA.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mA` : "éteinte")
-    : p.kind === "voltmetre" && sim ? `${Math.abs(sim.volts[p.id] ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} V`
-    : p.kind === "inter" ? (p.closed ? "fermé" : "ouvert") : "";
+    : p.kind === "led" && led ? (led.burnt ? "grillée" : led.lit ? `${fmt(led.mA)} mA` : "éteinte")
+    : load ? (load.kind === "lampe" ? (load.on ? "allumée" : load.ratio > 0.3 ? "faible" : "éteinte") : load.on ? "tourne" : load.ratio > 0.3 ? "lent" : "arrêt")
+    : p.kind === "voltmetre" && sim ? `${fmt(Math.abs(sim.volts[p.id] ?? 0), 2)} V`
+    : p.kind === "amperemetre" && sim ? `${fmt(sim.amps[p.id] ?? 0)} mA`
+    : p.kind === "inter" ? (p.closed ? "fermé" : "ouvert") : p.kind === "inverseur" ? `pos. ${(p.pos ?? 0) + 1}` : "";
   const over = sim?.overloaded.includes(p.id);
+  const good = led?.lit || load?.on;
   return (
     <g>
       <g transform={`translate(${cx} ${cy}) rotate(${ang})`}>
         <line x1={-len / 2} y1={0} x2={-body} y2={0} stroke={color} strokeWidth={2.4} />
         <line x1={body} y1={0} x2={len / 2} y2={0} stroke={color} strokeWidth={2.4} />
-        {selected && <rect x={-body - 8} y={-20} width={body * 2 + 16} height={40} rx={8} fill="none" stroke={ACC} strokeDasharray="4 4" />}
-        <Symbol kind={p.kind} closed={p.closed} lit={led?.lit} burnt={led?.burnt} color={p.kind === "led" ? LEDS[p.color ?? "rouge"].hex : undefined} />
+        {selected && <rect x={-body - 8} y={-22} width={body * 2 + 16} height={44} rx={8} fill="none" stroke={ACC} strokeDasharray="4 4" />}
+        <Symbol kind={p.kind} closed={p.closed} pos={p.pos} lit={led?.lit || load?.on} glow={load?.kind === "lampe" ? load.ratio : undefined} burnt={led?.burnt} color={p.kind === "led" ? LEDS[p.color ?? "rouge"].hex : undefined} len={len} />
         {over && <circle r={26} fill={RED} opacity={0.25} />}
       </g>
       <text x={lx} y={ly} fill={selected ? ACC : INK} fontSize={13} fontWeight={700} textAnchor={vert ? "start" : "middle"}>{label}</text>
-      {sub && <text x={lx} y={ly + (vert ? 16 : -14)} fill={led?.lit ? OK : led?.burnt || over ? RED : MUT} fontSize={12} textAnchor={vert ? "start" : "middle"}>{sub}</text>}
+      {sub && <text x={lx} y={ly + (vert ? 16 : -14)} fill={good ? OK : led?.burnt || over ? RED : MUT} fontSize={12} textAnchor={vert ? "start" : "middle"}>{sub}</text>}
     </g>
   );
 }

@@ -13,20 +13,20 @@ export const Lock = () => (
 );
 
 /** Écran affiché sur un contenu pas encore débloqué. */
-export function Locked({ after, what }: { after: PathNode; what: string }) {
+export function Locked({ after, reason, what }: { after: PathNode; reason?: string; what: string }) {
   const { progress } = useProgress();
   const step = nextStep(progress);
   return (
     <section className="locked-screen">
       <div className="locked-icon"><Lock /></div>
       <h2>{what} est encore verrouillé</h2>
-      <p className="muted">Il se débloque quand tu valides l&apos;étape « {after.title} ».</p>
+      <p className="muted">{reason ? `${reason}.` : <>Il se débloque quand tu valides l&apos;étape « {after.title} ».</>}</p>
       <Link className="btn pri big" href={step.href}>Reprendre : {step.title} →</Link>
     </section>
   );
 }
 
 /** Mention « se débloque après … » sur une carte verrouillée. */
-export const LockedNote = ({ after }: { after: PathNode }) => (
-  <span className="card-meta locked-note"><Lock /> Après « {after.title} »</span>
+export const LockedNote = ({ after, reason }: { after?: PathNode; reason?: string }) => (
+  <span className="card-meta locked-note"><Lock /> {reason ?? `Après « ${after?.title} »`}</span>
 );
