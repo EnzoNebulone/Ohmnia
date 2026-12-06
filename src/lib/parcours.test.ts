@@ -11,6 +11,7 @@ const everything = {
   ...EMPTY_PROGRESS,
   read: FICHES.map((_, i) => i),
   quiz: Object.fromEntries(QUIZ.map((q, i) => [i, q.answer])),
+  quizPassed: COURS[1].chapitres.map((_, c) => c + 1),
   badges: ["lumiere"],
   missions: { veilleuse: 2, temoin: 2, usb: 2, escalier: 3 },
   montages: { "premiere-led": 1, courant: 2, diviseur: 3, panne: 1 },

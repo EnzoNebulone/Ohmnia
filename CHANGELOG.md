@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 2.2.0
+
+Livraison 2 des retours d'usage : le cours du niveau 1 refait sur le plan de « The Art of Electronics » (chapitre 1 et annexes). Textes, schémas et exercices originaux ; le livre sert de plan.
+
+- **15 chapitres au lieu de 8**, 54 fiches au lieu de 21 (environ 4 h 40 de lecture) : tension, courant, résistance ; lire et dessiner un schéma ; multimètre ; série, parallèle, Kirchhoff ; diviseur et Thévenin ; sources et énergie ; les résistances en vrai (code couleur, séries E12, CMS) ; signaux (efficace, décibels) ; l'oscilloscope ; condensateur et RC ; bobines et transformateurs ; diodes (redressement, lissage, zener) ; impédance et filtres ; un récepteur radio AM qui assemble tout ; dépanner avec méthode.
+- **Fiches plus lentes et plus détaillées** : chaque notion est expliquée, illustrée par un exemple chiffré, puis vérifiée.
+- **Une cinquantaine de schémas dessinés** dans les fiches : circuits, courbes, écrans d'oscilloscope, breadboard.
+- **88 questions de contrôle au fil des fiches** : la suite de la fiche s'ouvre quand on a trouvé la bonne réponse. On peut se tromper et réessayer.
+- **Encadrés « Astuce »** pour les gestes et réflexes pratiques.
+- **Plus de sertissage au niveau 1** : la fiche est remplacée par « Du schéma à la breadboard », la question de quiz aussi.
+- **Quiz** : 39 nouvelles questions et 7 nouveaux calculs générés (période, valeur de crête, transformateur, alimentation redressée, fréquence de coupure, réactance).
+- **Parcours** : les nouveaux chapitres prennent place dans le fil du niveau 1.
+- **Progression conservée** : un chapitre déjà lu en entier reste validé ; les fiches ajoutées apparaissent comme non lues, à découvrir. Les chapitres « Le condensateur » et « Dépanner » deviennent les chapitres 10 et 15, leurs quiz réussis restent acquis.
+
 ## 2.1.0
 
 Retours d'usage de la v2.0.
