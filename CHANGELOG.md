@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 2.4.0
+
+Missions 100 % conception de schéma, beaucoup plus de contenu, et un parcours en arbre.
+
+- **Les missions ne sont plus que de la conception de schéma** : l'ancien banc « choisir une résistance » disparaît. Chaque mission demande de choisir les bons composants, de calculer les résistances quand il le faut, et de dessiner le schéma jusqu'au dernier fil. Les étoiles déjà gagnées sur Veilleuse, Voyant, USB et Escalier sont gardées.
+- **Éditeur immersif** : comme l'établi 3D, tout est dans le rendu. Le cahier des charges, la boîte à outils, les réglages et la correction flottent sur la feuille, avec un bouton plein écran.
+- **Nouveaux composants** : lampe, moteur, ampèremètre et inverseur (deux positions, cliquer pour basculer), en plus de la pile, des résistances, des LED, des interrupteurs et du voltmètre.
+- **24 missions de conception** en trois paliers : 8 faciles, 8 moyennes, 8 difficiles (va-et-vient, feu de passage, presse « prêt et marche », trois postes, LED sur 24 V, va-et-vient avec témoin…). Chacune a plusieurs jeux de valeurs et a été vérifiée par une solution de référence.
+- **17 montages sur l'établi 3D**, classés facile, moyen, difficile : contrôler la pile, lire des résistances à l'ohmmètre, LED verte et bleue, deux LED en série, en parallèle, loi des mailles, alimenter le bas de la plaque, loi des nœuds, dépannages (LED à l'envers, résistance court-circuitée), feu tricolore, LED blanches en série.
+- **Parcours en arbre** : quatre branches qui montent en parallèle (cours, schémas, établi 3D, défis). Une étape s'ouvre dès que ses prérequis sont validés, si bien que plusieurs défis sont ouverts en même temps. Le palier moyen d'une branche s'ouvre après quelques réussites du palier facile, le difficile après quelques moyennes.
+- **Sommets facultatifs** : les missions et montages difficiles rapportent de l'XP mais ne sont pas exigés pour la certification.
+- Le tableau de bord affiche l'arbre du niveau, branche par branche, avec ce qui manque pour ouvrir chaque étape ; la célébration annonce les étapes qui viennent de s'ouvrir.
+
 ## 2.3.0
 
 Livraison 3 des retours d'usage : défis refaits, schéma dessiné de A à Z.

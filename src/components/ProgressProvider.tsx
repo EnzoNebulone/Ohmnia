@@ -6,7 +6,7 @@ import {
   type Criterion, type Progress, type Stats,
 } from "@/lib/progress";
 import { cloudConfigured, supabase } from "@/lib/supabase";
-import { LAST_LEVEL, NODE_XP, PARCOURS, currentIndex, nodeDone } from "@/lib/parcours";
+import { LAST_LEVEL, NODE_XP, PARCOURS, currentIndex, nodeDone, unlockedBy } from "@/lib/parcours";
 import { stepOf } from "@/lib/nextStep";
 import { levelOf } from "@/lib/progress";
 import Link from "next/link";
@@ -324,7 +324,9 @@ function Celebration({ party, progress, close }: { party: Party; progress: Progr
   let title: string;
   let sub: string;
   let next: { href: string; title: string; cta: string } | null = null;
+  let unlocked: string[] = [];
   if (party.kind === "node") {
+    unlocked = unlockedBy(progress, party.id).map((n) => n.title);
     const i = PARCOURS.findIndex((n) => n.id === party.id);
     const done = PARCOURS[i];
     title = "Étape validée !";
@@ -350,8 +352,13 @@ function Celebration({ party, progress, close }: { party: Party; progress: Progr
         <p className="muted">{sub}</p>
         {next && (
           <div className="party-next">
-            <small>Débloqué</small>
+            <small>{party.kind === "node" ? "Prochaine étape conseillée" : "Débloqué"}</small>
             <b>{next.title}</b>
+            {unlocked.length > 0 && (
+              <p className="small muted party-unlocked">
+                {unlocked.length > 1 ? `${unlocked.length} étapes s'ouvrent` : "S'ouvre"} : {unlocked.slice(0, 4).join(" · ")}{unlocked.length > 4 ? "…" : ""}
+              </p>
+            )}
           </div>
         )}
         <div className="seg center">

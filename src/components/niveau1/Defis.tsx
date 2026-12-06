@@ -32,7 +32,7 @@ export function DefiList({ level = 1 }: { level?: number }) {
                   <span className="card-top"><span className="tag ghost">{d.mode === "chrono" ? `${CHRONO} s chrono` : `${SERIE_LENGTH} questions`}</span></span>
                   <b className="card-title">{d.title}</b>
                   <span className="muted small">{d.pitch}</span>
-                  <LockedNote after={a.after} />
+                  <LockedNote after={a.after} reason={a.reason} />
                 </div>
               </li>
             );

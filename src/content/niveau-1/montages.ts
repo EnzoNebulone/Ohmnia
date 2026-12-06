@@ -15,8 +15,11 @@ export interface MontageCtx {
 
 export interface Check { label: string; ok: boolean }
 
+export type Difficulte = "facile" | "moyen" | "difficile";
+
 export interface Montage {
   id: string;
+  difficulty: Difficulte;
   title: string;
   client: string;
   brief: string;
@@ -32,10 +35,18 @@ const leds = (c: MontageCtx) => c.board.parts.filter((p) => p.kind === "led");
 const litLeds = (c: MontageCtx) => leds(c).filter((p) => c.sim.parts[p.id]?.lit);
 const noOverload = (c: MontageCtx) => !Object.values(c.sim.parts).some((p) => p.overloaded);
 const ma = (c: MontageCtx, id: string) => (c.sim.parts[id]?.current ?? 0) * 1000;
+const part = (c: MontageCtx, id: string) => c.board.parts.find((p) => p.id === id);
+/** Une mesure dont les sondes sont sur les bandes données (dans un sens ou dans l'autre si `both`). */
+const across = (m: Measure, a: string, b: string, both = false) =>
+  (stripOf(m.red) === a && stripOf(m.black) === b) || (both && stripOf(m.red) === b && stripOf(m.black) === a);
+const volt = (c: MontageCtx, a: string, b: string, lo: number, hi: number) =>
+  c.log.some((m) => m.mode === "V" && m.power && across(m, a, b) && m.value >= lo && m.value <= hi);
+const noDead = (c: MontageCtx) => !c.board.parts.some((p) => p.dead);
 
 export const MONTAGES: Montage[] = [
   {
     id: "premiere-led",
+    difficulty: "facile",
     title: "Première LED sur breadboard",
     client: "Tes premiers pas sur l'établi",
     brief: "Câble une LED rouge et sa résistance entre les rails du haut. Vise entre 5 et 20 mA, puis mesure la tension aux bornes de la LED pour vérifier qu'elle est passante.",
@@ -63,6 +74,7 @@ export const MONTAGES: Montage[] = [
   },
   {
     id: "courant",
+    difficulty: "moyen",
     title: "Mesurer le courant",
     client: "Contrôle qualité",
     brief: "Le montage est câblé. Mesure le courant qui traverse la LED avec le multimètre en ampèremètre, sans faire fondre son fusible.",
@@ -86,6 +98,7 @@ export const MONTAGES: Montage[] = [
   },
   {
     id: "diviseur",
+    difficulty: "moyen",
     title: "Diviseur de tension",
     client: "Atelier capteurs",
     brief: "Un module accepte au plus 3,3 V. À partir de la pile 9 V, fabrique une tension entre 2,8 et 3,2 V avec deux résistances, sans consommer plus de 3 mA.",
@@ -107,6 +120,7 @@ export const MONTAGES: Montage[] = [
   },
   {
     id: "panne",
+    difficulty: "difficile",
     title: "Dépannage : une LED reste éteinte",
     client: "Retour client",
     brief: "Deux LED devaient s'allumer en parallèle, chacune avec sa résistance. La verte reste éteinte. Trouve la panne au multimètre, puis répare.",
@@ -133,4 +147,340 @@ export const MONTAGES: Montage[] = [
     ],
     xpPerStar: 60,
   },
+  // ——— Faciles ———
+  {
+    id: "mesure-pile",
+    difficulty: "facile",
+    title: "Contrôler la pile",
+    client: "Avant tout montage",
+    brief: "Avant de câbler, on vérifie la source. Mesure la tension de la pile sur les rails du haut, sonde rouge au +, puis inverse les sondes pour voir le signe changer.",
+    tips: [
+      "Tourne le multimètre sur V⎓, puis pose les sondes dans deux trous des rails T+ et T−.",
+      "Une pile 9 V neuve affiche un peu plus de 9 V à vide ; usée, elle descend sous 8 V.",
+      "Sondes inversées, le multimètre affiche la même valeur avec un signe moins : rien ne casse.",
+    ],
+    start: [],
+    tray: { resistors: [], leds: [] },
+    checks: (c) => [
+      { label: "Tension de la pile mesurée, rouge au + (8,5 à 9,2 V)", ok: volt(c, "T+", "T-", 8.5, 9.2) },
+      { label: "Sondes inversées : la valeur devient négative", ok: volt(c, "T-", "T+", -9.2, -8.5) },
+    ],
+    xpPerStar: 40,
+  },
+  {
+    id: "led-verte",
+    difficulty: "facile",
+    title: "LED verte à 10 mA",
+    client: "Voyant de veille d'un ampli",
+    brief: "Câble une LED verte qui consomme entre 8 et 12 mA. Choisis la résistance par le calcul avant de la poser : R = (9 − 2,2) / I.",
+    tips: [
+      "Pour 10 mA : (9 − 2,2) / 0,010 ≈ 680 Ω.",
+      "Une résistance de plus fait moins de courant ; une de moins en fait plus.",
+      "La patte longue de la LED va côté +.",
+    ],
+    start: [],
+    tray: { resistors: [220, 330, 470, 680, 1000], leds: ["vert"] },
+    checks: (c) => {
+      const lit = litLeds(c).find((p) => p.color === "vert");
+      const i = lit ? ma(c, lit.id) : 0;
+      return [
+        { label: "LED verte allumée", ok: !!lit },
+        { label: "Courant entre 8 et 12 mA", ok: i >= 8 && i <= 12 },
+        { label: "Aucune LED grillée", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 40,
+  },
+  {
+    id: "led-bleue",
+    difficulty: "facile",
+    title: "LED bleue bien vive",
+    client: "Enseigne d'un bar à jeux",
+    brief: "Une LED bleue a un seuil plus haut, environ 3 V. Fais-la briller entre 15 et 25 mA sans dépasser son maximum de 30 mA.",
+    tips: [
+      "R = (9 − 3) / 0,020 = 300 Ω : la valeur E12 la plus proche est 330 Ω.",
+      "Avec 100 Ω, le courant dépasserait 50 mA : la LED grille.",
+      "Vérifie la puissance de la résistance : P = R × I².",
+    ],
+    start: [],
+    tray: { resistors: [100, 220, 330, 1000], leds: ["bleu"] },
+    checks: (c) => {
+      const lit = litLeds(c).find((p) => p.color === "bleu");
+      const i = lit ? ma(c, lit.id) : 0;
+      return [
+        { label: "LED bleue allumée", ok: !!lit },
+        { label: "Courant entre 15 et 25 mA", ok: i >= 15 && i <= 25 },
+        { label: "Résistance non surchargée", ok: !!lit && noOverload(c) },
+      ];
+    },
+    xpPerStar: 40,
+  },
+  {
+    id: "ohmmetre",
+    difficulty: "facile",
+    title: "Lire deux résistances",
+    client: "Tri du bac à composants",
+    brief: "Deux résistances sont plantées sur la breadboard, hors tension. Mesure chacune à l'ohmmètre pour vérifier qu'elle correspond à ses anneaux.",
+    tips: [
+      "Tourne le multimètre sur Ω. La pile doit rester coupée : sous tension, la mesure est faussée.",
+      "Pose une sonde dans la demi-colonne de chaque patte.",
+      "La tolérance est de 5 % : 4,7 kΩ peut afficher entre 4,47 et 4,94 kΩ.",
+    ],
+    start: [
+      { id: "o1", kind: "resistor", a: "b4", b: "b9", ohms: 4700 },
+      { id: "o2", kind: "resistor", a: "h14", b: "h20", ohms: 330 },
+    ],
+    tray: { resistors: [], leds: [] },
+    checks: (c) => {
+      const ohm = (id: string, v: number) => {
+        const p = part(c, id);
+        return !!p && c.log.some((m) => m.mode === "ohm" && !m.power && across(m, stripOf(p.a), stripOf(p.b), true) && Math.abs(m.value - v) / v < 0.06);
+      };
+      return [
+        { label: "Première résistance mesurée hors tension (4,7 kΩ)", ok: ohm("o1", 4700) },
+        { label: "Seconde résistance mesurée hors tension (330 Ω)", ok: ohm("o2", 330) },
+      ];
+    },
+    xpPerStar: 40,
+  },
+  // ——— Moyens ———
+  {
+    id: "deux-serie",
+    difficulty: "moyen",
+    title: "Deux LED, une résistance",
+    client: "Balisage d'une maquette de train",
+    brief: "Allume deux LED rouges en série avec une seule résistance, entre 8 et 15 mA. En série, le même courant traverse tout, et les seuils s'additionnent : 9 − 2 × 2 = 5 V restent pour la résistance.",
+    tips: [
+      "R = 5 / 0,010 = 500 Ω : prends 470 Ω.",
+      "En série, la cathode de la première LED va sur l'anode de la seconde, dans la même demi-colonne.",
+      "Une seule boucle : pile, résistance, LED, LED, retour au −.",
+    ],
+    start: [],
+    tray: { resistors: [220, 470, 1000], leds: ["rouge", "rouge"] },
+    checks: (c) => {
+      const lit = litLeds(c);
+      const cur = lit.map((p) => ma(c, p.id));
+      const series = lit.length >= 2 && Math.abs(cur[0] - cur[1]) < 0.5 && Math.abs(c.sim.sourceCurrent * 1000 - cur[0]) < 0.5;
+      return [
+        { label: "Deux LED allumées", ok: lit.length >= 2 },
+        { label: "Montées en série : le même courant partout", ok: series },
+        { label: "Courant entre 8 et 15 mA", ok: series && cur[0] >= 8 && cur[0] <= 15 },
+        { label: "Une seule résistance", ok: c.board.parts.filter((p) => p.kind === "resistor").length === 1 },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "parallele",
+    difficulty: "moyen",
+    title: "Deux voyants en parallèle",
+    client: "Tableau de bord d'un kart",
+    brief: "Une LED rouge et une LED jaune, chacune avec sa propre résistance, en parallèle sur la pile. Chacune entre 8 et 20 mA.",
+    tips: [
+      "En parallèle, chaque branche voit les 9 V : on calcule chaque résistance comme si l'autre n'existait pas.",
+      "Ne mets pas une seule résistance pour deux LED en parallèle : la plus basse en seuil prendrait tout le courant.",
+      "Rouge : (9 − 2) / 0,012 ≈ 580 Ω, jaune : (9 − 2,1) / 0,012 ≈ 575 Ω.",
+    ],
+    start: [],
+    tray: { resistors: [220, 470, 680, 1000], leds: ["rouge", "jaune"] },
+    checks: (c) => {
+      const r = litLeds(c).find((p) => p.color === "rouge"), y = litLeds(c).find((p) => p.color === "jaune");
+      const ok = (p?: Part) => !!p && ma(c, p.id) >= 8 && ma(c, p.id) <= 20;
+      return [
+        { label: "LED rouge entre 8 et 20 mA", ok: ok(r) },
+        { label: "LED jaune entre 8 et 20 mA", ok: ok(y) },
+        { label: "Deux résistances, une par branche", ok: c.board.parts.filter((p) => p.kind === "resistor").length >= 2 },
+        { label: "Rien ne chauffe", ok: noOverload(c) },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "mailles",
+    difficulty: "moyen",
+    title: "Vérifier la loi des mailles",
+    client: "TP de physique",
+    brief: "Le montage est câblé. Mesure la tension aux bornes de la résistance, puis celle de la LED. Leur somme doit retrouver la tension de la pile.",
+    tips: [
+      "Le voltmètre se branche en parallèle : une sonde de chaque côté du composant, sans rien débrancher.",
+      "Sonde rouge du côté du +, pour lire une valeur positive.",
+      "U pile = U R + U LED : c'est la loi des mailles.",
+    ],
+    start: [
+      { id: "l1", kind: "wire", a: "T+:4", b: "a4", wire: "#d33" },
+      { id: "l2", kind: "resistor", a: "b4", b: "b9", ohms: 470 },
+      { id: "l3", kind: "led", a: "c9", b: "c13", color: "rouge" },
+      { id: "l4", kind: "wire", a: "d13", b: "T-:13", wire: "#222" },
+    ],
+    tray: { resistors: [470], leds: ["rouge"] },
+    checks: (c) => {
+      const r = part(c, "l2"), d = part(c, "l3");
+      return [
+        { label: "Tension de la pile mesurée", ok: volt(c, "T+", "T-", 8.5, 9.2) },
+        { label: "Tension de la résistance mesurée (6,5 à 7,3 V)", ok: !!r && volt(c, stripOf(r.a), stripOf(r.b), 6.5, 7.3) },
+        { label: "Tension de la LED mesurée (1,8 à 2,3 V)", ok: !!d && volt(c, stripOf(d.a), stripOf(d.b), 1.8, 2.3) },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "rails-bas",
+    difficulty: "moyen",
+    title: "Alimenter le bas de la plaque",
+    client: "Préparer un grand montage",
+    brief: "Les rails du bas ne sont pas alimentés. Relie-les à ceux du haut, vérifie 9 V entre B+ et B−, puis allume une LED rouge câblée sur la moitié basse de la plaque.",
+    tips: [
+      "Deux fils : T+ vers B+ et T− vers B−. Surtout pas T+ vers B− : court-circuit.",
+      "La moitié basse, ce sont les rangées f à j.",
+      "Une LED rouge avec 470 Ω fait environ 15 mA.",
+    ],
+    start: [],
+    tray: { resistors: [470, 1000], leds: ["rouge"] },
+    checks: (c) => {
+      const low = (h: string) => /^(B[+-]|L\d+)$/.test(stripOf(h));
+      const lit = litLeds(c).find((p) => low(p.a) && low(p.b));
+      return [
+        { label: "9 V mesurés entre B+ et B−", ok: volt(c, "B+", "B-", 8.5, 9.2) },
+        { label: "Une LED allumée sur la moitié basse", ok: !!lit },
+        { label: "Courant de la LED sous 20 mA", ok: !!lit && ma(c, lit.id) <= 20 },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  // ——— Difficiles ———
+  {
+    id: "noeuds",
+    difficulty: "difficile",
+    title: "Vérifier la loi des nœuds",
+    client: "TP de physique",
+    brief: "Deux branches en parallèle sont câblées. Mesure le courant total fourni par la pile, puis celui d'une branche. Le total est la somme des branches. Remets tout en ordre à la fin.",
+    tips: [
+      "Pour le total : retire le fil rouge qui part du rail +, et insère l'ampèremètre à sa place.",
+      "Pour une branche : ouvre cette branche seulement, par exemple en retirant le fil noir qui la ramène au −.",
+      "Ne pose jamais l'ampèremètre aux bornes de la pile : fusible fondu.",
+    ],
+    start: [
+      { id: "n1", kind: "wire", a: "T+:2", b: "a2", wire: "#d33" },
+      { id: "n2", kind: "resistor", a: "b2", b: "b7", ohms: 470 },
+      { id: "n3", kind: "led", a: "c7", b: "c11", color: "rouge" },
+      { id: "n4", kind: "wire", a: "d11", b: "T-:11", wire: "#222" },
+      { id: "n5", kind: "resistor", a: "e2", b: "f16", ohms: 330 },
+      { id: "n6", kind: "led", a: "g16", b: "g20", color: "vert" },
+      { id: "n7", kind: "wire", a: "h20", b: "T-:20", wire: "#222" },
+    ],
+    tray: { resistors: [330, 470], leds: ["rouge", "vert"] },
+    checks: (c) => {
+      const amps = c.log.filter((m) => m.mode === "A" && m.power);
+      return [
+        { label: "Courant total mesuré (30 à 40 mA)", ok: amps.some((m) => m.value >= 30 && m.value <= 40) },
+        { label: "Courant d'une branche mesuré (12 à 23 mA)", ok: amps.some((m) => m.value >= 12 && m.value <= 23) },
+        { label: "Montage remis en état : deux LED allumées", ok: litLeds(c).length >= 2 },
+      ];
+    },
+    xpPerStar: 90,
+  },
+  {
+    id: "led-inversee",
+    difficulty: "difficile",
+    title: "Dépannage : le voyant muet",
+    client: "Retour SAV",
+    brief: "Ce voyant ne s'allume pas, alors que la pile est bonne. Cherche la panne au voltmètre, puis répare sans rien griller.",
+    tips: [
+      "Une LED bloquée garde presque toute la tension de la pile à ses bornes.",
+      "Une LED a un sens : anode (patte longue) côté +, cathode côté −.",
+      "Retire la LED à la pince, puis repose-la dans le bon sens.",
+    ],
+    start: [
+      { id: "i1", kind: "wire", a: "T+:8", b: "a8", wire: "#d33" },
+      { id: "i2", kind: "resistor", a: "b8", b: "b13", ohms: 470 },
+      { id: "i3", kind: "led", a: "c17", b: "c13", color: "rouge" },
+      { id: "i4", kind: "wire", a: "d17", b: "T-:17", wire: "#222" },
+    ],
+    tray: { resistors: [470], leds: ["rouge"] },
+    checks: (c) => [
+      { label: "Panne cherchée au voltmètre (au moins deux mesures)", ok: c.log.filter((m) => m.mode === "V" && m.power).length >= 2 },
+      { label: "Tension de blocage vue aux bornes de la LED (plus de 8 V)", ok: c.log.some((m) => m.mode === "V" && m.power && Math.abs(m.value) > 8 && !across(m, "T+", "T-", true)) },
+      { label: "Voyant allumé, sous 20 mA", ok: litLeds(c).some((p) => ma(c, p.id) <= 20) },
+    ],
+    xpPerStar: 90,
+  },
+  {
+    id: "resistance-court",
+    difficulty: "difficile",
+    title: "Contrôle avant mise sous tension",
+    client: "Carte d'un apprenti",
+    brief: "Un apprenti a câblé ce voyant. Avant d'allumer, contrôle-le à l'ohmmètre : un défaut grillerait la LED. Trouve-le, corrige, puis mets sous tension.",
+    tips: [
+      "Pile coupée, ohmmètre aux bornes de la résistance : tu dois lire sa valeur.",
+      "Si tu lis presque 0 Ω, quelque chose la court-circuite. Regarde bien tous les fils.",
+      "Ne mets la pile en marche qu'une fois le défaut corrigé.",
+    ],
+    start: [
+      { id: "c1", kind: "wire", a: "T+:3", b: "a3", wire: "#d33" },
+      { id: "c2", kind: "resistor", a: "b3", b: "b9", ohms: 1000 },
+      { id: "c3", kind: "wire", a: "c3", b: "c9", wire: "#e8a317" },
+      { id: "c4", kind: "led", a: "d9", b: "d14", color: "jaune" },
+      { id: "c5", kind: "wire", a: "e14", b: "T-:14", wire: "#222" },
+    ],
+    tray: { resistors: [1000], leds: ["jaune"] },
+    checks: (c) => [
+      { label: "Court-circuit repéré à l'ohmmètre, hors tension (moins de 10 Ω)", ok: c.log.some((m) => m.mode === "ohm" && !m.power && m.value < 10 && across(m, "H3", "H9", true)) },
+      { label: "Voyant allumé entre 5 et 10 mA", ok: litLeds(c).some((p) => ma(c, p.id) >= 5 && ma(c, p.id) <= 10) },
+      { label: "Aucune LED grillée sur la plaque", ok: noDead(c) },
+    ],
+    xpPerStar: 90,
+  },
+  {
+    id: "trois-led",
+    difficulty: "difficile",
+    title: "Feu tricolore de maquette",
+    client: "Club de modélisme",
+    brief: "Rouge, jaune et vert allumés ensemble, chacun au moins 4 mA, mais la pile ne doit pas fournir plus de 25 mA en tout pour durer le week-end.",
+    tips: [
+      "Trois branches en parallèle : le courant de la pile est la somme des trois.",
+      "25 mA pour trois, c'est environ 8 mA chacune : R ≈ (9 − 2) / 0,008 ≈ 870 Ω.",
+      "Vérifie le total avec la fiche : elle affiche ce que débite la pile.",
+    ],
+    start: [],
+    tray: { resistors: [330, 470, 1000, 2200], leds: ["rouge", "jaune", "vert"] },
+    checks: (c) => {
+      const lit = litLeds(c);
+      const colors = new Set(lit.map((p) => p.color));
+      return [
+        { label: "Rouge, jaune et vert allumées", ok: colors.size >= 3 },
+        { label: "Chaque LED à 4 mA au moins", ok: colors.size >= 3 && lit.every((p) => ma(c, p.id) >= 4) },
+        { label: "La pile fournit 25 mA au plus", ok: colors.size >= 3 && c.sim.sourceCurrent <= 0.025 },
+      ];
+    },
+    xpPerStar: 90,
+  },
+  {
+    id: "blanches-serie",
+    difficulty: "difficile",
+    title: "Deux LED blanches sur 9 V",
+    client: "Liseuse de chevet",
+    brief: "Deux LED blanches en série sur la pile 9 V, entre 10 et 20 mA. Leurs seuils de 3 V chacune ne laissent que 3 V à la résistance : le calcul doit être juste.",
+    tips: [
+      "R = (9 − 3 − 3) / 0,015 = 200 Ω : prends 220 Ω.",
+      "Avec 100 Ω, le courant dépasse 25 mA ; avec 470 Ω, il tombe sous 7 mA.",
+      "Une erreur de câblage en série éteint les deux : contrôle au voltmètre si rien ne s'allume.",
+    ],
+    start: [],
+    tray: { resistors: [100, 220, 470], leds: ["blanc", "blanc"] },
+    checks: (c) => {
+      const lit = litLeds(c).filter((p) => p.color === "blanc");
+      const cur = lit.map((p) => ma(c, p.id));
+      const series = lit.length >= 2 && Math.abs(cur[0] - cur[1]) < 0.5;
+      return [
+        { label: "Deux LED blanches allumées", ok: lit.length >= 2 },
+        { label: "En série", ok: series },
+        { label: "Courant entre 10 et 20 mA", ok: series && cur[0] >= 10 && cur[0] <= 20 },
+      ];
+    },
+    xpPerStar: 90,
+  },
 ];
+
+/** Ordre d'affichage et du parcours : par difficulté. */
+export const DIFF_ORDER: Difficulte[] = ["facile", "moyen", "difficile"];
+export const montagesOf = (d: Difficulte) => MONTAGES.filter((m) => m.difficulty === d);

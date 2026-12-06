@@ -2,7 +2,7 @@
  * Profil et progression de l'apprenant. Stockés dans le navigateur pour l'instant ;
  * l'interface ProgressStore permettra de brancher une base de données.
  */
-import { MISSIONS } from "@/content/niveau-1";
+import { CONCEPTIONS } from "@/engine/conceptions";
 import { COURS } from "@/content/cours";
 import { LEGACY_FICHES } from "@/content/niveau-1/cours";
 import { PARCOURS, nodeDone, type NodeKind, type PathNode } from "./parcours";
@@ -223,7 +223,7 @@ export const BADGES: Badge[] = [
   { id: "fiches", name: "Théorie en poche", description: "Lire toutes les fiches du niveau 1" },
   { id: "quiz", name: "Sans faute", description: "Tous les quiz du niveau 1 sans faute" },
   { id: "parfait", name: "Du premier coup", description: "3 étoiles sur une mission" },
-  { id: "mainsure", name: "Main sûre", description: "4 missions à 2 étoiles ou plus" },
+  { id: "mainsure", name: "Main sûre", description: "8 missions à 2 étoiles ou plus" },
   { id: "eclair", name: "Calcul éclair", description: "8 bonnes réponses au défi" },
   { id: "etabli", name: "Sur l'établi", description: "Valider un premier montage en 3D" },
   { id: "mesureur", name: "Main de mesureur", description: "Mesurer un courant sans faire fondre le fusible" },
@@ -257,7 +257,8 @@ export interface Criterion {
 export function criteria(p: Progress, level: number): Criterion[] {
   const groups: [NodeKind, string][] = [["cours", "chapitres de cours"], ["mission", "missions à 2 étoiles"], ["montage", "montages de l'établi"], ["defi", "défis réussis"]];
   return groups.flatMap(([kind, label]) => {
-    const nodes = PARCOURS.filter((n) => n.level === level && n.kind === kind);
+    // Les sommets difficiles sont facultatifs : ils ne comptent pas pour la certification.
+    const nodes = PARCOURS.filter((n) => n.level === level && n.kind === kind && !n.optional);
     if (!nodes.length) return [];
     const ok = nodes.filter((n) => nodeDone(p, n)).length;
     return [{ label: `${nodes.length} ${label}`, ok: ok === nodes.length, detail: `${ok}/${nodes.length}`, ratio: ok / nodes.length }];
@@ -269,7 +270,7 @@ export const criteriaLevel1 = (p: Progress) => criteria(p, 1);
 /** Avancement de chaque niveau, de 0 à 1. */
 export function levelProgress(p: Progress): number[] {
   return LEVELS.map((_, i) => {
-    const steps = PARCOURS.filter((n) => n.level === i + 1 && n.kind !== "certif");
+    const steps = PARCOURS.filter((n) => n.level === i + 1 && n.kind !== "certif" && !n.optional);
     if (!steps.length) return 0;
     if (p.certificates[`niveau${i + 1}`]) return 1;
     return steps.filter((n) => nodeDone(p, n)).length / steps.length;
@@ -296,13 +297,14 @@ export function skills(p: Progress): Skill[] {
   const read = (i: number) => (p.read.includes(i) ? 1 : 0);
   const quiz = (ch: number) => (quizPassed(p, 1, ch) ? 1 : 0);
   const stars = (id: string) => (p.missions[id] ?? 0) / 3;
-  const allStars = MISSIONS.reduce((s, m) => s + stars(m.id), 0) / MISSIONS.length;
+  const allStars = CONCEPTIONS.reduce((s, m) => s + stars(m.id), 0) / CONCEPTIONS.length;
   const defi = Math.min(p.bestDefi / 8, 1);
   return [
     { name: "Loi d'Ohm", level: 1, value: pct(0.2 * read(0) + 0.2 * read(1) + 0.2 * quiz(1) + 0.4 * defi), detail: "Fiches 1 et 2, quiz, défi" },
     { name: "Puissance et échauffement", level: 1, value: pct(0.4 * read(2) + 0.3 * defi + 0.3 * allStars), detail: "Fiche 3, défi, missions" },
     { name: "LED et résistance de limitation", level: 1, value: pct(0.2 * read(3) + 0.3 * quiz(1) + 0.5 * allStars), detail: "Fiche 4, quiz, missions" },
-    { name: "Montage en série", level: 1, value: pct(stars("escalier")), detail: "Mission escalier" },
+    { name: "Montage en série", level: 1, value: pct((stars("escalier") + stars("sch-deux-mains") + stars("sch-guirlande")) / 3), detail: "Missions escalier, deux mains, guirlande" },
+    { name: "Lecture et conception de schémas", level: 1, value: pct(allStars), detail: `${CONCEPTIONS.length} missions de conception` },
     { name: "Prévention du risque électrique", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && (n.kind === "montage" || ["2.1", "2.2", "2.3"].includes(n.ref)))), detail: "Cours 1 à 3, consignations sur l'établi" },
     { name: "Protections et dimensionnement", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && (n.kind === "mission" || ["2.4", "2.5", "2.6", "ib", "chute", "terre"].includes(n.ref)))), detail: "Cours 4 à 6, missions, défis" },
     { name: "Lecture de schémas", level: 3, value: 0, detail: "Niveau 3" },

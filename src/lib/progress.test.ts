@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CONCEPTIONS } from "@/engine/conceptions";
 import { FICHES, QUIZ } from "@/content/niveau-1";
 import { EMPTY_PROGRESS, criteriaLevel1, dayKey, levelProgress, markActive, migrate, rankOf, skills, streak } from "./progress";
 
@@ -35,7 +36,7 @@ describe("profil et progression", () => {
     expect(rankOf({ ...EMPTY_PROGRESS, certificates: { niveau1: { date: "2026-12-06", code: "X" } } })).toBe("Apprenti certifié");
   });
   it("garde les compétences entre 0 et 100", () => {
-    const full = { ...EMPTY_PROGRESS, read: [0, 1, 2, 3], quiz: { 0: 1, 1: 1, 2: 2 }, bestDefi: 20, badges: ["serie"], missions: { veilleuse: 3, temoin: 3, usb: 3, escalier: 3 } };
+    const full = { ...EMPTY_PROGRESS, read: [0, 1, 2, 3], quiz: { 0: 1, 1: 1, 2: 2 }, bestDefi: 20, badges: ["serie"], missions: Object.fromEntries(CONCEPTIONS.map((m) => [m.id, 3])) };
     for (const s of skills(full).filter((x) => x.level === 1)) expect(s.value).toBe(100);
     for (const s of skills(EMPTY_PROGRESS)) expect(s.value).toBe(0);
   });

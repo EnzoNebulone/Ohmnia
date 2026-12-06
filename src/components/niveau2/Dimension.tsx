@@ -31,7 +31,7 @@ export function DimensionList() {
                   <span className="card-top"><span className="card-num">{i + 1}</span></span>
                   <b className="card-title">{m.title}</b>
                   <span className="muted small">{m.client}</span>
-                  <LockedNote after={a.after} />
+                  <LockedNote after={a.after} reason={a.reason} />
                 </div>
               </li>
             );

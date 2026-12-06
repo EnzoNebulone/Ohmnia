@@ -10,7 +10,7 @@ import {
   AVATAR_COLORS, BADGES, EMPTY_PROGRESS, GOALS, LEVELS, XP_PER_LEVEL, dayKey, formatDay, levelOf, levelProgress,
   migrate, parseDay, rankOf, skills, streak, type Goal, type Profile,
 } from "@/lib/progress";
-import { MISSIONS } from "@/content/niveau-1";
+import { CONCEPTIONS, DIFFICULTES } from "@/engine/conceptions";
 
 export function ProfilePage() {
   const { progress, loaded } = useProgress();
@@ -91,7 +91,7 @@ function ProfileView() {
   const days = streak(progress.activeDays);
   const lp = levelProgress(progress);
   const sk = skills(progress);
-  const stars = MISSIONS.reduce((s, m) => s + (progress.missions[m.id] ?? 0), 0);
+  const stars = CONCEPTIONS.reduce((s, m) => s + (progress.missions[m.id] ?? 0), 0);
 
   return (
     <main>
@@ -204,11 +204,11 @@ function ProfileView() {
               <table className="mtable">
                 <thead><tr><th>Mission</th><th>Étoiles</th><th className="num">Essais</th></tr></thead>
                 <tbody>
-                  {MISSIONS.map((m) => {
+                  {CONCEPTIONS.map((m) => {
                     const st = progress.missions[m.id] ?? 0;
                     return (
                       <tr key={m.id}>
-                        <td>{m.title}</td>
+                        <td>{m.title} <span className={`diff diff-${m.difficulty}`}>{DIFFICULTES[m.difficulty].label}</span></td>
                         <td><span className="stars" aria-label={`${st} étoiles sur 3`}>{"★".repeat(st)}<s>{"★".repeat(3 - st)}</s></span></td>
                         <td className="num">{progress.tries[m.id] ?? 0}</td>
                       </tr>
@@ -217,7 +217,7 @@ function ProfileView() {
                 </tbody>
               </table>
             </div>
-            <p className="muted small">{stars} étoiles sur {MISSIONS.length * 3}</p>
+            <p className="muted small">{stars} étoiles sur {CONCEPTIONS.length * 3}</p>
           </div>
           <div>
             <h2>Statistiques</h2>
