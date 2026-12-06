@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 2.5.0
+
+Le fil rouge devient un chemin, et chaque notion des cours se pratique enfin.
+
+- **Fil rouge en chemin** : le tableau de bord montre le niveau chapitre par chapitre, comme une route qui serpente. Chaque étape est un hexagone (vert coché quand c'est fait, jaune quand c'est ouvert, gris verrouillé, étoile pour les sommets facultatifs), les étapes qui s'ouvrent ensemble sont côte à côte, et un trophée ferme chaque chapitre. Un bandeau suit le chapitre affiché avec un bouton pour continuer, une flèche en bas à droite ramène à l'étape en cours, un clic sur un hexagone montre l'objectif ou ce qui manque pour l'ouvrir.
+- **Moteur dans le temps** : condensateurs, bobines, diodes, zeners, transformateur et générateur de signaux (sinus, carré, triangle, modulation AM) sont simulés pas à pas.
+- **19 nouvelles missions de schéma** rattachées aux chapitres 5 à 14 : diviseur sous charge, piles en série et en parallèle, puissance d'une résistance, GBF et valeur efficace, horloge, oscilloscope deux voies, constante de temps RC, minuterie, diode de roue libre, transformateur, anti-inversion, zener 5 V, redressement simple et pont de Graetz, filtres passe-bas et passe-haut, circuit accordé, détecteur AM. Chacune a une solution de référence vérifiée.
+- **Éditeur de schéma** : nouveaux composants (condensateur, bobine, diode, zener, GBF réglable, oscilloscope à deux voies, transformateur, module de charge) et un écran d'oscilloscope avec V/div, temps/div, crête à crête, efficace, moyenne et fréquence.
+- **Établi 3D** : condensateurs (électrolytiques polarisés qui éclatent montés à l'envers, céramiques), diodes, générateur à la place de la pile et un oscilloscope posé sur la table avec sa sonde et sa pince de masse. Le circuit vit en temps réel : une LED s'éteint doucement, un condensateur se charge à l'écran.
+- **7 nouveaux montages 3D** : lire le code couleur sans étiquettes, premier signal à l'oscilloscope, LED qui clignote au GBF, LED qui s'éteint doucement, courbe de charge d'un condensateur, redresser et lisser, adoucir des créneaux.
+- Les nouvelles missions et les nouveaux montages s'ouvrent dans le parcours après le chapitre de cours correspondant.
+
 ## 2.4.0
 
 Missions 100 % conception de schéma, beaucoup plus de contenu, et un parcours en arbre.

@@ -9,6 +9,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { COLS, ROWS, RAILS, allHoles, holesOfStrip, parseHole, stripOf, type BoardState, type HoleId, type Part } from "@/engine/breadboard";
 import { colorBands, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
+import { formatFarads } from "@/engine/schema";
 import { Fx } from "./fx";
 
 const LED_RGB: Record<LedColor, number> = { rouge: 0xff2a1a, jaune: 0xffc400, vert: 0x22dd44, bleu: 0x2a6bff, blanc: 0xf4f4ff };
@@ -36,7 +37,11 @@ export interface SceneInput {
   /** Action de l'outil en main, pour le mettre en évidence. */
   tool: string;
   fuse: boolean;
-  tray: { resistors: number[]; leds: LedColor[] };
+  tray: { resistors: number[]; leds: LedColor[]; caps?: number[]; diodes?: boolean; hideValues?: boolean };
+  /** Générateur à la place de la pile (son affichage), ou null pour la pile 9 V. */
+  gen?: string | null;
+  /** Oscilloscope sur la table : où sont la pointe et la pince de masse. */
+  scope?: { tip: HoleId | null; gnd: HoleId | null } | null;
   /** Contenu de la fiche de contrôle posée sur la table. */
   sheet: { title: string; brief: string; checks: { label: string; ok: boolean }[]; footer: string; canValidate: boolean; done: number | null };
 }
@@ -91,6 +96,11 @@ export class EtabliScene {
   private previewGroup = new THREE.Group();
   private selRing: THREE.Mesh;
   private selected: THREE.Object3D | null = null;
+  private scopeGroup: THREE.Group | null = null;
+  private scopeProbes = new THREE.Group();
+  private scopeCanvas = document.createElement("canvas");
+  private scopeTex: THREE.CanvasTexture | null = null;
+  private genKey = "";
 
   constructor(private host: HTMLElement, private ev: SceneEvents) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -136,7 +146,7 @@ export class EtabliScene {
     this.sheetTex = new THREE.CanvasTexture(this.sheetCanvas);
     this.sheetTex.anisotropy = 8;
     this.buildSheet();
-    this.scene.add(this.partsGroup, this.probesGroup, this.trayGroup, this.previewGroup);
+    this.scene.add(this.partsGroup, this.probesGroup, this.trayGroup, this.previewGroup, this.scopeProbes);
     this.fx = new Fx(this.scene);
     // Anneau lumineux sous l'outil en main.
     this.selRing = new THREE.Mesh(new THREE.RingGeometry(1, 1.25, 48), new THREE.MeshBasicMaterial({ color: 0xffc700, transparent: true, opacity: 0.9, toneMapped: false, side: THREE.DoubleSide, depthWrite: false }));
@@ -508,6 +518,25 @@ export class EtabliScene {
           band.quaternion.copy(body.quaternion);
           g.add(band);
         });
+      } else if (p.kind === "capacitor") {
+        this.capacitorMesh(g, p, a, b, mid);
+      } else if (p.kind === "diode") {
+        const y = 0.8;
+        const dir = b.clone().sub(a).normalize();
+        const bodyLen = Math.min(Math.max(len - 1, 0.6), 1.6);
+        const ea = mid.clone().addScaledVector(dir, -bodyLen / 2).setY(y);
+        const eb = mid.clone().addScaledVector(dir, bodyLen / 2).setY(y);
+        g.add(this.leg(a, ea), this.leg(b, eb));
+        const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, bodyLen - 0.35, 6, 12), new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.4 }));
+        body.position.copy(mid).setY(y);
+        body.quaternion.copy(q);
+        body.castShadow = true;
+        // Bague grise : la cathode.
+        const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 14), new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.5 }));
+        ring.position.copy(mid).setY(y).addScaledVector(dir, bodyLen / 2 - 0.3);
+        ring.quaternion.copy(q);
+        g.add(body, ring);
       } else {
         const st = input.sim.parts[p.id];
         const color = LED_RGB[p.color ?? "rouge"];
@@ -559,6 +588,191 @@ export class EtabliScene {
   }
 
 
+  /** Condensateur : électrolytique bleu debout (bande − côté b), ou céramique jaune. Éclaté s'il est mort. */
+  private capacitorMesh(g: THREE.Group, p: Part, a: THREE.Vector3, b: THREE.Vector3, mid: THREE.Vector3) {
+    const f = p.farads ?? 1e-4;
+    const dir = b.clone().sub(a).normalize();
+    if (f >= 1e-6) {
+      const k = Math.log10(f * 1e6);
+      const r = Math.min(0.5 + k * 0.16, 1.0);
+      const h = 1.2 + k * 0.4;
+      const y = 0.35;
+      g.add(this.leg(a, mid.clone().addScaledVector(dir, -0.3).setY(y)), this.leg(b, mid.clone().addScaledVector(dir, 0.3).setY(y)));
+      const dead = !!p.dead;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24), new THREE.MeshStandardMaterial({ color: dead ? 0x2a1d14 : 0x1d3f8a, roughness: 0.45 }));
+      body.position.copy(mid).setY(y + h / 2);
+      body.castShadow = true;
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.12, h * 0.96, r * 0.7), new THREE.MeshStandardMaterial({ color: dead ? 0x3a2a1a : 0xcfd6e6 }));
+      stripe.position.copy(mid).setY(y + h / 2).addScaledVector(dir, r - 0.03);
+      stripe.rotation.y = -Math.atan2(dir.z, dir.x);
+      const top = new THREE.Mesh(dead ? new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2) : new THREE.CylinderGeometry(r * 0.98, r * 0.98, 0.04, 24), new THREE.MeshStandardMaterial({ color: dead ? 0x6b5a4a : 0xb8bcc4, metalness: 0.7, roughness: 0.3 }));
+      top.position.copy(mid).setY(y + h + (dead ? 0 : 0.02));
+      if (dead) top.scale.set(1, 0.6, 1);
+      g.add(body, stripe, top);
+      g.add(this.label("+", a.x + 0.45, a.z - 0.45, 0.8, "#ffc700"));
+      if (dead) {
+        const soot = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24), new THREE.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: 0.75, depthWrite: false }));
+        soot.rotation.x = -Math.PI / 2;
+        soot.position.copy(mid).setY(0.03);
+        g.add(soot);
+        if (!this.deadSeen.has(p.id)) {
+          this.deadSeen.add(p.id);
+          if (this.built) { this.fx.burst(mid.clone().setY(y + h), 0xcfd6e6); this.fx.spark(mid.clone().setY(y + h)); }
+        }
+      }
+    } else {
+      const y = 1.1;
+      g.add(this.leg(a, mid.clone().addScaledVector(dir, -0.2).setY(y - 0.5)), this.leg(b, mid.clone().addScaledVector(dir, 0.2).setY(y - 0.5)));
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.28, 24), new THREE.MeshStandardMaterial({ color: 0xd99a2b, roughness: 0.5 }));
+      disc.position.copy(mid).setY(y);
+      disc.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-dir.z, 0, dir.x));
+      disc.castShadow = true;
+      g.add(disc);
+    }
+  }
+
+  /** Générateur à la place de la pile : façade avec son réglage. */
+  private setGen(label: string | null | undefined) {
+    const key = label ?? "";
+    if (key === this.genKey) return;
+    this.genKey = key;
+    const nine = this.scene.getObjectByName("label9v");
+    const band = this.scene.getObjectByName("band9v");
+    const old = this.scene.getObjectByName("genpanel");
+    if (old) { old.parent?.remove(old); }
+    if (nine) nine.visible = !label;
+    if (band) band.visible = !label;
+    const sw = this.tools.find((t) => t.userData.action === "power");
+    if (sw) sw.userData.label = label ? "Sortie du générateur : clique pour l'activer ou la couper" : "Interrupteur de la pile : clique pour mettre sous tension ou couper";
+    if (!label) return;
+    const cv = document.createElement("canvas");
+    Object.assign(cv, { width: 256, height: 384 });
+    const x = cv.getContext("2d")!;
+    x.fillStyle = "#16171b";
+    x.fillRect(0, 0, 256, 384);
+    x.fillStyle = "#FFC700";
+    x.font = "bold 46px sans-serif";
+    x.textAlign = "center";
+    const [kind, ...rest] = label.split(" · ");
+    x.fillText(kind.split(" ")[0], 128, 70);
+    x.fillStyle = "#0c2a16";
+    x.fillRect(24, 110, 208, 150);
+    x.fillStyle = "#7dff9a";
+    x.font = "bold 34px monospace";
+    const words = [kind.split(" ").slice(1).join(" "), ...rest];
+    words.forEach((w, i) => x.fillText(w, 128, 160 + i * 46));
+    const tex = new THREE.CanvasTexture(cv);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 8.1), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    panel.name = "genpanel";
+    panel.rotation.x = -Math.PI / 2;
+    panel.position.set(0, 4.63, 0.3);
+    nine?.parent?.add(panel);
+  }
+
+  /** L'oscilloscope : boîtier incliné, écran vivant, sonde jaune et pince de masse. */
+  private buildScope() {
+    const g = new THREE.Group();
+    g.name = "scope";
+    g.position.set(17, FRONT_Y, -17.5);
+    g.rotation.y = -0.35;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(16, 8.5, 7), new THREE.MeshStandardMaterial({ color: 0x2b2d33, roughness: 0.55 }));
+    body.position.set(0, 4.25, 0);
+    body.castShadow = true;
+    g.add(body);
+    const face = new THREE.Group();
+    face.position.set(0, 4.25, 3.51);
+    face.rotation.x = -0.15;
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(15, 7.6, 0.2), new THREE.MeshStandardMaterial({ color: 0x1a1b1f }));
+    face.add(bezel);
+    Object.assign(this.scopeCanvas, { width: 640, height: 448 });
+    this.scopeTex = new THREE.CanvasTexture(this.scopeCanvas);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 6.6), new THREE.MeshBasicMaterial({ map: this.scopeTex, toneMapped: false }));
+    screen.position.set(-2.2, 0, 0.12);
+    face.add(screen);
+    for (const [i, c] of [0xffc700, 0x4fc3ff, 0x9a9aa0, 0x9a9aa0].entries()) {
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.5, 20), new THREE.MeshStandardMaterial({ color: c, roughness: 0.4 }));
+      knob.rotation.x = Math.PI / 2;
+      knob.position.set(4.4 + (i % 2) * 1.8, 2 - Math.floor(i / 2) * 1.9, 0.3);
+      face.add(knob);
+    }
+    const bnc = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.8, 16), new THREE.MeshStandardMaterial({ color: 0xbfc3c8, metalness: 0.8, roughness: 0.3 }));
+    bnc.rotation.x = Math.PI / 2;
+    bnc.position.set(4.4, -2.4, 0.4);
+    bnc.name = "scopebnc";
+    face.add(bnc);
+    g.add(face);
+    g.add(this.label("OSCILLOSCOPE", -2.2, 3.9, 6, "#9a9aa0"));
+    this.scene.add(g);
+    this.scopeGroup = this.tool(g, "tool:scope", "Oscilloscope : clique-le, puis le point à observer, puis la masse", false);
+    this.drawScope([], "");
+  }
+
+  /** Trace de l'oscilloscope (pas de temps régulier). */
+  drawScope(v: number[], info: string, vdiv = 1) {
+    if (!this.scopeTex) return;
+    const c = this.scopeCanvas;
+    const x = c.getContext("2d")!;
+    const W = c.width, H = c.height - 48;
+    x.fillStyle = "#07140c";
+    x.fillRect(0, 0, c.width, c.height);
+    x.strokeStyle = "#1c3a26";
+    for (let i = 0; i <= 10; i++) { x.lineWidth = i === 5 ? 2 : 1; x.beginPath(); x.moveTo((i * W) / 10, 0); x.lineTo((i * W) / 10, H); x.stroke(); }
+    for (let i = 0; i <= 8; i++) { x.lineWidth = i === 4 ? 2 : 1; x.beginPath(); x.moveTo(0, (i * H) / 8); x.lineTo(W, (i * H) / 8); x.stroke(); }
+    if (v.length > 1) {
+      x.strokeStyle = "#FFC700";
+      x.lineWidth = 3;
+      x.shadowColor = "#FFC700";
+      x.shadowBlur = 8;
+      x.beginPath();
+      v.forEach((y, i) => {
+        const px = (i / (v.length - 1)) * W;
+        const py = H / 2 - (y / (vdiv * 4)) * (H / 2);
+        if (i) x.lineTo(px, Math.max(-5, Math.min(H + 5, py))); else x.moveTo(px, py);
+      });
+      x.stroke();
+      x.shadowBlur = 0;
+    }
+    x.fillStyle = "#7dff9a";
+    x.font = "bold 26px monospace";
+    x.textAlign = "left";
+    x.fillText(info || "CH1 · pose la sonde", 12, c.height - 14);
+    this.scopeTex.needsUpdate = true;
+  }
+
+  private rebuildScopeProbes(input: SceneInput) {
+    this.clear(this.scopeProbes);
+    if (!input.scope || !this.scopeGroup) return;
+    const bnc = this.scene.getObjectByName("scopebnc")!;
+    const jack = bnc.getWorldPosition(new THREE.Vector3());
+    const { tip, gnd } = input.scope;
+    if (!tip && !gnd) return;
+    if (tip) {
+      const t = holePos(tip).setY(0.05);
+      const top = t.clone().add(new THREE.Vector3(0.3, 4, -1));
+      this.scopeProbes.add(this.tube([jack, jack.clone().add(new THREE.Vector3(0, 1, 3)), top.clone().lerp(jack, 0.5).setY(top.y + 2), top], 0.13, 0x2a2a2e, 0.7));
+      const dir = t.clone().sub(top).normalize();
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.3, 3.2, 12), new THREE.MeshStandardMaterial({ color: 0xffc700 }));
+      handle.position.copy(top).addScaledVector(dir, 1.6);
+      handle.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
+      handle.userData.keepEmissive = true;
+      const hook = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 1.2, 8), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.9, roughness: 0.2 }));
+      hook.position.copy(t).addScaledVector(dir, -0.4);
+      hook.quaternion.copy(handle.quaternion);
+      this.scopeProbes.add(handle, hook);
+      if (gnd) {
+        const gp = holePos(gnd).setY(0.4);
+        const from = top.clone().addScaledVector(dir, 2.4);
+        this.scopeProbes.add(this.tube([from, from.clone().lerp(gp, 0.5).setY(2.2), gp.clone().setY(1), gp], 0.07, 0x111111, 0.6));
+        const clip = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.8, 0.9), new THREE.MeshStandardMaterial({ color: 0x111111 }));
+        clip.position.copy(gp).setY(0.7);
+        this.scopeProbes.add(clip);
+      }
+    }
+    this.scopeProbes.userData.action = "scope:away";
+    this.scopeProbes.userData.label = "Sonde de l'oscilloscope : clique-la pour la ranger";
+    if (!this.tools.includes(this.scopeProbes)) this.tools.push(this.scopeProbes);
+  }
+
   private buildBattery() {
     const g = new THREE.Group();
     g.position.set(-26, FRONT_Y, -2);
@@ -568,8 +782,10 @@ export class EtabliScene {
     g.add(body);
     const band = new THREE.Mesh(new THREE.BoxGeometry(6.05, 2, 5), new THREE.MeshStandardMaterial({ color: 0xffc700 }));
     band.position.set(0, 2.3, 0.5);
+    band.name = "band9v";
     g.add(band);
     const nine = this.label("9V", 0, 0.5, 3, "#0f0f10");
+    nine.name = "label9v";
     nine.position.y = 4.62;
     g.add(nine);
     // Interrupteur : clic = marche / arrêt.
@@ -793,6 +1009,8 @@ export class EtabliScene {
     base.receiveShadow = true;
     this.trayGroup.add(base);
     const y0 = FRONT_Y + 0.8;
+    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.diodes ? 1 : 0);
+    const rowX = (i: number) => (items <= 5 ? 4 + i * 2.4 : -2 + i * Math.min(2.4, 18 / items));
     // Bobines de fil.
     WIRE_COLORS.forEach(([c, name], i) => {
       const g = new THREE.Group();
@@ -818,9 +1036,53 @@ export class EtabliScene {
       }
       g.add(cyl, dome);
       g.rotation.z = Math.PI / 2.4;
-      g.position.set(4 + i * 2.4, y0 + 0.6, 14.6);
+      g.position.set(rowX(i), y0 + 0.6, 14.6);
       this.trayGroup.add(this.tool(g, `tool:led:${col}`, `LED ${LEDS[col].name.toLowerCase()} : clique-la, puis l'anode (+) et la cathode`));
     });
+    // Condensateurs et diodes, à la suite des LED.
+    (tray.caps ?? []).forEach((f, i) => {
+      const g = new THREE.Group();
+      if (f >= 1e-6) {
+        const k = Math.log10(f * 1e6);
+        const r = Math.min(0.5 + k * 0.16, 1.0);
+        const h = 1.2 + k * 0.4;
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24), new THREE.MeshStandardMaterial({ color: 0x1d3f8a, roughness: 0.45 }));
+        body.position.y = h / 2;
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.12, h * 0.96, r * 0.7), new THREE.MeshStandardMaterial({ color: 0xcfd6e6 }));
+        stripe.position.set(r - 0.03, h / 2, 0);
+        g.add(body, stripe);
+      } else {
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.28, 24), new THREE.MeshStandardMaterial({ color: 0xd99a2b, roughness: 0.5 }));
+        disc.rotation.x = Math.PI / 2;
+        disc.position.y = 0.7;
+        g.add(disc);
+      }
+      const x = rowX(tray.leds.length + i);
+      g.position.set(x, y0, 14.2);
+      g.children.forEach((m) => (m.castShadow = true));
+      const tag = this.label(formatFarads(f).replace(" ", ""), x, 16.4, 1.9, "#f2f2f2");
+      tag.position.y = y0 + 0.02;
+      this.trayGroup.add(tag);
+      this.trayGroup.add(this.tool(g, `tool:capacitor:${f}`, `Condensateur ${formatFarads(f)}${f >= 1e-6 ? " électrolytique : borne + d'abord, puis la borne − (bande claire)" : " céramique : clique-le, puis deux trous"}`));
+    });
+    if (tray.diodes) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.9, 6, 12), new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.4 }));
+      body.rotation.z = Math.PI / 2;
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 14), new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.5 }));
+      ring.rotation.z = Math.PI / 2;
+      ring.position.x = 0.45;
+      const lead = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 6), new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.9, roughness: 0.3 }));
+      lead.rotation.z = Math.PI / 2;
+      g.add(body, ring, lead);
+      g.rotation.y = Math.PI / 2;
+      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0));
+      g.position.set(x, y0 + 0.4, 14.6);
+      const tag = this.label("1N4007", x, 16.4, 2.2, "#f2f2f2");
+      tag.position.y = y0 + 0.02;
+      this.trayGroup.add(tag);
+      this.trayGroup.add(this.tool(g, "tool:diode", "Diode 1N4007 : clique l'anode, puis la cathode (bague grise)"));
+    }
     // Résistances, couchées, étiquetées.
     const n = tray.resistors.length;
     const step = Math.min(2.6, 31 / Math.max(n, 1));
@@ -840,10 +1102,12 @@ export class EtabliScene {
       g.add(lead);
       g.rotation.y = Math.PI / 2;
       g.position.set(-15.5 + step / 2 + i * step, y0 + 0.4, 19.3);
-      const tag = this.label(formatOhms(ohms).replace(" ", ""), g.position.x, 21.6, Math.min(2.4, step * 0.95), "#f2f2f2");
-      tag.position.y = y0 + 0.02;
-      this.trayGroup.add(tag);
-      this.trayGroup.add(this.tool(g, `tool:resistor:${ohms}`, `Résistance ${formatOhms(ohms)} : clique-la, puis clique les deux trous`));
+      if (!tray.hideValues) {
+        const tag = this.label(formatOhms(ohms).replace(" ", ""), g.position.x, 21.6, Math.min(2.4, step * 0.95), "#f2f2f2");
+        tag.position.y = y0 + 0.02;
+        this.trayGroup.add(tag);
+      }
+      this.trayGroup.add(this.tool(g, `tool:resistor:${ohms}`, tray.hideValues ? "Résistance sans étiquette : lis ses anneaux, puis clique les deux trous" : `Résistance ${formatOhms(ohms)} : clique-la, puis clique les deux trous`));
     });
   }
 
@@ -856,6 +1120,9 @@ export class EtabliScene {
     this.drawSheet(input.sheet);
     this.rebuildParts(input);
     this.rebuildProbes(input);
+    if (input.scope !== undefined && input.scope !== null && !this.scopeGroup) this.buildScope();
+    this.rebuildScopeProbes(input);
+    this.setGen(input.gen);
     this.built = true;
     this.select(input.tool);
     this.drawPreview();
@@ -882,7 +1149,7 @@ export class EtabliScene {
     glow(this.selected, 0x000000);
     this.selected = o;
     glow(o, 0x5a4600);
-    this.selRing.visible = !!o && o.visible;
+    this.selRing.visible = !!o && o.visible && o !== this.scopeGroup;
   }
 
   /** Aperçu du fil ou du composant entre le premier trou choisi et le trou survolé. */
@@ -891,7 +1158,7 @@ export class EtabliScene {
     const inp = this.input;
     if (!inp?.pending || !this.hovered || this.hovered === inp.pending) return;
     const [, kind, value] = inp.tool.split(":");
-    if (!["wire", "resistor", "led"].includes(kind)) return;
+    if (!["wire", "resistor", "led", "capacitor", "diode"].includes(kind)) return;
     const a = holePos(inp.pending);
     const b = holePos(this.hovered);
     const same = kind !== "wire" && stripOf(inp.pending) === stripOf(this.hovered);

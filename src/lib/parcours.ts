@@ -173,11 +173,31 @@ const NIVEAU_1_NODES: PathNode[] = [
   montage("resistance-court", [C(4)], sommetM),
 ];
 
+/**
+ * Les missions et montages rattachés à un chapitre (champ `chapitre`) s'insèrent d'eux-mêmes
+ * juste après les étapes de ce chapitre.
+ */
+function withChapters(nodes: PathNode[], extra: { node: PathNode; ch: number }[]): PathNode[] {
+  const out = [...nodes];
+  for (const { node, ch } of extra) {
+    if (out.some((n) => n.id === node.id)) continue;
+    let at = out.findIndex((n) => n.id === C(ch));
+    while (at + 1 < out.length && out[at + 1].kind !== "cours" && !out[at + 1].optional) at++;
+    out.splice(at + 1, 0, node);
+  }
+  return out;
+}
+const tierOpts = (d: Difficulte, s: Opts, m: Opts): Opts => (d === "moyen" ? s : d === "difficile" ? m : {});
+const NIVEAU_1_ALL = withChapters(NIVEAU_1_NODES, [
+  ...CONCEPTIONS.filter((m) => m.chapitre).map((m) => ({ ch: m.chapitre!, node: schema(m.id, [C(m.chapitre!)], tierOpts(m.difficulty, moyenS, sommetS)) })),
+  ...MONTAGES.filter((m) => m.chapitre).map((m) => ({ ch: m.chapitre!, node: montage(m.id, [C(m.chapitre!)], tierOpts(m.difficulty, moyenM, sommetM)) })),
+]);
+
 const NIVEAU_1: PathNode[] = [
-  ...NIVEAU_1_NODES,
+  ...NIVEAU_1_ALL,
   {
     id: "certif", level: 1, kind: "certif", ref: "niveau1", title: "Certification · Bases de l'électricité", goal: "Toutes les étapes du niveau validées, sommets facultatifs",
-    href: "/profil", after: NIVEAU_1_NODES.filter((n) => !n.optional).map((n) => n.id), branch: "certif",
+    href: "/profil", after: NIVEAU_1_ALL.filter((n) => !n.optional).map((n) => n.id), branch: "certif",
   },
 ];
 
@@ -346,4 +366,46 @@ export const chapterOpen = (p: Progress, level: number, ch: number) => access(p,
 /** Le niveau de l'étape en cours (le dernier niveau quand tout est fait). */
 export function currentLevel(p: Progress): number {
   return PARCOURS[currentIndex(p)]?.level ?? LAST_LEVEL;
+}
+
+/** Un chapitre du chemin : ses étapes, rangées en lignes (une ligne = des étapes ouvertes ensemble). */
+export interface PathSection { level: number; chapter: number; title: string; rows: PathNode[][] }
+
+const TIER: Record<Difficulte, number> = { facile: 1, moyen: 2, difficile: 3 };
+
+/** Le chapitre d'une étape : le plus avancé des chapitres dont elle dépend. */
+function chapterOf(n: PathNode, memo = new Map<string, number>()): number {
+  if (memo.has(n.id)) return memo.get(n.id)!;
+  let ch = 0;
+  if (n.kind === "cours") ch = parseCoursRef(n.ref)[1];
+  else for (const id of n.after) { const m = BY_ID.get(id)!; if (m.level === n.level) ch = Math.max(ch, chapterOf(m, memo)); }
+  memo.set(n.id, ch || 1);
+  return ch || 1;
+}
+
+/** Le chemin d'un niveau, chapitre par chapitre, comme une route qui serpente. */
+export function pathSections(level: number): PathSection[] {
+  const memo = new Map<string, number>();
+  const nodes = levelNodes(level).filter((n) => n.kind !== "certif");
+  const byCh = new Map<number, PathNode[]>();
+  for (const n of nodes) {
+    const ch = chapterOf(n, memo);
+    byCh.set(ch, [...(byCh.get(ch) ?? []), n]);
+  }
+  const titles = COURS[level].chapitres;
+  return [...byCh.entries()].sort(([a], [b]) => a - b).map(([chapter, list]) => {
+    const depth = new Map<string, number>();
+    const d = (n: PathNode): number => {
+      if (depth.has(n.id)) return depth.get(n.id)!;
+      let x = n.kind === "cours" ? 0 : n.difficulty ? TIER[n.difficulty] : n.kind === "defi" && n.after.some((id) => !id.startsWith("cours") && !id.startsWith("n2-cours")) ? 2 : 1;
+      for (const id of n.after) { const m = list.find((y) => y.id === id); if (m) x = Math.max(x, d(m) + 1); }
+      depth.set(n.id, x);
+      return x;
+    };
+    const rows: PathNode[][] = [];
+    for (const n of list) (rows[d(n)] ??= []).push(n);
+    // Pas plus de trois hexagones côte à côte : les lignes trop longues se replient.
+    const folded = rows.filter(Boolean).flatMap((r) => Array.from({ length: Math.ceil(r.length / 3) }, (_, i) => r.slice(i * 3, i * 3 + 3)));
+    return { level, chapter, title: titles[chapter - 1] ?? `Chapitre ${chapter}`, rows: folded };
+  });
 }

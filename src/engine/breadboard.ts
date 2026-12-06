@@ -6,7 +6,7 @@
  * sur toute la longueur (T+ et T− en haut, B+ et B− en bas). La pile arrive par un bornier
  * à vis sur les rails du haut ; ceux du bas ne sont alimentés que si on les relie.
  */
-import { solve, type Component } from "./circuit";
+import { solve, type Component, type SimMemory, type SolveResult, type Wave } from "./circuit";
 import type { LedColor } from "./leds";
 
 export const COLS = 30;
@@ -70,7 +70,7 @@ export const holeLabel = (h: HoleId) => {
   return `${p.row}${p.col}`;
 };
 
-export type PartKind = "resistor" | "led" | "wire";
+export type PartKind = "resistor" | "led" | "wire" | "capacitor" | "diode";
 
 export interface Part {
   id: string;
@@ -82,7 +82,9 @@ export interface Part {
   color?: LedColor;
   /** Couleur de gaine d'un fil. */
   wire?: string;
-  /** LED grillée : elle ne conduit plus. */
+  /** Condensateur, en farads (électrolytique dès 1 µF : a est la borne +). */
+  farads?: number;
+  /** LED grillée, condensateur éclaté : ne conduit plus. */
   dead?: boolean;
 }
 
@@ -93,19 +95,32 @@ export interface Board {
   volts: number;
   /** Les fils de la pile sont-ils raccordés au bornier ? */
   supply: boolean;
+  /** Générateur de signaux à la place de la pile. */
+  gen?: Generator;
 }
+
+export interface Generator { wave: Wave; /** Résistance interne (50 Ω pour un GBF, presque rien pour un transformateur). */ ohms: number; label: string }
+
+/** Un électrolytique : polarisé, 25 V au plus. */
+export const electro = (f: number) => f >= 1e-6;
 
 
 /** Le circuit que voit le moteur : nœuds = bandes de contact. */
 export function netlist(board: Board, opts: { withSource?: boolean } = {}): Component[] {
   const comps: Component[] = [];
   const withSource = opts.withSource ?? board.power;
-  if (withSource && board.supply) comps.push({ kind: "source", id: "pile", plus: "T+", minus: "T-", volts: board.volts, internalOhms: 1.5 });
+  if (withSource && board.supply) {
+    comps.push(board.gen
+      ? { kind: "source", id: "pile", plus: "T+", minus: "T-", volts: 0, internalOhms: board.gen.ohms, wave: board.gen.wave }
+      : { kind: "source", id: "pile", plus: "T+", minus: "T-", volts: board.volts, internalOhms: 1.5 });
+  }
   for (const p of board.parts) {
     const a = stripOf(p.a);
     const b = stripOf(p.b);
     if (p.kind === "wire") comps.push({ kind: "wire", id: p.id, a, b });
     else if (p.kind === "resistor") comps.push({ kind: "resistor", id: p.id, a, b, ohms: p.ohms ?? 1000, maxWatts: 0.25 });
+    else if (p.kind === "capacitor") { if (!p.dead) comps.push({ kind: "capacitor", id: p.id, a, b, farads: p.farads ?? 1e-4, polarized: electro(p.farads ?? 1e-4), maxVolts: 25 }); }
+    else if (p.kind === "diode") comps.push({ kind: "diode", id: p.id, anode: a, cathode: b, vf: 0.7, rs: 0.5, imax: 30 });
     else if (!p.dead) comps.push({ kind: "led", id: p.id, anode: a, cathode: b, color: p.color ?? "rouge" });
   }
   return comps;
@@ -143,6 +158,51 @@ export function simulate(board: Board, probes?: Probes): BoardState {
   }
   const sourceCurrent = r.components.pile?.current ?? 0;
   return { volts: r.voltages, parts, sourceCurrent, short: sourceCurrent > 1 };
+}
+
+/** Le circuit change-t-il avec le temps (condensateur, signal) ? */
+export const isLive = (board: Board) => !!board.gen || board.parts.some((p) => p.kind === "capacitor" && !p.dead);
+
+function stateOf(board: Board, r: SolveResult): BoardState {
+  const parts: BoardState["parts"] = {};
+  for (const p of board.parts) {
+    const c = r.components[p.id];
+    if (!c) continue;
+    parts[p.id] = { current: c.current, voltage: c.voltage, power: c.power, lit: c.kind === "led" ? c.conducting && c.current > 0.0005 : undefined, burnt: c.burnt, overloaded: c.overloaded };
+  }
+  const sourceCurrent = r.components.pile?.current ?? 0;
+  return { volts: r.voltages, parts, sourceCurrent, short: Math.abs(sourceCurrent) > 1 };
+}
+
+/** Un pas de simulation dans le temps : la mémoire des condensateurs avance. */
+export function stepBoard(board: Board, mem: SimMemory, t: number, dt: number, probes?: Probes): BoardState {
+  const comps = netlist(board);
+  if (probes?.mode === "A" && probes.red && probes.black && stripOf(probes.red) !== stripOf(probes.black)) {
+    comps.push({ kind: "resistor", id: "__shunt", a: stripOf(probes.red), b: stripOf(probes.black), ohms: 0.05, maxWatts: 1e9 });
+  }
+  if (!comps.length) return { volts: {}, parts: {}, sourceCurrent: 0, short: false };
+  const r = solve(comps, "T-", { t, dt, mem });
+  for (const c of comps) if (c.kind === "capacitor") mem.vc[c.id] = r.components[c.id].voltage;
+  const s = stateOf(board, r);
+  const sh = r.components.__shunt;
+  if (sh) s.parts.__shunt = { current: sh.current, voltage: sh.voltage, power: sh.power };
+  return s;
+}
+
+/** Moyenne de plusieurs états : ce que voit l'œil (LED) et ce qu'affiche un multimètre. */
+export function averageStates(states: BoardState[]): BoardState {
+  const n = Math.max(states.length, 1);
+  const last = states.at(-1) ?? { volts: {}, parts: {}, sourceCurrent: 0, short: false };
+  const volts: Record<string, number> = {};
+  for (const k of Object.keys(last.volts)) volts[k] = states.reduce((s, x) => s + (x.volts[k] ?? 0), 0) / n;
+  const parts: BoardState["parts"] = {};
+  for (const [id, p] of Object.entries(last.parts)) {
+    const cur = states.reduce((s, x) => s + (x.parts[id]?.current ?? 0), 0) / n;
+    const pow = states.reduce((s, x) => s + (x.parts[id]?.power ?? 0), 0) / n;
+    parts[id] = { ...p, current: cur, power: pow, lit: p.lit === undefined ? undefined : cur > 0.0005, burnt: states.some((x) => x.parts[id]?.burnt) && (p.lit === undefined || cur > 0.03), overloaded: pow > 0.25 && p.overloaded !== undefined };
+  }
+  const src = states.reduce((s, x) => s + Math.abs(x.sourceCurrent), 0) / n;
+  return { volts, parts, sourceCurrent: src, short: src > 1 };
 }
 
 export type MeterMode = "V" | "A" | "ohm" | "beep";

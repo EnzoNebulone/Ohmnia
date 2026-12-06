@@ -132,6 +132,8 @@ function vaEtVient(): P[] {
   return [...G, wire([0, 0], [2, 0]), k1, k2, wire([4, 0], [6, 0]), wire([4, 1], [6, 1]), wire([8, 1], [8, 2]), place(lampe, [8, 2], [8, 4]), wire([8, 4], [8, 8]), wire([0, 8], [8, 8])];
 }
 
+/** Les 24 missions de la v2.4 (sans chapitre) ; les suivantes ont leur propre fichier de tests. */
+const BASE = CONCEPTIONS.filter((m) => !m.chapitre);
 const grade = (m: ConceptionMission, parts: P[], v: Variant, n = 1) => gradeConception(m, sheetOf(parts), v, n);
 const fails = (m: ConceptionMission, parts: P[], v: Variant) => grade(m, parts, v).checks.filter((c) => !c.ok).map((c) => c.text);
 
@@ -175,11 +177,11 @@ describe("feuille de schéma", () => {
 
 describe("missions de conception", () => {
   it("24 missions, 8 par palier, ids uniques", () => {
-    expect(CONCEPTIONS).toHaveLength(24);
-    for (const d of Object.keys(DIFFICULTES)) expect(CONCEPTIONS.filter((m) => m.difficulty === d)).toHaveLength(8);
-    expect(new Set(CONCEPTIONS.map((m) => m.id)).size).toBe(24);
+    expect(BASE).toHaveLength(24);
+    for (const d of Object.keys(DIFFICULTES)) expect(BASE.filter((m) => m.difficulty === d)).toHaveLength(8);
+    expect(new Set(CONCEPTIONS.map((m) => m.id)).size).toBe(CONCEPTIONS.length);
   });
-  it.each(CONCEPTIONS.map((m) => [m.id, m] as const))("%s : la solution de référence a 3 étoiles pour chaque variante", (id, m) => {
+  it.each(BASE.map((m) => [m.id, m] as const))("%s : la solution de référence a 3 étoiles pour chaque variante", (id, m) => {
     expect(SOLUTIONS[id], id).toBeDefined();
     for (const v of m.variants) expect(fails(m, SOLUTIONS[id](v), v), `${id} à ${v.volts} V`).toEqual([]);
   });

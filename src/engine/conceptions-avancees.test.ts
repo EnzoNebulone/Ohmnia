@@ -1,0 +1,174 @@
+import { describe, expect, it } from "vitest";
+import { CAPS, INDUCTANCES, WATTS, sheetOf, secondaryOf, type Pt, type SKind, type SPart } from "./schema";
+import { CONCEPTIONS, gradeConception, type ConceptionMission, type Variant } from "./conceptions";
+import { AVANCEES } from "./conceptions-avancees";
+import { E12 } from "./e12";
+import type { Wave } from "./circuit";
+
+type P = Omit<SPart, "id">;
+const wire = (a: Pt, b: Pt): P => ({ kind: "fil", a, b });
+const pile = (a: Pt, b: Pt): P => ({ kind: "pile", a, b });
+const G: P[] = [pile([0, 2], [0, 6]), wire([0, 0], [0, 2]), wire([0, 6], [0, 8])];
+const GBF = (wave: Wave): P[] => [{ kind: "gbf", a: [0, 2], b: [0, 6], wave }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8])];
+
+/** Élément d'une chaîne ; `flip` le retourne (borne a en bas ou à droite). */
+type El = Omit<P, "a" | "b"> & { flip?: boolean };
+const place = (e: El, a: Pt, b: Pt): P => {
+  const { flip, ...rest } = e;
+  return flip ? { ...rest, a: b, b: a } : { ...rest, a, b };
+};
+function branches(src: P[], top: El[], cols: El[][]): P[] {
+  const out = [...src];
+  top.forEach((e, i) => out.push(place(e, [2 * i, 0], [2 * i + 2, 0])));
+  const xs = 2 * top.length, xe = xs + 2 * cols.length;
+  out.push(wire([xs, 0], [xe, 0]), wire([0, 8], [xe, 8]));
+  cols.forEach((col, i) => {
+    const x = xs + 2 * (i + 1);
+    col.forEach((e, j) => out.push(place(e, [x, 2 * j], [x, 2 * j + 2])));
+    out.push(wire([x, 2 * col.length], [x, 8]));
+  });
+  return out;
+}
+/** Une voie d'oscilloscope aux bornes de la colonne x (de y 0 à 2), posée en x + 1. */
+const scopeOn = (x: number, ch: 1 | 2 = 1): P[] => [wire([x, 0], [x + 1, 0]), { kind: "oscillo", ch, a: [x + 1, 0], b: [x + 1, 2] }, wire([x + 1, 2], [x, 2])];
+
+const R = (ohms: number, watts?: number): El => ({ kind: "resistance", ohms, ...(watts ? { watts } : {}) });
+const C = (farads: number): El => ({ kind: "condensateur", farads });
+const RL = (ohms: number): El => ({ kind: "charge", ohms });
+const D: El = { kind: "diode" };
+const S: El = { kind: "inter" };
+const best = <T,>(xs: T[], score: (x: T) => number) => xs.reduce((a, b) => (score(b) < score(a) ? b : a));
+const pairs = <A, B>(as: A[], bs: B[]) => as.flatMap((a) => bs.map((b) => [a, b] as [A, B]));
+const m = (id: string) => CONCEPTIONS.find((x) => x.id === id)!;
+const preset = (id: string, v: Variant) => m(id).palette.secteur!(v).wave;
+
+const SOL: Record<string, (v: Variant) => P[]> = {
+  "diviseur-charge": (v) => {
+    const t = v.p!.target, L = v.load!;
+    const [r1, r2] = best(pairs(E12, E12).filter(([a, b]) => v.volts / (a + (b * L) / (b + L)) * 1000 <= v.total! * 0.9), ([a, b]) => {
+      const p = (b * L) / (b + L);
+      return Math.abs((v.volts * p) / (a + p) - t);
+    });
+    return [...branches(G, [], [[R(r1), R(r2)]]), wire([2, 2], [4, 2]), place(RL(L), [4, 2], [4, 4]), wire([4, 4], [4, 8]), wire([2, 8], [4, 8])];
+  },
+  "piles-serie": () => [pile([2, 0], [0, 0]), pile([4, 0], [2, 0]), pile([6, 0], [4, 0]), place(S, [6, 0], [8, 0]), { kind: "lampe", a: [8, 0], b: [8, 2] }, wire([8, 2], [8, 8]), wire([0, 8], [8, 8]), wire([0, 0], [0, 8])],
+  "piles-parallele": () => [pile([0, 2], [0, 6]), pile([2, 2], [2, 6]), wire([0, 2], [0, 0]), wire([0, 0], [4, 0]), wire([2, 0], [2, 2]), wire([0, 6], [0, 8]), wire([2, 6], [2, 8]), wire([0, 8], [4, 8]), { kind: "lampe", a: [4, 0], b: [4, 2] }, wire([4, 2], [4, 8])],
+  "resistance-puissance": (v) => {
+    const pm = (v.p!.min + v.p!.max) / 2;
+    const r = best(E12, (x) => Math.abs(v.volts ** 2 / x - pm));
+    const w = WATTS.find((x) => x >= (v.volts ** 2 / r) * 1.1)!;
+    return branches(G, [], [[R(r, w)]]);
+  },
+  "gbf-efficace": (v) => [...branches(GBF({ shape: "sine", peak: v.p!.rms * Math.SQRT2 * 1.005, freq: v.p!.f }), [], [[RL(v.load!)]]), ...scopeOn(2)],
+  "horloge-carre": (v) => [...branches(GBF({ shape: "square", peak: v.p!.high / 2, offset: v.p!.high / 2, freq: v.p!.f }), [], [[RL(v.load!)]]), ...scopeOn(2)],
+  "oscillo-deux-voies": (v) => {
+    const [r1, r2] = best(pairs(E12, E12).filter(([a, b]) => a + b >= 1000), ([a, b]) => Math.abs((a + b) / b - v.p!.k));
+    return [{ kind: "gbf", a: [0, 2], b: [0, 6], wave: { shape: "sine", peak: 1, freq: 1000 } }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8]), wire([0, 0], [4, 0]), wire([0, 8], [4, 8]),
+      place(R(r1), [2, 0], [2, 2]), place(R(r2), [2, 2], [2, 4]), wire([2, 4], [2, 8]),
+      { kind: "oscillo", ch: 1, a: [4, 0], b: [4, 2] }, wire([4, 2], [4, 8]),
+      wire([2, 2], [1, 2]), { kind: "oscillo", ch: 2, a: [1, 2], b: [1, 4] }, wire([1, 4], [1, 8])];
+  },
+  "rc-tau": (v) => {
+    const [r, c] = best(pairs(E12.filter((x) => x >= 1000), CAPS), ([a, b]) => Math.abs(a * b - v.p!.tau));
+    return [...branches(G, [R(r)], [[C(c)]]), ...scopeOn(4)];
+  },
+  minuterie: (v) => {
+    const mid = (v.p!.min + v.p!.max) / 2;
+    const [r, c] = best(pairs(E12.filter((x) => (v.volts - 2) / x <= 0.018), CAPS), ([a, b]) => Math.abs(a * b * Math.log((v.volts - 2) / (a * 0.001)) - mid));
+    return branches(G, [S], [[C(c)], [R(r), { kind: "led", color: "rouge" }]]);
+  },
+  "roue-libre": () => branches(G, [S], [[{ kind: "bobine", henries: 0.1, ohms: 50 }], [{ ...D, flip: true }]]),
+  "transfo-lampe": (v) => {
+    const t: P = { kind: "transfo", a: [2, 2], b: [2, 0], secondary: v.nominal };
+    expect(secondaryOf(t)).toEqual([[4, 2], [4, 0]]);
+    return [{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("transfo-lampe", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8]), wire([0, 0], [2, 0]), t, wire([2, 2], [2, 8]), wire([0, 8], [2, 8]),
+      { kind: "lampe", a: [4, 0], b: [6, 0] }, wire([6, 0], [6, 2]), wire([6, 2], [4, 2])];
+  },
+  "anti-inversion": (v) => branches(G, [D], [[RL(v.load!)]]),
+  "zener-5v": (v) => {
+    const r = best(E12, (x) => Math.abs((v.volts - v.p!.vz) / x * 1000 - v.p!.vz / v.load! * 1000 - 10));
+    const w = WATTS.find((x) => x >= ((v.volts - v.p!.vz) ** 2 / r) * 1.2)!;
+    return branches(G, [R(r, w)], [[{ kind: "zener", vz: v.p!.vz, flip: true }], [RL(v.load!)]]);
+  },
+  redresseur: (v) => {
+    const c = CAPS.find((x) => 16.3 / (50 * v.load! * x) <= v.p!.ripple * 0.5)!;
+    return [...branches([{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("redresseur", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8])], [D], [[C(c)], [RL(v.load!)]])];
+  },
+  "pont-graetz": (v) => {
+    const c = CAPS.find((x) => 15.6 / (100 * v.load! * x) <= v.p!.ripple * 0.6)!;
+    return [{ kind: "gbf", a: [2, 4], b: [4, 4], wave: preset("pont-graetz", v) },
+      place(D, [2, 4], [2, 2]), wire([2, 2], [2, 0]), place(D, [2, 6], [2, 4]), wire([2, 8], [2, 6]),
+      place(D, [4, 4], [4, 2]), wire([4, 2], [4, 0]), place(D, [4, 6], [4, 4]), wire([4, 8], [4, 6]),
+      wire([2, 0], [10, 0]), wire([2, 8], [10, 8]), place(C(c), [8, 0], [8, 2]), wire([8, 2], [8, 8]), place(RL(v.load!), [10, 0], [10, 2]), wire([10, 2], [10, 8])];
+  },
+  "passe-bas": (v) => {
+    const fc = Math.sqrt(v.p!.f1 * 1.6 * (v.p!.f2 / 4.2));
+    const [r, c] = best(pairs(E12.filter((x) => x >= 1000), CAPS), ([a, b]) => Math.abs(Math.log(1 / (2 * Math.PI * a * b) / fc)));
+    return [...branches([{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("passe-bas", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8])], [R(r)], [[C(c)]]), ...scopeOn(4)];
+  },
+  "passe-haut": (v) => {
+    const T = 40 / v.p!.f;
+    const tau = Math.sqrt((T / 4) * (2 / (2 * Math.PI * v.p!.f)));
+    const [r, c] = best(pairs(E12.filter((x) => x >= 1000), CAPS), ([a, b]) => Math.abs(Math.log((a * b) / tau)));
+    return [...branches([{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("passe-haut", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8])], [C(c)], [[R(r)]]), ...scopeOn(4)];
+  },
+  "circuit-accorde": (v) => {
+    const [l, c] = best(pairs(INDUCTANCES, CAPS), ([a, b]) => Math.abs(1 / (2 * Math.PI * Math.sqrt(a * b)) - v.p!.f0));
+    return [{ kind: "bobine", henries: l, a: [2, 2], b: [2, 4] }, { kind: "condensateur", farads: c, a: [4, 2], b: [4, 4] }, wire([2, 2], [4, 2]), wire([2, 4], [4, 4])];
+  },
+  "detecteur-am": (v) => [...branches([{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("detecteur-am", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8])], [D], [[C(47e-9)], [R(10000)]]), ...scopeOn(4)],
+};
+
+const fails = (mi: ConceptionMission, parts: P[], v: Variant) => gradeConception(mi, sheetOf(parts), v, 1).checks.filter((c) => !c.ok).map((c) => c.text);
+
+describe("missions des chapitres 5 à 14", () => {
+  it("chaque nouvelle mission a un chapitre et une solution", () => {
+    for (const mi of AVANCEES) {
+      expect(mi.chapitre, mi.id).toBeGreaterThanOrEqual(5);
+      expect(SOL[mi.id], mi.id).toBeDefined();
+    }
+  });
+  it.each(AVANCEES.map((x) => [x.id, x] as const))("%s : la solution de référence passe pour chaque variante", (id, mi) => {
+    for (const v of mi.variants) expect(fails(mi, SOL[id](v), v), `${id} ${JSON.stringify(v.p ?? v.nominal ?? v.load)}`).toEqual([]);
+  });
+});
+
+describe("les erreurs typiques échouent", () => {
+  const v0 = (id: string) => m(id).variants[0];
+  it("piles en série, une à l'envers : la lampe éclaire mal", () => {
+    const parts = SOL["piles-serie"](v0("piles-serie")).map((p, i) => (i === 1 ? { ...p, a: p.b, b: p.a } : p));
+    expect(gradeConception(m("piles-serie"), sheetOf(parts), v0("piles-serie"), 1).stars).toBe(0);
+  });
+  it("roue libre : sans diode, ou diode dans le mauvais sens", () => {
+    const v = v0("roue-libre");
+    const sans = branches(G, [S], [[{ kind: "bobine", henries: 0.1, ohms: 50 }], [R(1e6)]]);
+    expect(fails(m("roue-libre"), sans, v).join(" ")).toMatch(/Il faut 1 diode/);
+    const mauvais = branches(G, [S], [[{ kind: "bobine", henries: 0.1, ohms: 50 }], [D]]);
+    expect(gradeConception(m("roue-libre"), sheetOf(mauvais), v, 1).stars).toBe(0);
+  });
+  it("redresseur sans condensateur assez gros : trop d'ondulation", () => {
+    const v = v0("redresseur");
+    const parts = branches([{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("redresseur", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8])], [D], [[C(1e-5)], [RL(v.load!)]]);
+    expect(fails(m("redresseur"), parts, v).join(" ")).toMatch(/Ondulation/);
+  });
+  it("condensateur électrolytique à l'envers : il éclate", () => {
+    const v = v0("rc-tau");
+    const parts = [...branches(G, [R(10000)], [[{ ...C(1e-5), flip: true }]]), ...scopeOn(4)];
+    expect(fails(m("rc-tau"), parts, v).join(" ")).toMatch(/éclaté/);
+  });
+  it("passe-bas avec fc trop haute : le sifflement passe", () => {
+    const v = v0("passe-bas");
+    const parts = [...branches([{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("passe-bas", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8])], [R(100)], [[C(1e-9)]]), ...scopeOn(4)];
+    expect(fails(m("passe-bas"), parts, v).join(" ")).toMatch(/au plus/);
+  });
+  it("résistance de chauffage sous-dimensionnée", () => {
+    const v = v0("resistance-puissance");
+    expect(fails(m("resistance-puissance"), branches(G, [], [[R(150)]]), v).join(" ")).toMatch(/brûler/);
+  });
+  it("oscilloscope : une pince de masse ailleurs qu'à la masse", () => {
+    const v = v0("oscillo-deux-voies");
+    const parts = SOL["oscillo-deux-voies"](v).map((p) => (p.kind === "oscillo" && p.ch === 2 ? { ...p, a: p.b, b: p.a } : p));
+    expect(fails(m("oscillo-deux-voies"), parts, v).join(" ")).toMatch(/pince de masse/);
+  });
+});
+
