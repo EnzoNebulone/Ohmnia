@@ -5,45 +5,37 @@ import { useProgress } from "./ProgressProvider";
 import { Avatar } from "./Avatar";
 import { XP_PER_LEVEL, levelOf, rankOf } from "@/lib/progress";
 
-export function Header() {
+/** Barre du haut : XP et niveau, et le seul accès au profil. */
+export function Header({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean }) {
   const { progress, loaded } = useProgress();
   const lv = levelOf(progress.xp);
   const pct = ((progress.xp % XP_PER_LEVEL) / XP_PER_LEVEL) * 100;
   const profile = progress.profile;
   return (
-    <header className="top band">
-      <div className="wrap">
-        <Link href="/" className="logo">
-          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-            <rect width="34" height="34" rx="8" fill="#ffc21a" />
-            <path d="M19 4 9 19h7l-2 11 11-16h-7z" fill="#12338a" />
-          </svg>
-          Ohmnia
-        </Link>
-        <nav className="topnav" aria-label="Navigation principale">
-          <Link href="/">Parcours</Link>
-          <Link href="/niveau/1">Niveau 1</Link>
-        </nav>
-        <div className="player">
-          <span className="lvl">Niveau {lv}</span>
-          <div>
-            <div className="xpbar"><i style={{ width: `${pct}%` }} /></div>
-            <div className="xptxt">{progress.xp} XP · {XP_PER_LEVEL - (progress.xp % XP_PER_LEVEL)} avant le niveau {lv + 1}</div>
-          </div>
-          {loaded && (
-            <Link href="/profil" className="me" aria-label={profile ? `Mon profil, ${profile.name}` : "Créer mon profil"}>
-              {profile ? (
-                <>
-                  <Avatar name={profile.name} color={profile.color} size={36} />
-                  <span><b>{profile.name}</b><small>{rankOf(progress)}</small></span>
-                </>
-              ) : (
-                <span className="create">Créer mon profil</span>
-              )}
-            </Link>
-          )}
+    <header className="topbar">
+      <button className="menu-btn" onClick={onMenu} aria-expanded={menuOpen} aria-controls="sidebar">
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        <span className="sr">Menu</span>
+      </button>
+      <div className="player">
+        <span className="lvl">Niveau {lv}</span>
+        <div className="xpwrap">
+          <div className="xpbar"><i style={{ width: `${pct}%` }} /></div>
+          <div className="xptxt">{progress.xp} XP · encore {XP_PER_LEVEL - (progress.xp % XP_PER_LEVEL)}</div>
         </div>
       </div>
+      {loaded && (
+        <Link href="/profil" className="me" aria-label={profile ? `Mon profil, ${profile.name}` : "Créer mon profil"}>
+          {profile ? (
+            <>
+              <span className="me-txt"><b>{profile.name}</b><small>{rankOf(progress)}</small></span>
+              <Avatar name={profile.name} color={profile.color} size={38} />
+            </>
+          ) : (
+            <span className="create">Créer mon profil</span>
+          )}
+        </Link>
+      )}
     </header>
   );
 }

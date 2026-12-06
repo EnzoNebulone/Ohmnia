@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.1.1
+
+- Refonte de l'interface, mode sombre par défaut (bascule vers le clair dans le menu, mémorisée).
+- Menu latéral permanent, fil rouge du parcours : prochaine étape, tableau de bord, niveaux, et les 4 sections du niveau 1 avec leur avancement. Tiroir sur mobile.
+- Chaque section a sa propre adresse (`/niveau/1/cours`, `atelier`, `missions`, `defi`) : tout est accessible en 2 clics maximum, et l'état du banc est conservé d'une section à l'autre.
+- Tableau de bord d'accueil avec la prochaine étape en un clic.
+- Le profil n'est accessible que depuis l'en-tête.
+
 ## 1.1.0
 
 - Sauvegarde en ligne avec Supabase : connexion par lien magique envoyé par e-mail, progression retrouvée sur tous les appareils.

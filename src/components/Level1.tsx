@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Bench, Readout, formatMilliamps, type MeterMode } from "./Bench";
 import { useProgress } from "./ProgressProvider";
 import { readBench, type BenchConfig } from "@/engine/bench";
@@ -12,6 +14,7 @@ import { FICHES, MISSIONS, QUIZ } from "@/content/niveau-1";
 
 type Tab = "cours" | "atelier" | "missions" | "defi";
 const TABS: [Tab, string][] = [["cours", "Cours"], ["atelier", "Atelier"], ["missions", "Missions"], ["defi", "Défi"]];
+const isTab = (x: string | undefined): x is Tab => TABS.some(([k]) => k === x);
 const SOURCES = [
   { v: 3, n: "2 piles AA · 3 V" },
   { v: 5, n: "USB · 5 V" },
@@ -35,7 +38,9 @@ interface AtelierState {
 }
 
 export function Level1() {
-  const [tab, setTab] = useState<Tab>("atelier");
+  const path = usePathname();
+  const seg = path.split("/").at(-1);
+  const tab: Tab = isTab(seg) ? seg : "atelier";
   const [atelier, setAtelier] = useState<AtelierState>({
     volts: 9, ledColor: "rouge", ledCount: 1, ri: E12.indexOf(470), noR: false, reversed: false, closed: true, mode: "A", burnt: false, peak: 0,
   });
@@ -59,7 +64,16 @@ export function Level1() {
   const burnt = inMission ? !!grade && reading.burnt : atelier.burnt;
   const on = config.closed && !burnt;
 
-  const { badge, bump, toast } = useProgress();
+  const { badge, bump, toast, progress, loaded } = useProgress();
+
+  // Les missions s'ouvrent sur la première qui n'a pas encore 2 étoiles.
+  const pickedMission = useRef(false);
+  useEffect(() => {
+    if (!loaded || pickedMission.current) return;
+    pickedMission.current = true;
+    const i = MISSIONS.findIndex((m) => (progress.missions[m.id] ?? 0) < 2);
+    if (i > 0) setMi(i);
+  }, [loaded, progress.missions]);
 
   // L'atelier réagit en direct : une LED trop alimentée grille.
   useEffect(() => {
@@ -83,11 +97,11 @@ export function Level1() {
           <h1>Niveau 1 · Allumer une LED sans la griller</h1>
           <p className="muted">Loi d&apos;Ohm, puissance et résistance de limitation, sur un vrai banc de test.</p>
         </div>
-        <div className="tabs" role="tablist">
+        <nav className="tabs" aria-label="Sections du niveau 1">
           {TABS.map(([k, t]) => (
-            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>
+            <Link key={k} href={`/niveau/1/${k}`} aria-current={tab === k ? "page" : undefined}>{t}</Link>
           ))}
-        </div>
+        </nav>
       </div>
       <div className="grid">
         <div className="bench">

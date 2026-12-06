@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import { ProgressProvider } from "@/components/ProgressProvider";
-import { Header } from "@/components/Header";
+import { AppShell } from "@/components/AppShell";
+import { THEME_SCRIPT } from "@/components/ThemeToggle";
 import "./globals.css";
 
 const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-text" });
@@ -14,11 +15,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={`${barlow.variable} ${condensed.variable}`}>
+    <html lang="fr" data-theme="dark" className={`${barlow.variable} ${condensed.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <ProgressProvider>
-          <Header />
-          {children}
+          <AppShell>{children}</AppShell>
         </ProgressProvider>
       </body>
     </html>
