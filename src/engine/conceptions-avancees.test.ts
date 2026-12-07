@@ -3,6 +3,7 @@ import { CAPS, INDUCTANCES, WATTS, sheetOf, secondaryOf, type Pt, type SKind, ty
 import { CONCEPTIONS, gradeConception, type ConceptionMission, type Variant } from "./conceptions";
 import { AVANCEES } from "./conceptions-avancees";
 import { E12 } from "./e12";
+import { LEDS } from "./leds";
 import type { Wave } from "./circuit";
 
 type P = Omit<SPart, "id">;
@@ -42,6 +43,9 @@ const pairs = <A, B>(as: A[], bs: B[]) => as.flatMap((a) => bs.map((b) => [a, b]
 const m = (id: string) => CONCEPTIONS.find((x) => x.id === id)!;
 const preset = (id: string, v: Variant) => m(id).palette.secteur!(v).wave;
 
+/** Résistance E12 qui met la LED rouge au milieu de la plage demandée. */
+const ledR = (v: Variant) => best(E12, (r) => Math.abs((v.volts - LEDS.rouge.forwardVolts) / r * 1000 - (v.min + v.max) / 2));
+
 const SOL: Record<string, (v: Variant) => P[]> = {
   "diviseur-charge": (v) => {
     const t = v.p!.target, L = v.load!;
@@ -77,6 +81,8 @@ const SOL: Record<string, (v: Variant) => P[]> = {
     const [r, c] = best(pairs(E12.filter((x) => (v.volts - 2) / x <= 0.018), CAPS), ([a, b]) => Math.abs(a * b * Math.log((v.volts - 2) / (a * 0.001)) - mid));
     return branches(G, [S], [[C(c)], [R(r), { kind: "led", color: "rouge" }]]);
   },
+  "voyant-radio": (v) => branches(G, [S], [[R(ledR(v)), { kind: "led", color: "rouge" }]]),
+  "alarme-portiere": (v) => [...branches(G, [S, S], [[R(ledR(v)), { kind: "led", color: "rouge" }]]), wire([2, 0], [2, -2]), place(S, [2, -2], [4, -2]), wire([4, -2], [4, 0])],
   "roue-libre": () => branches(G, [S], [[{ kind: "bobine", henries: 0.1, ohms: 50 }], [{ ...D, flip: true }]]),
   "transfo-lampe": (v) => {
     const t: P = { kind: "transfo", a: [2, 2], b: [2, 0], secondary: v.nominal };
@@ -135,6 +141,10 @@ describe("missions des chapitres 5 à 14", () => {
 
 describe("les erreurs typiques échouent", () => {
   const v0 = (id: string) => m(id).variants[0];
+  it("alarme de portière : trois interrupteurs en série, il faut les deux portes ouvertes", () => {
+    const v = v0("alarme-portiere");
+    expect(fails(m("alarme-portiere"), branches(G, [S, S, S], [[R(ledR(v)), { kind: "led", color: "rouge" }]]), v).length).toBeGreaterThan(0);
+  });
   it("piles en série, une à l'envers : la lampe éclaire mal", () => {
     const parts = SOL["piles-serie"](v0("piles-serie")).map((p, i) => (i === 1 ? { ...p, a: p.b, b: p.a } : p));
     expect(gradeConception(m("piles-serie"), sheetOf(parts), v0("piles-serie"), 1).stars).toBe(0);

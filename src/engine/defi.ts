@@ -11,7 +11,7 @@ import { DEFIS_FET, T_FET, type FetKind } from "./defi-fet";
 import { DEFIS_AOP, T_AOP, type AopKind } from "./defi-aop";
 
 export type DefiKind = "courant" | "resistance" | "tension" | "led" | "puissance" | "couleurs" | "serie" | "parallele" | "diviseur" | "autonomie" | "rc"
-  | "signal" | "oscillo" | "filtre" | "alim" | "depannage"
+  | "signal" | "oscillo" | "filtre" | "alim" | "depannage" | "radio"
   | BjtKind | FetKind | AopKind;
 
 export type Palier = 1 | 2 | 3;
@@ -46,7 +46,7 @@ export interface DefiDef {
   level?: number;
 }
 
-const ALL_1: DefiKind[] = ["courant", "resistance", "tension", "led", "puissance", "couleurs", "serie", "parallele", "diviseur", "autonomie", "rc", "signal", "oscillo", "filtre", "alim", "depannage"];
+const ALL_1: DefiKind[] = ["courant", "resistance", "tension", "led", "puissance", "couleurs", "serie", "parallele", "diviseur", "autonomie", "rc", "signal", "oscillo", "filtre", "alim", "depannage", "radio"];
 
 export const DEFIS: DefiDef[] = [
   { id: "eclair", title: "Calcul éclair", pitch: "Loi d'Ohm, LED et puissance mélangées, 60 secondes chrono. C'est le défi qui compte pour la certification.", kinds: ["courant", "resistance", "tension", "led", "puissance"], mode: "chrono" },
@@ -64,6 +64,7 @@ export const DEFIS: DefiDef[] = [
   { id: "alim", title: "Alimentation", pitch: "Transformateur, pont de diodes, condensateur de lissage.", kinds: ["alim"], mode: "serie" },
   { id: "filtres", title: "Filtres", pitch: "Fréquence de coupure, réactance, et le bon filtre pour le bon problème.", kinds: ["filtre"], mode: "serie" },
   { id: "depannage", title: "Dépannage", pitch: "Une mesure, un symptôme : trouve la panne.", kinds: ["depannage"], mode: "serie" },
+  { id: "radio", title: "Atelier radio AM", pitch: "Le fil rouge du niveau : accord LC, détecteur, voyant, câble qui désaccorde. Toute la radio en calculs.", kinds: ["radio"], mode: "serie" },
   { id: "expert", title: "Fondamentaux complets", pitch: "Tout le niveau 1 mélangé, 60 secondes chrono. Pour viser plus haut que le Calcul éclair.", kinds: ALL_1, mode: "chrono" },
   ...DEFIS_BJT,
   ...DEFIS_FET,
@@ -456,6 +457,50 @@ const T: Record<DefiKind, Tpl[]> = {
         ["Lisser une tension PWM pour obtenir une tension continue", "Un passe-bas", "on garde la moyenne, on retire les créneaux rapides"],
       ] as const);
       return choice(c, `${ask} : quel filtre ?`, good, ["Un passe-bas", "Un passe-haut", "Un condensateur de liaison (passe-haut)", "Un pont de diodes"].filter((x) => x !== good).slice(0, 3), `${good} : ${why}.`);
+    } },
+  ],
+  radio: [
+    { id: "ra-f0", palier: 1, make: ({ pick }) => {
+      const l = pick([200, 240, 330]), c = pick([47, 100, 220]);
+      const f = 1 / (2 * Math.PI * Math.sqrt(l * 1e-6 * c * 1e-12)) / 1000;
+      return numq(`Circuit d'accord : L = ${l} µH, C = ${c} pF. Fréquence de résonance, en kHz ?`, "kHz", f, `f0 = 1 / (2π √(LC)) = 1 / (6,28 × √(${l} × 10⁻⁶ × ${c} × 10⁻¹²)) = ${fr(f)} kHz.`);
+    } },
+    { id: "ra-periode", palier: 1, make: ({ pick }) => {
+      const f = pick([600, 800, 1000, 1500]);
+      return numq(`Une station émet à ${f} kHz. Période de la porteuse, en µs ?`, "µs", 1000 / f, `T = 1 / f = 1 / (${f} × 10³) = ${fr(1000 / f)} µs.`);
+    } },
+    { id: "ra-bande", palier: 1, make: (c) => choice(c, "Dans quelle plage se trouve la bande AM (petites ondes) ?", "520 à 1 720 kHz", ["20 Hz à 20 kHz", "88 à 108 MHz", "2,4 GHz"], "La radio AM petites ondes occupe environ 520 à 1 720 kHz ; 88-108 MHz, c'est la FM.") },
+    { id: "ra-c", palier: 2, make: ({ pick }) => {
+      const l = pick([240, 330]), f = pick([700, 1000, 1400]);
+      const c = 1 / ((2 * Math.PI * f * 1000) ** 2 * l * 1e-6) * 1e12;
+      return numq(`Bobine de ${l} µH. Quelle capacité, en pF, pour écouter ${f} kHz ?`, "pF", c, `C = 1 / ((2π f)² L) = 1 / ((6,28 × ${f} × 10³)² × ${l} × 10⁻⁶) = ${fr(c)} pF.`);
+    } },
+    { id: "ra-q", palier: 2, make: ({ pick }) => {
+      const f = pick([600, 1000, 1200]), q = pick([20, 40, 60]);
+      return numq(`Circuit accordé sur ${f} kHz avec Q = ${q}. Bande passante à −3 dB, en kHz ?`, "kHz", f / q, `Δf = f0 / Q = ${f} / ${q} = ${fr(f / q)} kHz.`);
+    } },
+    { id: "ra-c2", palier: 2, make: ({ pick }) => {
+      const r = pick([4.7, 10, 22]), tau = pick([10, 15, 22]);
+      const c = (tau * 1e-6) / (r * 1000) * 1e9;
+      return numq(`Détecteur AM : R1 = ${r} kΩ, on vise R1·C2 = ${tau} µs. Quelle valeur de C2, en nF ?`, "nF", c, `C2 = τ / R1 = ${tau} × 10⁻⁶ / ${fr(r * 1000)} = ${fr(c)} nF. Il faut 1 µs ≪ τ ≪ 200 µs.`);
+    } },
+    { id: "ra-cable", palier: 3, make: ({ pick }) => {
+      const c = pick([100, 150]), add = pick([10, 30, 60]);
+      const f0 = 1000, f1 = f0 * Math.sqrt(c / (c + add));
+      return numq(`Ta radio est accordée sur ${f0} kHz avec C1 = ${c} pF. Tu branches ${add} pF de câble sur le point X. Nouvelle fréquence d'accord, en kHz ?`, "kHz", f1, `f varie comme 1/√C : f' = ${f0} × √(${c} / ${c + add}) = ${fr(f1)} kHz.`);
+    } },
+    { id: "ra-tau", palier: 3, make: (c) => {
+      const [tau, good, why] = c.pick([
+        ["0,2 µs", "Il reste de la porteuse dans le son", "τ est plus court que la période de la porteuse (1 µs) : C2 se décharge entre deux alternances"],
+        ["1 ms", "Les aigus disparaissent, le son est étouffé", "τ dépasse la période audio la plus courte (200 µs) : la sortie ne suit plus l'enveloppe"],
+        ["15 µs", "Le son est propre", "1 µs ≪ 15 µs ≪ 200 µs : la porteuse est lissée et l'enveloppe suivie"],
+      ] as const);
+      return choice(c, `Détecteur AM sur 1 MHz, son jusqu'à 5 kHz : R1·C2 = ${tau}. Qu'entends-tu ?`, good, ["Il reste de la porteuse dans le son", "Les aigus disparaissent, le son est étouffé", "Le son est propre", "Rien du tout"], `${good} : ${why}.`);
+    } },
+    { id: "ra-gamme", palier: 3, make: ({ pick }) => {
+      const cmin = pick([20, 30]), cmax = pick([365, 500]);
+      const r = Math.sqrt(cmax / cmin);
+      return numq(`Condensateur variable de ${cmin} à ${cmax} pF. Rapport entre la plus haute et la plus basse fréquence d'accord ?`, "", r, `f varie comme 1/√C : rapport = √(${cmax} / ${cmin}) = ${fr(r)}.`);
     } },
   ],
   alim: [

@@ -1,5 +1,6 @@
 "use client";
 
+import { RADIO_MODULES } from "@/content/lecons/niveau-1/radio";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -13,6 +14,8 @@ import { Rich } from "./ui";
 import { access, chapterOpen } from "@/lib/parcours";
 import { Lock, Locked } from "../Locked";
 import { Schema } from "../schemas";
+import { Player, type Resultat } from "../lecons/Player";
+import { Stars } from "./ui";
 
 type View = number | { quiz: number };
 const hrefOf = (level: number) => (f: View) => `/niveau/${level}/cours?f=${typeof f === "number" ? f + 1 : `quiz-${f.quiz}`}`;
@@ -60,7 +63,7 @@ export function Cours({ level = 1 }: { level?: number }) {
                   <li key={i}>
                     <Link href={href(i)} aria-current={isCurrent(i) ? "page" : undefined} className={course.read.includes(i) ? "read" : ""}>
                       <span className="toc-n">{course.read.includes(i) ? "✓" : "•"}</span>
-                      <span><b>{x.title}</b><small>{x.minutes} min</small></span>
+                      <span><b>{x.ref ? `${x.ref} · ${x.title}` : x.title}</b><small>{x.minutes} min{x.ref && progress.lecons?.[x.ref] ? ` · ${"★".repeat(progress.lecons[x.ref])}` : ""}</small></span>
                     </Link>
                   </li>
                 ))}
@@ -79,7 +82,8 @@ export function Cours({ level = 1 }: { level?: number }) {
         const ch = typeof view === "number" ? FICHES[view].chapitre : view.quiz;
         const a = access(progress, "cours", coursRef(level, ch));
         if (!a.open) return <Locked after={a.after} reason={a.reason} what={`Le chapitre « ${CHAPITRES[ch - 1]} »`} />;
-        return typeof view === "number" ? <FicheView key={view} level={level} i={view} /> : <Quiz level={level} ch={view.quiz} />;
+        if (typeof view !== "number") return <Quiz level={level} ch={view.quiz} />;
+        return FICHES[view].ecrans ? <LeconView key={view} level={level} i={view} auto={f !== ""} /> : <FicheView key={view} level={level} i={view} />;
       })()}
     </div>
   );
@@ -138,6 +142,85 @@ function Check({ b, solved, onSolved }: { b: Extract<Bloc, { kind: "check" }>; s
       {wrong && <p className="qexp bad">Pas tout à fait. Relis le passage au-dessus et essaie une autre réponse.</p>}
       {solved && <p className="qexp ok">Juste. <Rich text={b.explain} /></p>}
     </div>
+  );
+}
+
+/** Une leçon interactive : sa carte de présentation, et le lecteur plein écran quand on la lance. */
+function LeconView({ level, i, auto }: { level: number; i: number; auto: boolean }) {
+  const { progress, update, award, badge } = useProgress();
+  const router = useRouter();
+  const { chapitres: CHAPITRES, fiches: FICHES, order: ORDER } = COURS[level];
+  const href = hrefOf(level);
+  const f = FICHES[i];
+  const ecrans = f.ecrans ?? [];
+  const ref = f.ref ?? String(i);
+  const [open, setOpen] = useState(auto);
+  const read = courseOf(progress, level).read;
+  const done = read.includes(i);
+  const best = progress.lecons?.[ref] ?? 0;
+  const pos = ORDER.indexOf(i);
+  const after = ORDER[pos + 1];
+  const prev = pos > 0 ? ORDER[pos - 1] : undefined;
+  const sameCh = after !== undefined && FICHES[after].chapitre === f.chapitre;
+  const count = (k: string) => ecrans.filter((e) => e.k === k).length;
+  const exos = count("qcm") + count("calcul");
+
+  const finish = (r: Resultat) => {
+    update((p) => {
+      const q = withCourse(p, level, (c) => ({ ...c, read: c.read.includes(i) ? c.read : [...c.read, i] }));
+      return { ...q, lecons: { ...(q.lecons ?? {}), [ref]: Math.max(q.lecons?.[ref] ?? 0, r.etoiles) } };
+    });
+    if (!done) award(15 + 5 * r.etoiles, `leçon ${ref}`);
+    else if (r.etoiles > best) award(5 * (r.etoiles - best), `leçon ${ref} améliorée`);
+    if (!done && level === 1 && read.length + 1 >= FICHES.length) badge("fiches");
+  };
+  const next = sameCh
+    ? { label: `Leçon suivante : ${FICHES[after].ref ?? ""} ${FICHES[after].title}`, go: () => router.push(href(after)) }
+    : { label: "Quiz de la section", go: () => { setOpen(false); router.push(href({ quiz: f.chapitre })); } };
+
+  return (
+    <div className="lecon-col">
+    {level === 1 && <RadioPanel level={level} />}
+    <article className="fiche lecon-card">
+      <p className="kicker">Section {f.chapitre} · {CHAPITRES[f.chapitre - 1]} · {f.minutes} min{done && <span className="done"> · faite ✓</span>}</p>
+      <h2><span className="lp-ref">{ref}</span> {f.title}</h2>
+      <p className="lead">{f.goal}</p>
+      <div className="lr" style={{ margin: "18px 0" }}>
+        <div><span>Écrans</span><b>{ecrans.length}</b></div>
+        <div><span>Exercices</span><b>{exos}</b></div>
+        <div><span>Mini-labos</span><b>{count("labo")}</b></div>
+        <div><span>Meilleur score</span><b>{best ? <Stars n={best} /> : "—"}</b></div>
+      </div>
+      <ul className="fl">
+        {ecrans.filter((e) => e.k === "notion" || e.k === "labo" || e.k === "radio").map((e, k) => (
+          <li key={k}>{e.k === "labo" ? "Labo · " : e.k === "radio" ? "Radio · " : ""}{"titre" in e ? e.titre : ""}</li>
+        ))}
+      </ul>
+      <div className="fiche-foot">
+        {prev !== undefined ? <Link className="btn" href={href(prev)}>← {FICHES[prev].ref} {FICHES[prev].title}</Link> : <span />}
+        <button className="btn pri big" onClick={() => setOpen(true)}>{done ? "Refaire la leçon" : "Commencer la leçon"} · plein écran</button>
+      </div>
+      {done && <p className="muted" style={{ textAlign: "right" }}><Link href={sameCh ? href(after) : href({ quiz: f.chapitre })}>{sameCh ? `Passer à ${FICHES[after].ref} ${FICHES[after].title}` : "Passer au quiz de la section"} →</Link></p>}
+      {open && <Player key={i} lecon={{ ref, section: f.chapitre, title: f.title, minutes: f.minutes, goal: f.goal, ecrans }} onClose={() => setOpen(false)} onFinish={finish} next={next} libre={!!progress.sandbox} />}
+    </article>
+    </div>
+  );
+}
+
+/** Fil rouge du niveau 1 : chaque section terminée installe un module de la radio AM. */
+function RadioPanel({ level }: { level: number }) {
+  const { progress } = useProgress();
+  const { fiches: FICHES } = COURS[level];
+  const read = courseOf(progress, level).read;
+  const fait = (s: number) => FICHES.every((x, k) => x.chapitre !== s || read.includes(k));
+  const n = RADIO_MODULES.filter((m) => fait(m.section)).length;
+  return (
+    <section className="radio-panel" aria-label="Ta radio AM">
+      <h3>Ta radio AM · {n}/{RADIO_MODULES.length} modules installés</h3>
+      <div className="radio-mods">
+        {RADIO_MODULES.map((m) => <span key={m.section} className={fait(m.section) ? "on" : undefined}>{m.section}. {m.nom}</span>)}
+      </div>
+    </section>
   );
 }
 

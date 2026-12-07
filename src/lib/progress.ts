@@ -4,7 +4,7 @@
  */
 import { CONCEPTIONS } from "@/engine/conceptions";
 import { COURS } from "@/content/cours";
-import { LEGACY_FICHES, OLD_TO_SECTION } from "@/content/niveau-1/cours";
+import { LEGACY_FICHES, OLD_FICHE_SECTION, OLD_TO_SECTION } from "@/content/niveau-1/cours";
 import { PARCOURS, nodeDone, type NodeKind, type PathNode } from "./parcours";
 
 export type Goal = "decouverte" | "bricolage" | "reconversion" | "pro";
@@ -70,6 +70,8 @@ export interface Progress {
    * les fiches ajoutées depuis sont à lire en plus mais ne bloquent pas le parcours.
    */
   acquis?: number[];
+  /** v4.2 : meilleures étoiles de chaque leçon interactive, par sous-section (« 1.2.3 »). */
+  lecons?: Record<string, number>;
 }
 
 export interface CourseState {
@@ -92,7 +94,7 @@ export function quizPassed(p: Progress, level: number, ch: number): boolean {
 }
 
 /** Version actuelle du cours du niveau 1. */
-export const COURS_V = 30;
+export const COURS_V = 42;
 
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
@@ -128,8 +130,7 @@ export function migrate(raw: unknown): Progress {
   if ((p.defiRecords.eclair ?? 0) < p.bestDefi) p.defiRecords = { ...p.defiRecords, eclair: p.bestDefi };
   // v2.2 : le niveau 1 passe de 8 à 15 chapitres. Les anciennes fiches gardent leur position (les 21 premières).
   if (r.coursV === undefined) {
-    const { fiches } = COURS[1];
-    const legacy = (ch: number) => fiches.map((f, i) => [f, i] as const).filter(([f, i]) => f.chapitre === ch && i < LEGACY_FICHES);
+    const legacy = (ch: number) => OLD_FICHE_SECTION.map((s, i) => [s, i] as const).filter(([s, i]) => s === ch && i < LEGACY_FICHES);
     const acquis = COURS[1].chapitres.map((_, c) => c + 1).filter((ch) => {
       const old = legacy(ch);
       return old.length > 0 && old.every(([, i]) => p.read.includes(i));
@@ -152,6 +153,19 @@ export function migrate(raw: unknown): Progress {
     p.certificates = certificates;
     p.coursV = COURS_V;
   }
+  // v4.2 : les fiches du niveau 1 deviennent des leçons interactives, une par sous-section du livre.
+  // Une section dont toutes les anciennes fiches étaient lues reste acquise ; les positions lues repartent de zéro.
+  if ((r.coursV ?? 0) < 42) {
+    const read = new Set(p.read);
+    const done = COURS[1].chapitres.map((_, k) => k + 1).filter((sec) => {
+      const old = OLD_FICHE_SECTION.map((s, i) => [s, i] as const).filter(([s]) => s === sec);
+      return old.length > 0 && old.every(([, i]) => read.has(i));
+    });
+    p.acquis = [...new Set([...(p.acquis ?? []), ...done])].sort((a, b) => a - b);
+    p.read = [];
+    p.coursV = COURS_V;
+  }
+  if (!p.lecons || typeof p.lecons !== "object") p.lecons = {};
   if (p.profile && (typeof p.profile.name !== "string" || !p.profile.name.trim())) p.profile = null;
   return p;
 }
@@ -332,16 +346,16 @@ const pct = (x: number) => Math.round(Math.max(0, Math.min(1, x)) * 100);
 
 /** Maîtrise par compétence, calculée à partir de ce que l'apprenant a réellement fait. */
 export function skills(p: Progress): Skill[] {
-  const read = (i: number) => (p.read.includes(i) ? 1 : 0);
+  const read = (ref: string) => ((p.lecons?.[ref] ?? 0) > 0 ? 1 : 0);
   const quiz = (ch: number) => (quizPassed(p, 1, ch) ? 1 : 0);
   const stars = (id: string) => (p.missions[id] ?? 0) / 3;
   const level1 = CONCEPTIONS.filter((m) => (m.level ?? 1) === 1);
   const allStars = level1.reduce((s, m) => s + stars(m.id), 0) / level1.length;
   const defi = Math.min(p.bestDefi / 8, 1);
   return [
-    { name: "Loi d'Ohm", level: 1, value: pct(0.2 * read(0) + 0.2 * read(1) + 0.2 * quiz(2) + 0.4 * defi), detail: "Section 1.2, quiz, défi" },
-    { name: "Puissance et échauffement", level: 1, value: pct(0.4 * read(2) + 0.3 * defi + 0.3 * allStars), detail: "Fiche 3, défi, missions" },
-    { name: "LED et résistance de limitation", level: 1, value: pct(0.2 * read(3) + 0.3 * quiz(2) + 0.5 * allStars), detail: "Section 1.2, quiz, missions" },
+    { name: "Loi d'Ohm", level: 1, value: pct(0.2 * read("1.2.1") + 0.2 * read("1.2.2") + 0.2 * quiz(2) + 0.4 * defi), detail: "Section 1.2, quiz, défi" },
+    { name: "Puissance et échauffement", level: 1, value: pct(0.4 * read("1.2.2") + 0.3 * defi + 0.3 * allStars), detail: "Leçon 1.2.2, défi, missions" },
+    { name: "LED et résistance de limitation", level: 1, value: pct(0.2 * read("1.2.7") + 0.3 * quiz(2) + 0.5 * allStars), detail: "Section 1.2, quiz, missions" },
     { name: "Montage en série", level: 1, value: pct((stars("escalier") + stars("sch-deux-mains") + stars("sch-guirlande")) / 3), detail: "Missions escalier, deux mains, guirlande" },
     { name: "Lecture et conception de schémas", level: 1, value: pct(allStars), detail: `${level1.length} missions de conception` },
     { name: "Transistor en commutation", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && (["2.1", "b-inter"].includes(n.ref) || n.ref.includes("inter") || n.ref.includes("relais")))), detail: "Section 2.1, défi Interrupteur, missions de commutation" },

@@ -33,6 +33,7 @@ const SOLUTIONS: Record<string, Step[]> = {
   "led-inversee": [{ power: true, m: ["V", "e8", "T-:2"] }, { m: ["V", "e13", "e17"] }, { parts: (ps) => [...del("i3")(ps), L("i3b", "c13", "c17", "rouge")] }],
   "resistance-court": [{ m: ["ohm", "e3", "e9"] }, { parts: del("c3") }, { power: true }],
   "trois-led": [{ parts: add(...(["rouge", "jaune", "vert"] as const).flatMap((c, k) => [W(`w${k}`, `T+:${3 + 8 * k}`, `a${2 + 8 * k}`), R(`r${k}`, `b${2 + 8 * k}`, `b${6 + 8 * k}`, 1000), L(`d${k}`, `c${6 + 8 * k}`, `c${8 + 8 * k}`, c), W(`x${k}`, `d${8 + 8 * k}`, `T-:${9 + 8 * k}`)])), power: true }],
+  "voyant-radio": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 1500), L("d", "c7", "c11", "rouge"), W("w2", "d11", "T-:11")), power: true }],
   "code-couleur": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 680), L("d", "c7", "c11", "rouge"), W("w2", "d11", "T-:11")), power: true }],
   "gbf-oscillo": [{ parts: add(R("r", "T+:3", "T-:4", 1000)), scope: ["T+:8", "T-:9"], power: true, run: 0.12 }],
   "led-clignote": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 470), L("d", "c7", "c11", "rouge"), W("w2", "d11", "T-:11")), power: true, run: 2.2 }],

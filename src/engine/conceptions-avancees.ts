@@ -360,6 +360,27 @@ export const AVANCEES: ConceptionMission[] = [
     },
     xpPerStar: XP.moyen,
   },
+  // ——— Section 1.9 : interrupteurs et voyants de la radio ———
+  {
+    id: "voyant-radio", title: "Le voyant de la radio", client: "Ta radio AM", difficulty: "facile", chapitre: 9,
+    brief: (v) => `La façade de ta radio reçoit un interrupteur marche/arrêt et un voyant rouge, sur la pile de ${v.volts} V. Le livre conseille 2 à 10 mA pour un voyant : vise ${v.min} à ${v.max} mA, pour ménager la pile.`,
+    specs: (v) => ["Interrupteur fermé : la LED rouge s'allume.", "Interrupteur ouvert : elle s'éteint.", `Courant de la LED entre ${v.min} et ${v.max} mA.`],
+    palette: { led: ["rouge"], inter: 1, resistances: 2 }, need: { "led:rouge": 1, inter: 1 }, range: true,
+    logics: [(s) => ({ "led:rouge": s[0] })],
+    hint: "Pile, interrupteur, résistance et LED en série. R = (U − Uf) / I.",
+    variants: [{ volts: 9, min: 5, max: 10 }, { volts: 12, min: 5, max: 10 }, { volts: 5, min: 4, max: 8 }],
+    xpPerStar: XP.facile,
+  },
+  {
+    id: "alarme-portiere", title: "L'alarme de portière", client: "Exemple du livre, voiture du club", difficulty: "moyen", chapitre: 9,
+    brief: (v) => `Une alarme (LED rouge, sur ${v.volts} V) doit s'allumer si le conducteur est assis ET qu'une portière est ouverte. Trois interrupteurs : le siège, la porte gauche, la porte droite.`,
+    specs: (v) => ["Siège fermé et au moins une porte fermée (ouverte côté voiture) : l'alarme s'allume.", "Siège ouvert : jamais d'alarme, quelles que soient les portes.", `Courant de la LED entre ${v.min} et ${v.max} mA.`],
+    palette: { led: ["rouge"], inter: 3, resistances: 2 }, need: { "led:rouge": 1, inter: 3 }, range: true,
+    logics: [0, 1, 2].map((k) => (s: boolean[]) => ({ "led:rouge": s[k] && s.some((x, j) => j !== k && x) })),
+    hint: "Série = ET, parallèle = OU : le siège en série avec les deux portes mises en parallèle.",
+    variants: [{ volts: 12, min: 8, max: 15 }, { volts: 9, min: 8, max: 15 }],
+    xpPerStar: XP.moyen,
+  },
   // ——— Chapitres 13 et 14 : circuit accordé, radio AM ———
   {
     id: "circuit-accorde", title: "Accorder la radio", client: "Club de radioamateurs", difficulty: "difficile", chapitre: 8,

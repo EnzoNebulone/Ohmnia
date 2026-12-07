@@ -1,26 +1,10 @@
 /** Contenu du cours du niveau 1. Dans les textes, ce qui est entre ** est mis en gras. */
 import { QUIZ_PLUS } from "./quiz-legacy";
-import { CH01 } from "./fiches/ch01";
-import { CH02 } from "./fiches/ch02";
-import { CH03 } from "./fiches/ch03";
-import { CH04 } from "./fiches/ch04";
-import { CH05 } from "./fiches/ch05";
-import { CH06 } from "./fiches/ch06";
-import { CH07 } from "./fiches/ch07";
-import { CH08 } from "./fiches/ch08";
-import { CH09 } from "./fiches/ch09";
-import { CH10 } from "./fiches/ch10";
-import { CH11 } from "./fiches/ch11";
-import { CH12 } from "./fiches/ch12";
-import { CH13 } from "./fiches/ch13";
-import { CH14 } from "./fiches/ch14";
-import { CH15 } from "./fiches/ch15";
 import { QUIZ_1_POOL } from "../quiz/plus";
 import { QUIZ_1_V22 } from "../quiz/v22";
 import { QUIZ_AOE_1 } from "../quiz/aoe1";
-import { AOE_1_1 } from "./fiches/aoe-1-1";
-import { AOE_1_9 } from "./fiches/aoe-1-9";
-import { AOE_1_10 } from "./fiches/aoe-1-10";
+import type { Ecran } from "../lecons/types";
+import { LECONS_1 } from "../lecons/niveau-1";
 export type Bloc =
   | { kind: "p"; text: string }
   | { kind: "formule"; text: string; legende?: string }
@@ -68,6 +52,9 @@ export interface Fiche {
   retenir: string[];
   /** Position de la fiche avant la v2.2 : la progression enregistrée pointe sur cette position. */
   legacy?: number;
+  /** v4.2 : numéro de sous-section du livre (1.2.3) et écrans de la leçon interactive. */
+  ref?: string;
+  ecrans?: Ecran[];
 }
 
 export interface QuizQuestion {
@@ -91,30 +78,27 @@ const QUIZ_BASE: QuizQuestion[] = [
   { chapitre: 1, question: "Alimentation 5 V, LED rouge (Uf = 2 V), 10 mA visés. Quelle résistance ?", options: ["200 Ω", "500 Ω", "300 Ω", "3 kΩ"], answer: 2, explain: "R = (5 − 2) / 0,01 = 300 Ω." },
 ];
 
-const sec = (f: Fiche): Fiche => ({ ...f, chapitre: OLD_TO_SECTION[f.chapitre] });
 const sq = (q: QuizQuestion): QuizQuestion => ({ ...q, chapitre: OLD_TO_SECTION[q.chapitre] });
 
-/** Les fiches telles qu'elles étaient rangées en v2.2 : leurs positions enregistrées ne bougent pas. */
-const V22: Fiche[] = [CH01, CH02, CH03, CH04, CH05, CH06, CH07, CH08, CH09, CH10, CH11, CH12, CH13, CH14, CH15].flat().map(sec);
-/** Fiches ajoutées en v3.0, enregistrées après les anciennes. */
-const V30: Fiche[] = [...AOE_1_1, ...AOE_1_9, ...AOE_1_10];
-/** L'ordre de lecture : section par section ; dans une section, la nouvelle fiche d'ouverture d'abord. */
-const LECTURE: Fiche[] = [...V22, ...V30].map((f, i) => [f, i] as const)
-  .sort(([a, i], [b, j]) => a.chapitre - b.chapitre || (a.chapitre === 1 ? Number(V30.includes(b)) - Number(V30.includes(a)) : 0) || i - j)
-  .map(([f]) => f);
+/**
+ * v4.2 : chaque fiche du niveau 1 est une leçon interactive, une par sous-section du livre.
+ * Les fiches d'avant (v3.0) sont remplacées ; leur section de rattachement est gardée
+ * dans OLD_FICHE_SECTION pour reprendre une ancienne progression.
+ */
+export const FICHES: Fiche[] = LECONS_1.map((l) => ({
+  chapitre: l.section,
+  title: l.title,
+  minutes: l.minutes,
+  goal: l.goal,
+  blocs: [],
+  retenir: l.ecrans.flatMap((e) => (e.k === "bilan" ? e.points : [])),
+  ref: l.ref,
+  ecrans: l.ecrans,
+}));
+export const ORDER: number[] = FICHES.map((_, i) => i);
 
 /** Nombre de fiches qui existaient avant la v2.2. */
 export const LEGACY_FICHES = 21;
-
-/**
- * La progression enregistre la position des fiches : les 21 anciennes gardent leur position,
- * les nouvelles viennent après, dans l'ordre de lecture.
- */
-export const FICHES: Fiche[] = [
-  ...V22.filter((f) => f.legacy !== undefined).sort((a, b) => a.legacy! - b.legacy!),
-  ...V22.filter((f) => f.legacy === undefined),
-  ...V30,
-];
-/** Positions des fiches dans l'ordre de lecture. */
-export const ORDER: number[] = LECTURE.map((f) => FICHES.indexOf(f));
+/** v3.0 à v4.1 : section de chaque fiche, à sa position enregistrée dans la progression. */
+export const OLD_FICHE_SECTION = [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 4, 4, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 10, 10, 10, 3, 3, 3, 3, 3, 3, 3, 4, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 8, 8, 8, 2, 1, 9, 9, 9, 9, 10, 10];
 export const QUIZ: QuizQuestion[] = [...[...QUIZ_BASE, ...QUIZ_PLUS, ...QUIZ_1_POOL, ...QUIZ_1_V22].map(sq), ...QUIZ_AOE_1];

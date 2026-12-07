@@ -16,7 +16,7 @@ const everything = {
   badges: ["lumiere"],
   missions: Object.fromEntries(CONCEPTIONS.filter((m) => m.difficulty !== "difficile").map((m) => [m.id, m.id === "escalier" ? 3 : 2])),
   montages: Object.fromEntries(MONTAGES.filter((m) => m.difficulty !== "difficile").map((m) => [m.id, 2])),
-  defiRecords: { courant: 7, tension: 8, led: 7, assoc: 9, diviseur: 7, autonomie: 10, puissance: 7, rc: 7, eclair: 6, signaux: 7, alim: 7, filtres: 7, depannage: 7 },
+  defiRecords: { courant: 7, tension: 8, led: 7, assoc: 9, diviseur: 7, autonomie: 10, puissance: 7, rc: 7, eclair: 6, signaux: 7, alim: 7, filtres: 7, depannage: 7, radio: 7 },
 };
 
 describe("fil conducteur", () => {
