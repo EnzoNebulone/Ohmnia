@@ -1,6 +1,7 @@
 /** Les cours de chaque niveau, au même format. */
 import { CHAPITRES, FICHES, ORDER, QUIZ, type Fiche, type QuizQuestion } from "./niveau-1/cours";
 import { CHAPITRES_2, FICHES_2, QUIZ_2 } from "./niveau-2/cours";
+import { CHAPITRES_3, FICHES_3, QUIZ_3 } from "./niveau-3/cours";
 
 export interface CoursContent {
   chapitres: string[];
@@ -14,6 +15,7 @@ export interface CoursContent {
 export const COURS: Record<number, CoursContent> = {
   1: { chapitres: CHAPITRES, fiches: FICHES, order: ORDER, quiz: QUIZ },
   2: { chapitres: CHAPITRES_2, fiches: FICHES_2, order: FICHES_2.map((_, i) => i), quiz: QUIZ_2 },
+  3: { chapitres: CHAPITRES_3, fiches: FICHES_3, order: FICHES_3.map((_, i) => i), quiz: QUIZ_3 },
 };
 
 /** Référence d'un chapitre dans le fil : « 3 » au niveau 1, « 2.3 » au-delà. */

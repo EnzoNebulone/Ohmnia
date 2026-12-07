@@ -91,7 +91,7 @@ export function stepOf(p: Progress, n: PathNode): Step {
 export function nextStep(p: Progress): Step {
   const i = currentIndex(p);
   if (i >= PARCOURS.length) {
-    return { title: "Niveaux 1 et 2 terminés", detail: "Le niveau 3, Transistors à effet de champ, arrive dans une prochaine version. En attendant, vise un record.", href: "/niveau/2/defi?d=b-eclair", cta: "Défi Transistors éclair" };
+    return { title: "Niveaux 1 à 3 terminés", detail: "Le niveau 4, Amplificateurs opérationnels, arrive dans une prochaine version. En attendant, vise un record.", href: "/niveau/3/defi?d=f-eclair", cta: "Défi FET éclair" };
   }
   return stepOf(p, PARCOURS[i]);
 }

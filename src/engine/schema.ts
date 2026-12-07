@@ -9,7 +9,7 @@ import { formatOhms } from "./e12";
 
 export type Pt = readonly [number, number];
 export type SKind = "pile" | "resistance" | "led" | "inter" | "inverseur" | "lampe" | "moteur" | "voltmetre" | "amperemetre" | "fil"
-  | "condensateur" | "diode" | "zener" | "bobine" | "gbf" | "oscillo" | "transfo" | "charge" | "npn" | "pnp";
+  | "condensateur" | "diode" | "zener" | "bobine" | "gbf" | "oscillo" | "transfo" | "charge" | "npn" | "pnp" | "nmos" | "pmos" | "njfet";
 
 export interface SPart {
   id: string;
@@ -39,6 +39,8 @@ export interface SPart {
   secondary?: number;
   /** Transistor : gain en courant (150 par défaut). */
   beta?: number;
+  /** FET : tension de seuil (MOSFET, positive) ou de pincement (JFET, négative). */
+  vth?: number;
 }
 
 export interface Sheet { parts: SPart[] }
@@ -67,10 +69,13 @@ export function bjtPins(p: Pick<SPart, "a" | "b" | "pos">): { c: Pt; e: Pt } {
   return p.pos === 1 ? { c: down, e: up } : { c: up, e: down };
 }
 export const isBjt = (k: SKind): k is "npn" | "pnp" => k === "npn" || k === "pnp";
+export const isFet = (k: SKind): k is "nmos" | "pmos" | "njfet" => k === "nmos" || k === "pmos" || k === "njfet";
+/** Composant à trois pattes posé comme un transistor : base ou grille en a, collecteur ou drain d'un côté, émetteur ou source de l'autre. */
+export const isTri = (k: SKind) => isBjt(k) || isFet(k);
 
 /** Toutes les bornes d'un composant. */
 export function terminals(p: SPart): Pt[] {
-  if (isBjt(p.kind)) {
+  if (isTri(p.kind)) {
     const { c, e } = bjtPins(p);
     return [p.a, c, e];
   }
@@ -80,7 +85,7 @@ export function terminals(p: SPart): Pt[] {
 /** Longueur minimale (en pas de grille) d'un composant : la place de son symbole. */
 export const MIN_SPAN: Record<SKind, number> = {
   pile: 2, resistance: 2, led: 2, inter: 2, inverseur: 2, lampe: 2, moteur: 2, voltmetre: 2, amperemetre: 2, fil: 1,
-  condensateur: 2, diode: 2, zener: 2, bobine: 2, gbf: 2, oscillo: 2, transfo: 2, charge: 2, npn: 1, pnp: 1,
+  condensateur: 2, diode: 2, zener: 2, bobine: 2, gbf: 2, oscillo: 2, transfo: 2, charge: 2, npn: 1, pnp: 1, nmos: 1, pmos: 1, njfet: 1,
 };
 const inGrid = (c: Pt) => c[0] >= 0 && c[1] >= 0 && c[0] < GRID.cols && c[1] < GRID.rows;
 
@@ -90,7 +95,7 @@ export function canPlace(kind: SKind, a: Pt, b: Pt): string | null {
   if (a[0] !== b[0] && a[1] !== b[1]) return "Trace à l'horizontale ou à la verticale.";
   const len = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
   if (len < MIN_SPAN[kind]) return "Laisse au moins deux carreaux pour le symbole.";
-  if (isBjt(kind)) {
+  if (isTri(kind)) {
     if (len !== 1) return "Le transistor se pose en deux clics voisins : la base, puis le carreau d'à côté.";
     const { c, e } = bjtPins({ a, b });
     if (!inGrid(c) || !inGrid(e)) return "Il faut un carreau libre de chaque côté pour le collecteur et l'émetteur.";
@@ -108,7 +113,7 @@ export function canPlace(kind: SKind, a: Pt, b: Pt): string | null {
 
 const PREFIX: Record<SKind, string> = {
   pile: "G", resistance: "R", led: "D", inter: "S", inverseur: "K", lampe: "L", moteur: "M", voltmetre: "V", amperemetre: "A", fil: "",
-  condensateur: "C", diode: "D", zener: "DZ", bobine: "L", gbf: "GBF", oscillo: "CH", transfo: "T", charge: "RL", npn: "Q", pnp: "Q",
+  condensateur: "C", diode: "D", zener: "DZ", bobine: "L", gbf: "GBF", oscillo: "CH", transfo: "T", charge: "RL", npn: "Q", pnp: "Q", nmos: "Q", pmos: "Q", njfet: "Q",
 };
 
 /** Repère affiché de chaque composant (R1, D1, S1…), dans l'ordre de pose. */
@@ -117,7 +122,7 @@ export function labels(sheet: Sheet): Record<string, string> {
   const out: Record<string, string> = {};
   for (const p of sheet.parts) {
     if (p.kind === "fil") continue;
-    const k: SKind = p.kind === "pnp" ? "npn" : p.kind;
+    const k: SKind = isTri(p.kind) ? "npn" : p.kind;
     n[k] = (n[k] ?? 0) + 1;
     out[p.id] = `${PREFIX[p.kind]}${n[k]}`;
   }
@@ -210,6 +215,11 @@ export function netlist(sheet: Sheet, volts: number, opts: SimOpts = {}): Compon
         out.push({ kind: "bjt", id: p.id, type: p.kind, b: a, c: node(c), e: node(e), beta: p.beta ?? 150 });
         break;
       }
+      case "nmos": case "pmos": case "njfet": {
+        const { c, e } = bjtPins(p);
+        out.push({ kind: "fet", id: p.id, type: p.kind, g: a, d: node(c), s: node(e), ...(p.vth !== undefined ? { vth: p.vth } : {}) });
+        break;
+      }
       case "fil": break;
     }
   }
@@ -234,7 +244,10 @@ export interface SimState {
   currents: Record<string, number>;
   /** État de chaque transistor. */
   bjts: BjtState[];
+  /** État de chaque FET. */
+  fets: FetState[];
 }
+export interface FetState { id: string; label: string; idMA: number; vgs: number; vds: number; region: "bloqué" | "ohmique" | "saturé"; burnt: boolean }
 export interface BjtState { id: string; label: string; icMA: number; ibMA: number; vce: number; region: "bloqué" | "linéaire" | "saturé"; burnt: boolean }
 
 /** Au-delà, la pile débite dans un court-circuit. */
@@ -250,7 +263,7 @@ export function simulate(sheet: Sheet, volts: number, opts: SimOpts = {}): SimSt
     return {
       leds: parts.filter((p) => p.kind === "led").map(off),
       loads: parts.filter((p) => p.kind === "lampe" || p.kind === "moteur").map((p) => ({ id: p.id, label: lab[p.id], kind: p.kind as "lampe" | "moteur", ratio: 0, on: false })),
-      volts: {}, amps: {}, sourceMA: 0, short: false, overloaded: [], currents: {}, bjts: [],
+      volts: {}, amps: {}, sourceMA: 0, short: false, overloaded: [], currents: {}, bjts: [], fets: [],
     };
   }
   const r = solve(netlist(sheet, volts, opts));
@@ -277,7 +290,11 @@ export function simulate(sheet: Sheet, volts: number, opts: SimOpts = {}): SimSt
     const c = r.components[p.id];
     return { id: p.id, label: lab[p.id], icMA: Math.abs(c.current) * 1000, ibMA: Math.abs(c.ib ?? 0) * 1000, vce: Math.abs(c.voltage), region: c.region ?? "bloqué", burnt: !!c.burnt };
   });
-  return { leds, loads, volts: vm, amps: am, sourceMA, short: sourceMA > SHORT_MA, overloaded, currents, bjts };
+  const fets = parts.filter((p) => isFet(p.kind)).map((p) => {
+    const c = r.components[p.id];
+    return { id: p.id, label: lab[p.id], idMA: Math.abs(c.current) * 1000, vgs: c.vgs ?? 0, vds: c.voltage, region: c.fetRegion ?? "bloqué", burnt: !!c.burnt };
+  });
+  return { leds, loads, volts: vm, amps: am, sourceMA, short: sourceMA > SHORT_MA, overloaded, currents, bjts, fets };
 }
 
 export interface ScopeTrace { id: string; ch: 1 | 2; label: string; v: number[] }
@@ -394,6 +411,9 @@ export function partLabel(p: SPart, volts: number): string {
     case "charge": return formatOhms(p.ohms ?? 1000);
     case "npn": return `NPN · β ${p.beta ?? 150}`;
     case "pnp": return `PNP · β ${p.beta ?? 150}`;
+    case "nmos": return `MOSFET N · Vth ${String(p.vth ?? 2).replace(".", ",")} V`;
+    case "pmos": return `MOSFET P · Vth ${String(p.vth ?? 2).replace(".", ",")} V`;
+    case "njfet": return "JFET N · IDSS ≈ 5 mA";
   }
 }
 

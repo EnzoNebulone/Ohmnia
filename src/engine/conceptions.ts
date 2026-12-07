@@ -8,6 +8,7 @@ import { labels, nodesOf, simulate, simulateTime, type SKind, type Sheet, type S
 import type { Wave } from "./circuit";
 import { AVANCEES } from "./conceptions-avancees";
 import { BJT_CONCEPTIONS } from "./conceptions-bjt";
+import { FET_CONCEPTIONS } from "./conceptions-fet";
 
 export type Difficulte = "facile" | "moyen" | "difficile";
 export const DIFFICULTES: Record<Difficulte, { label: string; xp: number }> = {
@@ -65,6 +66,9 @@ export interface Palette {
   /** Transistors fournis. */
   npn?: number;
   pnp?: number;
+  nmos?: number;
+  pmos?: number;
+  njfet?: number;
 }
 
 /** Ce que reçoivent les contrôles propres à une mission. */
@@ -165,7 +169,7 @@ export const PRESET_OHMS = 0.5;
 const NEED_NAMES: Record<string, string> = {
   inter: "interrupteur", inverseur: "inverseur", lampe: "lampe", moteur: "moteur", voltmetre: "voltmètre", amperemetre: "ampèremètre",
   pile: "pile", condensateur: "condensateur", diode: "diode", zener: "diode zener", bobine: "bobine", gbf: "générateur", oscillo: "voie d'oscilloscope",
-  transfo: "transformateur", charge: "charge", resistance: "résistance", npn: "transistor NPN", pnp: "transistor PNP",
+  transfo: "transformateur", charge: "charge", resistance: "résistance", npn: "transistor NPN", pnp: "transistor PNP", nmos: "MOSFET N", pmos: "MOSFET P", njfet: "JFET N",
 };
 
 export interface ConceptionGrade { stars: 0 | 1 | 2 | 3; checks: Check[] }
@@ -247,6 +251,8 @@ export function checkConception(m: ConceptionMission, sheet: Sheet, v: Variant):
   if (of("led").length) out.push({ ok: !burnt.length, hard: true, text: burnt.length ? `${burnt.join(", ")} grille : il faut une résistance pour limiter son courant.` : "Aucune LED ne grille." });
   const qBurnt = [...new Set(states.flatMap((x) => x.sim.bjts.filter((q) => q.burnt).map((q) => q.label)))];
   if (of("npn").length + of("pnp").length) out.push({ ok: !qBurnt.length, hard: true, text: qBurnt.length ? `${qBurnt.join(", ")} grille : trop de courant ou trop de puissance. Une résistance doit limiter le courant de base et de collecteur.` : "Aucun transistor ne grille." });
+  const fBurnt = [...new Set(states.flatMap((x) => x.sim.fets.filter((q) => q.burnt).map((q) => q.label)))];
+  if (of("nmos").length + of("pmos").length + of("njfet").length) out.push({ ok: !fBurnt.length, hard: true, text: fBurnt.length ? `${fBurnt.join(", ")} grille : trop de courant ou trop de puissance dans le FET.` : "Aucun FET ne grille." });
   const lab = labels(sheet);
   const over = [...new Set(states.flatMap((x) => x.sim.overloaded))];
   if (of("resistance").length) out.push({ ok: !over.length, hard: false, text: over.length ? `${over.map((id) => lab[id]).join(", ")} dépasse 0,25 W : elle chaufferait. Partage la puissance entre deux résistances.` : "Aucune résistance ne chauffe trop." });
@@ -307,7 +313,7 @@ export function checkConception(m: ConceptionMission, sheet: Sheet, v: Variant):
     const ok = read > 0.3 && Math.abs(read - ref) <= Math.max(0.05 * ref, 0.1);
     out.push({ ok, hard: true, text: ok ? `L'ampèremètre lit ${fmA(read)}.` : read <= 0.3 ? "L'ampèremètre ne voit passer aucun courant : il se branche en série, dans le circuit." : `L'ampèremètre lit ${fmA(read)}, mais ce n'est pas le courant ${m.amp === "pile" ? "de la pile" : "de la LED"} (${fmA(ref)}).` });
   }
-  if (m.extra && !short && !burnt.length && !qBurnt.length) out.push(...m.extra(ctx));
+  if (m.extra && !short && !burnt.length && !qBurnt.length && !fBurnt.length) out.push(...m.extra(ctx));
   return out;
 }
 
@@ -560,7 +566,7 @@ const BASE: ConceptionMission[] = [
   },
 ];
 
-export const CONCEPTIONS: ConceptionMission[] = [...BASE, ...AVANCEES, ...BJT_CONCEPTIONS];
+export const CONCEPTIONS: ConceptionMission[] = [...BASE, ...AVANCEES, ...BJT_CONCEPTIONS, ...FET_CONCEPTIONS];
 
 /** Les missions d'une difficulté, dans l'ordre. */
 export const conceptionsOf = (d: Difficulte) => CONCEPTIONS.filter((m) => m.difficulty === d);

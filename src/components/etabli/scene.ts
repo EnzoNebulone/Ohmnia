@@ -6,7 +6,10 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { COLS, ROWS, RAILS, allHoles, holesOfStrip, parseHole, stripOf, type BoardState, type HoleId, type Part } from "@/engine/breadboard";
+import { COLS, ROWS, RAILS, Q3_REF, allHoles, holesOfStrip, isFetQ, parseHole, stripOf, type BoardState, type HoleId, type Part, type Q3 } from "@/engine/breadboard";
+
+const Q3_TAG: Record<Q3, string> = { npn: "NPN", pnp: "PNP", nmos: "MOS N", pmos: "MOS P", njfet: "JFET" };
+const Q3_NAME: Record<Q3, string> = { npn: "Transistor NPN", pnp: "Transistor PNP", nmos: "MOSFET canal N", pmos: "MOSFET canal P", njfet: "JFET canal N" };
 import { colorBands, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
 import { formatFarads } from "@/engine/schema";
@@ -37,7 +40,7 @@ export interface SceneInput {
   /** Action de l'outil en main, pour le mettre en évidence. */
   tool: string;
   fuse: boolean;
-  tray: { resistors: number[]; leds: LedColor[]; caps?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: ("npn" | "pnp")[] };
+  tray: { resistors: number[]; leds: LedColor[]; caps?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[] };
   /** Générateur à la place de la pile (son affichage), ou null pour la pile 9 V. */
   gen?: string | null;
   /** Oscilloscope sur la table : où sont la pointe et la pince de masse. */
@@ -606,9 +609,10 @@ export class EtabliScene {
     face.position.copy(mid).setY(y + h / 2);
     body.castShadow = true;
     g.add(body, face);
-    const name = (p.bjt ?? "npn") === "pnp" ? "3906" : "3904";
+    const name = Q3_REF[p.fet ?? p.bjt ?? "npn"].replace(/^2N/, "");
     g.add(this.label(name, mid.x, mid.z + 1.3, 1.8, "#9a9aa0"));
-    g.add(this.label("E", a.x, a.z + 0.9, 0.7, "#f2f2f2"), this.label("B", mid.x, mid.z + 0.9, 0.7, "#f2f2f2"), this.label("C", b.x, b.z + 0.9, 0.7, "#f2f2f2"));
+    const [l1, l2, l3] = p.fet ? ["S", "G", "D"] : ["E", "B", "C"];
+    g.add(this.label(l1, a.x, a.z + 0.9, 0.7, "#f2f2f2"), this.label(l2, mid.x, mid.z + 0.9, 0.7, "#f2f2f2"), this.label(l3, b.x, b.z + 0.9, 0.7, "#f2f2f2"));
     if (dead) {
       const soot = new THREE.Mesh(new THREE.CircleGeometry(1.4, 24), new THREE.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: 0.75, depthWrite: false }));
       soot.rotation.x = -Math.PI / 2;
@@ -1130,10 +1134,12 @@ export class EtabliScene {
       }
       const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.diodes ? 1 : 0) + i);
       g.position.set(x, y0, 14.6);
-      const tag = this.label(t.toUpperCase(), x, 16.4, 2.2, "#f2f2f2");
+      const tag = this.label(Q3_TAG[t], x, 16.4, 2.2, "#f2f2f2");
       tag.position.y = y0 + 0.02;
       this.trayGroup.add(tag);
-      this.trayGroup.add(this.tool(g, `tool:transistor:${t}`, `Transistor ${t.toUpperCase()} (${t === "npn" ? "2N3904" : "2N3906"}), face plate vers toi : émetteur, base, collecteur de gauche à droite. Clique l'émetteur, puis le collecteur.`));
+      this.trayGroup.add(this.tool(g, `tool:transistor:${t}`, isFetQ(t)
+        ? `${Q3_NAME[t]} (${Q3_REF[t]}), face plate vers toi : source, grille, drain de gauche à droite. Clique la source, puis le drain.`
+        : `Transistor ${t.toUpperCase()} (${Q3_REF[t]}), face plate vers toi : émetteur, base, collecteur de gauche à droite. Clique l'émetteur, puis le collecteur.`));
     });
     // Résistances, couchées, étiquetées.
     const n = tray.resistors.length;

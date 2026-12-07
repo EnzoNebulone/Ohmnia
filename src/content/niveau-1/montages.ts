@@ -1,11 +1,12 @@
 /**
  * Les montages de l'établi 3D : un vrai câblage sur breadboard, contrôlé au multimètre.
  */
-import type { Board, BoardState, Generator, HoleId, MeterMode, Part } from "@/engine/breadboard";
+import type { Board, BoardState, Generator, HoleId, MeterMode, Part, Q3 } from "@/engine/breadboard";
 import { simulate, stripOf } from "@/engine/breadboard";
 import type { LedColor } from "@/engine/leds";
 import type { LiveEvents, ScopeStats } from "@/engine/live";
 import { MONTAGES_BJT } from "../niveau-2/montages";
+import { MONTAGES_FET } from "../niveau-3/montages";
 
 export interface Measure { mode: MeterMode; red: HoleId; black: HoleId; value: number; power: boolean }
 
@@ -36,7 +37,7 @@ export interface Montage {
   /** Conseils de méthode, affichés repliés. */
   tips: string[];
   start: Part[];
-  tray: { resistors: number[] | "E12"; leds: LedColor[]; caps?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: ("npn" | "pnp")[] };
+  tray: { resistors: number[] | "E12"; leds: LedColor[]; caps?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[] };
   /** Générateur à la place de la pile 9 V. */
   gen?: Generator;
   /** Un oscilloscope est posé sur la table. */
@@ -712,7 +713,7 @@ export const MONTAGES: Montage[] = [
   },
 ];
 
-MONTAGES.push(...MONTAGES_BJT);
+MONTAGES.push(...MONTAGES_BJT, ...MONTAGES_FET);
 
 /** Ordre d'affichage et du parcours : par difficulté. */
 export const DIFF_ORDER: Difficulte[] = ["facile", "moyen", "difficile"];

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { E12, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
-import { CAPS, GRID, INDUCTANCES, SECONDARIES, WATTS, ZENERS, bjtPins, canPlace, danglingEnds, isBjt, formatFarads, formatHenries, formatHz, isElectro, junctions, key, labels, measureSignal, secondaryOf, simulate, thirdPoint, type Pt, type SKind, type SPart, type Sheet, type SimState, type TimeSim } from "@/engine/schema";
+import { CAPS, GRID, INDUCTANCES, SECONDARIES, WATTS, ZENERS, bjtPins, canPlace, isFet, isTri, danglingEnds, isBjt, formatFarads, formatHenries, formatHz, isElectro, junctions, key, labels, measureSignal, secondaryOf, simulate, thirdPoint, type Pt, type SKind, type SPart, type Sheet, type SimState, type TimeSim } from "@/engine/schema";
 import { CONCEPTIONS, DIFFICULTES, PRESET_OHMS, gradeConception, previewTime, type ConceptionGrade, type ConceptionMission, type Variant } from "@/engine/conceptions";
 import type { Wave } from "@/engine/circuit";
 import { Stars } from "./ui";
@@ -24,6 +24,7 @@ const NAMES: Record<SKind, string> = {
   moteur: "moteur", voltmetre: "voltmètre", amperemetre: "ampèremètre", fil: "fil",
   condensateur: "condensateur", diode: "diode", zener: "diode zener", bobine: "bobine", gbf: "générateur de signaux", oscillo: "voie d'oscilloscope",
   transfo: "transformateur", charge: "module (charge)", npn: "transistor NPN", pnp: "transistor PNP",
+  nmos: "MOSFET canal N", pmos: "MOSFET canal P", njfet: "JFET canal N",
 };
 
 const FIRST_HINT: Partial<Record<SKind, string>> = {
@@ -32,6 +33,7 @@ const FIRST_HINT: Partial<Record<SKind, string>> = {
   condensateur: "Clique la première armature. Un électrolytique : d'abord la borne +.", gbf: "Clique la sortie du signal.",
   oscillo: "Clique le point à mesurer (la pointe de la sonde).", transfo: "Clique la première borne du primaire.",
   npn: "Clique où arrive la base du transistor.", pnp: "Clique où arrive la base du transistor.",
+  nmos: "Clique où arrive la grille du MOSFET.", pmos: "Clique où arrive la grille du MOSFET.", njfet: "Clique où arrive la grille du JFET.",
 };
 const PENDING_HINT: Partial<Record<SKind, string>> = {
   pile: "Clique la borne −.", led: "Clique le côté cathode (−).", inverseur: "Clique la sortie 1. La sortie 2 sera juste à côté.",
@@ -39,6 +41,9 @@ const PENDING_HINT: Partial<Record<SKind, string>> = {
   oscillo: "Clique où accrocher la pince de masse.", transfo: "Clique la seconde borne du primaire, deux carreaux plus loin. Le secondaire se pose à côté.",
   npn: "Clique le carreau voisin : le collecteur sort au-dessus, l'émetteur en dessous (« Retourner » les échange).",
   pnp: "Clique le carreau voisin : le collecteur sort au-dessus, l'émetteur en dessous (« Retourner » les échange).",
+  nmos: "Clique le carreau voisin : le drain sort au-dessus, la source en dessous (« Retourner » les échange).",
+  pmos: "Clique le carreau voisin : le drain sort au-dessus, la source en dessous (« Retourner » les échange).",
+  njfet: "Clique le carreau voisin : le drain sort au-dessus, la source en dessous (« Retourner » les échange).",
 };
 
 const draftKey = (id: string) => `ohmnia-schema-${id}`;
@@ -114,7 +119,7 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     pile: pal.piles ?? (src || m.need.pile === 0 ? 0 : 1), inter: pal.inter ?? 0, inverseur: pal.inverseur ?? 0, lampe: pal.lampe ?? 0, moteur: pal.moteur ?? 0,
     voltmetre: pal.voltmetre ? 1 : 0, amperemetre: pal.amperemetre ? 1 : 0, resistance: pal.resistances ?? 3, led: pal.ledMax ?? 1, fil: Infinity,
     condensateur: pal.condensateur ?? 0, diode: pal.diode ?? 0, zener: pal.zener ?? 0, bobine: pal.bobine ?? 0, gbf: src ? 1 : 0, oscillo: pal.oscillo ?? 0,
-    transfo: pal.transfo ? 1 : 0, charge: pal.charge ? 1 : 0, npn: pal.npn ?? 0, pnp: pal.pnp ?? 0,
+    transfo: pal.transfo ? 1 : 0, charge: pal.charge ? 1 : 0, npn: pal.npn ?? 0, pnp: pal.pnp ?? 0, nmos: pal.nmos ?? 0, pmos: pal.pmos ?? 0, njfet: pal.njfet ?? 0,
   }[k]);
   const preset = pal.secteur?.(v);
   const full_ = (t: Tool) => {
@@ -143,6 +148,9 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     ...((pal.bobine ?? 0) > 0 ? [{ t: "bobine" as Tool, label: "Bobine", kind: "bobine" as SKind }] : []),
     ...((pal.npn ?? 0) > 0 ? [{ t: "npn" as Tool, label: (pal.npn ?? 0) > 1 ? `NPN (×${pal.npn})` : "Transistor NPN", kind: "npn" as SKind }] : []),
     ...((pal.pnp ?? 0) > 0 ? [{ t: "pnp" as Tool, label: (pal.pnp ?? 0) > 1 ? `PNP (×${pal.pnp})` : "Transistor PNP", kind: "pnp" as SKind }] : []),
+    ...((pal.nmos ?? 0) > 0 ? [{ t: "nmos" as Tool, label: (pal.nmos ?? 0) > 1 ? `MOSFET N (×${pal.nmos})` : "MOSFET N", kind: "nmos" as SKind }] : []),
+    ...((pal.pmos ?? 0) > 0 ? [{ t: "pmos" as Tool, label: (pal.pmos ?? 0) > 1 ? `MOSFET P (×${pal.pmos})` : "MOSFET P", kind: "pmos" as SKind }] : []),
+    ...((pal.njfet ?? 0) > 0 ? [{ t: "njfet" as Tool, label: (pal.njfet ?? 0) > 1 ? `JFET N (×${pal.njfet})` : "JFET N", kind: "njfet" as SKind }] : []),
     ...((pal.oscillo ?? 0) > 0 ? [{ t: "oscillo" as Tool, label: (pal.oscillo ?? 0) > 1 ? "Oscilloscope (2 voies)" : "Oscilloscope", kind: "oscillo" as SKind }] : []),
   ];
 
@@ -167,7 +175,7 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
       let d = distSeg(p, px(part.a), px(part.b));
       if (part.kind === "inverseur") d = Math.min(d, distSeg(p, px(part.b), px(thirdPoint(part))));
       if (part.kind === "transfo") { const [c2, d2] = secondaryOf(part); d = Math.min(d, distSeg(p, px(c2), px(d2))); }
-      if (isBjt(part.kind)) { const { c, e } = bjtPins(part); d = Math.min(d, distSeg(p, px(part.b), px(c)), distSeg(p, px(part.b), px(e))); }
+      if (isTri(part.kind)) { const { c, e } = bjtPins(part); d = Math.min(d, distSeg(p, px(part.b), px(c)), distSeg(p, px(part.b), px(e))); }
       if (d < bd) { bd = d; best = part; }
     }
     return best;
@@ -212,7 +220,7 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     if (kind === "charge") part.ohms = v.load ?? 1000;
     if (kind === "led") part.color = tool.slice(4) as LedColor;
     if (kind === "inter") part.closed = false;
-    if (kind === "inverseur" || isBjt(kind)) part.pos = 0;
+    if (kind === "inverseur" || isTri(kind)) part.pos = 0;
     edit({ parts: [...sheet.parts, part] });
     if (kind === "fil") setPending(pt); // les fils s'enchaînent : chaque clic prolonge le tracé
     else {
@@ -390,6 +398,8 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
           {sel.kind === "gbf" && !preset && <GbfPanel wave={sel.wave ?? { shape: "sine", peak: 1, freq: 1000 }} set={(w) => patch(sel.id, { wave: w })} />}
           {sel.kind === "gbf" && preset && <p className="small muted">Source imposée par le client : on ne la règle pas.</p>}
           {isBjt(sel.kind) && <p className="small muted">β = {sel.beta ?? 150} · B à gauche, C et E de part et d&apos;autre</p>}
+          {isFet(sel.kind) && <p className="small muted">{sel.kind === "njfet" ? "Conduit à VGS = 0, se bloque vers −1,5 V" : `Seuil Vth = ${sel.vth ?? 2} V`} · G à gauche, D et S de part et d&apos;autre</p>}
+          {isFet(sel.kind) && <button className="btn" onClick={() => patch(sel.id, { pos: sel.pos === 1 ? 0 : 1 })}>Retourner (drain ↔ source)</button>}
           {isBjt(sel.kind) && <button className="btn" onClick={() => patch(sel.id, { pos: sel.pos === 1 ? 0 : 1 })}>Retourner (collecteur ↔ émetteur)</button>}
           {(["led", "pile", "diode", "zener", "condensateur", "oscillo", "gbf"] as SKind[]).includes(sel.kind) && <button className="btn" onClick={() => patch(sel.id, { a: sel.b, b: sel.a })}>Retourner</button>}
           <button className="btn" onClick={() => { edit({ parts: sheet.parts.filter((p) => p.id !== sel.id) }); setSelected(null); }}>Supprimer</button>
@@ -531,12 +541,21 @@ function Symbol({ kind, closed, pos, lit, glow, color, burnt, small, len }: { ki
       <line x1={-3} y1={4} x2={10} y2={14} stroke={INK} strokeWidth={sw} />
       {kind === "npn" ? <polygon points="10,14 2,12 7,7" fill={INK} /> : <polygon points="-3,4 5,6 0,11" fill={INK} />}
     </>);
+    case "nmos": case "pmos": case "njfet": return g(<>
+      <circle cx={2} r={15} fill={PAN} stroke={INK} strokeWidth={sw} />
+      <line x1={-18} y1={kind === "njfet" ? 0 : 6} x2={kind === "njfet" ? -2 : -6} y2={kind === "njfet" ? 0 : 6} stroke={INK} strokeWidth={sw} />
+      {kind !== "njfet" && <line x1={-6} y1={-8} x2={-6} y2={8} stroke={INK} strokeWidth={sw} />}
+      {kind === "njfet" ? <line x1={-2} y1={-9} x2={-2} y2={9} stroke={INK} strokeWidth={2.6 / s} /> : <>{[-8, -1, 6].map((y) => <line key={y} x1={-2} y1={y} x2={-2} y2={y + 4} stroke={INK} strokeWidth={2.6 / s} />)}</>}
+      <polyline points="-2,-6 8,-6 8,-14" fill="none" stroke={INK} strokeWidth={sw} />
+      <polyline points="-2,8 8,8 8,14" fill="none" stroke={INK} strokeWidth={sw} />
+      {kind === "pmos" ? <polygon points="7,1 1,-2 1,4" fill={INK} /> : kind === "nmos" ? <polygon points="-1,1 5,-2 5,4" fill={INK} /> : <polygon points="-3,0 -9,-3 -9,3" fill={INK} />}
+    </>);
   }
 }
 
 const BODY: Record<SKind, number> = {
   inter: 21, inverseur: 21, voltmetre: 16, amperemetre: 16, lampe: 15, moteur: 16, pile: 4, led: 11, resistance: 22, fil: 0,
-  condensateur: 5, diode: 11, zener: 11, bobine: 22, gbf: 16, oscillo: 18, transfo: 22, charge: 22, npn: 0, pnp: 0,
+  condensateur: 5, diode: 11, zener: 11, bobine: 22, gbf: 16, oscillo: 18, transfo: 22, charge: 22, npn: 0, pnp: 0, nmos: 0, pmos: 0, njfet: 0,
 };
 
 /** Un transistor dessiné en vraie grandeur : la base arrive sur la barre, collecteur et émetteur en biais. */
@@ -579,11 +598,63 @@ function BjtSvg({ p, label, sim, selected }: { p: SPart; label?: string; sim: Si
   );
 }
 
+/** Un FET : grille à gauche, canal (pointillé pour un MOSFET), drain et source de part et d'autre. */
+function FetSvg({ p, label, sim, selected }: { p: SPart; label?: string; sim: SimState | null; selected: boolean }) {
+  const { c, e } = bjtPins(p);
+  const [ax, ay] = px(p.a), [bx, by] = px(p.b), [cx, cy] = px(c), [ex, ey] = px(e);
+  const len = Math.hypot(bx - ax, by - ay) || 1;
+  const ux = (bx - ax) / len, uy = (by - ay) / len;
+  const ucx = (cx - bx) / STEP, ucy = (cy - by) / STEP, uex = (ex - bx) / STEP, uey = (ey - by) / STEP;
+  const st = sim?.fets.find((x) => x.id === p.id);
+  const col = selected ? ACC : st?.burnt ? RED : INK;
+  const jfet = p.kind === "njfet";
+  const pt = (x: number, y: number) => `${x.toFixed(1)},${y.toFixed(1)}`;
+  const ch = [bx - ux * 6, by - uy * 6] as const;
+  const gate = [ch[0] - ux * 7, ch[1] - uy * 7] as const;
+  const at = (o: readonly [number, number], k: number, vx: number, vy: number) => [o[0] + vx * k, o[1] + vy * k] as const;
+  const dCh = at(ch, 10, ucx, ucy), sCh = at(ch, 10, uex, uey);
+  const dK = at(dCh, 16, ux, uy), sK = at(sCh, 16, ux, uy);
+  const mid = at(ch, 16, ux, uy);
+  // Grille : sur un JFET elle touche le canal, sur un MOSFET elle en est séparée par l'oxyde.
+  const gEnd = jfet ? ch : gate;
+  const gY = jfet ? ch : at(gate, 6, uex, uey);
+  const gStart = at(gY, -(len - 13), ux, uy);
+  // Flèche : JFET N sur la grille vers le canal ; MOSFET N vers le canal, P vers l'extérieur.
+  const [fx, fy, tx, ty] = jfet ? [gStart[0] + ux * (len - 30), gStart[1] + uy * (len - 30), ...ch] : p.kind === "nmos" ? [...mid, ...ch] : [...ch, ...mid];
+  const dl = Math.hypot(tx - fx, ty - fy) || 1, dx = (tx - fx) / dl, dy = (ty - fy) / dl;
+  const tip = [fx + dx * dl * 0.85, fy + dy * dl * 0.85] as const;
+  const arrow = `${pt(tip[0], tip[1])} ${pt(tip[0] - dx * 8 - dy * 4, tip[1] - dy * 8 + dx * 4)} ${pt(tip[0] - dx * 8 + dy * 4, tip[1] - dy * 8 - dx * 4)}`;
+  const fmt = (x: number, d = 1) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
+  const sub = st ? (st.burnt ? "grillé" : st.region === "bloqué" ? "bloqué" : `Id ${fmt(st.idMA, 0)} mA`) : jfet ? "JFET N" : `MOS ${p.kind === "nmos" ? "N" : "P"} · Vth ${fmt(p.vth ?? 2)} V`;
+  const vert = Math.abs(ux) < 0.5;
+  const [lx, ly] = vert ? [bx + 26, by - 30] : [bx + 18 * ux + 22, by - 6];
+  return (
+    <g>
+      {selected && <circle cx={bx} cy={by} r={30} fill="none" stroke={ACC} strokeDasharray="4 4" />}
+      <circle cx={bx} cy={by} r={22} fill={PAN} stroke={col} strokeWidth={1.4} opacity={0.9} />
+      <polyline points={`${pt(ax, ay)} ${pt(gStart[0], gStart[1])} ${pt(gY[0], gY[1])}`} fill="none" stroke={col} strokeWidth={2.4} />
+      {!jfet && <line x1={gate[0] + ucx * 11} y1={gate[1] + ucy * 11} x2={gate[0] + uex * 11} y2={gate[1] + uey * 11} stroke={col} strokeWidth={2.4} />}
+      {jfet ? <line x1={ch[0] + ucx * 13} y1={ch[1] + ucy * 13} x2={ch[0] + uex * 13} y2={ch[1] + uey * 13} stroke={col} strokeWidth={3.4} />
+        : [-13, -3, 7].map((k) => <line key={k} x1={ch[0] + ucx * -k} y1={ch[1] + ucy * -k} x2={ch[0] + ucx * -(k + 6)} y2={ch[1] + ucy * -(k + 6)} stroke={col} strokeWidth={3.4} />)}
+      <polyline points={`${pt(...dCh)} ${pt(...dK)} ${pt(cx, cy)}`} fill="none" stroke={col} strokeWidth={2.4} />
+      <polyline points={`${pt(...sCh)} ${pt(...sK)} ${pt(ex, ey)}`} fill="none" stroke={col} strokeWidth={2.4} />
+      {!jfet && <polyline points={`${pt(...ch)} ${pt(...mid)} ${pt(...sK)}`} fill="none" stroke={col} strokeWidth={1.6} />}
+      {void gEnd}
+      <polygon points={arrow} fill={col} />
+      <text x={cx + 6 + ux * 6} y={cy + 4} fill={MUT} fontSize={10}>D</text>
+      <text x={ex + 6 + ux * 6} y={ey + 4} fill={MUT} fontSize={10}>S</text>
+      <text x={lx} y={ly} fill={selected ? ACC : INK} fontSize={13} fontWeight={700}>{label}</text>
+      <text x={lx} y={ly + 14} fill={st?.burnt ? RED : st && st.region !== "bloqué" ? OK : MUT} fontSize={11}>{sub}</text>
+    </g>
+  );
+}
+
 function PartSvg({ p, label, volts, sim, tsim, selected }: { p: SPart; label?: string; volts: number; sim: SimState | null; tsim: TimeSim | null; selected: boolean }) {
   const [x1, y1] = px(p.a), [x2, y2] = px(p.b);
   const color = selected ? ACC : INK;
   if (p.kind === "fil") return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={selected ? ACC : INK} strokeWidth={2.4} strokeLinecap="round" />;
   if (isBjt(p.kind)) return <BjtSvg p={p} label={label} sim={sim} selected={selected} />;
+  if (isFet(p.kind)) return <FetSvg p={p} label={label} sim={sim} selected={selected} />;
   const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
   const len = Math.hypot(x2 - x1, y2 - y1);
   const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;

@@ -6,7 +6,7 @@ import { useProgress } from "../ProgressProvider";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
 import { Stars } from "../niveau1/ui";
-import { RAILS, canPlace, canPlaceTransistor, electro, holesOf, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
+import { Q3_REF, RAILS, canPlace, canPlaceTransistor, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
 import { formatOhms } from "@/engine/e12";
 import { formatFarads } from "@/engine/schema";
 import { LiveBench, type ScopeProbes } from "@/engine/live";
@@ -187,7 +187,7 @@ export function MontageView({ m }: { m: Montage }) {
     }
     const fried = board.parts.filter((p) => p.kind === "transistor" && !p.dead && sim.parts[p.id]?.burnt);
     if (fried.length) {
-      for (const p of fried) incident(`fry${p.id}`, `Le transistor a claqué : ${Math.round(Math.abs(sim.parts[p.id].current) * 1000)} mA de collecteur, ${Math.round(Math.abs(sim.parts[p.id].power) * 1000)} mW. Sans résistance de base ou de collecteur, rien ne limite le courant. Retire-le à la pince.`);
+      for (const p of fried) incident(`fry${p.id}`, `${p.fet ? `Le FET a claqué : ${Math.round(Math.abs(sim.parts[p.id].current) * 1000)} mA de drain, ${Math.round(Math.abs(sim.parts[p.id].power) * 1000)} mW. Un petit MOSFET TO-92 tient 200 mA : il faut une résistance pour limiter le courant de drain.` : `Le transistor a claqué : ${Math.round(Math.abs(sim.parts[p.id].current) * 1000)} mA de collecteur, ${Math.round(Math.abs(sim.parts[p.id].power) * 1000)} mW. Sans résistance de base ou de collecteur, rien ne limite le courant.`} Retire-le à la pince.`);
       setImpact(Date.now());
       setBoard((b) => ({ ...b, parts: b.parts.map((p) => (fried.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
     }
@@ -305,7 +305,7 @@ export function MontageView({ m }: { m: Montage }) {
         : kind === "resistor" ? { id, kind: "resistor", a: pending, b: h, ohms: Number(value) }
         : kind === "capacitor" ? { id, kind: "capacitor", a: pending, b: h, farads: Number(value) }
         : kind === "diode" ? { id, kind: "diode", a: pending, b: h }
-        : kind === "transistor" ? { id, kind: "transistor", a: pending, b: h, bjt: value as "npn" | "pnp" }
+        : kind === "transistor" ? (isFetQ(value) ? { id, kind: "transistor", a: pending, b: h, fet: value } : { id, kind: "transistor", a: pending, b: h, bjt: value as "npn" | "pnp" })
         : { id, kind: "led", a: pending, b: h, color: value as LedColor };
       if (part.kind !== "wire" && part.kind !== "transistor" && stripOf(part.a) === stripOf(part.b)) setMsg("Attention : les deux pattes sont dans la même bande, le composant est court-circuité.");
       setBoard((b) => ({ ...b, parts: [...b.parts, part] }));
@@ -379,7 +379,7 @@ function InHand({ tool, pending, drop, pick, hide }: { tool: string; pending: Ho
   else if (kind === "resistor") { icon = <span className="sw res" />; name = hide ? "Résistance (lis ses anneaux)" : `Résistance ${formatOhms(Number(value))}`; }
   else if (kind === "capacitor") { icon = <span className="sw cap" />; name = `Condensateur ${formatFarads(Number(value))}`; }
   else if (kind === "diode") { icon = <span className="sw dio" />; name = "Diode 1N4007"; }
-  else if (kind === "transistor") { icon = <span className="sw dio" />; name = value === "pnp" ? "Transistor PNP 2N3906" : "Transistor NPN 2N3904"; }
+  else if (kind === "transistor") { icon = <span className="sw dio" />; name = isFetQ(value) ? `${value === "njfet" ? "JFET N" : value === "nmos" ? "MOSFET N" : "MOSFET P"} ${Q3_REF[value]}` : value === "pnp" ? "Transistor PNP 2N3906" : "Transistor NPN 2N3904"; }
   else if (kind === "scope") { icon = <span className="sw ico">∿</span>; name = "Sonde de l'oscilloscope"; }
   else if (kind === "led") { icon = <span className="sw led" style={{ background: LEDS[value as LedColor].hex }} />; name = `LED ${LEDS[value as LedColor].name.toLowerCase()}`; }
   else if (kind === "remove") { icon = <span className="sw ico">✂</span>; name = "Pince coupante"; }
@@ -408,6 +408,7 @@ function toolLine(tool: string, probes: Probes, scope: ScopeProbes, hide?: boole
   if (kind === "resistor") return `${hide ? "Résistance" : `Résistance ${formatOhms(Number(value))}`} en main : clique les deux trous.`;
   if (kind === "capacitor") return electro(Number(value)) ? `Électrolytique ${formatFarads(Number(value))} en main : d'abord la borne + (patte longue), puis la borne −.` : `Condensateur ${formatFarads(Number(value))} en main : clique les deux trous (pas de sens).`;
   if (kind === "diode") return "Diode en main : clique l'anode, puis la cathode (côté bague grise).";
+  if (kind === "transistor" && isFetQ(value)) return "FET en main, face plate vers toi : clique le trou de la source (patte gauche), puis celui du drain deux colonnes plus loin. La grille tombe au milieu.";
   if (kind === "transistor") return "Transistor en main, face plate vers toi : clique le trou de l'émetteur (patte gauche), puis celui du collecteur deux colonnes plus loin. La base tombe au milieu.";
   if (kind === "scope") return scope.tip && !scope.gnd ? "Sonde posée : clique maintenant le point de masse (en général T−)." : "Sonde en main : clique le point à observer.";
   if (kind === "led") return `LED ${LEDS[value as LedColor].name.toLowerCase()} en main : anode (patte longue, côté +) puis cathode.`;
@@ -420,6 +421,7 @@ function partName(p: Part, hide?: boolean) {
   if (p.kind === "resistor") return hide ? "Résistance" : `Résistance ${formatOhms(p.ohms ?? 0)}`;
   if (p.kind === "capacitor") return `Condensateur ${formatFarads(p.farads ?? 0)}`;
   if (p.kind === "diode") return "Diode";
+  if (p.kind === "transistor" && p.fet) return p.fet === "njfet" ? "JFET N" : `MOSFET ${p.fet === "nmos" ? "N" : "P"}`;
   if (p.kind === "transistor") return `Transistor ${(p.bjt ?? "npn").toUpperCase()}`;
   return `LED ${LEDS[p.color ?? "rouge"].name.toLowerCase()}`;
 }

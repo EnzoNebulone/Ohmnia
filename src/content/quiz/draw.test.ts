@@ -18,7 +18,7 @@ describe("quiz aléatoire", () => {
   });
 
   it("chaque chapitre a de quoi tirer un essai complet", () => {
-    for (const level of [1, 2]) {
+    for (const level of [1, 2, 3]) {
       COURS[level].chapitres.forEach((_, c) => {
         const pool = COURS[level].quiz.filter((q) => q.chapitre === c + 1).length + (GENERATED[level]?.[c + 1]?.length ?? 0);
         expect(pool, `niveau ${level} chapitre ${c + 1}`).toBeGreaterThanOrEqual(QUIZ_SIZE + 1);
@@ -28,7 +28,7 @@ describe("quiz aléatoire", () => {
 
   it("les questions tirées sont valides et changent d'un essai à l'autre", () => {
     const rnd = seeded(42);
-    for (const level of [1, 2]) {
+    for (const level of [1, 2, 3]) {
       COURS[level].chapitres.forEach((_, c) => {
         const seen = new Set<string>();
         for (let t = 0; t < 30; t++) {

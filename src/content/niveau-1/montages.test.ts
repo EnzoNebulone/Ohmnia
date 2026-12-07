@@ -10,6 +10,7 @@ const L = (id: string, a: string, b: string, color: Part["color"]): Part => ({ i
 const C = (id: string, a: string, b: string, farads: number): Part => ({ id, kind: "capacitor", a, b, farads });
 const D = (id: string, a: string, b: string): Part => ({ id, kind: "diode", a, b });
 const Q = (id: string, e: string, c: string, bjt: "npn" | "pnp" = "npn"): Part => ({ id, kind: "transistor", a: e, b: c, bjt });
+const F = (id: string, s: string, d: string, fet: "nmos" | "pmos" | "njfet"): Part => ({ id, kind: "transistor", a: s, b: d, fet });
 const add = (...x: Part[]) => (ps: Part[]) => [...ps, ...x];
 const del = (...ids: string[]) => (ps: Part[]) => ps.filter((p) => !ids.includes(p.id));
 
@@ -44,6 +45,19 @@ const SOLUTIONS: Record<string, Step[]> = {
   "b-m-suiveur": [{ parts: add(Q("q", "a10", "a12"), R("r1", "T+:15", "b11", 10000), R("r2", "c11", "T-:16", 4700), W("c", "b12", "T+:11"), R("re", "c10", "T-:9", 1000)), power: true, m: ["V", "e11", "T-:20"] }, { m: ["V", "e10", "T-:20"] }],
   "b-m-source": [{ parts: add(Q("q", "a10", "a12"), R("r1", "T+:15", "b11", 4700), R("r2", "c11", "T-:16", 2200), R("re", "b10", "T-:9", 220), L("d", "c7", "d12", "rouge")), power: true, m: ["A", "T+:7", "b7"] }, { parts: add(W("w", "T+:7", "a7")) }],
   "b-m-darlington": [{ parts: add(Q("q1", "a10", "a12"), Q("q2", "a14", "a16"), W("eb", "b10", "b15"), W("cc", "b12", "b16"), R("rb", "T+:13", "c11", 470000), W("w1", "T+:2", "a2"), R("rc", "b2", "b7", 470), L("d", "c7", "c16", "rouge"), W("e", "b14", "T-:14")), power: true }],
+  "f-m-inter": [{ parts: add(F("q", "a10", "a12", "nmos"), W("s", "b10", "T-:10"), R("rg", "T+:15", "b11", 10000), R("rp", "c11", "T-:16", 100000), W("w1", "T+:2", "a2"), R("rd", "b2", "b7", 470), L("d", "c7", "d12", "rouge")), power: true, m: ["V", "e12", "e10"] }],
+  "f-m-idss": [{ parts: add(F("q", "a10", "a12", "njfet"), W("gs", "b10", "b11"), W("s", "c10", "T-:10")), power: true, m: ["A", "T+:13", "b12"] }],
+  "f-m-pluie": [{ parts: add(F("q", "a10", "a12", "nmos"), W("s", "b10", "T-:10"), R("eau", "T+:15", "b11", 1e6), R("rp", "c11", "T-:16", 1e7), W("w1", "T+:2", "a2"), R("rd", "b2", "b7", 470), L("d", "c7", "d12", "bleu")), power: true, m: ["V", "e11", "T-:20"] },
+    { parts: del("eau") }, { m: ["V", "e11", "T-:20"] }, { parts: add(R("eau", "T+:15", "b11", 1e6)) }],
+  "f-m-suiveur": [{ parts: add(F("q", "a10", "a12", "nmos"), R("r1", "T+:15", "b11", 100000), R("r2", "c11", "T-:16", 100000), W("d", "b12", "T+:11"), R("rs", "c10", "T-:9", 1000)), power: true, m: ["V", "e11", "T-:20"] }, { m: ["V", "e10", "T-:20"] }],
+  "f-m-high": [{ parts: add(F("q", "a10", "a12", "pmos"), W("s", "b10", "T+:10"), R("ru", "T+:13", "b11", 100000), W("g", "c11", "T-:11"), R("rd", "b12", "b17", 470), L("d", "c17", "c21", "vert"), W("k", "d21", "T-:21")), power: true, m: ["V", "e10", "e12"] }],
+  "f-m-bandeau": [{ parts: add(F("q", "a10", "a12", "nmos"), R("rg", "T+:15", "b11", 10000), R("rp", "c11", "T-:16", 100000),
+    R("r1", "T+:2", "a2", 330), L("d1", "b2", "b12", "rouge"), R("r2", "T+:3", "a3", 330), L("d2", "b3", "c12", "jaune"), R("r3", "T+:4", "a4", 330), L("d3", "b4", "d12", "vert")), power: true, m: ["A", "b10", "T-:10"] },
+    { parts: add(W("s", "b10", "T-:10")) }],
+  "f-m-jfet-led": [{ parts: add(F("q", "a10", "a12", "njfet"), R("rs", "b10", "T-:10", 330), W("g", "b11", "T-:11"), L("d", "b15", "c12", "rouge")), power: true, m: ["A", "T+:15", "a15"] }, { parts: add(W("w", "T+:15", "a15")) }],
+  "f-m-cmos": [{ parts: add(F("p", "a10", "a12", "pmos"), F("q", "a14", "a16", "nmos"), W("sp", "b10", "T+:10"), W("sn", "b14", "T-:14"), W("dd", "b12", "b16"), W("gg", "b11", "b15"), W("in", "c11", "T-:11"),
+    R("ro", "c16", "c20", 1000), L("d", "d20", "d23", "vert"), W("k", "e23", "T-:23")), power: true, m: ["V", "e12", "T-:20"] },
+    { parts: (ps) => [...del("in")(ps), W("in", "c11", "T+:13")] }, { m: ["V", "e12", "T-:20"] }],
   "b-m-miroir": [{ parts: add(Q("q1", "a10", "a12"), Q("q2", "a14", "a16"), W("bc", "b11", "b12"), W("bb", "c11", "b15"), W("e1", "c10", "T-:10"), W("e2", "b14", "T-:14"), R("rp", "T+:13", "c12", 820), W("w", "T+:17", "a17"), L("d", "b17", "c16", "rouge")), power: true }],
   "blanches-serie": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 220), L("d1", "c7", "c11", "blanc"), L("d2", "d11", "d15", "blanc"), W("w2", "e15", "T-:15")), power: true }],
 };

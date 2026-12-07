@@ -222,3 +222,35 @@ export function Q({ at, pnp, label, flip, c = INK }: { at: P; pnp?: boolean; lab
     </g>
   );
 }
+
+/** Transistor à effet de champ : grille à gauche (x − 30), drain en haut (x + 12, y − 40), source en bas (x + 12, y + 40). */
+export function F({ at, type = "nmos", label, flip, c = INK }: { at: P; type?: "nmos" | "pmos" | "njfet" | "pjfet"; label?: ReactNode; flip?: boolean; c?: string }) {
+  const [x, y] = at;
+  const s = flip ? -1 : 1;
+  const mos = type === "nmos" || type === "pmos";
+  const n = type === "nmos" || type === "njfet";
+  return (
+    <g>
+      <circle cx={x} cy={y} r={24} fill={BG} stroke={c} strokeWidth={1.4} opacity={0.9} />
+      {mos ? (
+        <>
+          <W p={[[x - 30, y + 12 * s], [x - 12, y + 12 * s], [x - 12, y - 14 * s]]} c={c} />
+          {[-12, 0, 12].map((dy) => <line key={dy} x1={x - 6} y1={y + dy - 4} x2={x - 6} y2={y + dy + 4} stroke={c} strokeWidth={3.4} />)}
+          <W p={[[x - 6, y - 12 * s], [x + 12, y - 12 * s], [x + 12, y - 40 * s]]} c={c} />
+          <W p={[[x - 6, y + 12 * s], [x + 12, y + 12 * s], [x + 12, y + 40 * s]]} c={c} />
+          <W p={[[x - 6, y], [x + 12, y], [x + 12, y + 12 * s]]} c={c} />
+          <path d="M0 0 l-8 -4.5 l0 9 Z" fill={c} transform={`translate(${n ? x - 5 : x + 10} ${y}) rotate(${n ? 180 : 0})`} />
+        </>
+      ) : (
+        <>
+          <line x1={x - 6} y1={y - 16} x2={x - 6} y2={y + 16} stroke={c} strokeWidth={3.4} />
+          <W p={[[x - 30, y + 10 * s], [x - 6, y + 10 * s]]} c={c} />
+          <path d="M0 0 l-8 -4.5 l0 9 Z" fill={c} transform={`translate(${n ? x - 8 : x - 20} ${y + 10 * s}) rotate(${n ? 0 : 180})`} />
+          <W p={[[x - 6, y - 12 * s], [x + 12, y - 12 * s], [x + 12, y - 40 * s]]} c={c} />
+          <W p={[[x - 6, y + 12 * s], [x + 12, y + 12 * s], [x + 12, y + 40 * s]]} c={c} />
+        </>
+      )}
+      {label && <T at={[x + 30, y + 5]} c={INK} anchor="start" bold>{label}</T>}
+    </g>
+  );
+}

@@ -49,7 +49,7 @@ describe("séries en paliers", () => {
       for (let k = 0; k < 50; k++) {
         const tpls = generateSerie(d.kinds).map((q) => q.tpl!);
         const max = Math.max(...tpls.map((t) => tpls.filter((x) => x === t).length));
-        expect(max, `${d.id} : ${tpls.join(" ")}`).toBeLessThanOrEqual(d.level === 2 ? 3 : 2);
+        expect(max, `${d.id} : ${tpls.join(" ")}`).toBeLessThanOrEqual((d.level ?? 1) >= 2 ? 3 : 2);
         expect(new Set(tpls).size, d.id).toBeGreaterThanOrEqual(5);
       }
     }
