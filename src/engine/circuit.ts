@@ -57,6 +57,16 @@ const OP_SOFT = 0.02;
 const OP_MIN_SLOPE = 0.01;
 const softplus = (x: number) => (x > 30 ? x : Math.log1p(Math.exp(x)));
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
+/**
+ * Second essai d'un pas qui n'a pas convergé : seuls les AOP qui étaient saturés au pas précédent (un trigger qui va
+ * basculer) avancent explicitement ; ceux en zone linéaire (contre-réaction) restent implicites, sinon ils vibreraient.
+ */
+function explicitOp(c: Extract<Component, { kind: "opamp" }>, opts: SolveOpts) {
+  if (!opts.opExplicit) return false;
+  const q = opts.mem?.opq?.[c.id], prev = opts.mem?.op?.[c.id];
+  return !!q && prev !== undefined && (prev >= q.hi - 0.01 || prev <= q.lo + 0.01);
+}
+
 /** Sortie bornée entre lo et hi, raccord doux : renvoie la valeur et sa dérivée. */
 function railClamp(u: number, lo: number, hi: number) {
   if (hi < lo) { const m = (hi + lo) / 2; hi = m; lo = m; }
@@ -368,7 +378,7 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
           // Pente minimale dans la linéarisation : même saturé, Newton « voit » la boucle de contre-réaction.
           // Elle ne change pas la solution finale (vd = vd0 à convergence), seulement le chemin pour y arriver.
           // En transitoire, la pente utile est celle d'un pas (gain × dt / τ), et u la sortie visée avant les rails.
-          const de = opts.opExplicit && dt ? 0 : o.u > st.lo - 5 && o.u < st.hi + 5 ? Math.max(o.de, OP_MIN_SLOPE * o.dmax) : o.de;
+          const de = dt && explicitOp(c, opts) ? 0 : o.u > st.lo - 5 && o.u < st.hi + 5 ? Math.max(o.de, OP_MIN_SLOPE * o.dmax) : o.de;
           // Étage de sortie : source E derrière rout ; en limitation, une source de courant iMax (comme l'état d'une diode).
           const lim = olim.get(c.id) ?? 0;
           const io = index.get(c.out), ip = index.get(c.inp), im = index.get(c.inm);
@@ -441,7 +451,7 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
       // En continu, Newton pourrait rebondir d'un rail à l'autre (sortie saturée = pente nulle). On borne donc A × vd
       // à un rail d'écart au-delà des rails, et on n'avance que d'une demi-plage par itération : la sortie traverse
       // la zone linéaire, où la pente plancher fait converger. En transitoire, la continuité d'un pas à l'autre suffit.
-      let nvd = opts.opExplicit && dt ? old.vd : vd;
+      let nvd = dt && explicitOp(c, opts) ? old.vd : vd;
       // En transitoire, seulement sur demande (opDamp) et si Newton rebondit déjà depuis 20 itérations.
       if ((!dt || (opts.opDamp && iterations >= 20)) && old.hi - old.lo < 1e3) {
         // u = sortie visée avant les rails (A × vd en continu, cible du pas en transitoire), affine en vd.
@@ -611,7 +621,7 @@ function measureOp(c: Extract<Component, { kind: "opamp" }>, V: Record<Node, num
   const lo = c.vp ? at(c.vn ?? ground) + m.hrLo : (c.rails?.[0] ?? 0) + m.hrLo;
   const hi = c.vp ? at(c.vp) - m.hrHi : (c.rails?.[1] ?? 0) - m.hrHi;
   const odt = opts.dt ?? opts.opDt;
-  const vdEff = opts.opExplicit && opts.dt ? opts.mem?.opq?.[c.id]?.vd ?? vd : vd;
+  const vdEff = opts.dt && explicitOp(c, opts) ? opts.mem?.opq?.[c.id]?.vd ?? vd : vd;
   const o = opInternal(c, vdEff, lo, hi, odt, odt ? opts.mem?.op?.[c.id] ?? 0 : undefined, !opts.dt);
   const vout = at(c.out);
   const raw = (o.e - vout) / m.rout;
