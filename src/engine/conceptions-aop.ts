@@ -298,12 +298,12 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
   {
     id: "a-difference", level: 4, chapitre: 5, title: "Le pont de jauge", client: "Fabricant de balances", difficulty: "moyen",
     brief: (v) => `Une jauge de contrainte (le module de ${fr(v.load!, 0)} Ω) est montée dans un pont avec trois résistances de 1 kΩ. Le déséquilibre du pont, quelques centaines de mV, doit être amplifié 10 fois par un amplificateur de différence. AOP TL071 en ±12 V.`,
-    specs: (v) => [`Pont : 1 kΩ + 1 kΩ d'un côté, 1 kΩ + jauge de l'autre, sur la pile de ${v.volts} V.`, `Sortie = 10 × déséquilibre ≈ ${fV(v.target!)} (à 5 % près), lue au voltmètre.`, "Amplificateur de différence : R et 10R de chaque côté, les quatre résistances appariées.", "Les résistances de l'ampli valent au moins 10 fois celles du pont, pour ne pas le charger."],
+    specs: (v) => [`Pont : 1 kΩ + 1 kΩ d'un côté, 1 kΩ + jauge de l'autre, sur la pile de ${v.volts} V.`, `Sortie = 10 × déséquilibre ≈ ${fV(v.target!)} (à 5 % près), lue au voltmètre.`, "Amplificateur de différence : R et 10R de chaque côté, les quatre résistances appariées.", "Les résistances de l'ampli valent au moins 100 fois celles du pont (100 kΩ et 1 MΩ, par exemple) : sinon elles le chargent et faussent la mesure."],
     palette: { aop: 1, resistances: 8, charge: true, voltmetre: true }, need: { aop: 1, charge: 1, voltmetre: 1 }, minR: 7, volt: true,
     variants: [
-      { volts: 5, min: 0, max: 0, load: 1200, target: 10 * 5 * (1200 / 2200 - 0.5) },
+      { volts: 5, min: 0, max: 0, load: 1500, target: 10 * 5 * (1500 / 2500 - 0.5) },
       { volts: 9, min: 0, max: 0, load: 1100, target: 10 * 9 * (1100 / 2100 - 0.5) },
-      { volts: 12, min: 0, max: 0, load: 1500, target: 10 * 12 * (1500 / 2500 - 0.5) },
+      { volts: 12, min: 0, max: 0, load: 1200, target: 10 * 12 * (1200 / 2200 - 0.5) },
     ],
     extra: (c) => [notLimited(c)],
     xpPerStar: XP.moyen,
