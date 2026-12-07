@@ -235,6 +235,68 @@ const RAW: Record<number, Record<number, Gen[]>> = {
       },
     ],
   },
+  4: {
+    2: [
+      (r) => {
+        const r1 = pick(r, [1000, 2200, 4700, 10000]), k = pick(r, [2, 4.7, 10, 22]);
+        const rf = r1 * k;
+        return numQ(2, `Inverseur : R1 = ${si(r1, "Ω")}, Rf = ${si(rf, "Ω")}. Gain en valeur absolue ?`, k, "", [k + 1, 1 / k], `|G| = Rf / R1 = ${num(rf)} / ${num(r1)} = ${num(k)}.`);
+      },
+      (r) => {
+        const r1 = pick(r, [1000, 2200, 4700, 10000]), k = pick(r, [2, 4.7, 10, 22]);
+        const rf = r1 * k;
+        return numQ(2, `Non-inverseur : R1 = ${si(r1, "Ω")} vers la masse, Rf = ${si(rf, "Ω")}. Gain ?`, 1 + k, "", [k, k - 1 || 0.5], `G = 1 + Rf / R1 = 1 + ${num(k)} = ${num(1 + k)}.`);
+      },
+    ],
+    3: [
+      (r) => {
+        const rr = pick(r, [10, 22, 47, 100]), c = pick(r, [10, 22, 47, 100]), ve = pick(r, [0.5, 1, 2]);
+        const slope = ve / (rr * 1e3 * c * 1e-9) / 1000;
+        return numQ(3, `Intégrateur : R = ${rr} kΩ, C = ${c} nF, entrée constante de ${num(ve)} V. Pente de la sortie (valeur absolue, en V/ms) ?`, slope, "V/ms", [slope * 10, slope / 10], `Pente = Ve / RC = ${num(ve)} / (${rr} kΩ × ${c} nF) = ${num(slope)} V/ms.`);
+      },
+    ],
+    4: [
+      (r) => {
+        const ft = pick(r, [1, 3, 4, 10]), g = pick(r, [10, 20, 50, 100]);
+        const bw = (ft * 1e6) / g;
+        return numQ(4, `AOP de produit gain-bande ${ft} MHz monté en non-inverseur de gain ${g}. Bande passante ?`, bw, "Hz", [ft * 1e6 * g, ft * 1e6], `f ≈ GBW / G = ${ft} MHz / ${g} = ${si(bw, "Hz")}.`);
+      },
+      (r) => {
+        const sr = pick(r, [0.3, 0.5, 13, 20]), v = pick(r, [5, 10, 12]);
+        const fmax = (sr * 1e6) / (2 * Math.PI * v);
+        return numQ(4, `Vitesse de balayage ${num(sr)} V/µs. Fréquence maximale d'une sinusoïde de ${v} V crête sans déformation ?`, fmax, "Hz", [fmax * 2 * Math.PI, (sr * 1e6) / v], `f = SR / (2π Vcrête) = ${num(sr)}·10⁶ / (6,28 × ${v}) ≈ ${si(fmax, "Hz")}.`);
+      },
+      (r) => {
+        const vos = pick(r, [1, 2, 3, 5]), g = pick(r, [10, 50, 100, 200]);
+        return numQ(4, `Vos = ${vos} mV, montage de gain non inverseur ${g}. Erreur continue en sortie ?`, (vos * g) / 1000, "V", [vos / 1000, (vos * g) / 1e5], `Erreur = G × Vos = ${g} × ${vos} mV = ${si((vos * g) / 1000, "V")}.`);
+      },
+    ],
+    5: [
+      (r) => {
+        const v = pick(r, [1.25, 2.5, 5.1]), re = pick(r, [100, 220, 470, 1000]);
+        return numQ(5, `Source de courant à AOP et transistor : Vréf = ${num(v)} V, RE = ${si(re, "Ω")}. Courant ?`, v / re, "A", [(v - 0.6) / re, v * re / 1e6], `I = Vréf / RE = ${num(v)} / ${num(re)} = ${si(v / re, "A")} (le VBE est dans la boucle).`);
+      },
+    ],
+    7: [
+      (r) => {
+        const rg = pick(r, [100, 250, 500, 1000, 5000]);
+        const g = 1 + 50000 / rg;
+        return numQ(7, `Ampli d'instrumentation G = 1 + 50 kΩ / RG, RG = ${si(rg, "Ω")}. Gain ?`, g, "", [50000 / rg / 2, g * 2], `G = 1 + 50 000 / ${num(rg)} = ${num(g)}.`);
+      },
+    ],
+    8: [
+      (r) => {
+        const vz = pick(r, [2.5, 5.1, 6.2]), r1 = pick(r, [1000, 4700, 10000]), k = pick(r, [0.5, 1, 1.2, 2.2]);
+        const vs = vz * (1 + k);
+        return numQ(8, `Alimentation : référence ${num(vz)} V, R1 = ${si(r1, "Ω")}, R2 = ${si(r1 * k, "Ω")}. Tension de sortie ?`, vs, "V", [vz * k, vz], `Vs = VZ × (1 + R2 / R1) = ${num(vz)} × ${num(1 + k)} = ${num(vs)} V.`);
+      },
+      (r) => {
+        const rr = pick(r, [10, 22, 47]), c = pick(r, [10, 47, 100]);
+        const f = 1 / (2 * rr * 1e3 * c * 1e-9 * Math.log(3));
+        return numQ(8, `Oscillateur à relaxation symétrique, R1 = R2, R = ${rr} kΩ, C = ${c} nF. Fréquence ?`, f, "Hz", [1 / (rr * 1e3 * c * 1e-9), 1 / (2 * Math.PI * rr * 1e3 * c * 1e-9)], `T = 2 RC ln 3 ≈ 2,2 RC → f ≈ ${si(f, "Hz")}.`);
+      },
+    ],
+  },
 };
 
 /** Le niveau 1 suit les sections 1.1 à 1.10 : les générateurs écrits par ancien chapitre y sont rangés. */
@@ -247,4 +309,4 @@ function bySection(gens: Record<number, Gen[]>): Record<number, Gen[]> {
   return out;
 }
 
-export const GENERATED: Record<number, Record<number, Gen[]>> = { 1: bySection(RAW[1]), 2: RAW[2], 3: RAW[3] };
+export const GENERATED: Record<number, Record<number, Gen[]>> = { 1: bySection(RAW[1]), 2: RAW[2], 3: RAW[3], 4: RAW[4] };
