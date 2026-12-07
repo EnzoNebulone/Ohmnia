@@ -5,6 +5,7 @@ import { LabMinuterie, LabRC, LabRCCarre } from "./s14";
 import { LabBobine, LabDecoupage, LabTransfo, LabWheeler } from "./s15";
 import { LabDiode, LabEcreteur, LabRedresseur, LabRoueLibre } from "./s16";
 import { LabAM, LabFiltreRC, LabLC, LabPhaseur, LabPoste } from "./s17";
+import { LabLED, LabMarquage, LabPortiere, LabSonde, LabVaEtVient } from "./s19";
 import { LabAssoc, LabDiviseur, LabOhm, LabSource, LabThevenin, LabTropChaud, LabVoltmetre, LabZener } from "./s12";
 
 /** Les mini-labos des leçons, par identifiant. */
@@ -37,4 +38,9 @@ export const LABS: Record<string, ComponentType<LabProps>> = {
   lc: LabLC,
   am: LabAM,
   poste: LabPoste,
+  portiere: LabPortiere,
+  "va-et-vient": LabVaEtVient,
+  led: LabLED,
+  marquage: LabMarquage,
+  sonde: LabSonde,
 };

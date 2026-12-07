@@ -817,3 +817,7 @@ a.tree-node:hover{border-color:var(--c3)}
 .poste{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:#101c22;border:1px solid #23404f;color:var(--mut)}
 .poste b{font:700 20px var(--font-title),sans-serif}
 .poste.on{border-color:#7fd3ff;color:#dff4ff;box-shadow:0 0 0 3px #7fd3ff22}
+.ltab{border-collapse:collapse;font-size:14px;margin:6px auto 0}
+.ltab th,.ltab td{padding:1px 12px;text-align:center;border-bottom:1px solid var(--line)}
+.ltab th{color:var(--mut);font-weight:600}
+.lv2 .lg{max-height:23vh}
