@@ -74,7 +74,17 @@ function distSeg(p: readonly [number, number], a: readonly [number, number], b: 
  * Une mission de conception, tout dans le rendu : la feuille occupe la scène,
  * le cahier des charges, les outils et la correction flottent par-dessus. Plein écran possible.
  */
-export function ConceptionView({ m }: { m: ConceptionMission }) {
+/** Le schéma joué comme manche d'un boss : feuille blanche, valeurs tirées au hasard, rien n'est enregistré. */
+export interface BossHooks {
+  /** Chaque mise sous tension : réussie (toutes les exigences) ou ratée. */
+  onPower: (pass: boolean) => void;
+  /** Bandeau du combat (vies, chrono), affiché dans la scène. */
+  hud: React.ReactNode;
+  /** Où mène le bouton retour. */
+  exit: string;
+}
+
+export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossHooks }) {
   const { progress, update, award, badge, bump } = useProgress();
   const [sheet, setSheet] = useState<Sheet>({ parts: [] });
   const [history, setHistory] = useState<Sheet[]>([]);
@@ -95,12 +105,16 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
 
   // Le brouillon se garde d'une visite à l'autre ; une mission déjà tentée commence sur d'autres valeurs.
   useEffect(() => {
+    if (boss) {
+      setVi(Math.floor(Math.random() * m.variants.length));
+      return;
+    }
     setSheet(loadDraft(m.id));
     if ((progress.tries[m.id] ?? 0) > 0 && m.variants.length > 1) setVi(1 + Math.floor(Math.random() * (m.variants.length - 1)));
     setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.id]);
-  useEffect(() => { if (loaded) localStorage.setItem(draftKey(m.id), JSON.stringify(sheet)); }, [sheet, loaded, m.id]);
+  useEffect(() => { if (loaded && !boss) localStorage.setItem(draftKey(m.id), JSON.stringify(sheet)); }, [sheet, loaded, m.id, boss]);
 
   const lab = useMemo(() => labels(sheet), [sheet]);
   const sim = useMemo(() => (powered && !m.time ? simulate(sheet, v.volts, { nominal: v.nominal }) : null), [powered, sheet, v, m.time]);
@@ -120,7 +134,7 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
   const src = pal.gbf || pal.secteur;
   const limit = (k: SKind): number => ({
     pile: pal.piles ?? (src || m.need.pile === 0 ? 0 : 1), inter: pal.inter ?? 0, inverseur: pal.inverseur ?? 0, lampe: pal.lampe ?? 0, moteur: pal.moteur ?? 0,
-    voltmetre: pal.voltmetre ? 1 : 0, amperemetre: pal.amperemetre ? 1 : 0, resistance: pal.resistances ?? 3, led: pal.ledMax ?? 1, fil: Infinity,
+    voltmetre: typeof pal.voltmetre === "number" ? pal.voltmetre : pal.voltmetre ? 1 : 0, amperemetre: pal.amperemetre ? 1 : 0, resistance: pal.resistances ?? 3, led: pal.ledMax ?? 1, fil: Infinity,
     condensateur: pal.condensateur ?? 0, diode: pal.diode ?? 0, zener: pal.zener ?? 0, bobine: pal.bobine ?? 0, gbf: src ? 1 : 0, oscillo: pal.oscillo ?? 0,
     transfo: pal.transfo ? 1 : 0, charge: pal.charge ? 1 : 0, npn: pal.npn ?? 0, pnp: pal.pnp ?? 0, nmos: pal.nmos ?? 0, pmos: pal.pmos ?? 0, njfet: pal.njfet ?? 0, aop: pal.aop ?? 0,
   }[k]);
@@ -267,6 +281,7 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     setGrade(g);
     setPowered(true);
     setSelected(null);
+    if (boss) { boss.onPower(g.stars >= 2); return; }
     const prev = progress.missions[m.id] ?? 0;
     update((p) => ({ ...p, tries: { ...p.tries, [m.id]: (p.tries[m.id] ?? 0) + 1 }, missions: { ...p.missions, [m.id]: Math.max(p.missions[m.id] ?? 0, g.stars) } }));
     if (g.stars > prev) award((g.stars - prev) * m.xpPerStar, `schéma ${m.title}`);
@@ -323,12 +338,12 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
 
       {/* En-tête flottant : retour, mission, plein écran. */}
       <div className="hud hud-top">
-        <Link href={`/niveau/${m.level ?? 1}/missions`} className="hud-btn" aria-label="Toutes les missions">←</Link>
+        <Link href={boss?.exit ?? `/niveau/${m.level ?? 1}/missions`} className="hud-btn" aria-label={boss ? "Abandonner le combat" : "Toutes les missions"}>←</Link>
         <button className="hud-title" onClick={() => setBriefOpen((o) => !o)} aria-expanded={briefOpen}>
-          <span className={`diff diff-${m.difficulty}`}>{DIFFICULTES[m.difficulty].label} {idx + 1}/{same.length}</span>
+          {boss ? <span className="diff diff-difficile">Boss · manche 2</span> : <span className={`diff diff-${m.difficulty}`}>{DIFFICULTES[m.difficulty].label} {idx + 1}/{same.length}</span>}
           <b>{m.title}</b>
-          <Stars n={progress.missions[m.id] ?? 0} />
-          <span className="muted small">essai {run.n} · {briefOpen ? "masquer" : "cahier des charges"}</span>
+          {!boss && <Stars n={progress.missions[m.id] ?? 0} />}
+          <span className="muted small">{boss ? "" : `essai ${run.n} · `}{briefOpen ? "masquer" : "cahier des charges"}</span>
         </button>
         <FullscreenButton full={full} toggle={toggle} />
       </div>
@@ -338,6 +353,7 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
           <p className="muted small">Client : {m.client}</p>
           <p>{m.brief(v)}</p>
           <ul className="specs">{m.specs(v).map((s, i) => <li key={i}>{s}</li>)}</ul>
+          {boss && <p className="small boss-warn">Chaque mise sous tension qui ne remplit pas tout le cahier des charges coûte une vie.</p>}
         </div>
       )}
 
@@ -433,16 +449,21 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
           {sim && <p className="small muted">Pile : {sim.sourceMA.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mA · clique les interrupteurs pour essayer</p>}
           {tsim && <p className="small muted">Simulation sur {fmtTime(tsim.t.at(-1) ?? 0)}{m.time?.(v).toggleAt !== undefined ? `, interrupteur basculé à ${fmtTime(m.time(v).toggleAt!)}` : ""}.</p>}
           <ul className="checks">{grade.checks.map((c, i) => <li key={i} className={c.ok ? "ok" : "bad"}>{c.ok ? "✓" : "✗"} {c.text}</li>)}</ul>
-          <div className="hud-actions">
+          {boss ? (
+            <div className="hud-actions">
+              {grade.stars < 2 && <button className="btn pri" onClick={() => { setGrade(null); setPowered(false); }}>Corriger le schéma</button>}
+            </div>
+          ) : <div className="hud-actions">
             <button className={`btn${grade.stars < 3 ? " pri" : ""}`} onClick={replay}>{grade.stars < 3 ? "Autres valeurs, pour les 3 étoiles" : "Rejouer, autres valeurs"}</button>
             {grade.stars >= 2 && next && <Link className="btn pri" href={`/niveau/${next.level ?? 1}/missions?m=${next.id}`}>Suivante : {next.title} →</Link>}
-          </div>
+          </div>}
         </div>
       )}
 
       {tsim && tsim.scopes.length > 0 && <Scope sim={tsim} />}
       <p className={`hud hud-hint ${msg ? "bad" : ""}`} aria-live="polite">{hint}</p>
-      <button className="btn pri big hud-power" disabled={!sheet.parts.length} onClick={powerOn}>⏻ Mettre sous tension</button>
+      <button className="btn pri big hud-power" disabled={!sheet.parts.length || (!!boss && !!grade)} onClick={powerOn}>⏻ Mettre sous tension</button>
+      {boss?.hud}
     </div>
   );
 }

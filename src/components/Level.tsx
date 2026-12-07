@@ -16,9 +16,10 @@ import { access } from "@/lib/parcours";
 import { sectionOpen } from "@/lib/nextStep";
 import { LEVELS } from "@/lib/progress";
 import { COURS } from "@/content/cours";
+import { BossFight, BossList } from "./boss/BossFight";
 
-type Tab = "cours" | "missions" | "defi" | "etabli";
-const TABS: [Tab, string][] = [["cours", "Cours"], ["missions", "Missions"], ["defi", "Défi"], ["etabli", "Établi 3D"]];
+type Tab = "cours" | "missions" | "defi" | "etabli" | "boss";
+const TABS: [Tab, string][] = [["cours", "Cours"], ["missions", "Missions"], ["defi", "Défi"], ["etabli", "Établi 3D"], ["boss", "Boss"]];
 const isTab = (x: string | undefined): x is Tab => TABS.some(([k]) => k === x);
 
 /**
@@ -44,6 +45,10 @@ export function Level({ level }: { level: number }) {
     const da = defi && access(progress, "defi", defi.id);
     body = !defi ? <DefiList level={level} /> : da && !da.open ? <Locked after={da.after} reason={da.reason} what={`Le défi « ${defi.title} »`} /> : <DefiRun key={defi.id} d={defi} />;
   }
+  else if (tab === "boss") {
+    const ch = Number(params.get("c"));
+    body = ch >= 1 ? <BossFight key={`${level}.${ch}`} level={level} chapter={ch} /> : <BossList level={level} />;
+  }
   else {
     const montage = MONTAGES.find((m) => m.id === params.get("m") && (m.level ?? 1) === level);
     const mo = montage && access(progress, "montage", montage.id);
@@ -60,7 +65,7 @@ export function Level({ level }: { level: number }) {
         </div>
         <nav className="tabs" aria-label={`Sections du niveau ${level}`}>
           {TABS.map(([k, t]) => {
-            const open = sectionOpen(progress, k, level);
+            const open = k === "boss" ? true : sectionOpen(progress, k, level);
             return (
               <Link key={k} href={`/niveau/${level}/${k}`} aria-current={tab === k ? "page" : undefined} className={open ? "" : "is-locked"}>
                 {!open && <Lock />}{t}

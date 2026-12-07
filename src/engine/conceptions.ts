@@ -41,7 +41,8 @@ export interface Palette {
   inverseur?: number;
   lampe?: number;
   moteur?: number;
-  voltmetre?: boolean;
+  /** Voltmètre fourni (ou nombre de voltmètres). */
+  voltmetre?: boolean | number;
   amperemetre?: boolean;
   /** Nombre de résistances disponibles (0 : aucune). */
   resistances?: number;

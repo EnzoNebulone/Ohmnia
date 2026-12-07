@@ -59,6 +59,8 @@ export interface Progress {
   stats: Stats;
   /** Dernière modification, en millisecondes depuis 1970 (0 = jamais). */
   updatedAt: number;
+  /** Boss de fin de chapitre battus (clé « niveau.chapitre ») : première victoire, meilleur temps, vies gardées. */
+  bosses?: Record<string, { date: string; best: number; lives: number; wins: number }>;
   /** Mode test : tout est ouvert et rien n'est enregistré. Jamais sauvegardé. */
   sandbox?: boolean;
   /** Version du cours du niveau 1 que connaît cette progression (2.2 : 15 chapitres). */
@@ -257,6 +259,9 @@ export const BADGES: Badge[] = [
   { id: "vat", name: "Rien ne m'échappe", description: "Détecter une tension après une coupure trompeuse" },
   { id: "dimension", name: "Juste assez", description: "Dimensionner un circuit sans surcoût du premier coup" },
   { id: "depanneur", name: "Dépanneur", description: "Trouver le départ qui fait sauter le différentiel" },
+  { id: "boss", name: "Tombeur de boss", description: "Battre un premier boss de fin de chapitre" },
+  { id: "intouchable", name: "Intouchable", description: "Battre un boss sans perdre une seule vie" },
+  { id: "boss-niveau", name: "Maître du niveau", description: "Battre tous les boss d'un niveau" },
 ];
 
 /** Un niveau par chapitre de « The Art of Electronics » (3e éd.). */

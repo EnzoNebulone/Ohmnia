@@ -1,0 +1,621 @@
+/**
+ * Les boss du niveau 1 (sections 1.1 à 1.10 de The Art of Electronics).
+ * Questions, schémas et montages inédits : on ne les retrouve nulle part ailleurs.
+ */
+import { formatFarads, formatHz, measureSignal } from "@/engine/schema";
+import { formatOhms } from "@/engine/e12";
+import { nets } from "../niveau-1/montages";
+import type { BossContent } from "./types";
+import { GEN, V0, XP, alive, chk, fV, fW, fmA, fs, gainAt, litLeds, mA, mc, measured, near, needScope, noDead, noHot, rcPairs, scope, scopeStats, scopeTip } from "./kit";
+
+const BANDS = ["noir", "marron", "rouge", "orange", "jaune", "vert", "bleu", "violet", "gris", "blanc"];
+/** Code couleur à trois anneaux (deux chiffres et un multiplicateur). */
+export function colorCode(ohms: number): string {
+  const e = Math.floor(Math.log10(ohms)) - 1;
+  const d = Math.round(ohms / 10 ** e);
+  return [BANDS[Math.floor(d / 10)], BANDS[d % 10], BANDS[e]].join(", ");
+}
+/** Code à trois chiffres d'un condensateur céramique, en picofarads. */
+export function capCode(farads: number): string {
+  const pf = Math.round(farads * 1e12);
+  const e = Math.floor(Math.log10(pf)) - 1;
+  return `${Math.round(pf / 10 ** e)}${e}`;
+}
+
+export const BOSS_1: BossContent[] = [
+  // ——— 1.1 Introduction : mesurer, lire et dessiner ———
+  {
+    level: 1, chapter: 1, name: "Le Contrôleur", pitch: "Il ne croit que ce qu'on mesure : chaque grandeur doit être prouvée, au bon calibre et au bon endroit.",
+    quiz: [
+      { question: "Un multimètre en calibre 200 mA a une résistance de shunt de 1 Ω. Il mesure 150 mA dans un circuit alimenté en 3 V. Quelle tension « vole »-t-il au circuit ?", options: ["0,15 V", "1,5 V", "15 mV", "3 V"], answer: 0, explain: "U = R × I = 1 × 0,15 = 0,15 V : 5 % de l'alimentation, ce qui fausse déjà la mesure." },
+      { question: "Un voltmètre de 10 MΩ mesure le milieu d'un pont de deux résistances de 10 MΩ sur 10 V. Que lit-il ?", options: ["5 V", "3,33 V", "6,67 V", "10 V"], answer: 1, explain: "Le voltmètre se met en parallèle sur la résistance du bas : 10 MΩ ∥ 10 MΩ = 5 MΩ. 10 × 5 / 15 = 3,33 V au lieu de 5 V." },
+      { question: "Sur une breadboard, une résistance est posée dans les trous a5 et e5. Que se passe-t-il ?", options: ["Elle est court-circuitée : les deux pattes sont dans la même bande", "Elle fonctionne normalement", "Elle est en série avec le rail", "Elle relie les deux moitiés de la plaque"], answer: 0, explain: "a5 à e5 forment une seule bande de contact : les deux pattes sont au même potentiel, la résistance ne sert à rien." },
+      { question: "1,5 mA traversent une résistance de 4,7 kΩ. Quelle puissance dissipe-t-elle ?", options: ["10,6 mW", "7 mW", "1,06 W", "0,33 mW"], answer: 0, explain: "P = R × I² = 4 700 × (0,0015)² = 0,0106 W, soit 10,6 mW." },
+      { question: "Un ohmmètre affiche « OL » entre les deux pattes d'un fusible. Le fusible est :", options: ["Coupé", "Parfait", "En court-circuit", "Mal calibré"], answer: 0, explain: "OL (overload) : résistance trop grande pour l'appareil, donc circuit ouvert. Un bon fusible mesure presque 0 Ω." },
+      { question: "Quel préfixe manque : 0,000 047 F = 47 … ?", options: ["µF", "nF", "mF", "pF"], answer: 0, explain: "47 × 10⁻⁶ F = 47 µF." },
+      { question: "On mesure 4,98 V au calibre 20 V d'un multimètre « ±(0,5 % + 2 digits) » qui affiche 2 décimales. Quel est l'encadrement de la vraie valeur ?", options: ["4,93 à 5,03 V", "4,96 à 5,00 V", "4,73 à 5,23 V", "4,975 à 4,985 V"], answer: 0, explain: "0,5 % de 4,98 ≈ 0,025 V, plus 2 digits de 0,01 V : ±0,045 V. Donc environ 4,93 à 5,03 V." },
+      { question: "Pourquoi coupe-t-on l'alimentation avant de mesurer une résistance au multimètre ?", options: ["L'ohmmètre injecte son propre courant : une tension extérieure fausse la mesure et peut l'abîmer", "Pour économiser la pile", "Parce que la résistance change avec la tension", "Ce n'est pas nécessaire"], answer: 0, explain: "L'ohmmètre mesure U / I avec sa propre petite source : toute autre source dans le circuit rend la lecture fausse." },
+      { question: "Deux nœuds d'un schéma portent la même étiquette « +5V » sans fil dessiné entre eux. Ils sont :", options: ["Reliés électriquement", "Isolés", "Reliés seulement si un point est dessiné", "Reliés par une résistance"], answer: 0, explain: "Une étiquette de net identique vaut un fil : c'est la convention des schémas." },
+      { question: "Une LED rouge (2 V) et sa résistance sur 9 V tirent 14 mA. Quelle résistance a été posée ?", options: ["500 Ω", "640 Ω", "143 Ω", "357 Ω"], answer: 0, explain: "R = (9 − 2) / 0,014 = 500 Ω." },
+      { question: "L'ampèremètre se branche en série. S'il est placé par erreur aux bornes de la pile :", options: ["Il la court-circuite : le fusible fond", "Il lit la tension de la pile", "Il lit zéro", "Rien de grave"], answer: 0, explain: "Un ampèremètre est presque un fil : aux bornes d'une source, il fait un court-circuit." },
+    ],
+    mission: {
+      id: "boss-1-1-m", level: 1, title: "Le banc de contrôle", client: "Le Contrôleur", difficulty: "difficile", chapitre: 1,
+      brief: (v) => `Le Contrôleur veut voir, sur un seul schéma, une LED rouge réglée entre ${v.min} et ${v.max} mA, avec un ampèremètre qui mesure son courant et un voltmètre qui mesure sa tension. Pile de ${v.volts} V.`,
+      specs: (v) => [`LED rouge allumée, courant entre ${v.min} et ${v.max} mA.`, "L'ampèremètre lit le courant de la LED : il est en série.", "Le voltmètre est aux bornes de la LED, et seulement d'elle.", "Une seule résistance."],
+      palette: { led: ["rouge"], resistances: 1, voltmetre: true, amperemetre: true },
+      need: { "led:rouge": 1, voltmetre: 1, amperemetre: 1 }, minR: 1, range: true, amp: "led",
+      variants: [{ volts: 9, min: 12, max: 15 }, { volts: 12, min: 4, max: 6 }, { volts: 5, min: 14, max: 18 }],
+      extra: (c) => {
+        const vm = c.of("voltmetre")[0], d = c.of("led")[0];
+        const on = (c.node(vm.a) === c.node(d.a) && c.node(vm.b) === c.node(d.b)) || (c.node(vm.a) === c.node(d.b) && c.node(vm.b) === c.node(d.a));
+        const u = Math.abs(c.dc().volts[vm.id] ?? 0);
+        return [chk(on && u > 1.7 && u < 2.4, `Le voltmètre lit ${fV(u)} aux bornes de la LED.`, on ? `Le voltmètre lit ${fV(u)} : la LED n'est pas passante.` : "Le voltmètre doit être branché aux deux bornes de la LED, et pas ailleurs.")];
+      },
+      xpPerStar: XP.difficile,
+    },
+    montage: {
+      id: "boss-1-1-e", level: 1, difficulty: "difficile", chapitre: 1,
+      title: "La fiche de contrôle complète", client: "Le Contrôleur",
+      brief: "Le montage est câblé : résistance inconnue et LED jaune. Remplis la fiche : tension de la pile, tension de la résistance, courant de la LED, puis valeur de la résistance mesurée hors tension. Remets tout en état à la fin, LED allumée.",
+      tips: [],
+      start: [
+        { id: "s1", kind: "wire", a: "T+:3", b: "a3", wire: "#d33" },
+        { id: "s2", kind: "resistor", a: "b3", b: "b8", ohms: 1000 },
+        { id: "s3", kind: "led", a: "c8", b: "c12", color: "jaune" },
+        { id: "s4", kind: "wire", a: "d12", b: "T-:11", wire: "#222" },
+      ],
+      tray: { resistors: [1000], leds: ["jaune"], hideValues: true },
+      checks: (c) => {
+        const net = nets(c.board);
+        const r = c.board.parts.find((p) => p.id === "s2");
+        const rn = r ? [net(r.a), net(r.b)] : [];
+        const d = litLeds(c).find((p) => p.color === "jaune");
+        return [
+          mc("Tension de la pile mesurée (8,5 à 9,2 V, rouge sur +)", measured(c, "V", (v, a, b, p) => p && a === net("T+") && b === net("T-") && v >= 8.5 && v <= 9.2)),
+          mc("Tension de la résistance mesurée (6,5 à 7,2 V)", measured(c, "V", (v, a, b, p) => p && rn.includes(a) && rn.includes(b) && a !== b && v >= 6.5 && v <= 7.2)),
+          mc("Courant de la LED mesuré en série (6,3 à 7,3 mA)", measured(c, "A", (v, _a, _b, p) => p && v >= 6.3 && v <= 7.3)),
+          mc("Résistance mesurée hors tension (950 à 1 050 Ω)", measured(c, "ohm", (v, a, b, p) => !p && rn.includes(a) && rn.includes(b) && v >= 950 && v <= 1050)),
+          mc("Montage remis en état, LED jaune allumée", c.board.power && !!d && mA(c, d.id) >= 6 && noDead(c)),
+        ];
+      },
+      xpPerStar: 90,
+    },
+  },
+  // ——— 1.2 Tension, courant et résistance ———
+  {
+    level: 1, chapter: 2, name: "Le Diviseur", pitch: "Il découpe les tensions au dixième de volt et ne pardonne pas une pile qui débite pour rien.",
+    quiz: [
+      { question: "Trois résistances de 6 kΩ en parallèle, en série avec 1 kΩ. Résistance équivalente ?", options: ["3 kΩ", "19 kΩ", "7 kΩ", "2 kΩ"], answer: 0, explain: "6 kΩ ∥ 6 kΩ ∥ 6 kΩ = 2 kΩ, plus 1 kΩ en série : 3 kΩ." },
+      { question: "Un pont 10 kΩ / 10 kΩ sur 12 V alimente une charge de 10 kΩ sur la résistance du bas. Tension de la charge ?", options: ["4 V", "6 V", "3 V", "8 V"], answer: 0, explain: "10 kΩ ∥ 10 kΩ = 5 kΩ. 12 × 5 / 15 = 4 V : la charge fait chuter le pont." },
+      { question: "Le modèle de Thévenin du pont 10 kΩ / 10 kΩ sur 12 V vaut :", options: ["6 V en série avec 5 kΩ", "12 V en série avec 20 kΩ", "6 V en série avec 10 kΩ", "12 V en série avec 5 kΩ"], answer: 0, explain: "Uth = 12 × 10/20 = 6 V ; Rth = 10 kΩ ∥ 10 kΩ = 5 kΩ." },
+      { question: "Une pile de 9 V a 2 Ω de résistance interne. Courant de court-circuit ?", options: ["4,5 A", "18 A", "0,22 A", "9 A"], answer: 0, explain: "I = E / r = 9 / 2 = 4,5 A, ce qui la vide et la chauffe en quelques minutes." },
+      { question: "Cette même pile (9 V, 2 Ω) débite 500 mA. Tension à ses bornes ?", options: ["8 V", "9 V", "7 V", "8,5 V"], answer: 0, explain: "U = E − r × I = 9 − 2 × 0,5 = 8 V." },
+      { question: "Une pile de 2 400 mAh alimente un montage de 30 mA. Autonomie théorique ?", options: ["80 h", "72 h", "8 h", "800 h"], answer: 0, explain: "2 400 / 30 = 80 heures." },
+      { question: "Dans un nœud entrent 12 mA et 5 mA ; deux branches sortent, l'une porte 9 mA. L'autre ?", options: ["8 mA", "26 mA", "2 mA", "4 mA"], answer: 0, explain: "Loi des nœuds : 12 + 5 = 9 + I, donc I = 8 mA." },
+      { question: "Une résistance 0,25 W sur 12 V : quelle valeur minimale pour ne pas dépasser sa puissance ?", options: ["576 Ω", "48 Ω", "3 kΩ", "144 Ω"], answer: 0, explain: "P = U² / R ≤ 0,25 donc R ≥ 144 / 0,25 = 576 Ω." },
+      { question: "Deux LED rouges (2 V) en série avec une résistance sur 9 V, 10 mA visés. R ?", options: ["500 Ω", "700 Ω", "900 Ω", "250 Ω"], answer: 0, explain: "R = (9 − 2 − 2) / 0,01 = 500 Ω." },
+      { question: "Le transfert de puissance d'une source de résistance interne 50 Ω est maximal pour une charge de :", options: ["50 Ω", "0 Ω", "Infinie", "100 Ω"], answer: 0, explain: "La puissance dans la charge est maximale quand la charge égale la résistance interne (adaptation)." },
+      { question: "Un pont 22 kΩ en haut, 10 kΩ en bas, sur 9 V. Tension au milieu (sans charge) ?", options: ["2,81 V", "6,19 V", "4,09 V", "3,6 V"], answer: 0, explain: "9 × 10 / 32 = 2,81 V." },
+    ],
+    mission: {
+      id: "boss-1-2-m", level: 1, title: "Trois résistances, deux tensions", client: "Le Diviseur", difficulty: "difficile", chapitre: 2,
+      brief: (v) => `Une seule chaîne de trois résistances sur la pile de ${v.volts} V doit fournir deux tensions de référence : ${fV(v.p!.a)} et ${fV(v.p!.b)}, chacune lue par un voltmètre. La pile ne doit pas fournir plus de ${v.total} mA.`,
+      specs: (v) => [`Un voltmètre lit ${fV(v.p!.a)}, l'autre ${fV(v.p!.b)}, à 3 % près (par rapport au −).`, `Courant de la pile : ${v.total} mA au plus.`, "Trois résistances en série : chaque prise donne une fraction de la pile."],
+      palette: { resistances: 3, voltmetre: 2 },
+      need: { voltmetre: 2 }, minR: 3, logics: [() => ({})], total: true,
+      variants: [{ volts: 12, min: 0, max: 0, total: 2, p: { a: 8, b: 4 } }, { volts: 9, min: 0, max: 0, total: 2, p: { a: 7.1, b: 2.9 } }, { volts: 5, min: 0, max: 0, total: 1.2, p: { a: 3.4, b: 1.05 } }],
+      extra: (c) => {
+        const s = c.dc();
+        const r = c.of("voltmetre").map((p) => Math.abs(s.volts[p.id] ?? 0)).sort((x, y) => y - x);
+        const ok = r.length === 2 && near(r[0], c.v.p!.a, 0.03) && near(r[1], c.v.p!.b, 0.03);
+        return [chk(ok, `Les voltmètres lisent ${r.map((x) => fV(x)).join(" et ")}.`, `Les voltmètres lisent ${r.map((x) => fV(x)).join(" et ")}, pour ${fV(c.v.p!.a)} et ${fV(c.v.p!.b)}. Chaque prise vaut U × (résistances sous la prise) / (somme des trois).`)];
+      },
+      xpPerStar: XP.difficile,
+    },
+    montage: {
+      id: "boss-1-2-e", level: 1, difficulty: "difficile", chapitre: 2,
+      title: "Le pont sans la bonne valeur", client: "Le Diviseur",
+      brief: "Fabrique exactement 3 V (±0,1 V) à partir de la pile de 9 V, avec un pont de résistances. Aucun couple du bac ne tombe juste : combine-les. La pile ne doit pas fournir plus de 3,5 mA. Prouve la tension au voltmètre.",
+      tips: [],
+      start: [],
+      tray: { resistors: [1000, 2200, 3300, 4700], leds: [] },
+      checks: (c) => {
+        const net = nets(c.board);
+        const i = c.sim.sourceCurrent * 1000;
+        return [
+          mc("3 V mesurés au point milieu (2,9 à 3,1 V)", measured(c, "V", (v, a, b, p) => p && a !== net("T+") && b === net("T-") && v >= 2.9 && v <= 3.1)),
+          mc("Au moins trois résistances", alive(c, "resistor").length >= 3),
+          mc("La pile fournit entre 0,5 et 3,5 mA", c.board.power && i >= 0.5 && i <= 3.5),
+          mc("Rien ne chauffe", noHot(c)),
+        ];
+      },
+      xpPerStar: 90,
+    },
+  },
+  // ——— 1.3 Signaux ———
+  {
+    level: 1, chapter: 3, name: "L'Oscillateur fou", pitch: "Crête, efficace, décibels, décalage : il change de forme à chaque seconde et attend qu'on le dompte.",
+    quiz: [
+      { question: "Un sinus a 12 V crête à crête. Sa valeur efficace ?", options: ["4,24 V", "8,49 V", "6 V", "17 V"], answer: 0, explain: "Crête = 6 V ; efficace = 6 / √2 ≈ 4,24 V." },
+      { question: "Un carré symétrique de ±5 V. Sa valeur efficace ?", options: ["5 V", "3,54 V", "2,5 V", "7,07 V"], answer: 0, explain: "Le carré vaut toujours ±5 V : son carré vaut 25 en permanence, l'efficace est 5 V." },
+      { question: "Un triangle de 3 V crête, centré sur 0. Sa valeur efficace ?", options: ["1,73 V", "2,12 V", "3 V", "1,5 V"], answer: 0, explain: "Pour un triangle, Ueff = crête / √3 = 3 / 1,732 ≈ 1,73 V." },
+      { question: "Un gain en tension de 0,1 vaut :", options: ["−20 dB", "−10 dB", "−1 dB", "−40 dB"], answer: 0, explain: "20 × log(0,1) = −20 dB." },
+      { question: "Un atténuateur de −6 dB, suivi d'un ampli de +26 dB. Gain total en tension ?", options: ["×10", "×20", "×4", "×100"], answer: 0, explain: "−6 + 26 = 20 dB, soit ×10 en tension." },
+      { question: "Un signal de période 250 µs a pour fréquence :", options: ["4 kHz", "250 Hz", "40 kHz", "400 Hz"], answer: 0, explain: "f = 1 / T = 1 / 0,000 25 = 4 000 Hz." },
+      { question: "Un carré de 0 à 5 V a un rapport cyclique de 20 %. Sa valeur moyenne ?", options: ["1 V", "2,5 V", "4 V", "0,5 V"], answer: 0, explain: "Moyenne = 5 × 0,2 = 1 V." },
+      { question: "Le générateur est réglé « 2 V crête, décalage 3 V ». Le signal va de :", options: ["1 V à 5 V", "−2 V à 2 V", "3 V à 5 V", "0 à 6 V"], answer: 0, explain: "Le décalage est le milieu : 3 − 2 = 1 V et 3 + 2 = 5 V." },
+      { question: "À l'oscilloscope en couplage AC, un signal de 0 à 5 V (carré, 50 %) apparaît :", options: ["Entre −2,5 et +2,5 V", "Entre 0 et 5 V", "Plat à 2,5 V", "Entre 0 et 2,5 V"], answer: 0, explain: "Le couplage AC retire la moyenne (2,5 V) : il reste ±2,5 V." },
+      { question: "Une puissance divisée par 2 correspond à :", options: ["−3 dB", "−6 dB", "−2 dB", "−10 dB"], answer: 0, explain: "10 × log(0,5) ≈ −3 dB en puissance." },
+      { question: "Le GBF (50 Ω interne) affiche 1 V crête « à vide ». Chargé par 50 Ω, la crête devient :", options: ["0,5 V", "1 V", "2 V", "0,25 V"], answer: 0, explain: "Pont 50 Ω / 50 Ω : la moitié de la tension à vide." },
+    ],
+    mission: {
+      id: "boss-1-3-m", level: 1, title: "Le triangle derrière l'atténuateur", client: "L'Oscillateur fou", difficulty: "difficile", chapitre: 3,
+      brief: (v) => `Un module de 100 kΩ doit recevoir un triangle qui va de ${fV(v.p!.lo)} à ${fV(v.p!.hi)}, à ${formatHz(v.p!.f)}. Mais il est branché derrière un atténuateur de deux résistances que tu dois poser : règle le générateur en conséquence.`,
+      specs: (v) => [`Sur le module : triangle de ${fV(v.p!.lo)} à ${fV(v.p!.hi)} (à 0,15 V près), à ${formatHz(v.p!.f)}.`, "Deux résistances en pont entre le générateur et le module : la crête du générateur doit dépasser de 80 % celle du module.", "Voie 1 de l'oscilloscope aux bornes du module."],
+      palette: { gbf: true, oscillo: 1, charge: true, resistances: 2 }, need: { gbf: 1, oscillo: 1, charge: 1 }, minR: 2,
+      time: (v) => ({ tEnd: 4 / v.p!.f, dt: 1 / v.p!.f / 200 }),
+      variants: [{ ...V0, load: 100000, p: { lo: -1, hi: 3, f: 500 } }, { ...V0, load: 100000, p: { lo: 0.5, hi: 2.5, f: 2000 } }, { ...V0, load: 100000, p: { lo: -2, hi: 2, f: 100 } }],
+      extra: (c) => {
+        const g = c.of("gbf")[0];
+        const m = scopeStats(c, 1);
+        const want = (c.v.p!.hi - c.v.p!.lo) / 2;
+        return [
+          needScope(c, 1, "charge", "aux bornes du module"),
+          chk(g?.wave?.shape === "triangle", "Forme triangulaire.", "Le module attend un triangle."),
+          chk(!!m && Math.abs(m.min - c.v.p!.lo) <= 0.15 && Math.abs(m.max - c.v.p!.hi) <= 0.15, `Le module voit ${fV(m?.min ?? 0)} à ${fV(m?.max ?? 0)}.`, `Le module voit ${fV(m?.min ?? 0)} à ${fV(m?.max ?? 0)}. Le pont divise aussi le décalage.`),
+          chk(!!m && near(m.freq, c.v.p!.f, 0.05), `Fréquence : ${formatHz(m?.freq ?? 0)}.`, `Fréquence : ${formatHz(m?.freq ?? 0)} au lieu de ${formatHz(c.v.p!.f)}.`),
+          chk((g?.wave?.peak ?? 0) >= 1.8 * want, "L'atténuateur divise vraiment le signal.", "La crête du générateur est presque celle du module : l'atténuateur ne divise pas assez (au moins par 1,8)."),
+        ];
+      },
+      xpPerStar: XP.difficile,
+    },
+    montage: {
+      id: "boss-1-3-e", level: 1, difficulty: "difficile", chapitre: 3,
+      title: "Moins 6 dB, pas un de plus", client: "L'Oscillateur fou",
+      brief: "Le GBF sort un sinus de 4 V crête à 1 kHz. Construis un atténuateur de −6 dB : l'oscilloscope, branché sur sa sortie, doit montrer 3,8 à 4,2 V crête à crête. La résistance totale du pont doit dépasser 1 kΩ.",
+      tips: [],
+      start: [],
+      tray: { resistors: [470, 1000, 2200, 4700, 10000], leds: [] },
+      gen: GEN("sine", 4, 1000, "GBF ∿ 1 kHz · 4 V crête"),
+      scope: true,
+      checks: (c) => {
+        const tip = scopeTip(c);
+        const net = nets(c.board);
+        const pp = c.scope?.stats?.pp ?? 0;
+        const rs = alive(c, "resistor");
+        const total = rs.filter((r) => [net(r.a), net(r.b)].includes(net("T+")) || [net(r.a), net(r.b)].includes(net("T-"))).reduce((s, r) => s + (r.ohms ?? 0), 0);
+        return [
+          mc("Sonde sur la sortie de l'atténuateur, masse sur T−", !!tip && tip !== net("T+") && tip !== net("T-")),
+          mc("3,8 à 4,2 V crête à crête à l'écran", !!tip && c.board.power && pp >= 3.8 && pp <= 4.2),
+          mc("Pont de plus de 1 kΩ", total > 1000),
+        ];
+      },
+      xpPerStar: 90,
+    },
+  },
+  // ——— 1.4 Condensateurs ———
+  {
+    level: 1, chapter: 4, name: "La Charge lente", pitch: "Elle compte en constantes de temps et en logarithmes. Une milliseconde de trop et elle te rattrape.",
+    quiz: [
+      { question: "Un condensateur de 10 µF chargé sous 9 V stocke une énergie de :", options: ["405 µJ", "90 µJ", "810 µJ", "45 µJ"], answer: 0, explain: "E = ½ C U² = 0,5 × 10⁻⁵ × 81 = 4,05 × 10⁻⁴ J." },
+      { question: "RC = 1 s, charge sous 10 V depuis 0. Tension après 2 s ?", options: ["8,65 V", "6,32 V", "9,5 V", "7,5 V"], answer: 0, explain: "U = 10 × (1 − e⁻²) = 10 × 0,865 = 8,65 V." },
+      { question: "Combien de temps pour charger à 50 % ?", options: ["0,69 RC", "0,5 RC", "RC", "1,39 RC"], answer: 0, explain: "1 − e^(−t/RC) = 0,5 donne t = RC × ln 2 ≈ 0,69 RC." },
+      { question: "Deux condensateurs de 10 µF en série font :", options: ["5 µF", "20 µF", "10 µF", "100 µF"], answer: 0, explain: "En série, les capacités se combinent comme des résistances en parallèle : 10 ∥ 10 = 5 µF." },
+      { question: "Un condensateur de 100 µF se décharge dans 10 kΩ depuis 12 V. Tension après 2 s ?", options: ["1,62 V", "4,41 V", "0,16 V", "6 V"], answer: 0, explain: "τ = 1 s ; U = 12 × e⁻² = 12 × 0,135 = 1,62 V." },
+      { question: "Le courant dans un condensateur de 1 µF dont la tension monte de 5 V en 1 ms vaut :", options: ["5 mA", "5 µA", "0,2 mA", "50 mA"], answer: 0, explain: "I = C × dU/dt = 10⁻⁶ × 5 / 10⁻³ = 5 mA." },
+      { question: "Pour atteindre 2/3 de la tension finale au bout de 1 s, il faut RC ≈ :", options: ["0,91 s", "0,67 s", "1,5 s", "1 s"], answer: 0, explain: "t = RC × ln(3) car 1 − e^(−t/RC) = 2/3. RC = 1 / 1,0986 ≈ 0,91 s." },
+      { question: "Un électrolytique 25 V monté à l'envers sur 12 V :", options: ["Chauffe, gonfle et peut éclater", "Fonctionne normalement", "Se comporte en circuit ouvert", "Divise la tension par deux"], answer: 0, explain: "L'électrolytique est polarisé : en inverse, son isolant se détruit et il conduit, chauffe et éclate." },
+      { question: "À l'instant de la mise sous tension, un condensateur déchargé se comporte comme :", options: ["Un court-circuit", "Un circuit ouvert", "Une pile", "Une résistance infinie"], answer: 0, explain: "Sa tension ne peut pas sauter : à t = 0 elle vaut 0, il laisse passer tout le courant que permet R." },
+      { question: "Une MLI 0/9 V à 50 Hz est lissée par RC = 1 s. L'ondulation crête à crête est d'environ :", options: ["45 mV", "4,5 V", "0,45 V", "9 V"], answer: 0, explain: "Pendant une demi-période (10 ms), le condensateur reçoit ≈ 4,5 V / R : ΔU ≈ 4,5 × 0,01 / 1 = 45 mV." },
+      { question: "Combien de constantes de temps pour être à moins de 1 % de la tension finale ?", options: ["Environ 4,6", "3", "1", "10"], answer: 0, explain: "e^(−n) = 0,01 donne n = ln(100) ≈ 4,6." },
+    ],
+    mission: {
+      id: "boss-1-4-m", level: 1, title: "Le seuil à l'heure pile", client: "La Charge lente", difficulty: "difficile", chapitre: 4,
+      brief: (v) => `Un condensateur se charge par une résistance sur la pile de ${v.volts} V. À l'instant ${fs(v.p!.t)} exactement, sa tension doit valoir ${fV(v.p!.u)}. La pile ne fournit jamais plus de ${v.total} mA.`,
+      specs: (v) => [`À t = ${fs(v.p!.t)}, la tension du condensateur vaut ${fV(v.p!.u)} à 5 % près.`, `Courant maximal de la pile : ${v.total} mA.`, "Voie 1 de l'oscilloscope aux bornes du condensateur. U(t) = U × (1 − e^(−t / RC))."],
+      palette: { condensateur: 1, oscillo: 1, resistances: 1 }, need: { condensateur: 1, oscillo: 1 }, minR: 1,
+      time: (v) => ({ tEnd: 2 * v.p!.t, dt: v.p!.t / 200 }),
+      variants: [{ volts: 9, min: 0, max: 0, total: 1, p: { u: 6, t: 1 } }, { volts: 12, min: 0, max: 0, total: 5, p: { u: 4, t: 0.05 } }, { volts: 5, min: 0, max: 0, total: 10, p: { u: 4.5, t: 0.01 } }],
+      extra: (c) => {
+        const sim = c.time();
+        const s = sim.scopes[0];
+        const k = sim.t.findIndex((t) => t >= c.v.p!.t - 1e-12);
+        const u = s && k >= 0 ? Math.abs(s.v[k]) : 0;
+        return [
+          needScope(c, 1, "condensateur", "aux bornes du condensateur"),
+          chk(near(u, c.v.p!.u, 0.05), `À ${fs(c.v.p!.t)}, le condensateur est à ${fV(u)}.`, `À ${fs(c.v.p!.t)}, le condensateur est à ${fV(u)} au lieu de ${fV(c.v.p!.u)}. RC = t / ln(U / (U − u)).`),
+          chk(sim.sourceMA <= c.v.total!, `Courant maximal : ${fmA(sim.sourceMA)}.`, `Au démarrage la pile fournit ${fmA(sim.sourceMA)}, pour ${c.v.total} mA au plus : R est trop faible.`),
+        ];
+      },
+      xpPerStar: XP.difficile,
+    },
+    montage: {
+      id: "boss-1-4-e", level: 1, difficulty: "difficile", chapitre: 4,
+      title: "Lisser une MLI", client: "La Charge lente",
+      brief: "Le GBF sort des créneaux de 0 à 9 V à 50 Hz (une MLI à 50 %). Transforme-les en tension continue avec une cellule RC : à l'oscilloscope, sur le condensateur, une moyenne entre 4 et 5 V et moins de 1 V d'ondulation crête à crête.",
+      tips: [],
+      start: [],
+      tray: { resistors: [100, 1000, 10000], leds: [], caps: [1e-6, 10e-6, 100e-6, 1000e-6] },
+      gen: GEN("square", 4.5, 50, "GBF ⊓ 50 Hz · 0–9 V", 4.5),
+      scope: true,
+      checks: (c) => {
+        const tip = scopeTip(c);
+        const net = nets(c.board);
+        const caps = alive(c, "capacitor");
+        const onCap = !!tip && caps.some((k) => [net(k.a), net(k.b)].includes(tip)) && tip !== net("T+");
+        const st = c.scope?.stats;
+        return [
+          mc("Sonde sur le condensateur, masse sur T−", onCap),
+          mc("Moyenne entre 4 et 5 V", onCap && !!st && st.mean >= 4 && st.mean <= 5),
+          mc("Ondulation sous 1 V crête à crête", onCap && !!st && st.pp < 1 && c.board.power),
+          mc("Aucun condensateur éclaté", noDead(c) && caps.length > 0),
+        ];
+      },
+      xpPerStar: 90,
+    },
+  },
+  // ——— 1.5 Inductances et transformateurs ———
+  {
+    level: 1, chapter: 5, name: "Le Bobineur", pitch: "Il stocke l'énergie dans un champ et la recrache à la coupure. Sa constante, c'est L sur R.",
+    quiz: [
+      { question: "Une bobine de 100 mH et une résistance totale de 100 Ω. Constante de temps ?", options: ["1 ms", "10 s", "0,1 ms", "10 ms"], answer: 0, explain: "τ = L / R = 0,1 / 100 = 1 ms." },
+      { question: "Une bobine de 10 mH voit son courant chuter de 100 mA en 1 µs. Tension induite ?", options: ["1 000 V", "1 V", "10 V", "100 V"], answer: 0, explain: "U = L × di/dt = 0,01 × 0,1 / 10⁻⁶ = 1 000 V : la surtension de coupure." },
+      { question: "Un transformateur 230 V / 12 V, rapport de spires primaire/secondaire ≈ :", options: ["19", "12", "230", "0,05"], answer: 0, explain: "N1/N2 = U1/U2 = 230/12 ≈ 19." },
+      { question: "Ce transformateur débite 2 A au secondaire. Courant au primaire (idéal) ?", options: ["≈ 104 mA", "2 A", "38 A", "1 A"], answer: 0, explain: "Les puissances s'égalisent : 12 × 2 = 24 W ; 24 / 230 ≈ 0,104 A." },
+      { question: "Le secondaire « 12 V » d'un transfo est une valeur efficace. Sa crête ?", options: ["17 V", "12 V", "8,5 V", "24 V"], answer: 0, explain: "12 × √2 ≈ 17 V." },
+      { question: "Une résistance de 50 Ω vue au secondaire d'un transfo de rapport 10 (abaisseur) apparaît au primaire comme :", options: ["5 kΩ", "500 Ω", "5 Ω", "50 Ω"], answer: 0, explain: "L'impédance se transforme par le carré du rapport : 50 × 10² = 5 000 Ω." },
+      { question: "Pourquoi un transformateur ne fonctionne-t-il pas en continu ?", options: ["Il faut un flux variable pour induire une tension", "Le fer bloque le continu", "Le cuivre fond", "Il faudrait plus de spires"], answer: 0, explain: "Seule une variation de flux induit une tension. En continu, le primaire n'est plus qu'un fil." },
+      { question: "La diode de roue libre sur une bobine de relais se monte :", options: ["En inverse, cathode vers le +", "En série dans le sens passant", "En direct, anode vers le +", "En série dans le sens bloquant"], answer: 0, explain: "Elle ne conduit pas en marche normale et offre un chemin au courant de la bobine à la coupure." },
+      { question: "Un transfo 12 V à vide donne 13,5 V et 12 V en charge nominale. Son taux de régulation ?", options: ["12,5 %", "1,5 %", "11 %", "25 %"], answer: 0, explain: "(13,5 − 12) / 12 = 12,5 %." },
+      { question: "Après une constante de temps L/R, le courant dans la bobine a atteint :", options: ["63 % de sa valeur finale", "37 %", "50 %", "100 %"], answer: 0, explain: "Comme pour RC : 1 − e⁻¹ ≈ 63 %." },
+      { question: "Deux bobines de 10 mH en série (sans couplage) font :", options: ["20 mH", "5 mH", "10 mH", "100 mH"], answer: 0, explain: "Comme des résistances : en série, les inductances s'ajoutent." },
+    ],
+    mission: {
+      id: "boss-1-5-m", level: 1, title: "Régler L sur R", client: "Le Bobineur", difficulty: "difficile", chapitre: 5,
+      brief: (v) => `Une bobine en série avec une résistance, sur la pile de ${v.volts} V. Le courant doit s'établir avec une constante de temps de ${fs(v.p!.tau)}, et se stabiliser entre ${v.p!.imin} et ${v.p!.imax} mA. Attention : le fil de la bobine fait déjà 50 Ω.`,
+      specs: (v) => [`τ = L / (R + 50 Ω) = ${fs(v.p!.tau)} à 10 % près (63 % du courant final).`, `Courant final entre ${v.p!.imin} et ${v.p!.imax} mA.`, "Une bobine, une résistance."],
+      palette: { bobine: 1, resistances: 1, watts: true }, need: { bobine: 1 }, minR: 1,
+      time: (v) => ({ tEnd: 6 * v.p!.tau, dt: v.p!.tau / 100 }),
+      variants: [{ volts: 12, min: 0, max: 0, p: { tau: 1e-3, imin: 20, imax: 30 } }, { volts: 9, min: 0, max: 0, p: { tau: 1e-4, imin: 60, imax: 100 } }, { volts: 5, min: 0, max: 0, p: { tau: 1e-2, imin: 40, imax: 60 } }],
+      extra: (c) => {
+        const sim = c.time();
+        const l = c.of("bobine")[0];
+        const i = sim.mA(l.id).map(Math.abs);
+        const fin = i.at(-1) ?? 0;
+        const k = i.findIndex((x) => x >= 0.632 * fin);
+        const tau = k >= 0 && fin > 0.1 ? sim.t[k] : 0;
+        return [
+          chk(near(tau, c.v.p!.tau, 0.1), `τ mesurée : ${fs(tau)}.`, `τ mesurée : ${tau ? fs(tau) : "—"} au lieu de ${fs(c.v.p!.tau)}. N'oublie pas les 50 Ω du fil.`),
+          chk(fin >= c.v.p!.imin && fin <= c.v.p!.imax, `Courant final : ${fmA(fin)}.`, `Courant final : ${fmA(fin)}, hors de ${c.v.p!.imin} à ${c.v.p!.imax} mA.`),
+        ];
+      },
+      xpPerStar: XP.difficile,
+    },
+    montage: {
+      id: "boss-1-5-e", level: 1, difficulty: "difficile", chapitre: 5,
+      title: "Le transfo sous charge", client: "Le Bobineur",
+      brief: "Les rails sont alimentés par le secondaire d'un petit transformateur 12 V~ (17 V crête) au fil très fin : 220 Ω de résistance de bobinage. Charge-le le plus possible (la plus petite résistance du bac) sans que la crête ne tombe sous 15 V. Vérifie à l'oscilloscope.",
+      tips: [],
+      start: [],
+      tray: { resistors: [470, 1000, 2200, 4700], leds: [] },
+      gen: GEN("sine", 17, 50, "Secondaire 12 V~ · 220 Ω", 0, 220),
+      scope: true,
+      checks: (c) => {
+        const net = nets(c.board);
+        const tip = scopeTip(c);
+        const loads = alive(c, "resistor").filter((r) => new Set([net(r.a), net(r.b)]).size === 2 && [net(r.a), net(r.b)].every((n) => n === net("T+") || n === net("T-")));
+        const req = loads.length ? 1 / loads.reduce((s, r) => s + 1 / (r.ohms ?? 1e9), 0) : Infinity;
+        const max = c.scope?.stats?.max ?? 0;
+        return [
+          mc("Sonde sur T+, masse sur T−", tip === net("T+")),
+          mc("Crête d'au moins 15 V à l'écran", tip === net("T+") && c.board.power && max >= 15),
+          mc("Charge lourde : au moins 6 mA crête", Number.isFinite(req) && max / req >= 0.006),
+          mc("Rien ne chauffe", noHot(c)),
+        ];
+      },
+      xpPerStar: 90,
+    },
+  },
+  // ——— 1.6 Diodes ———
+  {
+    level: 1, chapter: 6, name: "Le Clapet", pitch: "Un sens pour passer, l'autre pour bloquer. Il écrête, il redresse, et il double les tensions quand on le croit perdu.",
+    quiz: [
+      { question: "Redressement double alternance d'un 12 V~ par pont de diodes (2 × 0,7 V). Crête en sortie ?", options: ["15,6 V", "17 V", "16,3 V", "12 V"], answer: 0, explain: "17 V crête moins deux chutes de diode : 17 − 1,4 = 15,6 V." },
+      { question: "Ondulation d'un redresseur double alternance (50 Hz), 100 mA, 2 200 µF ?", options: ["≈ 0,45 V", "≈ 0,9 V", "≈ 4,5 V", "≈ 45 mV"], answer: 0, explain: "ΔU ≈ I / (f_ond × C) = 0,1 / (100 × 0,0022) ≈ 0,45 V (f_ond = 100 Hz)." },
+      { question: "Le même redresseur en simple alternance : l'ondulation devient :", options: ["Deux fois plus grande", "Deux fois plus petite", "Identique", "Nulle"], answer: 0, explain: "Le condensateur n'est rechargé que 50 fois par seconde : il se vide deux fois plus longtemps." },
+      { question: "Une diode 1N4148 en inverse sous 50 V : elle laisse passer :", options: ["Un courant de fuite minuscule (nA)", "Tout le courant", "0,7 A", "La moitié du courant"], answer: 0, explain: "En inverse, sous sa tension de claquage, une diode ne laisse passer qu'une fuite de quelques nA." },
+      { question: "Zener 5,1 V, alimentée par 12 V via 330 Ω, charge 1 kΩ. Courant dans la zener ?", options: ["≈ 15,8 mA", "≈ 20,9 mA", "≈ 5,1 mA", "≈ 36 mA"], answer: 0, explain: "I(R) = (12 − 5,1)/330 = 20,9 mA ; charge 5,1 mA ; zener 20,9 − 5,1 = 15,8 mA." },
+      { question: "Un doubleur de tension alimenté par un sinus de 10 V crête donne à vide environ :", options: ["18,6 V", "10 V", "20 V", "14,1 V"], answer: 0, explain: "2 × crête moins deux chutes de diode : 20 − 1,4 = 18,6 V." },
+      { question: "Tension inverse maximale sur la diode d'un redresseur simple alternance avec condensateur, 17 V crête :", options: ["≈ 34 V", "17 V", "8,5 V", "0,7 V"], answer: 0, explain: "Le condensateur reste à +17 V pendant que le transfo descend à −17 V : la diode voit environ 34 V en inverse." },
+      { question: "Deux diodes tête-bêche aux bornes d'une entrée (vers la masse) servent à :", options: ["Écrêter le signal à environ ±0,7 V", "Doubler la tension", "Redresser", "Filtrer le continu"], answer: 0, explain: "Chaque diode conduit dès 0,7 V dans son sens : le signal ne peut pas sortir de ±0,7 V." },
+      { question: "La résistance dynamique d'une diode passante à 26 mA (à 25 °C) vaut environ :", options: ["1 Ω", "26 Ω", "0,1 Ω", "100 Ω"], answer: 0, explain: "r ≈ 26 mV / I = 26 mV / 26 mA = 1 Ω." },
+      { question: "Une diode Schottky a, par rapport à une diode silicium :", options: ["Un seuil plus bas (≈ 0,3 V)", "Un seuil plus haut", "Aucune fuite", "Une tension zener"], answer: 0, explain: "La jonction métal-semi-conducteur conduit dès 0,2 à 0,4 V : moins de pertes." },
+      { question: "La tension aux bornes d'une diode silicium passante varie quand la température monte de 10 °C d'environ :", options: ["−21 mV", "+21 mV", "−0,7 V", "0"], answer: 0, explain: "Environ −2,1 mV/°C : c'est la base des capteurs de température à diode." },
+    ],
+    mission: {
+      id: "boss-1-6-m", level: 1, title: "Protéger l'entrée", client: "Le Clapet", difficulty: "difficile", chapitre: 6,
+      brief: (v) => `Un signal de ${fV(v.p!.peak, 0)} crête arrive sur une entrée fragile qui ne supporte que de −0,9 V à ${fV(v.p!.vz + 0.3, 1)}. Écrête-le avec une résistance et une zener, sans que la source ne fournisse plus de ${v.p!.imax} mA.`,
+      specs: (v) => [`Sortie (aux bornes de la zener) : maximum entre ${fV(v.p!.vz - 0.3, 1)} et ${fV(v.p!.vz + 0.3, 1)}.`, "Minimum au-dessus de −0,9 V : la zener conduit aussi comme une diode.", `Courant maximal de la source : ${v.p!.imax} mA.`, "Voie 1 de l'oscilloscope aux bornes de la zener."],
+      palette: { secteur: (v) => ({ label: `Signal ${v.p!.peak} V crête`, wave: { shape: "sine", peak: v.p!.peak, freq: 1000 } }), zener: 1, oscillo: 1, resistances: 1 },
+      need: { gbf: 1, zener: 1, oscillo: 1 }, minR: 1,
+      time: () => ({ tEnd: 4e-3, dt: 1e-5 }),
+      variants: [{ ...V0, p: { peak: 12, vz: 5.1, imax: 10 } }, { ...V0, p: { peak: 20, vz: 3.3, imax: 5 } }, { ...V0, p: { peak: 9, vz: 6.2, imax: 3 } }],
+      extra: (c) => {
+        const z = c.of("zener")[0];
+        const sc = scope(c, 1);
+        const sign = sc && sc.v.reduce((s, x) => s + x, 0) < 0 ? -1 : 1;
+        const m = sc ? measureSignal(sc.t, sc.v.map((x) => x * sign)) : null;
+        const sim = c.time();
+        return [
+          needScope(c, 1, "zener", "aux bornes de la zener"),
+          chk((z.vz ?? 5.1) === c.v.p!.vz, `Zener de ${fV(z.vz ?? 5.1, 1)}.`, `Il faut une zener de ${fV(c.v.p!.vz, 1)}.`),
+          chk(!!m && m.max >= c.v.p!.vz - 0.3 && m.max <= c.v.p!.vz + 0.3, `Maximum : ${fV(m?.max ?? 0)}.`, `Maximum : ${fV(m?.max ?? 0)}. La zener se monte cathode vers le signal.`),
+          chk(!!m && m.min >= -0.9, `Minimum : ${fV(m?.min ?? 0)}.`, `Minimum : ${fV(m?.min ?? 0)}, l'entrée ne supporte pas moins de −0,9 V.`),
+          chk(sim.sourceMA <= c.v.p!.imax, `La source fournit ${fmA(sim.sourceMA)} au plus.`, `La source fournit ${fmA(sim.sourceMA)}, pour ${c.v.p!.imax} mA au plus. Pense à l'alternance négative : la zener y conduit dès 0,7 V.`),
+        ];
+      },
+      xpPerStar: XP.difficile,
+    },
+    montage: {
+      id: "boss-1-6-e", level: 1, difficulty: "difficile", chapitre: 6,
+      title: "Le doubleur de tension", client: "Le Clapet",
+      brief: "Le GBF ne donne que 4 V crête (1 kHz), et il faut plus de 6 V continus. Monte un doubleur : deux diodes et deux condensateurs. Charge-le avec une résistance et prouve à l'oscilloscope une moyenne d'au moins 6 V et moins de 0,6 V d'ondulation.",
+      tips: [],
+      start: [],
+      tray: { resistors: [10000, 100000], leds: [], caps: [100e-9, 470e-9], diodes: true },
+      gen: GEN("sine", 4, 1000, "GBF ∿ 1 kHz · 4 V crête"),
+      scope: true,
+      checks: (c) => {
+        const net = nets(c.board);
+        const tip = scopeTip(c);
+        const st = c.scope?.stats;
+        const load = !!tip && alive(c, "resistor").some((r) => [net(r.a), net(r.b)].includes(tip) && [net(r.a), net(r.b)].includes(net("T-")));
+        return [
+          mc("Deux diodes et deux condensateurs", alive(c, "diode").length >= 2 && alive(c, "capacitor").length >= 2),
+          mc("Une charge entre la sortie et T−", load),
+          mc("Moyenne d'au moins 6 V à l'écran", load && c.board.power && !!st && st.mean >= 6),
+          mc("Ondulation sous 0,6 V", load && !!st && st.pp < 0.6),
+        ];
+      },
+      xpPerStar: 90,
+    },
+  },
+  // ——— 1.7 Impédance et réactance ———
+  {
+    level: 1, chapter: 7, name: "La Réactance", pitch: "Sa résistance change avec la fréquence. Elle ne laisse passer qu'une bande étroite, et seulement à ceux qui calculent.",
+    quiz: [
+      { question: "Réactance d'un condensateur de 100 nF à 1 kHz ?", options: ["1,59 kΩ", "159 Ω", "15,9 kΩ", "628 Ω"], answer: 0, explain: "Xc = 1 / (2π f C) = 1 / (6,283 × 1 000 × 10⁻⁷) ≈ 1 592 Ω." },
+      { question: "Réactance d'une bobine de 10 mH à 10 kHz ?", options: ["628 Ω", "62,8 Ω", "100 Ω", "6,28 kΩ"], answer: 0, explain: "XL = 2π f L = 6,283 × 10⁴ × 0,01 ≈ 628 Ω." },
+      { question: "Un passe-bas RC (1 kΩ, 1 µF). Fréquence de coupure ?", options: ["159 Hz", "1 kHz", "1,59 kHz", "15,9 Hz"], answer: 0, explain: "fc = 1 / (2π R C) = 1 / (6,283 × 10⁻³) ≈ 159 Hz." },
+      { question: "À la fréquence de coupure, un filtre RC du premier ordre laisse passer :", options: ["70,7 % de la tension (−3 dB)", "50 %", "100 %", "10 %"], answer: 0, explain: "|H| = 1/√2 ≈ 0,707 à fc." },
+      { question: "Un passe-bas du premier ordre, une décade au-dessus de fc, atténue d'environ :", options: ["20 dB", "6 dB", "3 dB", "40 dB"], answer: 0, explain: "La pente est de −20 dB par décade (−6 dB par octave)." },
+      { question: "Le déphasage d'un passe-bas RC à sa fréquence de coupure vaut :", options: ["−45°", "−90°", "0°", "−180°"], answer: 0, explain: "À fc, partie réelle et partie imaginaire sont égales : arctan(1) = 45° de retard." },
+      { question: "Impédance de R = 300 Ω en série avec XL = 400 Ω ?", options: ["500 Ω", "700 Ω", "100 Ω", "350 Ω"], answer: 0, explain: "|Z| = √(300² + 400²) = 500 Ω." },
+      { question: "Résonance d'un circuit LC avec L = 1 mH et C = 1 µF ?", options: ["≈ 5 kHz", "≈ 1 kHz", "≈ 50 kHz", "≈ 500 Hz"], answer: 0, explain: "f0 = 1 / (2π √(LC)) = 1 / (6,283 × 3,16 × 10⁻⁵) ≈ 5 033 Hz." },
+      { question: "Deux cellules RC passe-bas identiques en cascade, sans tampon. À l'ancienne fc, le gain est :", options: ["Inférieur à 0,5", "0,707", "0,5 exactement", "1"], answer: 0, explain: "Chaque cellule seule donne 0,707, mais la seconde charge la première : le gain tombe sous 0,5 (≈ 0,38)." },
+      { question: "Pour éviter qu'un second étage RC charge le premier, on prend son impédance :", options: ["Environ 10 fois plus grande", "Égale", "10 fois plus petite", "Nulle"], answer: 0, explain: "Un étage qui charge peu le précédent : R plus grande et C plus petit dans le même rapport, même fc." },
+      { question: "La réactance d'un condensateur quand la fréquence double :", options: ["Est divisée par 2", "Double", "Ne change pas", "Est divisée par 4"], answer: 0, explain: "Xc = 1 / (2π f C) : inversement proportionnelle à f." },
+    ],
+    mission: {
+      id: "boss-1-7-m", level: 1, title: "Le passe-bande à deux cellules", client: "La Réactance", difficulty: "difficile", chapitre: 7,
+      brief: (v) => `Ne laisse passer que ce qui est autour de ${formatHz(v.p!.f)} : une cellule passe-haut suivie d'une cellule passe-bas. Au centre, il doit passer au moins 38 % du signal, ce qui est impossible si la seconde cellule charge la première.`,
+      specs: (v) => [`À ${formatHz(v.p!.f)} : au moins 38 % du signal passe.`, `À ${formatHz(v.p!.f / 20)} et à ${formatHz(v.p!.f * 20)} : au plus 10 %.`, "Voie 1 de l'oscilloscope sur la sortie (le condensateur de la cellule passe-bas)."],
+      palette: { secteur: (v) => ({ label: "Source audio", wave: { shape: "sine", peak: 1, freq: v.p!.f } }), condensateur: 2, oscillo: 1, resistances: 2 },
+      need: { gbf: 1, condensateur: 2, oscillo: 1 }, minR: 2,
+      time: (v) => ({ tEnd: 8 / v.p!.f, dt: 1 / v.p!.f / 100 }),
+      variants: [{ ...V0, p: { f: 1000 } }, { ...V0, p: { f: 300 } }, { ...V0, p: { f: 5000 } }],
+      extra: (c) => {
+        const f = c.v.p!.f;
+        const g0 = gainAt(c, f), gl = gainAt(c, f / 20, 6), gh = gainAt(c, f * 20, 40);
+        return [
+          needScope(c, 1, "condensateur", "sur la sortie"),
+          chk(g0 >= 0.38, `Au centre, il passe ${Math.round(g0 * 100)} %.`, `Au centre, il ne passe que ${Math.round(g0 * 100)} %. Les deux fc doivent tomber sur ${formatHz(f)}, et la seconde cellule avoir une impédance 10 fois plus grande.`),
+          chk(gl <= 0.1, `En dessous, il passe ${Math.round(gl * 100)} %.`, `À ${formatHz(f / 20)}, il passe ${Math.round(gl * 100)} % : le passe-haut ne coupe pas assez.`),
+          chk(gh <= 0.1, `Au-dessus, il passe ${Math.round(gh * 100)} %.`, `À ${formatHz(f * 20)}, il passe ${Math.round(gh * 100)} % : le passe-bas ne coupe pas assez.`),
+        ];
+      },
+      xpPerStar: XP.difficile,
+    },
+    montage: {
+      id: "boss-1-7-e", level: 1, difficulty: "difficile", chapitre: 7,
+      title: "Moins 3 dB à 1 kHz", client: "La Réactance",
+      brief: "Avec un condensateur de 100 nF et une résistance, fabrique un passe-bas dont la coupure tombe sur le 1 kHz du GBF : à l'oscilloscope, le condensateur doit montrer 6,7 à 7,5 V crête à crête pour 10 V à l'entrée.",
+      tips: [],
+      start: [],
+      tray: { resistors: [1000, 1200, 1500, 1800, 2200, 3300], leds: [], caps: [100e-9] },
+      gen: GEN("sine", 5, 1000, "GBF ∿ 1 kHz · 5 V crête"),
+      scope: true,
+      checks: (c) => {
+        const net = nets(c.board);
+        const tip = scopeTip(c);
+        const caps = alive(c, "capacitor");
+        const onCap = !!tip && tip !== net("T+") && caps.some((k) => [net(k.a), net(k.b)].includes(tip) && [net(k.a), net(k.b)].includes(net("T-")));
+        const series = !!tip && alive(c, "resistor").some((r) => [net(r.a), net(r.b)].includes(tip) && [net(r.a), net(r.b)].includes(net("T+")));
+        const pp = c.scope?.stats?.pp ?? 0;
+        return [
+          mc("Résistance en série, condensateur vers T−", onCap && series),
+          mc("Sonde sur le condensateur, masse sur T−", onCap),
+          mc("6,7 à 7,5 V crête à crête : −3 dB", onCap && c.board.power && pp >= 6.7 && pp <= 7.5),
+        ];
+      },
+      xpPerStar: 90,
+    },
+  },
+  // ——— 1.8 Radio AM ———
+  {
+    level: 1, chapter: 8, name: "La Porteuse", pitch: "Elle cache une voix dans 20 000 oscillations par seconde. Pour l'entendre, il faut l'éplucher sans l'abîmer.",
+    quiz: [
+      { question: "Une porteuse de 1 MHz modulée par un son de 5 kHz occupe une bande de :", options: ["10 kHz", "5 kHz", "1 MHz", "2 MHz"], answer: 0, explain: "Deux bandes latérales, de 995 à 1 005 kHz : 10 kHz de large." },
+      { question: "Une porteuse de 2 V crête modulée à 50 % varie entre :", options: ["1 et 3 V crête", "0 et 4 V", "1,5 et 2,5 V", "0 et 2 V"], answer: 0, explain: "2 × (1 ± 0,5) : de 1 à 3 V crête." },
+      { question: "Au-delà de 100 % de modulation, on obtient :", options: ["Une surmodulation : l'enveloppe est déformée", "Plus de volume sans défaut", "Une modulation de fréquence", "Rien de plus"], answer: 0, explain: "L'enveloppe passe par zéro et se replie : le son détecté est distordu." },
+      { question: "Le détecteur d'enveloppe (diode + RC) doit avoir τ :", options: ["Bien plus longue que la période de la porteuse, bien plus courte que celle du son", "Égale à la période de la porteuse", "Plus longue que la période du son", "Nulle"], answer: 0, explain: "Trop courte, il suit la porteuse ; trop longue, il ne suit plus le son." },
+      { question: "Un circuit accordé LC sur 1 MHz avec L = 250 µH demande C ≈ :", options: ["100 pF", "1 nF", "10 pF", "100 nF"], answer: 0, explain: "C = 1 / ((2π f)² L) = 1 / (3,95 × 10¹³ × 2,5 × 10⁻⁴) ≈ 101 pF." },
+      { question: "Pour accorder de 530 à 1 600 kHz avec une bobine fixe, le condensateur doit varier d'un rapport :", options: ["≈ 9", "≈ 3", "≈ 1,7", "≈ 30"], answer: 0, explain: "f ∝ 1/√C : (1 600/530)² ≈ 9,1." },
+      { question: "Le condensateur de liaison après le détecteur sert à :", options: ["Retirer la composante continue pour ne garder que le son", "Accorder la station", "Redresser", "Amplifier"], answer: 0, explain: "La sortie du détecteur est l'enveloppe, toujours positive : le passe-haut la recentre sur 0." },
+      { question: "La sélectivité d'un circuit accordé s'améliore quand :", options: ["Son facteur de qualité Q augmente", "Sa résistance série augmente", "On réduit L et C", "On ajoute une diode"], answer: 0, explain: "Bande passante ≈ f0 / Q : plus Q est grand, plus la résonance est étroite." },
+      { question: "Une diode au germanium est préférée dans un poste à galène car :", options: ["Son seuil (≈ 0,2 V) détecte les signaux faibles", "Elle supporte plus de courant", "Elle émet de la lumière", "Elle accorde la station"], answer: 0, explain: "Les signaux d'antenne font quelques centaines de mV : un seuil de 0,7 V les perdrait." },
+      { question: "Porteuse 20 kHz, son 500 Hz. Une τ de détection convenable est :", options: ["0,2 ms", "5 µs", "20 ms", "2 s"], answer: 0, explain: "Il faut 50 µs ≪ τ ≪ 2 ms : 0,2 ms convient." },
+      { question: "Un émetteur AM double sa puissance de porteuse. La tension reçue augmente de :", options: ["√2 (+3 dB)", "×2", "×4", "Rien"], answer: 0, explain: "La puissance va comme le carré de la tension : ×2 en puissance donne ×1,41 en tension." },
+    ],
+    mission: {
+      id: "boss-1-8-m", level: 1, title: "Du signal d'antenne au son", client: "La Porteuse", difficulty: "difficile", chapitre: 8,
+      brief: (v) => `Une porteuse de 20 kHz (3 V crête) transporte un son de 500 Hz, modulé à ${Math.round((v.p?.depth ?? 0.5) * 100)} %. Récupère le son, centré sur 0 V : détecteur à diode, puis condensateur de liaison et résistance de sortie.`,
+      specs: (v) => [`Sortie centrée : moyenne entre −0,3 et +0,3 V.`, `Amplitude du son : ${fV(6 * (v.p?.depth ?? 0.5), 1)} crête à crête, à 30 % près.`, "Fréquence de sortie : 500 Hz, pas 20 kHz.", "Voie 1 de l'oscilloscope aux bornes de la résistance de sortie."],
+      palette: { secteur: (v) => ({ label: "Antenne accordée", wave: { shape: "sine", peak: 3, freq: 20000, am: { freq: 500, depth: v.p?.depth ?? 0.5 } } }), diode: 1, condensateur: 2, oscillo: 1, resistances: 2 },
+      need: { gbf: 1, diode: 1, condensateur: 2, oscillo: 1 }, minR: 2,
+      time: () => ({ tEnd: 0.02, dt: 2.5e-6 }),
+      variants: [{ ...V0, p: { depth: 0.5 } }, { ...V0, p: { depth: 0.3 } }],
+      extra: (c) => {
+        const sc = scope(c, 1, undefined, 0.4);
+        // On lisse sur une période de porteuse (50 µs) : on juge le son, pas le résidu de 20 kHz.
+        const n = 20;
+        const smooth = sc ? sc.v.map((_, k) => { const w = sc.v.slice(Math.max(0, k - n + 1), k + 1); return w.reduce((a, b) => a + b, 0) / w.length; }).slice(n) : [];
+        const m = sc ? measureSignal(sc.t.slice(n), smooth) : null;
+        const want = 6 * (c.v.p?.depth ?? 0.5);
+        return [
+          needScope(c, 1, "resistance", "aux bornes de la résistance de sortie"),
+          chk(!!m && Math.abs(m.mean) <= 0.3, `Moyenne : ${fV(m?.mean ?? 0)}.`, `Moyenne : ${fV(m?.mean ?? 0)}. Le condensateur de liaison doit être en série, et R × C bien plus court que la durée observée.`),
+          chk(!!m && near(m.pp, want, 0.3), `Son de ${fV(m?.pp ?? 0)} crête à crête.`, `Son de ${fV(m?.pp ?? 0)} crête à crête au lieu de ${fV(want, 1)}. Vérifie τ du détecteur (entre 50 µs et 2 ms) et que la liaison laisse passer 500 Hz.`),
+          chk(!!m && m.freq > 400 && m.freq < 600, `Fréquence de sortie : ${formatHz(m?.freq ?? 0)}.`, `Fréquence de sortie : ${formatHz(m?.freq ?? 0)}. C'est le son (500 Hz) qu'on veut : le détecteur doit lisser la porteuse.`),
+        ];
+      },
+      xpPerStar: XP.difficile,
+    },
+    montage: {
+      id: "boss-1-8-e", level: 1, difficulty: "difficile", chapitre: 8,
+      title: "Le détecteur d'enveloppe", client: "La Porteuse",
+      brief: "Le GBF joue la porteuse : 5 V crête à 10 kHz. Monte un détecteur crête (diode, condensateur, résistance) qui donne au moins 3,8 V de moyenne avec moins de 0,6 V d'ondulation, mais assez vif pour suivre un son de 500 Hz : R × C ne doit pas dépasser 1,2 ms.",
+      tips: [],
+      start: [],
+      tray: { resistors: [1000, 4700, 10000, 100000], leds: [], caps: [10e-9, 100e-9, 1e-6], diodes: true },
+      gen: GEN("sine", 5, 10000, "Porteuse ∿ 10 kHz · 5 V crête"),
+      scope: true,
+      checks: (c) => {
+        const net = nets(c.board);
+        const tip = scopeTip(c);
+        const st = c.scope?.stats;
+        const onCap = !!tip && alive(c, "capacitor").some((k) => [net(k.a), net(k.b)].includes(tip)) && alive(c, "diode").some((d) => net(d.b) === tip);
+        const taus = rcPairs(c);
+        return [
+          mc("Sonde sur la sortie du détecteur (cathode et condensateur)", onCap),
+          mc("Au moins 3,8 V de moyenne", onCap && c.board.power && !!st && st.mean >= 3.8),
+          mc("Ondulation sous 0,6 V", onCap && !!st && st.pp < 0.6),
+          mc("R × C de 1,2 ms au plus : il suivra le son", taus.length > 0 && Math.max(...taus) <= 1.2e-3),
+        ];
+      },
+      xpPerStar: 90,
+    },
+  },
+  // ——— 1.9 Autres composants passifs ———
+  {
+    level: 1, chapter: 9, name: "Le Ferrailleur", pitch: "Son bac déborde de pièces mal assorties. Avec lui, on fabrique la valeur et la puissance qui manquent.",
+    quiz: [
+      { question: "Un fusible de 1 A « temporisé » (T) sert surtout à :", options: ["Laisser passer les pointes de démarrage sans fondre", "Fondre plus vite", "Protéger contre la foudre", "Limiter la tension"], answer: 0, explain: "Un moteur ou un transfo appelle un fort courant au démarrage : le fusible T le tolère un court instant." },
+      { question: "Un potentiomètre de 10 kΩ en diviseur sur 5 V, curseur au quart. Tension au curseur (sans charge) ?", options: ["1,25 V", "2,5 V", "3,75 V", "0,5 V"], answer: 0, explain: "Le curseur prend le quart de la piste : 5 × 0,25 = 1,25 V." },
+      { question: "Quatre résistances 0,25 W de 100 Ω en 2 × 2 (série-parallèle) forment :", options: ["100 Ω et 1 W", "400 Ω et 0,25 W", "25 Ω et 1 W", "100 Ω et 0,25 W"], answer: 0, explain: "Deux branches de 200 Ω en parallèle : 100 Ω. La puissance se répartit sur quatre : 1 W." },
+      { question: "Une thermistance CTN voit sa résistance, quand la température monte :", options: ["Diminuer", "Augmenter", "Rester fixe", "S'annuler"], answer: 0, explain: "CTN : coefficient de température négatif." },
+      { question: "Un quartz de montre oscille à 32 768 Hz car :", options: ["2¹⁵ divisions par deux donnent exactement 1 Hz", "C'est la fréquence la plus stable", "C'est la note la plus aiguë audible", "Le hasard"], answer: 0, explain: "32 768 = 2¹⁵ : quinze bascules divisent par deux jusqu'à une seconde." },
+      { question: "Un relais de 12 V, bobine de 240 Ω, consomme :", options: ["50 mA", "20 mA", "2,9 A", "5 mA"], answer: 0, explain: "I = 12 / 240 = 0,05 A." },
+      { question: "Une varistance en parallèle sur l'entrée secteur protège contre :", options: ["Les surtensions brèves", "Les surintensités durables", "Les inversions de polarité", "Les parasites radio"], answer: 0, explain: "Au-delà de sa tension de seuil, elle conduit fortement et écrase la pointe." },
+      { question: "Un interrupteur « 2 A 250 V~ » coupe sans problème en continu :", options: ["Bien moins que 250 V (l'arc continu ne s'éteint pas seul)", "250 V", "500 V", "N'importe quelle tension"], answer: 0, explain: "En alternatif l'arc s'éteint au passage par zéro, pas en continu : les calibres continus sont bien plus faibles." },
+      { question: "Le pouvoir de coupure d'un fusible indique :", options: ["Le courant maximal qu'il peut interrompre sans exploser", "Son courant nominal", "Sa tension de fusion", "Sa résistance"], answer: 0, explain: "Au-delà, l'arc peut persister ou le corps exploser : on vérifie le courant de court-circuit possible." },
+      { question: "Il manque une 1,5 kΩ. 2,2 kΩ ∥ 4,7 kΩ donnent :", options: ["≈ 1,5 kΩ", "6,9 kΩ", "≈ 1,1 kΩ", "≈ 3,4 kΩ"], answer: 0, explain: "2,2 × 4,7 / 6,9 ≈ 1,498 kΩ." },
+      { question: "Un potentiomètre « log » (B ou A selon les marques) sert surtout pour :", options: ["Le volume audio", "Un diviseur de précision", "Un capteur de position", "Un fusible"], answer: 0, explain: "L'oreille perçoit le volume de façon logarithmique : la piste suit cette loi." },
+    ],
+    mission: {
+      id: "boss-1-9-m", level: 1, title: "Le banc de résistances", client: "Le Ferrailleur", difficulty: "difficile", chapitre: 9,
+      brief: (v) => `Une charge de test doit dissiper entre ${fW(v.p!.pmin)} et ${fW(v.p!.pmax)} sur la pile de ${v.volts} V. Le Ferrailleur n'a que des résistances de 0,25 W : partage la puissance entre plusieurs (jusqu'à six).`,
+      specs: (v) => [`Puissance totale entre ${fW(v.p!.pmin)} et ${fW(v.p!.pmax)}.`, "Aucune résistance au-delà de 0,25 W.", "Série et parallèle se combinent : chaque résistance ne prend qu'une part de la puissance."],
+      palette: { resistances: 6 }, need: {}, minR: 2, logics: [() => ({})],
+      variants: [{ volts: 9, min: 0, max: 0, p: { pmin: 0.7, pmax: 0.9 } }, { volts: 12, min: 0, max: 0, p: { pmin: 1.2, pmax: 1.45 } }, { volts: 5, min: 0, max: 0, p: { pmin: 0.4, pmax: 0.6 } }],
+      extra: (c) => {
+        const s = c.dc();
+        const p = (c.v.volts * s.sourceMA) / 1000;
+        const worst = Math.max(0, ...c.of("resistance").map((r) => ((s.currents[r.id] ?? 0) / 1000) ** 2 * (r.ohms ?? 1000)));
+        return [
+          chk(p >= c.v.p!.pmin && p <= c.v.p!.pmax, `La charge dissipe ${fW(p)}.`, `La charge dissipe ${fW(p)}, hors de ${fW(c.v.p!.pmin)} à ${fW(c.v.p!.pmax)}.`),
+          chk(worst <= 0.25, `La plus chargée dissipe ${fW(worst)}.`, `Une résistance dissipe ${fW(worst)} pour 0,25 W : elle brûlerait. Répartis sur plus de résistances.`),
+        ];
+      },
+      xpPerStar: XP.difficile,
+    },
+    montage: {
+      id: "boss-1-9-e", level: 1, difficulty: "difficile", chapitre: 9,
+      title: "La 1,5 kΩ qui manque", client: "Le Ferrailleur",
+      brief: "Il faut 1,5 kΩ (±3 %) et le bac n'en a pas. Fabrique-la avec plusieurs résistances, prouve sa valeur à l'ohmmètre hors tension, puis utilise-la pour une LED rouge : 4,4 à 4,9 mA.",
+      tips: [],
+      start: [],
+      tray: { resistors: [1000, 2200, 4700], leds: ["rouge"] },
+      checks: (c) => {
+        const d = litLeds(c).find((p) => p.color === "rouge");
+        const i = d ? mA(c, d.id) : 0;
+        return [
+          mc("1,5 kΩ mesurés à l'ohmmètre, hors tension (1 455 à 1 545 Ω)", measured(c, "ohm", (v, _a, _b, p) => !p && v >= 1455 && v <= 1545)),
+          mc("Au moins deux résistances", alive(c, "resistor").length >= 2),
+          mc("LED rouge entre 4,4 et 4,9 mA", i >= 4.4 && i <= 4.9),
+          mc("Aucune LED grillée", noDead(c)),
+        ];
+      },
+      xpPerStar: 90,
+    },
+  },
+  // ——— 1.10 Marquages ———
+  {
+    level: 1, chapter: 10, name: "Le Faussaire", pitch: "Ses composants n'ont plus d'étiquette, seulement des anneaux et des codes. Lis-les ou perds une vie.",
+    quiz: [
+      { question: "Une résistance CMS marquée « 472 » vaut :", options: ["4,7 kΩ", "472 Ω", "47 Ω", "47 kΩ"], answer: 0, explain: "47 suivi de 2 zéros : 4 700 Ω." },
+      { question: "Une CMS marquée « 4R7 » vaut :", options: ["4,7 Ω", "47 Ω", "4,7 kΩ", "470 Ω"], answer: 0, explain: "Le R tient lieu de virgule : 4,7 Ω." },
+      { question: "Un condensateur marqué « 224 » vaut :", options: ["220 nF", "22 nF", "224 pF", "2,2 µF"], answer: 0, explain: "22 suivi de 4 zéros en picofarads : 220 000 pF = 220 nF." },
+      { question: "Anneaux « orange, blanc, jaune, or » :", options: ["390 kΩ ±5 %", "39 kΩ ±5 %", "3,9 MΩ ±5 %", "394 Ω ±5 %"], answer: 0, explain: "3, 9 puis 4 zéros : 390 000 Ω ; or = 5 %." },
+      { question: "Une résistance 1 % (E96) a combien d'anneaux en général ?", options: ["5", "3", "4", "6"], answer: 0, explain: "Trois chiffres significatifs, le multiplicateur et la tolérance : cinq anneaux." },
+      { question: "Le code CMS EIA-96 « 01C » vaut (01 = 100, C = ×100) :", options: ["10 kΩ", "100 Ω", "1 kΩ", "100 kΩ"], answer: 0, explain: "01 correspond à 100 et C à ×100 : 10 000 Ω." },
+      { question: "Un boîtier CMS « 0603 » mesure environ (en impérial) :", options: ["1,6 × 0,8 mm", "6 × 3 mm", "0,6 × 0,3 mm", "16 × 8 mm"], answer: 0, explain: "0603 = 0,06 × 0,03 pouce, soit environ 1,6 × 0,8 mm." },
+      { question: "Un condensateur marqué « 104K 50V » :", options: ["100 nF ±10 %, 50 V max", "104 pF, 50 V", "10 nF ±5 %, 50 V", "100 µF, 50 V"], answer: 0, explain: "104 = 100 nF ; K = ±10 % ; 50 V de tension de service." },
+      { question: "Sur un électrolytique, la bande claire avec des « − » indique :", options: ["La borne négative", "La borne positive", "La tension maximale", "La date de fabrication"], answer: 0, explain: "Les « − » imprimés sur la bande marquent la borne négative, souvent la patte courte." },
+      { question: "Anneaux « marron, noir, noir, rouge, marron » (5 anneaux) :", options: ["10 kΩ ±1 %", "1 kΩ ±1 %", "100 kΩ ±1 %", "100 Ω ±2 %"], answer: 0, explain: "1, 0, 0 puis ×100 : 10 000 Ω ; marron = ±1 %." },
+      { question: "Sur une diode, l'anneau peint du corps marque :", options: ["La cathode", "L'anode", "La tension zener", "Le courant max"], answer: 0, explain: "Comme la barre du symbole, l'anneau est côté cathode." },
+    ],
+    mission: {
+      id: "boss-1-10-m", level: 1, title: "Les pièces marquées", client: "Le Faussaire", difficulty: "difficile", chapitre: 10,
+      brief: (v) => `Monte un filtre passe-bas avec les deux pièces imposées, connues seulement par leur marquage : une résistance « ${colorCode(v.p!.r)} » et un condensateur « ${capCode(v.p!.c)} ».`,
+      specs: (v) => [`Résistance « ${colorCode(v.p!.r)} » (trois anneaux, sans tolérance).`, `Condensateur « ${capCode(v.p!.c)} » (code en picofarads).`, "Passe-bas : il passe au moins 90 % à fc / 10 et au plus 15 % à 10 × fc.", "Voie 1 de l'oscilloscope aux bornes du condensateur."],
+      palette: { secteur: () => ({ label: "Signal de test", wave: { shape: "sine", peak: 1, freq: 1000 } }), condensateur: 1, oscillo: 1, resistances: 1 },
+      need: { gbf: 1, condensateur: 1, oscillo: 1 }, minR: 1,
+      time: () => ({ tEnd: 8e-3, dt: 1e-5 }),
+      variants: [{ ...V0, p: { r: 4700, c: 1e-8 } }, { ...V0, p: { r: 1500, c: 1e-7 } }, { ...V0, p: { r: 33000, c: 4.7e-9 } }],
+      extra: (c) => {
+        const r = c.of("resistance")[0], k = c.of("condensateur")[0];
+        const fc = 1 / (2 * Math.PI * c.v.p!.r * c.v.p!.c);
+        const okR = Math.abs((r.ohms ?? 0) - c.v.p!.r) < 1, okC = Math.abs((k.farads ?? 0) - c.v.p!.c) < c.v.p!.c * 0.01;
+        const lo = okR && okC ? gainAt(c, fc / 10, 4) : 0, hi = okR && okC ? gainAt(c, fc * 10, 20) : 1;
+        return [
+          chk(okR, `Résistance de ${formatOhms(c.v.p!.r)} : bien lue.`, `La résistance « ${colorCode(c.v.p!.r)} » ne vaut pas ${formatOhms(r.ohms ?? 0)}.`),
+          chk(okC, `Condensateur de ${formatFarads(c.v.p!.c)} : bien lu.`, `Le condensateur « ${capCode(c.v.p!.c)} » ne vaut pas ${formatFarads(k.farads ?? 0)}.`),
+          needScope(c, 1, "condensateur", "aux bornes du condensateur"),
+          chk(lo >= 0.9 && hi <= 0.15, `Passe-bas vérifié (fc ≈ ${formatHz(fc)}).`, "Ce n'est pas un passe-bas : la résistance en série, le condensateur vers la masse."),
+        ];
+      },
+      xpPerStar: XP.difficile,
+    },
+    montage: {
+      id: "boss-1-10-e", level: 1, difficulty: "difficile", chapitre: 10,
+      title: "Le bac de pièces anonymes", client: "Le Faussaire",
+      brief: "Les étiquettes ont disparu. Une LED rouge et une LED verte, chacune sur sa propre branche, doivent tirer chacune entre 1,8 et 2,4 mA (un témoin très discret). Identifie les valeurs (code couleur ou ohmmètre hors tension) avant de les poser.",
+      tips: [],
+      start: [],
+      tray: { resistors: [100, 330, 1000, 3300, 10000], leds: ["rouge", "vert"], hideValues: true },
+      checks: (c) => {
+        const r = litLeds(c).find((p) => p.color === "rouge"), g = litLeds(c).find((p) => p.color === "vert");
+        const ok = (id?: string) => !!id && mA(c, id) >= 1.8 && mA(c, id) <= 2.4;
+        return [
+          mc("Une valeur identifiée à l'ohmmètre, hors tension", measured(c, "ohm", (v, _a, _b, p) => !p && Number.isFinite(v))),
+          mc("LED rouge entre 1,8 et 2,4 mA", ok(r?.id)),
+          mc("LED verte entre 1,8 et 2,4 mA", ok(g?.id)),
+          mc("Deux résistances, une par branche", alive(c, "resistor").length >= 2),
+        ];
+      },
+      xpPerStar: 90,
+    },
+  },
+];

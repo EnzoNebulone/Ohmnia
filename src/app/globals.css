@@ -678,6 +678,41 @@ a.tree-node:hover{border-color:var(--c3)}
 .hex-wrap.trophy .hex-face{font-size:34px;filter:grayscale(1) opacity(.5)}
 .hex-wrap.trophy.done .hex{--hex:#ffc700;--hex-d:#b38b00}
 .hex-wrap.trophy.done .hex-face{filter:none}
+.hex-wrap.trophy .hex{display:block;text-decoration:none}
+.hex-wrap.trophy.open .hex{--hex:#3a2f00;--hex-d:#b38b00;animation:hexpulse 1.6s ease-in-out infinite}
+.hex-wrap.trophy.open .hex-face{filter:none}
+.hex-wrap.trophy.open::before{content:"";position:absolute;top:-6px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(255,90,78,.35),transparent 70%);z-index:-1}
+.hex-wrap.trophy.done .hex-label{color:var(--c3)}
+/* ——— Boss de fin de chapitre ——— */
+.boss-hud{position:absolute;z-index:4;bottom:74px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;padding:8px 16px;border-radius:999px;background:rgba(15,15,16,.92);border:2px solid var(--red,#ff5a4e);box-shadow:0 8px 24px rgba(0,0,0,.5);white-space:nowrap;font-size:15px}
+.boss-quiz .boss-hud,.boss-intro .boss-hud{position:sticky;top:70px;left:auto;transform:none;width:max-content;margin:0 auto 18px}
+.boss-round{color:var(--mut)}
+.boss-hearts{display:inline-flex;gap:3px;font-size:20px;line-height:1}
+.boss-hearts i{font-style:normal;color:#3a3a40}
+.boss-hearts i.on{color:var(--red,#ff5a4e);text-shadow:0 0 8px rgba(255,90,78,.6)}
+.boss-clock{font-variant-numeric:tabular-nums;font-weight:800;color:var(--c3)}
+.boss-clock.low{color:var(--red,#ff5a4e);animation:bossblink 1s steps(2) infinite}
+@keyframes bossblink{50%{opacity:.35}}
+.boss-intro{max-width:760px;margin:24px auto;padding:28px;border-radius:18px;background:var(--c1);border:2px solid var(--line)}
+.boss-intro h2{font-size:34px;margin:4px 0 8px}
+.boss-intro.ko{border-color:var(--red,#ff5a4e)}
+.boss-intro.won{border-color:var(--c3)}
+.boss-rounds{display:grid;gap:10px;padding-left:22px;margin:18px 0}
+.boss-rounds li span{display:block;color:var(--mut);font-size:14px}
+.boss-lives{display:flex;gap:10px;align-items:center;font-weight:700}
+.boss-hits{color:var(--red,#ff5a4e);font-size:14px;padding-left:18px}
+.boss-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.boss-quiz{max-width:760px;margin:0 auto}
+.boss-quiz .qcard{margin-bottom:16px}
+.boss-warn{color:var(--red,#ff5a4e);margin:8px 0 0}
+.boss-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;padding:0;list-style:none}
+.boss-card{padding:0}
+.boss-card a{display:flex;gap:14px;align-items:center;padding:14px;color:inherit;text-decoration:none}
+.boss-card b{display:block;font-size:18px}
+.boss-trophy{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#2a2a2f;font-size:24px;flex:none}
+.boss-card.beaten .boss-trophy{background:var(--c3)}
+.boss-card.is-locked{opacity:.6}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .hex-pop{position:absolute;top:100%;margin-top:8px;width:260px;display:grid;gap:6px;padding:14px;border-radius:14px;background:var(--c1);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.5);text-align:left;z-index:5}
 .hex-pop small{color:var(--mut);font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.05em}
 .hex-pop p{margin:0;font-size:14px;color:var(--mut)}
