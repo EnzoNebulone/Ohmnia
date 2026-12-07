@@ -69,7 +69,7 @@ function railClamp(u: number, lo: number, hi: number) {
  * Tension interne d'un AOP (avant sa résistance de sortie) pour une tension différentielle vd.
  * En continu : clamp(A vd). Dans le temps : pôle dominant puis vitesse de balayage, à partir de l'état précédent.
  */
-export function opInternal(c: Extract<Component, { kind: "opamp" }>, vd: number, lo: number, hi: number, dt?: number, prev?: number) {
+export function opInternal(c: Extract<Component, { kind: "opamp" }>, vd: number, lo: number, hi: number, dt?: number, prev?: number, noSlew = false) {
   const m = OP_MODELS[c.model ?? "tl071"];
   const A = m.gain;
   if (!dt || prev === undefined) {
@@ -78,7 +78,7 @@ export function opInternal(c: Extract<Component, { kind: "opamp" }>, vd: number,
   }
   const tau = A / (2 * Math.PI * m.gbw), a = dt / tau;
   const P = (prev + a * A * vd) / (1 + a), dP = (a * A) / (1 + a);
-  const sdt = m.slew * dt;
+  const sdt = noSlew ? 1e9 : m.slew * dt;
   const th = Math.tanh((P - prev) / sdt);
   const y = prev + sdt * th, dy = (1 - th * th) * dP;
   const r = railClamp(y, lo, hi);
@@ -152,7 +152,7 @@ function pnjlim(vnew: number, vold: number): number {
 
 /** Ce que les condensateurs et les bobines retiennent d'un pas de temps au suivant. */
 export interface SimMemory { vc: Record<string, number>; il: Record<string, number>; /** État interne de chaque AOP (tension avant les rails). */ op?: Record<string, number>; /** Point de fonctionnement de chaque AOP au pas précédent, point de départ du pas suivant. */ opq?: Record<string, { vd: number; lo: number; hi: number; vo?: number }>; /** État de chaque diode au pas précédent. */ dst?: Record<string, "off" | "on" | "z"> }
-export interface SolveOpts { t?: number; dt?: number; mem?: SimMemory }
+export interface SolveOpts { t?: number; dt?: number; mem?: SimMemory; /** Continu par relaxation : seuls les AOP évoluent dans le temps, avec ce pas. */ opDt?: number }
 
 export function waveAt(w: Wave, t: number): number {
   const ph = (t * w.freq) % 1;
@@ -215,6 +215,7 @@ function ledParams(color: LedColor) {
 
 export function solve(components: Component[], groundHint?: Node, opts: SolveOpts = {}): SolveResult {
   const { t, dt, mem } = opts;
+  const odt = dt ?? opts.opDt;
   const nodes = new Set<Node>();
   for (const c of components) for (const n of terminals(c)) nodes.add(n);
   const firstSource = components.find((c) => c.kind === "source");
@@ -230,7 +231,7 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
   /** État de chaque diode : bloquée, passante, ou zener en inverse. */
   const dState = new Map<string, "off" | "on" | "z">();
   // En transitoire, chaque diode repart de son état du pas précédent (sinon Newton peut osciller avec un AOP).
-  for (const c of components) if (c.kind === "diode") dState.set(c.id, (dt && mem?.dst?.[c.id]) || "off");
+  for (const c of components) if (c.kind === "diode") dState.set(c.id, (odt && mem?.dst?.[c.id]) || "off");
   /** Point de fonctionnement de chaque transistor (sens NPN), affiné par Newton. */
   const jn = new Map<string, { vbe: number; vbc: number }>();
   for (const c of components) if (c.kind === "bjt") jn.set(c.id, { vbe: 0.6, vbc: -1 });
@@ -240,9 +241,10 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
   const oq = new Map<string, { vd: number; lo: number; hi: number }>();
   // Premier passage avec des rails très larges : la première solution est celle de l'AOP idéal en zone linéaire.
   // En transitoire, on repart du point du pas précédent : un montage à réaction positive (trigger) garde ainsi son état au lieu de tomber sur l'équilibre instable.
-  for (const c of components) if (c.kind === "opamp") oq.set(c.id, (dt && mem?.opq?.[c.id]) || { vd: 0, lo: -1e3, hi: 1e3 });
+  for (const c of components) if (c.kind === "opamp") oq.set(c.id, (odt && mem?.opq?.[c.id]) || { vd: 0, lo: -1e3, hi: 1e3 });
   /** Limitation de courant de chaque AOP : 0 = sortie normale, ±1 = la sortie débite (ou absorbe) iMax. */
   const olim = new Map<string, number>();
+  const olv = new Map<string, number>();
   const maxIt = jn.size || fq.size || oq.size ? 400 : 50;
 
   let v: number[] = new Array(size).fill(0);
@@ -362,7 +364,7 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
         case "opamp": {
           const m = OP_MODELS[c.model ?? "tl071"];
           const st = oq.get(c.id)!;
-          const o = opInternal(c, st.vd, st.lo, st.hi, dt, dt ? mem?.op?.[c.id] ?? 0 : undefined);
+          const o = opInternal(c, st.vd, st.lo, st.hi, odt, odt ? mem?.op?.[c.id] ?? 0 : undefined, !dt);
           // Pente minimale dans la linéarisation : même saturé, Newton « voit » la boucle de contre-réaction.
           // Elle ne change pas la solution finale (vd = vd0 à convergence), seulement le chemin pour y arriver.
           // En transitoire, la pente utile est celle d'un pas (gain × dt / τ), et u la sortie visée avant les rails.
@@ -371,7 +373,10 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
           const lim = olim.get(c.id) ?? 0;
           const io = index.get(c.out), ip = index.get(c.inp), im = index.get(c.inm);
           if (lim) {
-            if (io !== undefined) I[io] += lim * m.iMax;
+            // Limitée : la source suit la sortie à iMax × rout près (point fixe, toujours bien conditionné).
+            const g = 1 / m.rout;
+            stampG(c.out, ground, g);
+            if (io !== undefined) I[io] += g * ((olv.get(c.id) ?? 0) + lim * m.iMax * m.rout);
           } else {
             const g = 1 / m.rout;
             stampG(c.out, ground, g);
@@ -438,18 +443,26 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
       // la zone linéaire, où la pente plancher fait converger. En transitoire, la continuité d'un pas à l'autre suffit.
       let nvd = vd;
       if (!dt && old.hi - old.lo < 1e3) {
-        const span = Math.max(hi - lo, 1);
+        // u = sortie visée avant les rails (A × vd en continu, cible du pas en transitoire), affine en vd.
+        const base = opInternal(c, old.vd, lo, hi, odt, odt ? mem?.op?.[c.id] ?? 0 : undefined, !dt);
+        const k = base.dmax, span = Math.max(hi - lo, 1);
         const cl = (x: number) => Math.max(lo - span - 10, Math.min(hi + span + 10, x));
-        const u = cl(m.gain * vd), u0 = cl(m.gain * old.vd);
-        nvd = (Math.abs(u - u0) > span / 2 ? u0 + Math.sign(u - u0) * (span / 2) : u) / m.gain;
+        const u0 = cl(base.u), u = cl(base.u + k * (vd - old.vd));
+        const un = Math.abs(u - u0) > span / 2 ? u0 + Math.sign(u - u0) * (span / 2) : u;
+        nvd = old.vd + (un - base.u) / k;
       }
       if (Math.abs(nvd - old.vd) * m.gain > 1e-6 || Math.abs(lo - old.lo) > 1e-6 || Math.abs(hi - old.hi) > 1e-6) changed = true;
       oq.set(c.id, { vd: nvd, lo, hi });
       // Limitation de courant : on y entre quand la source dépasserait iMax, on en sort quand E ne suffit plus à l'atteindre.
-      const st2 = opInternal(c, nvd, lo, hi, dt, dt ? mem?.op?.[c.id] ?? 0 : undefined);
+      const st2 = opInternal(c, nvd, lo, hi, odt, odt ? mem?.op?.[c.id] ?? 0 : undefined, !dt);
       const want = (st2.e - volt(v, index, c.out)) / m.rout, lim = olim.get(c.id) ?? 0;
       const next = lim === 0 ? (Math.abs(want) > m.iMax * 1.0001 ? Math.sign(want) : 0) : want * lim < m.iMax * 0.9999 ? 0 : lim;
       if (next !== lim) limPending.set(c.id, next);
+      if (lim) {
+        const vo = volt(v, index, c.out);
+        if (Math.abs(vo - (olv.get(c.id) ?? 0)) > 1e-6) changed = true;
+        olv.set(c.id, vo);
+      }
     }
     for (const c of components) {
       if (c.kind === "diode") {
@@ -475,11 +488,16 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
         break;
       }
     }
-    if (!changed && limPending.size) { for (const [id, x] of limPending) olim.set(id, x); changed = true; }
+    if (!changed && limPending.size) {
+      for (const [id, x] of limPending) { olim.set(id, x); olv.set(id, volt(v, index, components.find((c) => c.id === id && c.kind === "opamp")!.kind === "opamp" ? (components.find((c) => c.id === id) as Extract<Component, { kind: "opamp" }>).out : ground)); }
+      changed = true;
+    }
     if (!changed) break;
   }
 
-  if (dt && mem) mem.dst = Object.fromEntries(dState);
+  if (odt && mem) mem.dst = Object.fromEntries(dState);
+  // Newton n'a pas convergé avec des AOP : on cherche le continu en laissant les AOP évoluer jusqu'au repos.
+  if (!odt && oq.size && iterations >= maxIt) return dcByRelaxation(components, groundHint, t);
   const voltages: Record<Node, number> = { [ground]: 0 };
   for (const n of free) voltages[n] = volt(v, index, n);
 
@@ -561,13 +579,33 @@ function measureFet(c: Extract<Component, { kind: "fet" }>, V: Record<Node, numb
   return { id: c.id, kind: c.kind, current: id, voltage: u, power, vgs: V[c.g] - V[c.s], fetRegion: region, burnt, conducting: region !== "bloqué" };
 }
 
+/** Point de repos d'un circuit à AOP difficile pour Newton : les AOP suivent leur dynamique (pôle dominant) jusqu'à l'équilibre. */
+function dcByRelaxation(components: Component[], groundHint: Node | undefined, t: number | undefined): SolveResult {
+  const mem: SimMemory = { vc: {}, il: {}, op: {}, opq: {} };
+  const ops = components.filter((c): c is Extract<Component, { kind: "opamp" }> => c.kind === "opamp");
+  let r = solve(components, groundHint, { t, opDt: 1e-5, mem });
+  for (let k = 0; k < 3000; k++) {
+    let moved = 0;
+    for (const c of ops) {
+      const x = r.components[c.id].opState ?? 0;
+      moved = Math.max(moved, Math.abs(x - (mem.op![c.id] ?? 0)));
+      mem.op![c.id] = x;
+      mem.opq![c.id] = r.components[c.id].opQ!;
+    }
+    if (k > 0 && moved < 1e-7) break;
+    r = solve(components, groundHint, { t, opDt: 1e-5, mem });
+  }
+  return r;
+}
+
 function measureOp(c: Extract<Component, { kind: "opamp" }>, V: Record<Node, number>, ground: Node, opts: SolveOpts): ComponentResult {
   const m = OP_MODELS[c.model ?? "tl071"];
   const at = (n: Node | undefined) => (n === undefined ? 0 : V[n] ?? 0);
   const vd = at(c.inp) - at(c.inm) + (c.vos ?? 0);
   const lo = c.vp ? at(c.vn ?? ground) + m.hrLo : (c.rails?.[0] ?? 0) + m.hrLo;
   const hi = c.vp ? at(c.vp) - m.hrHi : (c.rails?.[1] ?? 0) - m.hrHi;
-  const o = opInternal(c, vd, lo, hi, opts.dt, opts.dt ? opts.mem?.op?.[c.id] ?? 0 : undefined);
+  const odt = opts.dt ?? opts.opDt;
+  const o = opInternal(c, vd, lo, hi, odt, odt ? opts.mem?.op?.[c.id] ?? 0 : undefined, !opts.dt);
   const vout = at(c.out);
   const raw = (o.e - vout) / m.rout;
   const lim = Math.abs(raw) >= m.iMax * 0.999;
