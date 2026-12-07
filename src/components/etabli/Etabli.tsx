@@ -45,7 +45,15 @@ export function MontageList({ level = 1 }: { level?: number }) {
 const E12_TRAY = [100, 220, 330, 470, 680, 1000, 2200, 3300, 4700, 6800, 10000, 22000];
 
 /** L'établi : tout se fait dans la scène 3D. Seul un fin bandeau d'aide se superpose. */
-export function MontageView({ m }: { m: Montage }) {
+/** Le montage joué comme manche d'un boss : chaque incident coûte une vie, rien n'est enregistré. */
+export interface MontageBoss {
+  onIncident: (text: string) => void;
+  onDone: () => void;
+  hud: React.ReactNode;
+  exit: string;
+}
+
+export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
   const { progress, update, award, badge, toast } = useProgress();
   const host = useRef<HTMLDivElement>(null);
   const { ref: stage, full, toggle: toggleFull } = useFullscreen<HTMLDivElement>((w) => setMsg(w));
@@ -70,6 +78,8 @@ export function MontageView({ m }: { m: Montage }) {
   const [tick, setTick] = useState(0);
   const counter = useRef(0);
   const seen = useRef(new Set<string>());
+  const bossRef = useRef(boss);
+  useEffect(() => { bossRef.current = boss; });
 
   const tray = useMemo(() => ({ ...m.tray, resistors: m.tray.resistors === "E12" ? E12_TRAY : m.tray.resistors }), [m]);
 
@@ -159,6 +169,7 @@ export function MontageView({ m }: { m: Montage }) {
     seen.current.add(key);
     setIncidents((n) => n + 1);
     toast(text);
+    bossRef.current?.onIncident(text);
   }, [toast]);
 
   // Conséquences physiques : LED grillée, résistance qui chauffe, court-circuit.
@@ -234,6 +245,7 @@ export function MontageView({ m }: { m: Montage }) {
     if (done !== null) return;
     if (!allOk) { setMsg("Tous les contrôles de la fiche ne sont pas encore verts."); setView("sheet"); return; }
     setDone(stars);
+    if (boss) { boss.onDone(); return; }
     const prev = progress.montages[m.id] ?? 0;
     update((p) => ({ ...p, montages: { ...p.montages, [m.id]: Math.max(p.montages[m.id] ?? 0, stars) } }));
     if (stars > prev) award((stars - prev) * m.xpPerStar, `montage ${m.title}`);
@@ -245,7 +257,7 @@ export function MontageView({ m }: { m: Montage }) {
     title: m.title,
     brief: m.brief,
     checks: m.xpPerStar > 0 ? checks : [{ label: "Montage libre : expérimente, rien à valider", ok: true }],
-    footer: `Incidents : ${incidents} · ${incidents === 0 ? "3 étoiles possibles" : `${stars} étoile${stars > 1 ? "s" : ""} au mieux`}. Astuce : ${m.tips[0] ?? ""}`,
+    footer: boss ? `Incidents : ${incidents}. Chaque incident coûte une vie.` : `Incidents : ${incidents} · ${incidents === 0 ? "3 étoiles possibles" : `${stars} étoile${stars > 1 ? "s" : ""} au mieux`}. Astuce : ${m.tips[0] ?? ""}`,
     canValidate: m.xpPerStar > 0 && allOk && done === null,
     done,
   }), [m, JSON.stringify(checks), incidents, stars, allOk, done]);
@@ -341,10 +353,11 @@ export function MontageView({ m }: { m: Montage }) {
       <div className={`etabli-stage${impact ? " impact" : ""}${full ? " full" : ""}`} ref={stage}>
         <div className="etabli-canvas" ref={host} />
         <div className="etabli-top">
-          <Link href={`/niveau/${m.level ?? 1}/etabli`} className="etabli-back" aria-label="Tous les montages">←</Link>
+          <Link href={boss?.exit ?? `/niveau/${m.level ?? 1}/etabli`} className="etabli-back" aria-label={boss ? "Abandonner le combat" : "Tous les montages"}>←</Link>
           <b>{m.title}</b>
-          {done !== null && <span className="etabli-done"><Stars n={done} /></span>}
+          {done !== null && !boss && <span className="etabli-done"><Stars n={done} /></span>}
         </div>
+        {boss?.hud}
         <InHand hide={m.tray.hideValues} tool={tool} pending={pending} drop={() => { setTool(""); setPending(null); }} pick={(t) => { setPending(null); setTool(t); }} />
         {(tool === "tool:probe" || probes.red || probes.black) && (
           <div className="meter-hud" aria-label="Multimètre">

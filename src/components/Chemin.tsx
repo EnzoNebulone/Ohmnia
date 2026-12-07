@@ -7,6 +7,7 @@ import { Lock } from "./Locked";
 import { nextStep, stepOf } from "@/lib/nextStep";
 import { PARCOURS, currentIndex, lockReason, pathSections, pathState, type NodeKind, type NodeStatus, type PathNode } from "@/lib/parcours";
 import { DIFFICULTES } from "@/engine/conceptions";
+import { bossOf, bossRecord } from "@/lib/boss";
 
 const KIND: Record<NodeKind, [string, string]> = {
   cours: ["📖", "Cours"], mission: ["✎", "Schéma"], defi: ["⚡", "Défi"], montage: ["3D", "Établi 3D"], certif: ["★", "Certification"],
@@ -110,9 +111,22 @@ export function Chemin({ level }: { level: number }) {
                 return <Hex key={n.id} node={n} st={st} x={p.x} y={p.y} next={n.id === nextId} open={sel === n.id} toggle={() => setSel((s) => (s === n.id ? null : n.id))}
                   href={st.status === "current" && n.id === nextId ? step.href : stepOf(progress, n).href} reason={st.status === "locked" ? lockReason(progress, n) : ""} sandbox={!!progress.sandbox} />;
               }))}
-              <div className={`hex-wrap trophy${allDone ? " done" : ""}`} style={{ left: `${(W / 2 / W) * 100}%`, top: trophyY }} title={allDone ? "Chapitre terminé" : `${required.filter((n) => states.get(n.id)?.status === "done").length}/${required.length} étapes exigées`}>
-                <span className="hex"><span className="hex-face">🏆</span></span>
-              </div>
+              {(() => {
+                const boss = bossOf(level, sec.chapter);
+                const beaten = !!bossRecord(progress, level, sec.chapter);
+                const open = allDone || !!progress.sandbox;
+                const cls = `hex-wrap trophy${beaten ? " done" : open ? " open" : ""}`;
+                const title = beaten ? "Boss vaincu : rejouer pour le record" : open ? "Le boss du chapitre t'attend" : `${required.filter((n) => states.get(n.id)?.status === "done").length}/${required.length} étapes exigées avant le boss`;
+                if (!boss) return <div className={cls} style={{ left: "50%", top: trophyY }} title={title}><span className="hex"><span className="hex-face">🏆</span></span></div>;
+                return (
+                  <div className={cls} style={{ left: "50%", top: trophyY }}>
+                    <Link className="hex" href={`/niveau/${level}/boss?c=${sec.chapter}`} title={title} aria-label={`Boss du chapitre ${level}.${sec.chapter} : ${boss.name}. ${title}`}>
+                      <span className="hex-face">🏆</span>
+                    </Link>
+                    <span className="hex-label">{beaten ? `${boss.name} · vaincu` : `Boss : ${boss.name}`}</span>
+                  </div>
+                );
+              })()}
             </div>
           </section>
         );
