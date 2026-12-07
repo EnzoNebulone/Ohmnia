@@ -3,8 +3,9 @@ import { S2 } from "./s2";
 import { S3 } from "./s3";
 import { S4 } from "./s4";
 import { S5 } from "./s5";
+import { S6 } from "./s6";
 
-const ALL: Record<string, () => React.ReactElement> = { ...S1, ...S2, ...S3, ...S4, ...S5 };
+const ALL: Record<string, () => React.ReactElement> = { ...S1, ...S2, ...S3, ...S4, ...S5, ...S6 };
 export const SCHEMA_IDS = Object.keys(ALL);
 
 /** Un schéma du cours, avec sa légende. */

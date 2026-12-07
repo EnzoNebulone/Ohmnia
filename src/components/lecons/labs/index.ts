@@ -1,0 +1,29 @@
+import type { ComponentType } from "react";
+import type { LabProps } from "./kit";
+import { LabDecibels, LabFormes, LabLogique, LabSinus } from "./s13";
+import { LabMinuterie, LabRC, LabRCCarre } from "./s14";
+import { LabBobine, LabDecoupage, LabTransfo, LabWheeler } from "./s15";
+import { LabAssoc, LabDiviseur, LabOhm, LabSource, LabThevenin, LabTropChaud, LabVoltmetre, LabZener } from "./s12";
+
+/** Les mini-labos des leçons, par identifiant. */
+export const LABS: Record<string, ComponentType<LabProps>> = {
+  ohm: LabOhm,
+  assoc: LabAssoc,
+  diviseur: LabDiviseur,
+  voltmetre: LabVoltmetre,
+  source: LabSource,
+  thevenin: LabThevenin,
+  zener: LabZener,
+  "trop-chaud": LabTropChaud,
+  sinus: LabSinus,
+  db: LabDecibels,
+  formes: LabFormes,
+  logique: LabLogique,
+  rc: LabRC,
+  "rc-carre": LabRCCarre,
+  minuterie: LabMinuterie,
+  bobine: LabBobine,
+  wheeler: LabWheeler,
+  transfo: LabTransfo,
+  decoupage: LabDecoupage,
+};
