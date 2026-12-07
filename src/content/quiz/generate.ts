@@ -177,6 +177,64 @@ const RAW: Record<number, Record<number, Gen[]>> = {
       },
     ],
   },
+  3: {
+    1: [
+      (r) => {
+        const vth = pick(r, [1.5, 2, 2.5]), k = pick(r, [0.1, 0.25, 0.5]), ov = pick(r, [1, 1.5, 2]);
+        const id = k * ov * ov;
+        return numQ(1, `MOSFET N en saturation : Vth = ${num(vth)} V, ID = k (VGS − Vth)² avec k = ${num(k)} A/V². VGS = ${num(vth + ov)} V. Courant ?`, id, "A", [k * ov, k * (vth + ov) ** 2], `ID = ${num(k)} × (${num(vth + ov)} − ${num(vth)})² = ${num(k)} × ${num(ov * ov)} = ${si(id, "A")}.`);
+      },
+    ],
+    2: [
+      (r) => {
+        const id = pick(r, [1, 2, 4, 5]), ov = pick(r, [0.5, 1, 2]);
+        const gm = (2 * id) / ov;
+        return numQ(2, `FET à ID = ${id} mA avec une tension d'excès VGS − Vth = ${num(ov)} V. Transconductance gm (en mS) ?`, gm, "mS", [id / ov, id / 25], `gm = 2 ID / (VGS − Vth) = 2 × ${id} mA / ${num(ov)} V = ${num(gm)} mS.`);
+      },
+      (r) => {
+        const rd = pick(r, [2200, 3300, 4700, 10000]), gm = pick(r, [1, 2, 3, 5]);
+        const g = (gm * rd) / 1000;
+        return numQ(2, `Ampli source commune, RS découplée : gm = ${gm} mS, RD = ${si(rd, "Ω")}. Gain en valeur absolue ?`, g, "", [rd / 1000 / gm, gm], `|G| ≈ gm × RD = ${gm} mS × ${si(rd, "Ω")} = ${num(g)}.`);
+      },
+    ],
+    3: [
+      (r) => {
+        const idss = pick(r, [4, 6, 8, 10]), vp = pick(r, [-2, -3, -4]), frac = pick(r, [0.25, 0.5]);
+        const vgs = vp * frac, id = idss * (1 - frac) ** 2;
+        return numQ(3, `JFET N : IDSS = ${idss} mA, VP = ${num(vp)} V. Courant de drain à VGS = ${num(vgs)} V ?`, id / 1000, "A", [(idss * (1 - frac)) / 1000, (idss * frac) / 1000], `ID = IDSS (1 − VGS/VP)² = ${idss} × (1 − ${num(frac)})² = ${num(id)} mA.`);
+      },
+    ],
+    4: [
+      (r) => {
+        const v = pick(r, [5, 12, 24]), d = pick(r, [20, 25, 40, 60, 75]);
+        const vm = (v * d) / 100;
+        return numQ(4, `MLI sous ${v} V, rapport cyclique ${d} %. Tension moyenne sur la charge ?`, vm, "V", [v - vm, v / 2], `V moyenne = ${d} % × ${v} V = ${num(vm)} V.`);
+      },
+    ],
+    5: [
+      (r) => {
+        const i = pick(r, [2, 3, 5, 8]), rds = pick(r, [0.01, 0.025, 0.05, 0.1]);
+        const pw = i * i * rds;
+        return numQ(5, `MOSFET passant : ${i} A, RDS(on) = ${num(rds * 1000)} mΩ. Puissance perdue ?`, pw, "W", [i * rds, i * i * rds * 10], `P = I² × RDS(on) = ${i * i} × ${num(rds)} = ${si(pw, "W")}.`);
+      },
+      (r) => {
+        const qg = pick(r, [20, 40, 60, 100]), ig = pick(r, [10, 20, 100, 500]);
+        const t = (qg * 1e-9) / (ig * 1e-3);
+        return numQ(5, `Charge de grille Qg = ${qg} nC, courant de grille ${ig} mA. Temps de commutation ?`, t * 1e6, "µs", [(qg / ig) * 1e3 * 1e-3 * 10, ig / qg], `t = Qg / I = ${qg} nC / ${ig} mA = ${num(t * 1e6)} µs.`);
+      },
+    ],
+    6: [
+      (r) => {
+        const vg = pick(r, [3.3, 4, 5]), vgs = pick(r, [2, 2.3, 2.5]), rs = pick(r, [2.2, 3.3, 4.7, 10]);
+        const i = (vg - vgs) / rs;
+        return numQ(6, `Puits de courant à MOSFET : VG = ${num(vg)} V, VGS ≈ ${num(vgs)} V, RS = ${num(rs)} Ω. Courant ?`, i, "A", [vg / rs, vgs / rs], `I = (VG − VGS) / RS = ${num(vg - vgs)} / ${num(rs)} = ${si(i, "A")}.`);
+      },
+      (r) => {
+        const vds = pick(r, [5, 10, 15, 20]), id = pick(r, [0.5, 1, 2]);
+        return numQ(6, `MOSFET en régime linéaire : VDS = ${vds} V, ID = ${num(id)} A. Puissance dissipée ?`, vds * id, "W", [id * id, vds / id], `P = VDS × ID = ${vds} × ${num(id)} = ${num(vds * id)} W.`);
+      },
+    ],
+  },
 };
 
 /** Le niveau 1 suit les sections 1.1 à 1.10 : les générateurs écrits par ancien chapitre y sont rangés. */
@@ -189,4 +247,4 @@ function bySection(gens: Record<number, Gen[]>): Record<number, Gen[]> {
   return out;
 }
 
-export const GENERATED: Record<number, Record<number, Gen[]>> = { 1: bySection(RAW[1]), 2: RAW[2] };
+export const GENERATED: Record<number, Record<number, Gen[]>> = { 1: bySection(RAW[1]), 2: RAW[2], 3: RAW[3] };

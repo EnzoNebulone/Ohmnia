@@ -100,7 +100,7 @@ describe("niveau 2", () => {
       montages: { ...certified.montages, ...Object.fromEntries(MONTAGES.filter((m) => m.level === 2).map((m) => [m.id, 1])) },
       defiRecords: { ...certified.defiRecords, "b-inter": 9, "b-suiveur": 9, "b-source": 9, "b-ec": 9, "b-em": 9, "b-cr": 9, "b-eclair": 9 },
     };
-    expect(currentIndex(all)).toBe(PARCOURS.length - 1);
+    expect(currentIndex(all)).toBe(PARCOURS.findIndex((n) => n.id === "n2-certif"));
     expect(criteria(all, 2).every((x) => x.ok)).toBe(true);
     expect(levelProgress(all)[1]).toBe(1);
   });
@@ -110,6 +110,37 @@ describe("niveau 2", () => {
     expect(n2.find((n) => n.id === "mission-b-commande")!.after).toEqual(["n2-cours-1"]);
     expect(n2.find((n) => n.id === "montage-b-m-miroir")!.after).toEqual(["n2-cours-4"]);
     for (const d of ["facile", "moyen", "difficile"]) expect(n2.filter((n) => n.difficulty === d).length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("niveau 3", () => {
+  const n2done = { ...everything, certificates: { niveau1: { date: "2026-12-06", code: "OH-N1-TEST" }, niveau2: { date: "2026-12-07", code: "OH-N2-TEST" } } };
+  it("s'ouvre à la certification du niveau 2", () => {
+    expect(access(everything, "cours", "3.1").open).toBe(false);
+    expect(access(n2done, "cours", "3.1").open).toBe(true);
+    expect(access(n2done, "cours", "3.2").open).toBe(false);
+    expect(currentLevel(n2done)).toBe(3);
+  });
+  it("chaque section du niveau 3 a du cours, et les missions et montages suivent leur section", () => {
+    const n3 = levelNodes(3);
+    expect(n3.filter((n) => n.kind === "cours").map((n) => n.ref)).toEqual(["3.1", "3.2", "3.3", "3.4", "3.5", "3.6"]);
+    expect(n3.find((n) => n.id === "mission-f-commande")!.after).toEqual(["n3-cours-1"]);
+    expect(n3.find((n) => n.id === "montage-f-m-cmos")!.after).toEqual(["n3-cours-4"]);
+    expect(n3.filter((n) => n.kind === "mission").length).toBe(15);
+    expect(n3.filter((n) => n.kind === "montage").length).toBe(8);
+    for (const d of ["facile", "moyen", "difficile"]) expect(n3.filter((n) => n.difficulty === d).length).toBeGreaterThanOrEqual(3);
+  });
+  it("tout valider au niveau 3 mène à sa certification", () => {
+    const c = COURS[3];
+    const all = {
+      ...n2done,
+      courses: { ...n2done.courses, 3: { read: c.fiches.map((_, i) => i), quiz: {}, passed: c.chapitres.map((_, k) => k + 1) } },
+      missions: { ...n2done.missions, ...Object.fromEntries(CONCEPTIONS.filter((m) => m.level === 3).map((m) => [m.id, 2])) },
+      montages: { ...n2done.montages, ...Object.fromEntries(MONTAGES.filter((m) => m.level === 3).map((m) => [m.id, 1])) },
+      defiRecords: { ...n2done.defiRecords, "f-mos": 9, "f-jfet": 9, "f-lin": 9, "f-com": 9, "f-puiss": 9, "f-soa": 9, "f-eclair": 9 },
+    };
+    expect(currentIndex(all)).toBe(PARCOURS.length - 1);
+    expect(criteria(all, 3).every((x) => x.ok)).toBe(true);
   });
 });
 

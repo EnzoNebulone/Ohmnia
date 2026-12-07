@@ -88,7 +88,15 @@ export interface Part {
   dead?: boolean;
   /** Transistor en boîtier TO-92, face plate vers soi : a = émetteur, trou du milieu = base, b = collecteur. */
   bjt?: "npn" | "pnp";
+  /** FET en boîtier TO-92, face plate vers soi : a = source, trou du milieu = grille, b = drain. */
+  fet?: "nmos" | "pmos" | "njfet";
 }
+
+/** Ce qu'on peut piquer en boîtier TO-92. */
+export type Q3 = "npn" | "pnp" | "nmos" | "pmos" | "njfet";
+export const isFetQ = (t: string): t is "nmos" | "pmos" | "njfet" => t === "nmos" || t === "pmos" || t === "njfet";
+/** Références réalistes de chaque petit transistor. */
+export const Q3_REF: Record<Q3, string> = { npn: "2N3904", pnp: "2N3906", nmos: "2N7000", pmos: "BS250", njfet: "J113" };
 
 /** Le trou du milieu d'un transistor : sa base. */
 export function midHole(p: Pick<Part, "a" | "b">): HoleId {
@@ -132,6 +140,10 @@ export function netlist(board: Board, opts: { withSource?: boolean } = {}): Comp
     else if (p.kind === "resistor") comps.push({ kind: "resistor", id: p.id, a, b, ohms: p.ohms ?? 1000, maxWatts: 0.25 });
     else if (p.kind === "capacitor") { if (!p.dead) comps.push({ kind: "capacitor", id: p.id, a, b, farads: p.farads ?? 1e-4, polarized: electro(p.farads ?? 1e-4), maxVolts: 25 }); }
     else if (p.kind === "diode") comps.push({ kind: "diode", id: p.id, anode: a, cathode: b, vf: 0.7, rs: 0.5, imax: 30 });
+    else if (p.kind === "transistor" && p.fet) {
+      // Petits MOSFET TO-92 : 200 mA et 0,4 W au plus.
+      if (!p.dead) comps.push({ kind: "fet", id: p.id, type: p.fet, s: a, g: stripOf(midHole(p)), d: b, ...(p.fet === "njfet" ? {} : { idMax: 0.2, pMax: 0.4 }) });
+    }
     else if (p.kind === "transistor") { if (!p.dead) comps.push({ kind: "bjt", id: p.id, type: p.bjt ?? "npn", e: a, b: stripOf(midHole(p)), c: b }); }
     else if (!p.dead) comps.push({ kind: "led", id: p.id, anode: a, cathode: b, color: p.color ?? "rouge" });
   }

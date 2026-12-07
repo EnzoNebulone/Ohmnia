@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 3.1.0
+
+Niveau 3 « Transistors à effet de champ » (chapitre 3 du livre, sections 3.1 à 3.6), avec beaucoup de pratique variée.
+
+- **Cours** : 24 fiches détaillées (commande en tension, familles MOSFET et JFET, courbes et régions, dispersion de VGS, source de courant à JFET, suiveur de source, ampli source commune, résistance commandée, mesure d'IDSS, JFET appariés, fuites et bruit, interrupteur analogique, échantillonneur-bloqueur, côté bas, côté haut, logique CMOS, MLI, fiche technique, commande de grille, pont en H, protection contre l'inversion, puits de courant, aire de sécurité, FET ou bipolaire), 17 schémas, 48 questions de quiz et des calculs générés.
+- **MOSFET canal N et P, JFET canal N dans le simulateur** : loi quadratique, région ohmique ou saturée, canal symétrique (le courant passe dans les deux sens), grille qui ne consomme rien, et ils grillent si on les surcharge.
+- **Éditeur de schéma** : MOSFET N, MOSFET P et JFET N, posés en deux clics (grille puis centre), bouton Retourner (drain ↔ source). **15 missions** : bouton qui ne débite rien, lampe sans radiateur (avec une grille limitée à 15 V), LED à courant constant, source réglée, suiveur sur pont de forte valeur, préampli de guitare, suiveur sans décalage à deux JFET, coupure de son analogique, coupure du +, porte CMOS qui ne consomme rien, ventilateur en MLI, gâche électrique et roue libre, protection contre la pile inversée, pont en H marche avant et arrière, driver de LED de puissance.
+- **Établi 3D** : 2N7000 (MOSFET N), BS250 (MOSFET P) et J113 (JFET N) en TO-92, pattes source, grille, drain. **8 montages** : premier MOSFET, mesurer IDSS, détecteur de pluie, suiveur de source, couper le + avec un MOSFET P, bandeau de trois LED, LED à courant réglé par JFET, inverseur CMOS.
+- **7 défis** sur les FET en trois paliers, dont « FET éclair » en chrono, qui compte pour la certification.
+- Compétences du niveau 3 dans le profil ; le niveau s'ouvre à la certification du niveau 2.
+
 ## 3.0.0
 
 Grande refonte : le parcours suit désormais le plan de « The Art of Electronics », un niveau par chapitre du livre, une section de cours par section du livre. Les textes, schémas et exercices sont originaux.

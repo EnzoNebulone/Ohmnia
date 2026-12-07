@@ -342,7 +342,9 @@ export function skills(p: Progress): Skill[] {
     { name: "Transistor en commutation", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && (["2.1", "b-inter"].includes(n.ref) || n.ref.includes("inter") || n.ref.includes("relais")))), detail: "Section 2.1, défi Interrupteur, missions de commutation" },
     { name: "Amplificateurs à transistors", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && ["2.2", "2.3", "2.4", "b-suiveur", "b-ec", "b-em"].includes(n.ref))), detail: "Sections 2.2 à 2.4, défis" },
     { name: "Contre-réaction et circuits complets", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && ["2.5", "2.6", "b-cr"].includes(n.ref))), detail: "Sections 2.5 et 2.6" },
-    { name: "Transistors à effet de champ", level: 3, value: 0, detail: "Niveau 3" },
+    { name: "MOSFET en commutation", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.1", "3.4", "f-mos", "f-com"].includes(n.ref) || ["f-commande", "f-lampe", "f-high-side", "f-cmos", "f-mli", "f-gache"].includes(n.ref) || n.ref.startsWith("f-m-inter") || n.ref === "f-m-high" || n.ref === "f-m-cmos"))), detail: "Sections 3.1 et 3.4, défis, missions de commutation" },
+    { name: "JFET et circuits linéaires à FET", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.2", "3.3", "f-jfet", "f-lin"].includes(n.ref) || n.ref.includes("jfet") || n.ref.includes("suiveur") || ["f-ampli", "f-apparie", "f-m-idss"].includes(n.ref)))), detail: "Sections 3.2 et 3.3, sources de courant, suiveurs, préampli" },
+    { name: "MOSFET de puissance", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.5", "3.6", "f-puiss", "f-soa"].includes(n.ref) || ["f-pont-h", "f-protection", "f-puits", "f-m-bandeau"].includes(n.ref)))), detail: "Sections 3.5 et 3.6, pont en H, protection, puits de courant" },
     { name: "Amplificateurs opérationnels", level: 4, value: 0, detail: "Niveau 4" },
   ];
 }

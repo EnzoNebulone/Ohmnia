@@ -32,7 +32,14 @@ export type Component =
   /** Source commandée en tension : u(plus, minus) = gain × u(cp, cn). Sert de transformateur idéal. */
   | { kind: "vcvs"; id: string; plus: Node; minus: Node; cp: Node; cn: Node; gain: number; internalOhms?: number }
   /** Transistor bipolaire, modèle d'Ebers et Moll. */
-  | { kind: "bjt"; id: string; type: "npn" | "pnp"; c: Node; b: Node; e: Node; beta?: number; /** Courant de collecteur maximal (A). */ icMax?: number; /** Puissance maximale (W). */ pMax?: number };
+  | { kind: "bjt"; id: string; type: "npn" | "pnp"; c: Node; b: Node; e: Node; beta?: number; /** Courant de collecteur maximal (A). */ icMax?: number; /** Puissance maximale (W). */ pMax?: number }
+  /**
+   * Transistor à effet de champ, modèle quadratique (avec une transition douce sous le seuil).
+   * MOSFET à enrichissement (nmos, pmos) ou JFET (njfet, pjfet), symétrique drain-source.
+   */
+  | { kind: "fet"; id: string; type: FetType; d: Node; g: Node; s: Node; /** Tension de seuil (pincement pour un JFET), en valeur absolue sens N. */ vth?: number; /** Coefficient K (A/V²). */ k?: number; lambda?: number; idMax?: number; pMax?: number };
+
+export type FetType = "nmos" | "pmos" | "njfet" | "pjfet";
 
 /** Constantes du transistor : tension thermique, courant de saturation, gain inverse. */
 export const VT = 0.02585;
@@ -47,6 +54,46 @@ function ebersMoll(vbe: number, vbc: number, beta: number) {
   return { If, Ir, gf: (IS / VT) * ef + GMIN_BJT, gr: (IS / VT) * er + GMIN_BJT, ic: If - Ir * (1 + 1 / BETA_R), ib: If / beta + Ir / BETA_R };
 }
 const GMIN_BJT = 1e-12;
+/** Paramètres par défaut : un MOSFET de commutation « niveau logique » et un JFET petit signal. */
+export const FET_DEFAULTS: Record<FetType, { vth: number; k: number; lambda: number; idMax: number; pMax: number }> = {
+  nmos: { vth: 2, k: 0.5, lambda: 0.01, idMax: 5, pMax: 1.5 },
+  pmos: { vth: 2, k: 0.5, lambda: 0.01, idMax: 5, pMax: 1.5 },
+  // JFET : IDSS = K × Vp² / 2 ≈ 5 mA pour Vp = −1,5 V.
+  njfet: { vth: -1.5, k: 0.0044, lambda: 0.01, idMax: 0.05, pMax: 0.35 },
+  pjfet: { vth: -1.5, k: 0.0044, lambda: 0.01, idMax: 0.05, pMax: 0.35 },
+};
+export const fetPol = (t: FetType) => (t === "nmos" || t === "njfet" ? 1 : -1);
+export const isJfet = (t: FetType) => t === "njfet" || t === "pjfet";
+const fetParams = (c: { type: FetType; vth?: number; k?: number; lambda?: number }) => {
+  const d = FET_DEFAULTS[c.type];
+  return { vth: c.vth ?? d.vth, k: c.k ?? d.k, lambda: c.lambda ?? d.lambda };
+};
+/** Courant drain → source (sens N) et ses dérivées, pour vds ≥ 0. Transition douce autour du seuil. */
+function fetF(vgs: number, vds: number, vth: number, k: number, lambda: number, jfet: boolean) {
+  const n2 = 2 * 1.5 * VT;
+  const x = (vgs - vth) / n2;
+  let vov = x > 30 ? vgs - vth : n2 * Math.log1p(Math.exp(x));
+  let dvov = x > 30 ? 1 : 1 / (1 + Math.exp(-x));
+  // Un JFET ne s'ouvre pas davantage au-delà de VGS = 0 (la grille conduirait) : on plafonne.
+  if (jfet && vov > -vth) { vov = -vth; dvov = 0; }
+  const cl = 1 + lambda * vds;
+  if (vds < vov) {
+    const f = k * (vov * vds - (vds * vds) / 2);
+    return { i: f * cl, gm: k * vds * dvov * cl, gds: k * (vov - vds) * cl + f * lambda };
+  }
+  const f = (k / 2) * vov * vov;
+  return { i: f * cl, gm: k * vov * dvov * cl, gds: f * lambda };
+}
+/** Courant drain → source (sens N), symétrique : si vds < 0, drain et source échangent leurs rôles. */
+export function fetI(vgs: number, vds: number, c: { type: FetType; vth?: number; k?: number; lambda?: number }) {
+  const { vth, k, lambda } = fetParams(c);
+  const j = isJfet(c.type);
+  if (vds >= 0) return fetF(vgs, vds, vth, k, lambda, j);
+  const r = fetF(vgs - vds, -vds, vth, k, lambda, j);
+  return { i: -r.i, gm: -r.gm, gds: r.gm + r.gds };
+}
+const GATE_LEAK = 1e-9;
+
 /** Limitation du pas de Newton sur une jonction (comme SPICE) : évite les exponentielles qui explosent. */
 function pnjlim(vnew: number, vold: number): number {
   const vcrit = VT * Math.log(VT / (Math.SQRT2 * IS));
@@ -94,6 +141,9 @@ export interface ComponentResult {
   ib?: number;
   vbe?: number;
   region?: "bloqué" | "linéaire" | "saturé";
+  /** Transistor à effet de champ : tension grille-source, état (« saturé » = source de courant, « ohmique » = interrupteur fermé). */
+  vgs?: number;
+  fetRegion?: "bloqué" | "ohmique" | "saturé";
 }
 
 export interface SolveResult {
@@ -133,7 +183,9 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
   /** Point de fonctionnement de chaque transistor (sens NPN), affiné par Newton. */
   const jn = new Map<string, { vbe: number; vbc: number }>();
   for (const c of components) if (c.kind === "bjt") jn.set(c.id, { vbe: 0.6, vbc: -1 });
-  const maxIt = jn.size ? 400 : 50;
+  const fq = new Map<string, { vgs: number; vds: number }>();
+  for (const c of components) if (c.kind === "fet") fq.set(c.id, { vgs: 0, vds: 0 });
+  const maxIt = jn.size || fq.size ? 400 : 50;
 
   let v: number[] = new Array(size).fill(0);
   let iterations = 0;
@@ -232,6 +284,23 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
           }
           break;
         }
+        case "fet": {
+          const p = fetPol(c.type), { vgs, vds } = fq.get(c.id)!;
+          const m = fetI(vgs, vds, c);
+          const J = m.i - m.gm * vgs - m.gds * vds;
+          const id = index.get(c.d), ig = index.get(c.g), is = index.get(c.s);
+          // Courant sortant du drain dans le transistor : gm (Vg − Vs) + gds (Vd − Vs) + p J ; il rentre par la source.
+          for (const [r, sg] of [[id, 1], [is, -1]] as const) {
+            if (r === undefined) continue;
+            if (ig !== undefined) G[r][ig] += sg * m.gm;
+            if (is !== undefined) G[r][is] -= sg * (m.gm + m.gds);
+            if (id !== undefined) G[r][id] += sg * m.gds;
+            I[r] -= sg * p * J;
+          }
+          // Grille isolée : une fuite infime évite une grille « en l'air » mathématiquement indéterminée.
+          stampG(c.g, c.s, GATE_LEAK);
+          break;
+        }
         case "led": {
           const { vf, rs } = ledParams(c.color);
           if (ledOn.get(c.id)) {
@@ -255,6 +324,19 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
       const nbe = pnjlim(p * (vb - ve), old.vbe), nbc = pnjlim(p * (vb - vc), old.vbc);
       if (Math.abs(nbe - old.vbe) > 1e-7 || Math.abs(nbc - old.vbc) > 1e-7) changed = true;
       jn.set(c.id, { vbe: nbe, vbc: nbc });
+    }
+    for (const c of components) {
+      if (c.kind !== "fet") continue;
+      const p = fetPol(c.type), old = fq.get(c.id)!;
+      const vg = volt(v, index, c.g), vs = volt(v, index, c.s), vd = volt(v, index, c.d);
+      // Pas de Newton limité : au plus 0,5 V de VGS et 2 V de VDS par itération.
+      const lim = (x: number, o: number, m: number) => o + Math.max(-m, Math.min(m, x - o));
+      // Comme SPICE : on limite aussi la tension grille-drain, pour que le mode inversé (drain et source échangés) converge.
+      const ngs = lim(p * (vg - vs), old.vgs, 0.5);
+      const ngd = lim(p * (vg - vd), old.vgs - old.vds, 0.5);
+      const nds = lim(ngs - ngd, old.vds, 2);
+      if (Math.abs(ngs - old.vgs) > 1e-7 || Math.abs(nds - old.vds) > 1e-7) changed = true;
+      fq.set(c.id, { vgs: ngs, vds: nds });
     }
     for (const c of components) {
       if (c.kind === "diode") {
@@ -287,7 +369,7 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
   for (const n of free) voltages[n] = volt(v, index, n);
 
   const results: Record<string, ComponentResult> = {};
-  for (const c of components) results[c.id] = c.kind === "bjt" ? measureBjt(c, voltages) : measure(c, voltages, ledOn, dState, opts);
+  for (const c of components) results[c.id] = c.kind === "bjt" ? measureBjt(c, voltages) : c.kind === "fet" ? measureFet(c, voltages) : measure(c, voltages, ledOn, dState, opts);
   return { voltages, components: results, ground, iterations: iterations + 1 };
 }
 
@@ -338,6 +420,8 @@ function measure(c: Component, V: Record<Node, number>, ledOn: Map<string, boole
     }
     case "bjt":
       return measureBjt(c, V);
+    case "fet":
+      return measureFet(c, V);
     case "diode": {
       const { vf, rs, imax, vz } = diodeParams(c);
       const u = V[c.anode] - V[c.cathode];
@@ -346,6 +430,19 @@ function measure(c: Component, V: Record<Node, number>, ledOn: Map<string, boole
       return { id: c.id, kind: c.kind, current: i, voltage: u, power: u * i, conducting: st === "on", zener: st === "z", burnt: Math.abs(i) > imax };
     }
   }
+}
+
+function measureFet(c: Extract<Component, { kind: "fet" }>, V: Record<Node, number>): ComponentResult {
+  const p = fetPol(c.type), d = FET_DEFAULTS[c.type];
+  const vgs = p * (V[c.g] - V[c.s]), vds = p * (V[c.d] - V[c.s]);
+  const { vth } = fetParams(c);
+  const id = p * fetI(vgs, vds, c).i;
+  const u = V[c.d] - V[c.s];
+  const power = Math.abs(u * id);
+  const on = vgs - vth;
+  const region = Math.abs(id) < 1e-6 || on < 0 ? "bloqué" : Math.abs(vds) < on ? "ohmique" : "saturé";
+  const burnt = Math.abs(id) > (c.idMax ?? d.idMax) || power > (c.pMax ?? d.pMax) * 1.5;
+  return { id: c.id, kind: c.kind, current: id, voltage: u, power, vgs: V[c.g] - V[c.s], fetRegion: region, burnt, conducting: region !== "bloqué" };
 }
 
 function measureBjt(c: Extract<Component, { kind: "bjt" }>, V: Record<Node, number>): ComponentResult {
@@ -408,6 +505,8 @@ function terminals(c: Component): Node[] {
       return [c.plus, c.minus, c.cp, c.cn];
     case "bjt":
       return [c.c, c.b, c.e];
+    case "fet":
+      return [c.d, c.g, c.s];
     case "led":
     case "diode":
       return [c.anode, c.cathode];
