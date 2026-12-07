@@ -1,12 +1,14 @@
 import { it } from "vitest";
-import { sheetOf, netlist } from "./schema";
-import { solve } from "./circuit";
+import { sheetOf, simulateTime } from "./schema";
 it("dbg", () => {
   const w = (a: any, b: any) => ({ kind: "fil", a, b } as any);
-  const R = (a: any, b: any, ohms: number) => ({ kind: "resistance", a, b, ohms } as any);
-  const RAILS = [{ kind: "pile", a: [0, 2], b: [0, 6] }, w([0, 0], [0, 2]), w([0, 6], [0, 8]), w([0, 0], [14, 0]), w([0, 8], [14, 8])];
-  const sh = sheetOf([...RAILS, R([2, 0], [2, 5], 100000), R([2, 5], [2, 8], 100000), w([2, 5], [5, 5]), { kind: "aop", a: [7, 4], b: [5, 4], pos: 0, model: "tl071", rails: [-12, 12] },
-    w([5, 3], [5, 2]), w([5, 2], [8, 2]), w([8, 2], [8, 4]), w([7, 4], [8, 4]), w([8, 4], [9, 4]), { kind: "charge", a: [9, 4], b: [9, 6], ohms: 470 }, w([9, 6], [9, 8])] as any);
-  const r = solve(netlist(sh, 12));
-  console.log(r.iterations, JSON.stringify(r.voltages), JSON.stringify(r.components.p8));
+  const sh = sheetOf([w([1, 8], [14, 8]), { kind: "gbf", a: [2, 3], b: [2, 5], wave: { shape: "sine", peak: 0.2, freq: 1000 }, ohms: 0.5 }, w([2, 5], [2, 8]), w([2, 3], [6, 3]), { kind: "aop", a: [8, 4], b: [6, 4], pos: 1, model: "tl071", rails: [-12, 12] },
+    { kind: "diode", a: [8, 4], b: [10, 4] }, w([10, 4], [10, 6]), w([10, 6], [6, 6]), w([6, 6], [6, 5]),
+    w([10, 4], [11, 4]), { kind: "charge", a: [11, 4], b: [11, 6], ohms: 10000 }, w([11, 6], [11, 8])] as any);
+  const s = simulateTime(sh, 0, { tEnd: 0.002, dt: 4e-6 });
+  const out: string[] = [];
+  for (let k = 20; k < 45; k += 1) out.push(`${(s.t[k]*1e3).toFixed(3)} ` + Object.entries(s.trace.v).map(([n, x]) => `${n}=${x[k].toFixed(3)}`).join(" ") + " iD=" + (s.trace.i["p5"]?.[k]*1000).toFixed(3));
+  console.log(out.join("\n")); return;
+  for (let k = 0; k < s.t.length; k += 12) out.push(`${(s.t[k]*1e3).toFixed(3)} in=${s.trace.v["n2,3"]?.[k]?.toFixed(3)} o=${s.trace.v["n8,4"]?.[k]?.toFixed(3)} L=${s.trace.v["n10,4"]?.[k]?.toFixed(3)}`);
+  console.log(out.join("\n"));
 });

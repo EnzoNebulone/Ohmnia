@@ -74,7 +74,7 @@ export function opInternal(c: Extract<Component, { kind: "opamp" }>, vd: number,
   const A = m.gain;
   if (!dt || prev === undefined) {
     const r = railClamp(A * vd, lo, hi);
-    return { e: r.y, de: r.d * A, raw: r.y };
+    return { e: r.y, de: r.d * A, raw: r.y, u: A * vd, dmax: A };
   }
   const tau = A / (2 * Math.PI * m.gbw), a = dt / tau;
   const P = (prev + a * A * vd) / (1 + a), dP = (a * A) / (1 + a);
@@ -82,7 +82,7 @@ export function opInternal(c: Extract<Component, { kind: "opamp" }>, vd: number,
   const th = Math.tanh((P - prev) / sdt);
   const y = prev + sdt * th, dy = (1 - th * th) * dP;
   const r = railClamp(y, lo, hi);
-  return { e: r.y, de: r.d * dy, raw: Math.max(lo - 0.2, Math.min(hi + 0.2, y)) };
+  return { e: r.y, de: r.d * dy, raw: Math.max(lo - 0.2, Math.min(hi + 0.2, y)), u: P, dmax: dP };
 }
 
 export type FetType = "nmos" | "pmos" | "njfet" | "pjfet";
@@ -151,7 +151,7 @@ function pnjlim(vnew: number, vold: number): number {
 }
 
 /** Ce que les condensateurs et les bobines retiennent d'un pas de temps au suivant. */
-export interface SimMemory { vc: Record<string, number>; il: Record<string, number>; /** État interne de chaque AOP (tension avant les rails). */ op?: Record<string, number>; /** Point de fonctionnement de chaque AOP au pas précédent, point de départ du pas suivant. */ opq?: Record<string, { vd: number; lo: number; hi: number; vo?: number }> }
+export interface SimMemory { vc: Record<string, number>; il: Record<string, number>; /** État interne de chaque AOP (tension avant les rails). */ op?: Record<string, number>; /** Point de fonctionnement de chaque AOP au pas précédent, point de départ du pas suivant. */ opq?: Record<string, { vd: number; lo: number; hi: number; vo?: number }>; /** État de chaque diode au pas précédent. */ dst?: Record<string, "off" | "on" | "z"> }
 export interface SolveOpts { t?: number; dt?: number; mem?: SimMemory }
 
 export function waveAt(w: Wave, t: number): number {
@@ -229,7 +229,8 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
   for (const c of components) if (c.kind === "led") ledOn.set(c.id, false);
   /** État de chaque diode : bloquée, passante, ou zener en inverse. */
   const dState = new Map<string, "off" | "on" | "z">();
-  for (const c of components) if (c.kind === "diode") dState.set(c.id, "off");
+  // En transitoire, chaque diode repart de son état du pas précédent (sinon Newton peut osciller avec un AOP).
+  for (const c of components) if (c.kind === "diode") dState.set(c.id, (dt && mem?.dst?.[c.id]) || "off");
   /** Point de fonctionnement de chaque transistor (sens NPN), affiné par Newton. */
   const jn = new Map<string, { vbe: number; vbc: number }>();
   for (const c of components) if (c.kind === "bjt") jn.set(c.id, { vbe: 0.6, vbc: -1 });
@@ -364,8 +365,8 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
           const o = opInternal(c, st.vd, st.lo, st.hi, dt, dt ? mem?.op?.[c.id] ?? 0 : undefined);
           // Pente minimale dans la linéarisation : même saturé, Newton « voit » la boucle de contre-réaction.
           // Elle ne change pas la solution finale (vd = vd0 à convergence), seulement le chemin pour y arriver.
-          const u0 = m.gain * st.vd;
-          const de = !dt && u0 > st.lo - 5 && u0 < st.hi + 5 ? Math.max(o.de, OP_MIN_SLOPE * m.gain) : o.de;
+          // En transitoire, la pente utile est celle d'un pas (gain × dt / τ), et u la sortie visée avant les rails.
+          const de = o.u > st.lo - 5 && o.u < st.hi + 5 ? Math.max(o.de, OP_MIN_SLOPE * o.dmax) : o.de;
           // Étage de sortie : source E derrière rout ; en limitation, une source de courant iMax (comme l'état d'une diode).
           const lim = olim.get(c.id) ?? 0;
           const io = index.get(c.out), ip = index.get(c.inp), im = index.get(c.inm);
@@ -403,6 +404,8 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
 
     v = gauss(G, I);
     let changed = false;
+    // Changements de limitation de courant : appliqués seulement quand tout le reste est stable, pour ne pas osciller avec les diodes.
+    const limPending = new Map<string, number>();
     for (const c of components) {
       if (c.kind !== "bjt") continue;
       const p = bjtPol(c), old = jn.get(c.id)!;
@@ -446,7 +449,7 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
       const st2 = opInternal(c, nvd, lo, hi, dt, dt ? mem?.op?.[c.id] ?? 0 : undefined);
       const want = (st2.e - volt(v, index, c.out)) / m.rout, lim = olim.get(c.id) ?? 0;
       const next = lim === 0 ? (Math.abs(want) > m.iMax * 1.0001 ? Math.sign(want) : 0) : want * lim < m.iMax * 0.9999 ? 0 : lim;
-      if (next !== lim) { olim.set(c.id, next); changed = true; }
+      if (next !== lim) limPending.set(c.id, next);
     }
     for (const c of components) {
       if (c.kind === "diode") {
@@ -472,9 +475,11 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
         break;
       }
     }
+    if (!changed && limPending.size) { for (const [id, x] of limPending) olim.set(id, x); changed = true; }
     if (!changed) break;
   }
 
+  if (dt && mem) mem.dst = Object.fromEntries(dState);
   const voltages: Record<Node, number> = { [ground]: 0 };
   for (const n of free) voltages[n] = volt(v, index, n);
 
