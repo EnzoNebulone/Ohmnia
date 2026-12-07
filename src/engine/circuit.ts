@@ -151,7 +151,7 @@ function pnjlim(vnew: number, vold: number): number {
 }
 
 /** Ce que les condensateurs et les bobines retiennent d'un pas de temps au suivant. */
-export interface SimMemory { vc: Record<string, number>; il: Record<string, number>; /** État interne de chaque AOP (tension avant les rails). */ op?: Record<string, number>; /** Point de fonctionnement de chaque AOP au pas précédent, point de départ du pas suivant. */ opq?: Record<string, { vd: number; lo: number; hi: number }> }
+export interface SimMemory { vc: Record<string, number>; il: Record<string, number>; /** État interne de chaque AOP (tension avant les rails). */ op?: Record<string, number>; /** Point de fonctionnement de chaque AOP au pas précédent, point de départ du pas suivant. */ opq?: Record<string, { vd: number; lo: number; hi: number; vo?: number }> }
 export interface SolveOpts { t?: number; dt?: number; mem?: SimMemory }
 
 export function waveAt(w: Wave, t: number): number {
@@ -190,7 +190,7 @@ export interface ComponentResult {
   /** AOP : sortie en limitation (courant ou rail), état interne pour le pas suivant. */
   opSat?: "haut" | "bas" | "courant";
   opState?: number;
-  opQ?: { vd: number; lo: number; hi: number };
+  opQ?: { vd: number; lo: number; hi: number; vo?: number };
   /** Transistor à effet de champ : tension grille-source, état (« saturé » = source de courant, « ohmique » = interrupteur fermé). */
   vgs?: number;
   fetRegion?: "bloqué" | "ohmique" | "saturé";
@@ -240,8 +240,8 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
   // Premier passage avec des rails très larges : la première solution est celle de l'AOP idéal en zone linéaire.
   // En transitoire, on repart du point du pas précédent : un montage à réaction positive (trigger) garde ainsi son état au lieu de tomber sur l'équilibre instable.
   for (const c of components) if (c.kind === "opamp") oq.set(c.id, (dt && mem?.opq?.[c.id]) || { vd: 0, lo: -1e3, hi: 1e3 });
-  /** Tension de sortie de chaque AOP à l'itération précédente (pour la limitation de courant). */
-  const ovo = new Map<string, number>();
+  /** Limitation de courant de chaque AOP : 0 = sortie normale, ±1 = la sortie débite (ou absorbe) iMax. */
+  const olim = new Map<string, number>();
   const maxIt = jn.size || fq.size || oq.size ? 400 : 50;
 
   let v: number[] = new Array(size).fill(0);
@@ -366,16 +366,19 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
           // Elle ne change pas la solution finale (vd = vd0 à convergence), seulement le chemin pour y arriver.
           const u0 = m.gain * st.vd;
           const de = !dt && u0 > st.lo - 5 && u0 < st.hi + 5 ? Math.max(o.de, OP_MIN_SLOPE * m.gain) : o.de;
-          // Étage de sortie : i = iMax × tanh((E − vout) / (rout × iMax)), linéarisé autour du point précédent.
-          // Une petite charge voit rout ; un court-circuit plafonne à iMax.
-          const x0 = o.e - (ovo.get(c.id) ?? 0), th = Math.tanh(x0 / (m.rout * m.iMax));
-          const g = Math.max((1 - th * th) / m.rout, 1e-9), i0 = m.iMax * th - g * x0;
+          // Étage de sortie : source E derrière rout ; en limitation, une source de courant iMax (comme l'état d'une diode).
+          const lim = olim.get(c.id) ?? 0;
           const io = index.get(c.out), ip = index.get(c.inp), im = index.get(c.inm);
-          stampG(c.out, ground, g);
-          if (io !== undefined) {
-            if (ip !== undefined) G[io][ip] -= g * de;
-            if (im !== undefined) G[io][im] += g * de;
-            I[io] += g * (o.e - de * (st.vd - (c.vos ?? 0))) + i0;
+          if (lim) {
+            if (io !== undefined) I[io] += lim * m.iMax;
+          } else {
+            const g = 1 / m.rout;
+            stampG(c.out, ground, g);
+            if (io !== undefined) {
+              if (ip !== undefined) G[io][ip] -= g * de;
+              if (im !== undefined) G[io][im] += g * de;
+              I[io] += g * (o.e - de * (st.vd - (c.vos ?? 0)));
+            }
           }
           // Entrées : impédance très grande, et un éventuel courant de polarisation.
           stampG(c.inp, ground, 1e-12);
@@ -433,14 +436,17 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
       let nvd = vd;
       if (!dt && old.hi - old.lo < 1e3) {
         const span = Math.max(hi - lo, 1);
-        const u = Math.max(lo - span, Math.min(hi + span, m.gain * vd)), u0 = m.gain * old.vd;
+        const cl = (x: number) => Math.max(lo - span - 10, Math.min(hi + span + 10, x));
+        const u = cl(m.gain * vd), u0 = cl(m.gain * old.vd);
         nvd = (Math.abs(u - u0) > span / 2 ? u0 + Math.sign(u - u0) * (span / 2) : u) / m.gain;
       }
       if (Math.abs(nvd - old.vd) * m.gain > 1e-6 || Math.abs(lo - old.lo) > 1e-6 || Math.abs(hi - old.hi) > 1e-6) changed = true;
       oq.set(c.id, { vd: nvd, lo, hi });
-      const vo = volt(v, index, c.out);
-      if (Math.abs(vo - (ovo.get(c.id) ?? 0)) > 1e-6) changed = true;
-      ovo.set(c.id, vo);
+      // Limitation de courant : on y entre quand la source dépasserait iMax, on en sort quand E ne suffit plus à l'atteindre.
+      const st2 = opInternal(c, nvd, lo, hi, dt, dt ? mem?.op?.[c.id] ?? 0 : undefined);
+      const want = (st2.e - volt(v, index, c.out)) / m.rout, lim = olim.get(c.id) ?? 0;
+      const next = lim === 0 ? (Math.abs(want) > m.iMax * 1.0001 ? Math.sign(want) : 0) : want * lim < m.iMax * 0.9999 ? 0 : lim;
+      if (next !== lim) { olim.set(c.id, next); changed = true; }
     }
     for (const c of components) {
       if (c.kind === "diode") {
@@ -558,10 +564,11 @@ function measureOp(c: Extract<Component, { kind: "opamp" }>, V: Record<Node, num
   const hi = c.vp ? at(c.vp) - m.hrHi : (c.rails?.[1] ?? 0) - m.hrHi;
   const o = opInternal(c, vd, lo, hi, opts.dt, opts.dt ? opts.mem?.op?.[c.id] ?? 0 : undefined);
   const vout = at(c.out);
-  const i = m.iMax * Math.tanh((o.e - vout) / (m.rout * m.iMax));
-  const lim = Math.abs(i) > 0.9 * m.iMax;
+  const raw = (o.e - vout) / m.rout;
+  const lim = Math.abs(raw) >= m.iMax * 0.999;
+  const i = Math.max(-m.iMax, Math.min(m.iMax, raw));
   const sat = lim ? "courant" : o.e > hi - 0.05 ? "haut" : o.e < lo + 0.05 ? "bas" : undefined;
-  return { id: c.id, kind: c.kind, current: i, voltage: vout - at(ground), power: Math.abs(i * (vout - (i > 0 ? hi : lo))), overloaded: lim, opSat: sat, opState: o.raw, opQ: { vd, lo, hi }, conducting: true };
+  return { id: c.id, kind: c.kind, current: i, voltage: vout - at(ground), power: Math.abs(i * (vout - (i > 0 ? hi : lo))), overloaded: lim, opSat: sat, opState: o.raw, opQ: { vd, lo, hi, vo: vout }, conducting: true };
 }
 
 function measureBjt(c: Extract<Component, { kind: "bjt" }>, V: Record<Node, number>): ComponentResult {
