@@ -7,6 +7,7 @@ import { LEDS, type LedColor } from "./leds";
 import { labels, nodesOf, simulate, simulateTime, type SKind, type Sheet, type SimOpts, type SimState, type TimeSim } from "./schema";
 import type { Wave } from "./circuit";
 import { AVANCEES } from "./conceptions-avancees";
+import { BJT_CONCEPTIONS } from "./conceptions-bjt";
 
 export type Difficulte = "facile" | "moyen" | "difficile";
 export const DIFFICULTES: Record<Difficulte, { label: string; xp: number }> = {
@@ -61,6 +62,9 @@ export interface Palette {
   charge?: boolean;
   /** Choix de la puissance des résistances. */
   watts?: boolean;
+  /** Transistors fournis. */
+  npn?: number;
+  pnp?: number;
 }
 
 /** Ce que reçoivent les contrôles propres à une mission. */
@@ -84,6 +88,8 @@ export interface Check { ok: boolean; text: string; /** Un échec bloquant inter
 
 export interface ConceptionMission {
   id: string;
+  /** Niveau du parcours (1 par défaut). */
+  level?: number;
   title: string;
   client: string;
   difficulty: Difficulte;
@@ -113,7 +119,7 @@ export interface ConceptionMission {
   /** L'ampèremètre doit mesurer le courant de la LED, ou celui de la pile. */
   amp?: "led" | "pile";
   /** Mission en simulation dans le temps : durée, pas, et instant où les interrupteurs basculent. */
-  time?: (v: Variant) => { tEnd: number; dt: number; toggleAt?: number };
+  time?: (v: Variant) => { tEnd: number; dt: number; toggleAt?: number; dcStart?: boolean };
   /** Contrôles propres à la mission. */
   extra?: (c: Ctx) => Check[];
   /** Chapitre du cours qui l'ouvre. */
@@ -159,7 +165,7 @@ export const PRESET_OHMS = 0.5;
 const NEED_NAMES: Record<string, string> = {
   inter: "interrupteur", inverseur: "inverseur", lampe: "lampe", moteur: "moteur", voltmetre: "voltmètre", amperemetre: "ampèremètre",
   pile: "pile", condensateur: "condensateur", diode: "diode", zener: "diode zener", bobine: "bobine", gbf: "générateur", oscillo: "voie d'oscilloscope",
-  transfo: "transformateur", charge: "charge", resistance: "résistance",
+  transfo: "transformateur", charge: "charge", resistance: "résistance", npn: "transistor NPN", pnp: "transistor PNP",
 };
 
 export interface ConceptionGrade { stars: 0 | 1 | 2 | 3; checks: Check[] }
@@ -205,7 +211,7 @@ export function checkConception(m: ConceptionMission, sheet: Sheet, v: Variant):
       const preset = m.palette.secteur?.(v).wave;
       const wave = preset || o?.wave ? { ...preset, ...o?.wave } : undefined;
       const sh = preset ? { parts: sheet.parts.map((p) => (p.kind === "gbf" ? { ...p, ohms: PRESET_OHMS, wave: preset } : p)) } : sheet;
-      const r = simulateTime(sh, v.volts, { tEnd: cfg.tEnd, dt: cfg.dt, toggleAt, ...baseOpts, ...o, wave });
+      const r = simulateTime(sh, v.volts, { tEnd: cfg.tEnd, dt: cfg.dt, toggleAt, dcStart: cfg.dcStart, ...baseOpts, ...o, wave });
       if (!o) memo = r;
       return r;
     },
@@ -239,6 +245,8 @@ export function checkConception(m: ConceptionMission, sheet: Sheet, v: Variant):
   out.push({ ok: !short, hard: true, text: short ? `${describe(sheet, sw, inv, short.c)} : court-circuit, la pile débite sans rien pour limiter le courant.` : "Pas de court-circuit." });
   const burnt = [...new Set(states.flatMap((x) => x.sim.leds.filter((l) => l.burnt).map((l) => l.label)))];
   if (of("led").length) out.push({ ok: !burnt.length, hard: true, text: burnt.length ? `${burnt.join(", ")} grille : il faut une résistance pour limiter son courant.` : "Aucune LED ne grille." });
+  const qBurnt = [...new Set(states.flatMap((x) => x.sim.bjts.filter((q) => q.burnt).map((q) => q.label)))];
+  if (of("npn").length + of("pnp").length) out.push({ ok: !qBurnt.length, hard: true, text: qBurnt.length ? `${qBurnt.join(", ")} grille : trop de courant ou trop de puissance. Une résistance doit limiter le courant de base et de collecteur.` : "Aucun transistor ne grille." });
   const lab = labels(sheet);
   const over = [...new Set(states.flatMap((x) => x.sim.overloaded))];
   if (of("resistance").length) out.push({ ok: !over.length, hard: false, text: over.length ? `${over.map((id) => lab[id]).join(", ")} dépasse 0,25 W : elle chaufferait. Partage la puissance entre deux résistances.` : "Aucune résistance ne chauffe trop." });
@@ -299,7 +307,7 @@ export function checkConception(m: ConceptionMission, sheet: Sheet, v: Variant):
     const ok = read > 0.3 && Math.abs(read - ref) <= Math.max(0.05 * ref, 0.1);
     out.push({ ok, hard: true, text: ok ? `L'ampèremètre lit ${fmA(read)}.` : read <= 0.3 ? "L'ampèremètre ne voit passer aucun courant : il se branche en série, dans le circuit." : `L'ampèremètre lit ${fmA(read)}, mais ce n'est pas le courant ${m.amp === "pile" ? "de la pile" : "de la LED"} (${fmA(ref)}).` });
   }
-  if (m.extra && !short && !burnt.length) out.push(...m.extra(ctx));
+  if (m.extra && !short && !burnt.length && !qBurnt.length) out.push(...m.extra(ctx));
   return out;
 }
 
@@ -312,7 +320,7 @@ export function previewTime(m: ConceptionMission, sheet: Sheet, v: Variant): Tim
   const closed = cfg.toggleAt !== undefined ? Object.fromEntries(inters.map((p) => [p.id, true])) : undefined;
   const preset = m.palette.secteur?.(v).wave;
   const sh = preset ? { parts: sheet.parts.map((p) => (p.kind === "gbf" ? { ...p, ohms: PRESET_OHMS, wave: preset } : p)) } : sheet;
-  return simulateTime(sh, v.volts, { tEnd: cfg.tEnd, dt: cfg.dt, toggleAt, closed, nominal: v.nominal });
+  return simulateTime(sh, v.volts, { tEnd: cfg.tEnd, dt: cfg.dt, toggleAt, closed, nominal: v.nominal, dcStart: cfg.dcStart });
 }
 
 /** ★ ça marche (aucune exigence bloquante ratée) · ★★ tout le cahier des charges · ★★★ du premier coup. */
@@ -552,7 +560,7 @@ const BASE: ConceptionMission[] = [
   },
 ];
 
-export const CONCEPTIONS: ConceptionMission[] = [...BASE, ...AVANCEES];
+export const CONCEPTIONS: ConceptionMission[] = [...BASE, ...AVANCEES, ...BJT_CONCEPTIONS];
 
 /** Les missions d'une difficulté, dans l'ordre. */
 export const conceptionsOf = (d: Difficulte) => CONCEPTIONS.filter((m) => m.difficulty === d);

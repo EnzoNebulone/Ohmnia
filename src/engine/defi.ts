@@ -6,10 +6,11 @@
  */
 import { LEDS, type LedColor } from "./leds";
 import { BAND_COLORS, E12, colorBands, formatOhms, nearestE12 } from "./e12";
+import { DEFIS_BJT, T_BJT, type BjtKind } from "./defi-bjt";
 
 export type DefiKind = "courant" | "resistance" | "tension" | "led" | "puissance" | "couleurs" | "serie" | "parallele" | "diviseur" | "autonomie" | "rc"
   | "signal" | "oscillo" | "filtre" | "alim" | "depannage"
-  | "corps" | "regles" | "ib" | "chute" | "terre" | "contact";
+  | BjtKind;
 
 export type Palier = 1 | 2 | 3;
 export const PALIERS: Record<Palier, string> = { 1: "Échauffement", 2: "Application", 3: "Situation" };
@@ -62,44 +63,7 @@ export const DEFIS: DefiDef[] = [
   { id: "filtres", title: "Filtres", pitch: "Fréquence de coupure, réactance, et le bon filtre pour le bon problème.", kinds: ["filtre"], mode: "serie" },
   { id: "depannage", title: "Dépannage", pitch: "Une mesure, un symptôme : trouve la panne.", kinds: ["depannage"], mode: "serie" },
   { id: "expert", title: "Fondamentaux complets", pitch: "Tout le niveau 1 mélangé, 60 secondes chrono. Pour viser plus haut que le Calcul éclair.", kinds: ALL_1, mode: "chrono" },
-  // ——— Niveau 2 ———
-  { id: "corps", level: 2, title: "Courant dans le corps", pitch: "I = U / R corps : quel courant traverse la personne, et est-ce dangereux ?", kinds: ["corps"], mode: "serie" },
-  { id: "regles", level: 2, title: "Les règles du métier", pitch: "Domaines de tension, habilitations, couleurs, consignation : réponds vite et juste.", kinds: ["regles"], mode: "serie" },
-  { id: "ib", level: 2, title: "Courant d'emploi", pitch: "Ib = P / U en 230 V, puis le bon calibre pour la section.", kinds: ["ib"], mode: "serie" },
-  { id: "chute", level: 2, title: "Chute de tension", pitch: "ΔU = 2 × 0,0225 × L × I / S, en pourcentage de 230 V.", kinds: ["chute"], mode: "serie" },
-  { id: "terre", level: 2, title: "Terre et défaut", pitch: "Tension de contact et valeur maximale de la prise de terre en schéma TT.", kinds: ["terre", "contact"], mode: "serie" },
-  { id: "securite", level: 2, title: "Prévention éclair", pitch: "Tout le niveau 2 mélangé, 60 secondes chrono. C'est le défi qui compte pour la certification.", kinds: ["corps", "regles", "ib", "chute", "terre", "contact"], mode: "chrono" },
-];
-
-/** Questions à choix sur les règles du niveau 2. La bonne réponse est toujours la première ; elles sont mélangées à l'affichage. */
-const REGLES: [string, string[]][] = [
-  ["Le 230 V d'un logement est dans quel domaine de tension ?", ["BT", "TBT", "HTA", "HTB"]],
-  ["Une alimentation de 24 V continu est dans quel domaine ?", ["TBT", "BT", "HTA", "HTB"]],
-  ["Une ligne de distribution de 20 000 V est dans quel domaine ?", ["HTA", "BT", "HTB", "TBT"]],
-  ["Plafond de la basse tension (BT) en alternatif ?", ["1 000 V", "50 V", "400 V", "50 000 V"]],
-  ["Symbole d'habilitation d'un peintre dans un local électrique ?", ["B0", "BC", "BR", "B2V"]],
-  ["Symbole d'habilitation pour consigner en basse tension ?", ["BC", "B0", "BS", "H1"]],
-  ["Symbole d'habilitation du dépanneur qui intervient et mesure ?", ["BR", "B0", "BC", "HC"]],
-  ["Remplacer une prise à l'identique relève de l'habilitation…", ["BS", "B0", "H2", "BC"]],
-  ["Que signifie la lettre V dans B1V ?", ["Voisinage des pièces nues sous tension", "Vérification", "Vision", "Voltmètre"]],
-  ["Couleur réservée au conducteur de protection ?", ["Vert et jaune", "Bleu", "Rouge", "Noir"]],
-  ["Couleur du neutre ?", ["Bleu clair", "Vert et jaune", "Marron", "Noir"]],
-  ["Première étape de la consignation ?", ["Séparer", "Vérifier l'absence de tension", "Condamner", "Mettre à la terre"]],
-  ["Étape qui suit la séparation ?", ["Condamner", "Identifier", "VAT", "Travailler"]],
-  ["Avant la VAT, on teste le VAT…", ["Sur une source connue sous tension", "Sur le circuit coupé", "On ne le teste pas", "Avec un multimètre"]],
-  ["En monophasé, combien de mesures pour la VAT ?", ["3", "1", "2", "4"]],
-  ["Sensibilité du différentiel qui protège les personnes ?", ["30 mA", "300 mA", "500 mA", "16 A"]],
-  ["Différentiel imposé pour une plaque de cuisson ?", ["Type A", "Type AC", "300 mA", "Aucun"]],
-  ["Le déclencheur magnétique d'un disjoncteur coupe…", ["Les courts-circuits", "Les surcharges lentes", "Les fuites à la terre", "Les surtensions"]],
-  ["Le déclencheur thermique d'un disjoncteur coupe…", ["Les surcharges", "Les fuites à la terre", "Les courts-circuits seulement", "Rien"]],
-  ["Calibre maximal sur du 1,5 mm² ?", ["16 A", "20 A", "10 A", "32 A"]],
-  ["Calibre maximal sur du 2,5 mm² ?", ["20 A", "16 A", "25 A", "32 A"]],
-  ["Section pour une plaque de cuisson ?", ["6 mm²", "2,5 mm²", "1,5 mm²", "4 mm²"]],
-  ["Chute de tension maximale pour l'éclairage ?", ["3 %", "5 %", "1 %", "10 %"]],
-  ["Seuil où l'on ne peut plus lâcher une pièce sous tension ?", ["10 mA", "0,5 mA", "1 A", "100 mA"]],
-  ["Tension limite de contact en local sec (alternatif) ?", ["50 V", "25 V", "12 V", "230 V"]],
-  ["Gants isolants de classe 0 : jusqu'à…", ["1 000 V", "500 V", "50 V", "20 000 V"]],
-  ["Un appareil à double isolation est de classe…", ["II", "I", "0", "III"]],
+  ...DEFIS_BJT,
 ];
 
 export const SERIE_LENGTH = 10;
@@ -108,12 +72,12 @@ export const SERIE_PALIERS: Palier[] = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3];
 export const COLOR_NAMES = ["noir", "marron", "rouge", "orange", "jaune", "vert", "bleu", "violet", "gris", "blanc"];
 export const colorName = (hex: string) => COLOR_NAMES[BAND_COLORS.indexOf(hex)] ?? "or";
 
-const fr = (x: number, d = 2) => Number(x.toPrecision(3)).toLocaleString("fr-FR", { maximumFractionDigits: d });
+export const fr = (x: number, d = 2) => Number(x.toPrecision(3)).toLocaleString("fr-FR", { maximumFractionDigits: d });
 const om = formatOhms;
 
-type Rand = () => number;
-interface Ctx { pick: <T>(a: readonly T[]) => T; rand: Rand }
-interface Tpl { id: string; palier: Palier; make: (c: Ctx) => DefiQuestion }
+export type Rand = () => number;
+export interface Ctx { pick: <T>(a: readonly T[]) => T; rand: Rand }
+export interface Tpl { id: string; palier: Palier; make: (c: Ctx) => DefiQuestion }
 
 function shuffle<T>(a: readonly T[], rand: Rand): T[] {
   const b = [...a];
@@ -125,12 +89,12 @@ function shuffle<T>(a: readonly T[], rand: Rand): T[] {
 }
 
 /** Question à choix : la bonne réponse d'abord, mélangée à l'affichage. */
-function choice(c: Ctx, text: string, good: string, wrong: string[], explain: string): DefiQuestion {
+export function choice(c: Ctx, text: string, good: string, wrong: string[], explain: string): DefiQuestion {
   const opts = [good, ...wrong.filter((w, i, a) => w !== good && a.indexOf(w) === i)].slice(0, 4);
   const order = shuffle(opts.map((_, i) => i), c.rand);
   return { text, unit: "", answer: order.indexOf(0), options: order.map((k) => opts[k]), explain };
 }
-const numq = (text: string, unit: string, answer: number, explain: string): DefiQuestion => ({ text, unit, answer, explain });
+export const numq = (text: string, unit: string, answer: number, explain: string): DefiQuestion => ({ text, unit, answer, explain });
 
 const LED3: LedColor[] = ["rouge", "vert", "bleu"];
 const ledOf = (color: LedColor) => ({ name: LEDS[color].name.toLowerCase(), uf: LEDS[color].forwardVolts });
@@ -531,102 +495,7 @@ const T: Record<DefiKind, Tpl[]> = {
     { id: "dp-inter", palier: 3, make: (c) => choice(c, "Une panne apparaît et disparaît quand on tapote la plaque. Cause probable ?", "Un faux contact", ["Une valeur de résistance fausse", "Une pile trop forte", "Une LED trop puissante"], "Les pannes intermittentes sont presque toujours des contacts : fil mal enfoncé, soudure sèche.") },
   ],
   // ——— Niveau 2 : une famille par type de calcul, paliers progressifs ———
-  corps: [
-    { id: "co-u", palier: 1, make: ({ pick }) => {
-      const r = pick([1000, 2000, 5000]), i = pick([10, 30]);
-      return numq(`Corps de ${om(r)}. Quelle tension fait passer ${i} mA ?`, "V", (r * i) / 1000, `U = R × I = ${r} × ${fr(i / 1000, 3)} = ${fr(r * i / 1000)} V.`);
-    } },
-    { id: "co-limite", palier: 2, make: (c) => {
-      const wet = c.rand() < 0.5;
-      return choice(c, wet ? "Tension limite conventionnelle de contact en local mouillé (alternatif) ?" : "Tension limite conventionnelle de contact en local sec (alternatif) ?", wet ? "25 V" : "50 V", wet ? ["50 V", "12 V", "120 V"] : ["25 V", "120 V", "230 V"], wet ? "La peau mouillée conduit mieux : on descend à 25 V." : "En local sec, la limite est 50 V en alternatif.");
-    } },
-    { id: "co-i", palier: 1, make: ({ pick }) => {
-      const u = pick([24, 50, 120, 230, 400]), r = pick([1000, 1500, 2000, 5000]);
-      return numq(`Contact main-main sous ${u} V, résistance du corps ${om(r)}. Quel courant traverse la personne ?`, "mA", (u / r) * 1000, `I = U / R = ${u} / ${r} = ${fr(u / r * 1000)} mA.`);
-    } },
-    { id: "co-danger", palier: 2, make: (c) => {
-      const u = c.pick([24, 50, 230]), r = c.pick([1000, 2000]);
-      const i = (u / r) * 1000;
-      const good = i < 0.5 ? "Imperceptible" : i < 10 ? "Désagréable, on peut encore lâcher" : i < 30 ? "Tétanisation : on ne peut plus lâcher" : "Risque de fibrillation cardiaque";
-      return choice(c, `${u} V, corps de ${om(r)}. Quel effet ?`, good, ["Imperceptible", "Désagréable, on peut encore lâcher", "Tétanisation : on ne peut plus lâcher", "Risque de fibrillation cardiaque"], `I = ${fr(i)} mA. Repères : 0,5 mA perception, 10 mA non-lâcher, 30 mA paralysie respiratoire, au-delà fibrillation.`);
-    } },
-    { id: "co-mouille", palier: 3, make: ({ pick }) => {
-      const r = pick([500, 1000]);
-      return numq(`Mains mouillées : résistance du corps ${om(r)}. Quelle tension suffit pour atteindre 30 mA ?`, "V", r * 0.03, `U = R × I = ${r} × 0,03 = ${fr(r * 0.03)} V. C'est pourquoi la limite tombe à 25 V en milieu humide.`);
-    } },
-  ],
-  regles: [
-    { id: "rg", palier: 1, make: (c) => {
-      const [text, opts] = c.pick(REGLES);
-      return choice(c, text, opts[0], opts.slice(1), `Réponse : ${opts[0]}.`);
-    } },
-  ],
-  ib: [
-    { id: "ib-p", palier: 1, make: ({ pick }) => {
-      const i = pick([4, 8, 10, 13]);
-      return numq(`Un appareil absorbe ${i} A en 230 V. Quelle est sa puissance ?`, "W", 230 * i, `P = U × I = 230 × ${i} = ${230 * i} W.`);
-    } },
-    { id: "ib-section", palier: 2, make: (c) => {
-      const [cal, sec] = c.pick([["16 A", "1,5 mm²"], ["20 A", "2,5 mm²"], ["32 A", "6 mm²"], ["10 A", "1,5 mm²"]] as const);
-      return choice(c, `Section minimale de cuivre pour un disjoncteur de ${cal} ?`, sec, ["1,5 mm²", "2,5 mm²", "4 mm²", "6 mm²"].filter((x) => x !== sec).slice(0, 3), `Repères NF C 15-100 : 1,5 mm² jusqu'à 16 A, 2,5 mm² jusqu'à 20 A, 6 mm² pour 32 A.`);
-    } },
-    { id: "ib-1", palier: 1, make: ({ pick }) => {
-      const [w, what] = pick<[number, string]>([[1000, "un radiateur de 1 000 W"], [1500, "un sèche-serviettes de 1 500 W"], [2000, "un radiateur de 2 000 W"], [2300, "un lave-linge de 2 300 W"], [3000, "un chauffe-eau de 3 000 W"], [3500, "un four de 3 500 W"], [4600, "une pompe à chaleur de 4 600 W"], [7200, "une plaque de 7 200 W"]]);
-      return numq(`En 230 V, ${what}. Courant d'emploi Ib ?`, "A", w / 230, `Ib = P / U = ${w} / 230 = ${fr(w / 230)} A.`);
-    } },
-    { id: "ib-cal", palier: 2, make: (c) => {
-      const w = c.pick([1500, 2000, 3000, 3500, 4000]);
-      const ib = w / 230, cal = [10, 16, 20, 25, 32].find((x) => x >= ib)!;
-      return choice(c, `${w} W en 230 V. Plus petit calibre de disjoncteur qui convient ?`, `${cal} A`, ["10 A", "16 A", "20 A", "25 A", "32 A"].filter((x) => x !== `${cal} A`).slice(0, 3), `Ib = ${fr(ib)} A : le calibre doit être au moins égal, soit ${cal} A.`);
-    } },
-    { id: "ib-somme", palier: 3, make: ({ pick }) => {
-      const a = pick([1000, 1500]), b = pick([2000, 2500]);
-      return numq(`Un radiateur de ${a} W et un autre de ${b} W sur le même circuit 230 V. Courant total ?`, "A", (a + b) / 230, `Les puissances s'additionnent : ${a + b} W, donc Ib = ${a + b} / 230 = ${fr((a + b) / 230)} A.`);
-    } },
-  ],
-  chute: [
-    { id: "ch-pct", palier: 1, make: ({ pick }) => {
-      const du = pick([2.3, 4.6, 6.9, 9.2, 11.5]);
-      return numq(`On mesure ${fr(du)} V de chute sur un circuit 230 V. Combien de pour cent ?`, "%", (du / 230) * 100, `${fr(du)} / 230 × 100 = ${fr(du / 230 * 100)} %.`);
-    } },
-    { id: "ch-ok", palier: 2, make: (c) => {
-      const du = c.pick([4.6, 6.9, 9.2]), what = c.pick(["éclairage", "prises"] as const);
-      const pct = (du / 230) * 100, max = what === "éclairage" ? 3 : 5;
-      return choice(c, `Circuit ${what} : ${fr(du)} V de chute sur 230 V. Conforme ?`, pct <= max ? "Oui" : "Non, il faut une plus grosse section", ["Oui", "Non, il faut une plus grosse section", "Seulement la nuit"], `${fr(pct)} % pour ${max} % maximum en ${what}.`);
-    } },
-    { id: "ch-1", palier: 1, make: ({ pick }) => {
-      const [w, l, sec] = pick<[number, number, number]>([[2000, 30, 1.5], [2000, 50, 2.5], [3000, 25, 2.5], [1500, 40, 1.5], [3680, 20, 2.5], [7200, 15, 6], [1000, 60, 1.5], [2300, 35, 2.5]]);
-      const i = w / 230, p = ((2 * 0.0225 * l * i) / sec / 230) * 100;
-      return numq(`${fr(w, 0)} W en 230 V, ${l} m de câble cuivre en ${fr(sec)} mm². Chute de tension en % ? (ρ = 0,0225)`, "%", p, `I = ${fr(i)} A ; ΔU = 2 × 0,0225 × ${l} × ${fr(i)} / ${fr(sec)} = ${fr(p * 2.3)} V, soit ${fr(p)} %.`);
-    } },
-    { id: "ch-v", palier: 2, make: ({ pick }) => {
-      const l = pick([20, 30, 40]), i = pick([10, 16]), sec = pick([1.5, 2.5]);
-      const du = (2 * 0.0225 * l * i) / sec;
-      return numq(`${i} A dans ${l} m de câble en ${fr(sec)} mm². Chute de tension en volts ? (ρ = 0,0225)`, "V", du, `ΔU = 2 × ρ × L × I / S = 2 × 0,0225 × ${l} × ${i} / ${fr(sec)} = ${fr(du)} V. Le 2 compte l'aller et le retour.`);
-    } },
-    { id: "ch-lmax", palier: 3, make: ({ pick }) => {
-      const i = pick([10, 16]), sec = pick([1.5, 2.5]);
-      const lmax = (0.05 * 230 * sec) / (2 * 0.0225 * i);
-      return numq(`Prises, ${i} A, câble de ${fr(sec)} mm². Longueur maximale pour rester sous 5 % de chute ? (ρ = 0,0225)`, "m", lmax, `5 % de 230 V = 11,5 V. L = ΔU × S / (2 × ρ × I) = 11,5 × ${fr(sec)} / (2 × 0,0225 × ${i}) = ${fr(lmax)} m.`);
-    } },
-  ],
-  terre: [
-    { id: "te-ra", palier: 1, make: ({ pick }) => {
-      const ul = pick([50, 25]), idn = pick([30, 300, 500]);
-      return numq(`UL = ${ul} V, différentiel ${idn} mA. Valeur maximale de la prise de terre RA ?`, "Ω", ul / (idn / 1000), `RA ≤ UL / IΔn = ${ul} / ${fr(idn / 1000, 3)} = ${fr(ul / (idn / 1000))} Ω.`);
-    } },
-    { id: "te-ok", palier: 3, make: (c) => {
-      const ra = c.pick([30, 80, 150, 200]), idn = c.pick([300, 500]);
-      const max = 50 / (idn / 1000);
-      return choice(c, `Terre mesurée à ${ra} Ω, différentiel ${idn} mA, local sec. L'installation est-elle protégée ?`, ra <= max ? "Oui" : "Non, il faut une meilleure terre ou un différentiel plus sensible", ["Oui", "Non, il faut une meilleure terre ou un différentiel plus sensible", "Impossible à savoir"], `RA max = 50 / ${fr(idn / 1000, 3)} = ${fr(max)} Ω. ${ra} Ω ${ra <= max ? "convient" : "est trop élevé"}.`);
-    } },
-  ],
-  contact: [
-    { id: "ct-uc", palier: 2, make: ({ pick }) => {
-      const ra = pick([10, 20, 30, 50, 100]), rb = pick([10, 20]);
-      return numq(`Schéma TT, défaut franc phase-carcasse. RA = ${ra} Ω, RB = ${rb} Ω, U0 = 230 V. Tension de contact Uc ?`, "V", (230 * ra) / (ra + rb), `Uc = U0 × RA / (RA + RB) = 230 × ${ra} / ${ra + rb} = ${fr(230 * ra / (ra + rb))} V.`);
-    } },
-  ],
+  ...T_BJT,
 };
 
 /** Modèles disponibles pour un palier, en redescendant si une famille n'en a pas à ce palier. */

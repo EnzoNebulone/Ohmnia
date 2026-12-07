@@ -30,7 +30,32 @@ export type Component =
   | { kind: "inductor"; id: string; a: Node; b: Node; henries: number; ohms?: number }
   | { kind: "diode"; id: string; anode: Node; cathode: Node; vf?: number; rs?: number; zener?: number; imax?: number }
   /** Source commandée en tension : u(plus, minus) = gain × u(cp, cn). Sert de transformateur idéal. */
-  | { kind: "vcvs"; id: string; plus: Node; minus: Node; cp: Node; cn: Node; gain: number; internalOhms?: number };
+  | { kind: "vcvs"; id: string; plus: Node; minus: Node; cp: Node; cn: Node; gain: number; internalOhms?: number }
+  /** Transistor bipolaire, modèle d'Ebers et Moll. */
+  | { kind: "bjt"; id: string; type: "npn" | "pnp"; c: Node; b: Node; e: Node; beta?: number; /** Courant de collecteur maximal (A). */ icMax?: number; /** Puissance maximale (W). */ pMax?: number };
+
+/** Constantes du transistor : tension thermique, courant de saturation, gain inverse. */
+export const VT = 0.02585;
+const IS = 1e-14;
+const BETA_R = 2;
+export const bjtDefaults = { beta: 150, icMax: 0.6, pMax: 0.625 };
+const bjtPol = (c: { type: "npn" | "pnp" }) => (c.type === "npn" ? 1 : -1);
+/** Courants d'Ebers et Moll (sens NPN) pour vbe et vbc donnés. */
+function ebersMoll(vbe: number, vbc: number, beta: number) {
+  const ef = Math.exp(Math.min(vbe, 1.2) / VT), er = Math.exp(Math.min(vbc, 1.2) / VT);
+  const If = IS * (ef - 1), Ir = IS * (er - 1);
+  return { If, Ir, gf: (IS / VT) * ef + GMIN_BJT, gr: (IS / VT) * er + GMIN_BJT, ic: If - Ir * (1 + 1 / BETA_R), ib: If / beta + Ir / BETA_R };
+}
+const GMIN_BJT = 1e-12;
+/** Limitation du pas de Newton sur une jonction (comme SPICE) : évite les exponentielles qui explosent. */
+function pnjlim(vnew: number, vold: number): number {
+  const vcrit = VT * Math.log(VT / (Math.SQRT2 * IS));
+  if (vnew > vcrit && Math.abs(vnew - vold) > 2 * VT) {
+    if (vold > 0) { const arg = 1 + (vnew - vold) / VT; return arg > 0 ? vold + VT * Math.log(arg) : vcrit; }
+    return VT * Math.log(Math.max(vnew / VT, 1e-30));
+  }
+  return vnew;
+}
 
 /** Ce que les condensateurs et les bobines retiennent d'un pas de temps au suivant. */
 export interface SimMemory { vc: Record<string, number>; il: Record<string, number> }
@@ -65,6 +90,10 @@ export interface ComponentResult {
   overloaded?: boolean;
   /** Diode zener en conduction inverse. */
   zener?: boolean;
+  /** Transistor : courant de base, tension base-émetteur, état. */
+  ib?: number;
+  vbe?: number;
+  region?: "bloqué" | "linéaire" | "saturé";
 }
 
 export interface SolveResult {
@@ -101,10 +130,14 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
   /** État de chaque diode : bloquée, passante, ou zener en inverse. */
   const dState = new Map<string, "off" | "on" | "z">();
   for (const c of components) if (c.kind === "diode") dState.set(c.id, "off");
+  /** Point de fonctionnement de chaque transistor (sens NPN), affiné par Newton. */
+  const jn = new Map<string, { vbe: number; vbc: number }>();
+  for (const c of components) if (c.kind === "bjt") jn.set(c.id, { vbe: 0.6, vbc: -1 });
+  const maxIt = jn.size ? 400 : 50;
 
   let v: number[] = new Array(size).fill(0);
   let iterations = 0;
-  for (; iterations < 50; iterations++) {
+  for (; iterations < maxIt; iterations++) {
     const G = Array.from({ length: size }, () => new Array(size).fill(0));
     const I = new Array(size).fill(0);
     const stampG = (a: Node, b: Node, g: number) => {
@@ -176,6 +209,29 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
           else stampG(c.anode, c.cathode, LED_OFF_G);
           break;
         }
+        case "bjt": {
+          const p = bjtPol(c), beta = c.beta ?? bjtDefaults.beta;
+          const { vbe, vbc } = jn.get(c.id)!;
+          const m = ebersMoll(vbe, vbc, beta);
+          const ar = 1 + 1 / BETA_R;
+          const Jf = m.If - m.gf * vbe, Jr = m.Ir - m.gr * vbc;
+          // Courant entrant dans chaque borne = A·vbe + B·vbc + K (sens NPN), multiplié par la polarité.
+          const rows: [Node, number, number, number][] = [
+            [c.c, m.gf, -m.gr * ar, Jf - Jr * ar],
+            [c.b, m.gf / beta, m.gr / BETA_R, Jf / beta + Jr / BETA_R],
+          ];
+          rows.push([c.e, -(rows[0][1] + rows[1][1]), -(rows[0][2] + rows[1][2]), -(rows[0][3] + rows[1][3])]);
+          const ib = index.get(c.b), ie = index.get(c.e), ic = index.get(c.c);
+          for (const [x, A, B, K] of rows) {
+            const r = index.get(x);
+            if (r === undefined) continue;
+            if (ib !== undefined) G[r][ib] += A + B;
+            if (ie !== undefined) G[r][ie] -= A;
+            if (ic !== undefined) G[r][ic] -= B;
+            I[r] -= p * K;
+          }
+          break;
+        }
         case "led": {
           const { vf, rs } = ledParams(c.color);
           if (ledOn.get(c.id)) {
@@ -192,6 +248,14 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
 
     v = gauss(G, I);
     let changed = false;
+    for (const c of components) {
+      if (c.kind !== "bjt") continue;
+      const p = bjtPol(c), old = jn.get(c.id)!;
+      const vb = volt(v, index, c.b), ve = volt(v, index, c.e), vc = volt(v, index, c.c);
+      const nbe = pnjlim(p * (vb - ve), old.vbe), nbc = pnjlim(p * (vb - vc), old.vbc);
+      if (Math.abs(nbe - old.vbe) > 1e-7 || Math.abs(nbc - old.vbc) > 1e-7) changed = true;
+      jn.set(c.id, { vbe: nbe, vbc: nbc });
+    }
     for (const c of components) {
       if (c.kind === "diode") {
         const { vf, vz } = diodeParams(c);
@@ -223,7 +287,7 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
   for (const n of free) voltages[n] = volt(v, index, n);
 
   const results: Record<string, ComponentResult> = {};
-  for (const c of components) results[c.id] = measure(c, voltages, ledOn, dState, opts);
+  for (const c of components) results[c.id] = c.kind === "bjt" ? measureBjt(c, voltages) : measure(c, voltages, ledOn, dState, opts);
   return { voltages, components: results, ground, iterations: iterations + 1 };
 }
 
@@ -272,6 +336,8 @@ function measure(c: Component, V: Record<Node, number>, ledOn: Map<string, boole
       if (opts.dt) { const k = c.henries / opts.dt; i = (u + k * (opts.mem?.il[c.id] ?? 0)) / (r + k); }
       return { id: c.id, kind: c.kind, current: i, voltage: u, power: u * i };
     }
+    case "bjt":
+      return measureBjt(c, V);
     case "diode": {
       const { vf, rs, imax, vz } = diodeParams(c);
       const u = V[c.anode] - V[c.cathode];
@@ -280,6 +346,17 @@ function measure(c: Component, V: Record<Node, number>, ledOn: Map<string, boole
       return { id: c.id, kind: c.kind, current: i, voltage: u, power: u * i, conducting: st === "on", zener: st === "z", burnt: Math.abs(i) > imax };
     }
   }
+}
+
+function measureBjt(c: Extract<Component, { kind: "bjt" }>, V: Record<Node, number>): ComponentResult {
+  const p = bjtPol(c), beta = c.beta ?? bjtDefaults.beta;
+  const vbe = p * (V[c.b] - V[c.e]), vbc = p * (V[c.b] - V[c.c]);
+  const m = ebersMoll(vbe, vbc, beta);
+  const ic = p * m.ic, ib = p * m.ib, vce = V[c.c] - V[c.e];
+  const power = Math.abs(vce * ic) + Math.abs((V[c.b] - V[c.e]) * ib);
+  const region = Math.abs(ic) < 1e-6 ? "bloqué" : p * vce < 0.3 ? "saturé" : "linéaire";
+  const burnt = Math.abs(ic) > (c.icMax ?? bjtDefaults.icMax) || power > (c.pMax ?? bjtDefaults.pMax) * 1.5;
+  return { id: c.id, kind: c.kind, current: ic, voltage: vce, power, ib, vbe: V[c.b] - V[c.e], region, burnt, conducting: region !== "bloqué" };
 }
 
 export interface Trace {
@@ -293,8 +370,15 @@ export interface Trace {
 }
 
 /** Simulation dans le temps, à pas fixe, en partant de condensateurs vides et de bobines au repos. */
-export function transient(components: Component[], o: { tEnd: number; dt: number; ground?: Node; mem?: SimMemory }): Trace {
+export function transient(components: Component[], o: { tEnd: number; dt: number; ground?: Node; mem?: SimMemory; /** Partir du point de repos continu (condensateurs chargés) plutôt que de condensateurs vides. */ dcStart?: boolean }): Trace {
   const mem: SimMemory = { vc: { ...(o.mem?.vc ?? {}) }, il: { ...(o.mem?.il ?? {}) } };
+  if (o.dcStart) {
+    const r0 = solve(components, o.ground, { t: 0 });
+    for (const c of components) {
+      if (c.kind === "capacitor") mem.vc[c.id] = r0.components[c.id].voltage;
+      if (c.kind === "inductor") mem.il[c.id] = r0.components[c.id].current;
+    }
+  }
   const out: Trace = { t: [], v: {}, i: {}, burnt: [] };
   const burnt = new Set<string>();
   const steps = Math.round(o.tEnd / o.dt);
@@ -322,6 +406,8 @@ function terminals(c: Component): Node[] {
       return [c.plus, c.minus];
     case "vcvs":
       return [c.plus, c.minus, c.cp, c.cn];
+    case "bjt":
+      return [c.c, c.b, c.e];
     case "led":
     case "diode":
       return [c.anode, c.cathode];

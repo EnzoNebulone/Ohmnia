@@ -197,3 +197,28 @@ export function Frame({ w, h, children, label }: { w: number; h: number; childre
     </svg>
   );
 }
+
+/**
+ * Transistor bipolaire centré en `at` : base à gauche (x − 30), collecteur en haut (x + 12, y − 40),
+ * émetteur en bas (x + 12, y + 40). `flip` met l'émetteur en haut (pratique pour un PNP côté +).
+ */
+export function Q({ at, pnp, label, flip, c = INK }: { at: P; pnp?: boolean; label?: ReactNode; flip?: boolean; c?: string }) {
+  const [x, y] = at;
+  const s = flip ? -1 : 1;
+  // Flèche sur l'émetteur : vers l'extérieur pour un NPN, vers la base pour un PNP.
+  const ex0: P = [x - 10, y + 7 * s], ex1: P = [x + 12, y + 20 * s];
+  const t = pnp ? 0.35 : 0.8;
+  const ax = ex0[0] + (ex1[0] - ex0[0]) * t, ay = ex0[1] + (ex1[1] - ex0[1]) * t;
+  const ang = (Math.atan2(ex1[1] - ex0[1], ex1[0] - ex0[0]) * 180) / Math.PI + (pnp ? 180 : 0);
+  return (
+    <g>
+      <circle cx={x} cy={y} r={24} fill={BG} stroke={c} strokeWidth={1.4} opacity={0.9} />
+      <W p={[[x - 30, y], [x - 10, y]]} c={c} />
+      <line x1={x - 10} y1={y - 14} x2={x - 10} y2={y + 14} stroke={c} strokeWidth={4} />
+      <W p={[[x - 10, y - 7 * s], [x + 12, y - 20 * s], [x + 12, y - 40 * s]]} c={c} />
+      <W p={[ex0, ex1, [x + 12, y + 40 * s]]} c={c} />
+      <path d="M0 0 l-9 -5 l0 10 Z" fill={c} transform={`translate(${ax} ${ay}) rotate(${ang})`} />
+      {label && <T at={[x + 30, y + 5]} c={INK} anchor="start" bold>{label}</T>}
+    </g>
+  );
+}

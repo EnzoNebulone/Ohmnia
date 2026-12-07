@@ -2,28 +2,30 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_PROGRESS } from "./progress";
 import { nextStep, sectionOpen } from "./nextStep";
 import { FICHES, QUIZ } from "@/content/niveau-1";
+import { ORDER } from "@/content/niveau-1/cours";
 
-const fichesCh1 = FICHES.flatMap((f, i) => (f.chapitre === 1 ? [i] : []));
-const ch1 = { ...EMPTY_PROGRESS, read: fichesCh1, quiz: { 0: 1, 1: 1, 2: 2 } };
+const upTo = (k: number) => FICHES.flatMap((f, i) => (f.chapitre <= k ? [i] : []));
+const ch1 = { ...EMPTY_PROGRESS, read: upTo(1), quizPassed: [1] };
 
 describe("prochaine étape", () => {
-  it("commence par la première fiche", () => {
-    expect(nextStep(EMPTY_PROGRESS).href).toBe("/niveau/1/cours?f=1");
-    expect(nextStep(EMPTY_PROGRESS).title).toContain("Tension, courant");
-    expect(nextStep({ ...EMPTY_PROGRESS, read: fichesCh1 }).href).toBe("/niveau/1/cours?f=quiz-1");
-    // Ordre de lecture : après « Tension, courant, résistance » vient « Unités et préfixes », ajoutée en v2.2.
-    expect(nextStep({ ...EMPTY_PROGRESS, read: [0] }).href).toBe(`/niveau/1/cours?f=${FICHES.findIndex((f) => f.title === "Unités et préfixes") + 1}`);
+  it("commence par la première fiche de la section 1.1", () => {
+    expect(nextStep(EMPTY_PROGRESS).href).toBe(`/niveau/1/cours?f=${ORDER[0] + 1}`);
+    expect(nextStep(EMPTY_PROGRESS).title).toContain("Introduction");
+    expect(nextStep({ ...EMPTY_PROGRESS, read: upTo(1) }).href).toBe("/niveau/1/cours?f=quiz-1");
+    // Ordre de lecture : la fiche suivante de la même section.
+    expect(nextStep({ ...EMPTY_PROGRESS, read: [ORDER[0]] }).href).toBe(`/niveau/1/cours?f=${ORDER[1] + 1}`);
   });
-  it("enchaîne défi puis chapitre suivant, puis les premiers schémas", () => {
-    expect(nextStep(ch1).href).toBe("/niveau/1/defi?d=courant");
-    expect(nextStep({ ...ch1, defiRecords: { courant: 7 } }).title).toContain("Lire et dessiner un schéma");
-    const ch2 = FICHES.flatMap((f, i) => (f.chapitre <= 2 ? [i] : []));
-    expect(nextStep({ ...ch1, read: ch2, quizPassed: [1, 2], defiRecords: { courant: 7 } }).href).toBe("/niveau/1/missions?m=sch-torche");
+  it("enchaîne les premiers schémas, puis la section suivante et ses défis", () => {
+    expect(nextStep(ch1).href).toBe("/niveau/1/missions?m=sch-torche");
+    const ch2 = { ...ch1, read: upTo(2), quizPassed: [1, 2], missions: { "sch-torche": 2, cabane: 2, ventilo: 2 }, montages: { "mesure-pile": 1, ohmmetre: 1 } };
+    expect(nextStep(ch2).href).toBe("/niveau/1/defi?d=courant");
   });
   it("garde les sections fermées tant qu'on ne les a pas atteintes", () => {
     expect(sectionOpen(EMPTY_PROGRESS, "cours")).toBe(true);
     expect(sectionOpen(EMPTY_PROGRESS, "missions")).toBe(false);
-    expect(sectionOpen(ch1, "defi")).toBe(true);
+    expect(sectionOpen(ch1, "missions")).toBe(true);
+    expect(sectionOpen(ch1, "defi")).toBe(false);
+    expect(sectionOpen({ ...ch1, read: upTo(2), quizPassed: [1, 2] }, "defi")).toBe(true);
     expect(FICHES.length + QUIZ.length).toBeGreaterThan(40);
   });
 });

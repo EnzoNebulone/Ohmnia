@@ -8,7 +8,7 @@ import {
 import { cloudConfigured, supabase } from "@/lib/supabase";
 import { LAST_LEVEL, NODE_XP, PARCOURS, currentIndex, nodeDone, unlockedBy } from "@/lib/parcours";
 import { stepOf } from "@/lib/nextStep";
-import { levelOf } from "@/lib/progress";
+import { LEVELS, levelOf } from "@/lib/progress";
 import Link from "next/link";
 import { choose, fetchRemote, pushRemote } from "@/lib/sync";
 
@@ -126,8 +126,16 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       const node = events.findLast((e) => e.startsWith("node:"));
       const level = events.find((e) => e.startsWith("level:"));
       const cert = events.find((e) => e.startsWith("cert:"));
-      if (cert === "cert:niveau1") setParty({ kind: "cert", title: "Certification obtenue", sub: "Bases de l'électricité · +200 XP. Le niveau 2, Sécurité et matériel, est débloqué.", href: "/niveau/2/cours", cta: "Entrer dans le niveau 2" });
-      else if (cert === "cert:niveau2") setParty({ kind: "cert", title: "Certification obtenue", sub: "Prévention du risque électrique · +200 XP. Bravo : tu sais travailler en sécurité." });
+      if (cert) {
+        const n = Number(cert.slice("cert:niveau".length));
+        const next = LEVELS[n];
+        const built = n + 1 <= LAST_LEVEL;
+        setParty({
+          kind: "cert", title: "Certification obtenue",
+          sub: `${LEVELS[n - 1]?.cert ?? "Niveau " + n} · +200 XP.${next ? (built ? ` Le niveau ${n + 1}, ${next.name}, est débloqué.` : ` Le niveau ${n + 1}, ${next.name}, arrive bientôt.`) : " Tu as fini tout le livre !"}`,
+          ...(next && built ? { href: `/niveau/${n + 1}/cours`, cta: `Entrer dans le niveau ${n + 1}` } : {}),
+        });
+      }
       else if (node) setParty({ kind: "node", id: node.slice(5), level: level ? +level.slice(6) : null });
       else if (level) {
         const n = +level.slice(6);

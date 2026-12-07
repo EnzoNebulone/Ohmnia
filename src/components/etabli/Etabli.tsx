@@ -6,7 +6,7 @@ import { useProgress } from "../ProgressProvider";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
 import { Stars } from "../niveau1/ui";
-import { RAILS, canPlace, electro, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
+import { RAILS, canPlace, canPlaceTransistor, electro, holesOf, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
 import { formatOhms } from "@/engine/e12";
 import { formatFarads } from "@/engine/schema";
 import { LiveBench, type ScopeProbes } from "@/engine/live";
@@ -20,13 +20,13 @@ const WIRES: [string, string][] = [["#d33", "rouge"], ["#222", "noir"], ["#2a5bd
 const MODES: [MeterMode, string, string][] = [["V", "V⎓", "Tension : sondes de part et d'autre du composant"], ["A", "mA", "Courant : ouvre le circuit et insère le multimètre en série"], ["ohm", "Ω", "Résistance : hors tension"], ["beep", "BIP", "Continuité : bipe si c'est relié"]];
 
 /** La liste des montages de l'établi, en trois paliers. */
-export function MontageList() {
+export function MontageList({ level = 1 }: { level?: number }) {
   const { progress } = useProgress();
-  const items: DiffItem[] = MONTAGES.map((m) => {
+  const items: DiffItem[] = MONTAGES.filter((m) => (m.level ?? 1) === level).map((m) => {
     const a = access(progress, "montage", m.id);
     return {
       id: m.id, title: m.title, client: m.client, meta: m.brief, difficulty: m.difficulty, stars: progress.montages[m.id] ?? 0,
-      href: `/niveau/1/etabli?m=${m.id}`, lock: a.open ? { open: true } : { open: false, reason: a.reason },
+      href: `/niveau/${level}/etabli?m=${m.id}`, lock: a.open ? { open: true } : { open: false, reason: a.reason },
     };
   });
   // Un montage réussi l'est dès 1 étoile : on le compte comme fait.
@@ -185,6 +185,12 @@ export function MontageView({ m }: { m: Montage }) {
       setImpact(Date.now());
       setBoard((b) => ({ ...b, parts: b.parts.map((p) => (popped.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
     }
+    const fried = board.parts.filter((p) => p.kind === "transistor" && !p.dead && sim.parts[p.id]?.burnt);
+    if (fried.length) {
+      for (const p of fried) incident(`fry${p.id}`, `Le transistor a claqué : ${Math.round(Math.abs(sim.parts[p.id].current) * 1000)} mA de collecteur, ${Math.round(Math.abs(sim.parts[p.id].power) * 1000)} mW. Sans résistance de base ou de collecteur, rien ne limite le courant. Retire-le à la pince.`);
+      setImpact(Date.now());
+      setBoard((b) => ({ ...b, parts: b.parts.map((p) => (fried.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
+    }
     for (const p of board.parts) if (p.kind === "resistor" && sim.parts[p.id]?.overloaded) incident(`hot${p.id}`, `La résistance ${formatOhms(p.ohms ?? 0)} chauffe : ${Math.round(sim.parts[p.id].power * 1000)} mW pour 250 mW.`);
     if (Object.values(sim.parts).some((p) => p.lit && !p.burnt)) badge("lumiere");
   }, [sim, board.parts, incident, badge]);
@@ -277,7 +283,7 @@ export function MontageView({ m }: { m: Montage }) {
     clickHole: (h) => {
       if (!tool) { setMsg("Prends d'abord un outil ou un composant sur la table : bac, pince ou sondes."); return; }
       if (tool === "tool:remove") {
-        const part = board.parts.find((p) => p.a === h || p.b === h);
+        const part = board.parts.find((p) => holesOf(p).includes(h));
         if (part) handlers.current.clickPart(part.id);
         return;
       }
@@ -291,7 +297,7 @@ export function MontageView({ m }: { m: Montage }) {
         return;
       }
       if (!pending) { setPending(h); return; }
-      const err = canPlace(board, pending, h);
+      const err = tool.startsWith("tool:transistor") ? canPlaceTransistor(board, pending, h) : canPlace(board, pending, h);
       if (err) { setMsg(err); setPending(null); return; }
       const id = `u${++counter.current}`;
       const [, kind, value] = tool.split(":");
@@ -299,8 +305,9 @@ export function MontageView({ m }: { m: Montage }) {
         : kind === "resistor" ? { id, kind: "resistor", a: pending, b: h, ohms: Number(value) }
         : kind === "capacitor" ? { id, kind: "capacitor", a: pending, b: h, farads: Number(value) }
         : kind === "diode" ? { id, kind: "diode", a: pending, b: h }
+        : kind === "transistor" ? { id, kind: "transistor", a: pending, b: h, bjt: value as "npn" | "pnp" }
         : { id, kind: "led", a: pending, b: h, color: value as LedColor };
-      if (part.kind !== "wire" && stripOf(part.a) === stripOf(part.b)) setMsg("Attention : les deux pattes sont dans la même bande, le composant est court-circuité.");
+      if (part.kind !== "wire" && part.kind !== "transistor" && stripOf(part.a) === stripOf(part.b)) setMsg("Attention : les deux pattes sont dans la même bande, le composant est court-circuité.");
       setBoard((b) => ({ ...b, parts: [...b.parts, part] }));
       setPending(null);
     },
@@ -314,7 +321,7 @@ export function MontageView({ m }: { m: Montage }) {
       <div className={`etabli-stage${impact ? " impact" : ""}${full ? " full" : ""}`} ref={stage}>
         <div className="etabli-canvas" ref={host} />
         <div className="etabli-top">
-          <Link href="/niveau/1/etabli" className="etabli-back" aria-label="Tous les montages">←</Link>
+          <Link href={`/niveau/${m.level ?? 1}/etabli`} className="etabli-back" aria-label="Tous les montages">←</Link>
           <b>{m.title}</b>
           {done !== null && <span className="etabli-done"><Stars n={done} /></span>}
         </div>
@@ -372,6 +379,7 @@ function InHand({ tool, pending, drop, pick, hide }: { tool: string; pending: Ho
   else if (kind === "resistor") { icon = <span className="sw res" />; name = hide ? "Résistance (lis ses anneaux)" : `Résistance ${formatOhms(Number(value))}`; }
   else if (kind === "capacitor") { icon = <span className="sw cap" />; name = `Condensateur ${formatFarads(Number(value))}`; }
   else if (kind === "diode") { icon = <span className="sw dio" />; name = "Diode 1N4007"; }
+  else if (kind === "transistor") { icon = <span className="sw dio" />; name = value === "pnp" ? "Transistor PNP 2N3906" : "Transistor NPN 2N3904"; }
   else if (kind === "scope") { icon = <span className="sw ico">∿</span>; name = "Sonde de l'oscilloscope"; }
   else if (kind === "led") { icon = <span className="sw led" style={{ background: LEDS[value as LedColor].hex }} />; name = `LED ${LEDS[value as LedColor].name.toLowerCase()}`; }
   else if (kind === "remove") { icon = <span className="sw ico">✂</span>; name = "Pince coupante"; }
@@ -400,6 +408,7 @@ function toolLine(tool: string, probes: Probes, scope: ScopeProbes, hide?: boole
   if (kind === "resistor") return `${hide ? "Résistance" : `Résistance ${formatOhms(Number(value))}`} en main : clique les deux trous.`;
   if (kind === "capacitor") return electro(Number(value)) ? `Électrolytique ${formatFarads(Number(value))} en main : d'abord la borne + (patte longue), puis la borne −.` : `Condensateur ${formatFarads(Number(value))} en main : clique les deux trous (pas de sens).`;
   if (kind === "diode") return "Diode en main : clique l'anode, puis la cathode (côté bague grise).";
+  if (kind === "transistor") return "Transistor en main, face plate vers toi : clique le trou de l'émetteur (patte gauche), puis celui du collecteur deux colonnes plus loin. La base tombe au milieu.";
   if (kind === "scope") return scope.tip && !scope.gnd ? "Sonde posée : clique maintenant le point de masse (en général T−)." : "Sonde en main : clique le point à observer.";
   if (kind === "led") return `LED ${LEDS[value as LedColor].name.toLowerCase()} en main : anode (patte longue, côté +) puis cathode.`;
   if (kind === "remove") return "Pince en main : clique une pièce pour la retirer.";
@@ -411,6 +420,7 @@ function partName(p: Part, hide?: boolean) {
   if (p.kind === "resistor") return hide ? "Résistance" : `Résistance ${formatOhms(p.ohms ?? 0)}`;
   if (p.kind === "capacitor") return `Condensateur ${formatFarads(p.farads ?? 0)}`;
   if (p.kind === "diode") return "Diode";
+  if (p.kind === "transistor") return `Transistor ${(p.bjt ?? "npn").toUpperCase()}`;
   return `LED ${LEDS[p.color ?? "rouge"].name.toLowerCase()}`;
 }
 

@@ -5,6 +5,7 @@ import type { Board, BoardState, Generator, HoleId, MeterMode, Part } from "@/en
 import { simulate, stripOf } from "@/engine/breadboard";
 import type { LedColor } from "@/engine/leds";
 import type { LiveEvents, ScopeStats } from "@/engine/live";
+import { MONTAGES_BJT } from "../niveau-2/montages";
 
 export interface Measure { mode: MeterMode; red: HoleId; black: HoleId; value: number; power: boolean }
 
@@ -24,6 +25,8 @@ export type Difficulte = "facile" | "moyen" | "difficile";
 
 export interface Montage {
   id: string;
+  /** Niveau du parcours (1 par défaut). */
+  level?: number;
   difficulty: Difficulte;
   /** Chapitre du cours qui l'ouvre (montages ajoutés en v2.5). */
   chapitre?: number;
@@ -33,7 +36,7 @@ export interface Montage {
   /** Conseils de méthode, affichés repliés. */
   tips: string[];
   start: Part[];
-  tray: { resistors: number[] | "E12"; leds: LedColor[]; caps?: number[]; diodes?: boolean; hideValues?: boolean };
+  tray: { resistors: number[] | "E12"; leds: LedColor[]; caps?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: ("npn" | "pnp")[] };
   /** Générateur à la place de la pile 9 V. */
   gen?: Generator;
   /** Un oscilloscope est posé sur la table. */
@@ -521,7 +524,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "code-couleur",
     difficulty: "facile",
-    chapitre: 7,
+    chapitre: 10,
     title: "Lire le code couleur",
     client: "Le bac sans étiquettes",
     brief: "Les étiquettes du bac se sont décollées. Choisis la résistance au seul code couleur pour qu'une LED rouge sur 9 V tire entre 8 et 13 mA.",
@@ -545,7 +548,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "gbf-oscillo",
     difficulty: "facile",
-    chapitre: 9,
+    chapitre: 3,
     title: "Premier signal à l'oscilloscope",
     client: "Le labo de physique",
     brief: "La pile est remplacée par un générateur basse fréquence : sinus, 5 V crête, 1 kHz. Charge-le avec une résistance d'au moins 1 kΩ entre les rails du haut, puis visualise la tension à l'oscilloscope.",
@@ -573,7 +576,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "led-clignote",
     difficulty: "moyen",
-    chapitre: 8,
+    chapitre: 3,
     title: "Une LED qui clignote au GBF",
     client: "Balise de chantier",
     brief: "Le GBF sort des créneaux de 0 à 9 V à 2 Hz. Branche une LED rouge et sa résistance pour qu'elle clignote, entre 5 et 20 mA quand elle est allumée.",
@@ -600,7 +603,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "condo-remanence",
     difficulty: "moyen",
-    chapitre: 10,
+    chapitre: 4,
     title: "La LED qui s'éteint doucement",
     client: "Veilleuse de couloir",
     brief: "Quand on coupe la pile, la veilleuse doit s'éteindre doucement au lieu de s'arrêter net. Ajoute un condensateur électrolytique de réserve entre les rails, à côté de la LED et de sa résistance.",
@@ -626,7 +629,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "rc-oscillo",
     difficulty: "difficile",
-    chapitre: 10,
+    chapitre: 4,
     title: "Voir la charge d'un condensateur",
     client: "Temporisation d'éclairage",
     brief: "Monte une résistance en série avec un condensateur entre T+ et T−, choisis-les pour une constante de temps entre 0,5 et 3 s, puis observe la courbe de charge à l'oscilloscope au moment où tu mets sous tension.",
@@ -652,7 +655,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "redresseur-oscillo",
     difficulty: "moyen",
-    chapitre: 12,
+    chapitre: 6,
     title: "Redresser et lisser",
     client: "Alimentation d'un vieux poste radio",
     brief: "Le transformateur sort 12 V crête alternatifs à 50 Hz sur les rails du haut. Fabrique une tension continue : une diode, un condensateur de lissage et une charge de 1 kΩ. À l'oscilloscope, plus d'alternance négative et une ondulation sous 1 V.",
@@ -683,7 +686,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "passe-bas-oscillo",
     difficulty: "difficile",
-    chapitre: 13,
+    chapitre: 7,
     title: "Adoucir des créneaux",
     client: "Studio de musique",
     brief: "Le GBF sort des créneaux de 0 à 10 V à 1 kHz. Avec une résistance et un condensateur, fais un filtre passe-bas : à l'écran, sur le condensateur, il doit rester entre 0,3 et 4 V crête à crête.",
@@ -708,6 +711,8 @@ export const MONTAGES: Montage[] = [
     xpPerStar: 100,
   },
 ];
+
+MONTAGES.push(...MONTAGES_BJT);
 
 /** Ordre d'affichage et du parcours : par difficulté. */
 export const DIFF_ORDER: Difficulte[] = ["facile", "moyen", "difficile"];

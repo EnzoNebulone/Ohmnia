@@ -2,7 +2,7 @@
  * Questions de calcul générées à la volée : les valeurs changent à chaque essai,
  * il faut refaire le calcul plutôt que de se souvenir de la réponse.
  */
-import type { QuizQuestion } from "../niveau-1/cours";
+import { OLD_TO_SECTION, type QuizQuestion } from "../niveau-1/cours";
 
 type Rnd = () => number;
 type Gen = (rnd: Rnd) => QuizQuestion;
@@ -20,7 +20,7 @@ export function si(x: number, unit: string): string {
   const a = Math.abs(x);
   if (a >= 1000 && (unit === "Ω" || unit === "W" || unit === "Hz")) return `${num(x / 1000)} k${unit}`;
   if (a > 0 && a < 1 && ["A", "V", "s", "W"].includes(unit)) return `${num(x * 1000)} m${unit}`;
-  return `${num(x)} ${unit}`;
+  return `${num(x)} ${unit}`.trim();
 }
 
 /** Question à réponse chiffrée : la bonne valeur d'abord, puis les erreurs classiques. */
@@ -37,7 +37,7 @@ function numQ(chapitre: number, question: string, good: number, unit: string, wr
 
 const E12 = [100, 150, 220, 330, 470, 680, 1000, 1500, 2200, 3300, 4700, 10000];
 
-export const GENERATED: Record<number, Record<number, Gen[]>> = {
+const RAW: Record<number, Record<number, Gen[]>> = {
   1: {
     1: [
       (r) => {
@@ -142,35 +142,51 @@ export const GENERATED: Record<number, Record<number, Gen[]>> = {
   2: {
     1: [
       (r) => {
-        const [etat, R] = pick(r, [["mouillées", 1000], ["humides", 2000], ["sèches", 5000]] as const);
-        const I = 230 / R;
-        return numQ(1, `Mains ${etat} (R corps ≈ ${si(R, "Ω")}), contact avec le 230 V. Quel courant ?`, I, "A", [R / 230, 230 * R / 1e6], `I = 230 / ${num(R)} = ${si(I, "A")}, bien au-delà du seuil de 30 mA.`);
+        const beta = pick(r, [80, 100, 150, 200]), ib = pick(r, [10, 20, 50, 100]);
+        const ic = (beta * ib) / 1e6;
+        return numQ(1, `Transistor non saturé, β = ${beta}, IB = ${ib} µA. Courant de collecteur ?`, ic, "A", [ib / beta / 1e6, (beta + ib) / 1e6], `IC = β × IB = ${beta} × ${ib} µA = ${si(ic, "A")}.`);
+      },
+    ],
+    2: [
+      (r) => {
+        const vb = pick(r, [2, 3.3, 5, 6.6]), re = pick(r, [220, 470, 1000]);
+        const ic = (vb - 0.6) / re;
+        return numQ(2, `Source de courant : base à ${num(vb)} V, RE = ${si(re, "Ω")}. Courant de collecteur ?`, ic, "A", [vb / re, (vb + 0.6) / re], `IC ≈ (VB − 0,6) / RE = ${num(vb - 0.6)} / ${num(re)} = ${si(ic, "A")}.`);
+      },
+      (r) => {
+        const rc = pick(r, [2200, 4700, 10000]), re = pick(r, [220, 470, 1000]);
+        return numQ(2, `Émetteur commun, RC = ${si(rc, "Ω")}, RE = ${si(re, "Ω")}. Gain en tension (valeur absolue) ?`, rc / re, "", [re / rc, rc + re], `G ≈ RC / RE = ${num(rc)} / ${num(re)} = ${num(rc / re)} (et la sortie est inversée).`);
+      },
+    ],
+    3: [
+      (r) => {
+        const ic = pick(r, [0.5, 1, 2, 5, 10]);
+        return numQ(3, `Résistance d'émetteur intrinsèque re à IC = ${num(ic)} mA ?`, 25 / ic, "Ω", [25 * ic, ic / 25], `re = 25 mV / IC = 25 / ${num(ic)} = ${num(25 / ic)} Ω.`);
       },
     ],
     4: [
       (r) => {
-        const [S, In] = pick(r, [[1.5, 16], [2.5, 20], [4, 25], [6, 32]] as const);
-        const opts = [16, 20, 25, 32, 40].filter((x) => x !== In);
-        return { chapitre: 4, question: `Calibre maximal du disjoncteur pour un circuit en ${num(S)} mm² ?`, options: [`${In} A`, ...opts.slice(0, 3).map((x) => `${x} A`)], answer: 0, explain: `${num(S)} mm² → ${In} A au plus : au-delà, le câble chaufferait avant que le disjoncteur coupe.` };
-      },
-    ],
-    5: [
-      (r) => {
-        const L = pick(r, [10, 20, 30, 40]), I = pick(r, [8, 10, 16]), S = pick(r, [1.5, 2.5]);
-        const dU = (2 * 0.0225 * L * I) / S;
-        return numQ(5, `Câble cuivre ${num(S)} mm², ${L} m entre le tableau et l'appareil, ${I} A. Chute de tension ? (ρ = 0,0225)`, dU, "V", [dU / 2, (0.0225 * L * I * S), dU * 10], `ΔU = 2 × ρ × L × I / S = 2 × 0,0225 × ${L} × ${I} / ${num(S)} = ${num(dU)} V, soit ${num((dU / 230) * 100)} % de 230 V. Le 2 compte l'aller et le retour.`);
+        const b1 = pick(r, [50, 80, 100]), b2 = pick(r, [40, 100, 150]);
+        return numQ(4, `Darlington : β1 = ${b1}, β2 = ${b2}. Gain en courant total ?`, b1 * b2, "", [b1 + b2, b2 / b1], `β ≈ β1 × β2 = ${b1 * b2}.`);
       },
     ],
     6: [
       (r) => {
-        const RA = pick(r, [20, 40, 50, 100]), Id = pick(r, [1, 2, 5]);
-        return numQ(6, `RA = ${RA} Ω et courant de défaut ${Id} A. Tension de contact ?`, RA * Id, "V", [RA / Id, RA + Id], `Uc = RA × Id = ${RA} × ${Id} = ${RA * Id} V.`);
-      },
-      (r) => {
-        const In = pick(r, [0.03, 0.3, 0.5]);
-        const RA = 50 / In;
-        return numQ(6, `Valeur maximale de RA avec un différentiel de ${si(In, "A")} (UL = 50 V) ?`, RA, "Ω", [50 * In, 230 / In], `RA ≤ UL / IΔn = 50 / ${num(In)} = ${num(RA)} Ω.`);
+        const vz = pick(r, [5.1, 6.2, 9.1, 12]);
+        return numQ(6, `Régulateur zener + ballast NPN, zener de ${num(vz)} V. Tension de sortie ?`, vz - 0.6, "V", [vz + 0.6, vz], `VS ≈ VZ − 0,6 V = ${num(vz - 0.6)} V.`);
       },
     ],
   },
 };
+
+/** Le niveau 1 suit les sections 1.1 à 1.10 : les générateurs écrits par ancien chapitre y sont rangés. */
+function bySection(gens: Record<number, Gen[]>): Record<number, Gen[]> {
+  const out: Record<number, Gen[]> = {};
+  for (const [old, list] of Object.entries(gens)) {
+    const sec = OLD_TO_SECTION[Number(old)];
+    (out[sec] ??= []).push(...list.map((g): Gen => (r) => ({ ...g(r), chapitre: sec })));
+  }
+  return out;
+}
+
+export const GENERATED: Record<number, Record<number, Gen[]>> = { 1: bySection(RAW[1]), 2: RAW[2] };

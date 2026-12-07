@@ -5,8 +5,6 @@
  */
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { COURS, coursRef, parseCoursRef } from "@/content/cours";
-import { MISSIONS_2 } from "@/content/niveau-2/missions";
-import { SCENARIOS } from "@/content/niveau-2/tableau";
 import { DEFIS, SERIE_LENGTH } from "@/engine/defi";
 import { CONCEPTIONS, DIFFICULTES, type Difficulte } from "@/engine/conceptions";
 import { courseOf, quizPassed, type Progress } from "./progress";
@@ -54,15 +52,12 @@ const cours = (level: number, ch: number, after: string[]): PathNode => {
     href: `/niveau/${level}/cours?f=${(c.order.find((i) => c.fiches[i].chapitre === ch) ?? 0) + 1}`, after, branch: "cours",
   };
 };
-const mission2 = (id: string, after: string[]): PathNode => {
-  const m = MISSIONS_2.find((x) => x.id === id)!;
-  return { id: `mission-${id}`, level: 2, kind: "mission", ref: id, title: m.title, goal: "Dimensionner le circuit, au moins 2 étoiles", href: `/niveau/2/missions?m=${id}`, after, branch: "schemas" };
-};
 const schema = (id: string, after: string[], o: Opts = {}): PathNode => {
   const m = CONCEPTIONS.find((x) => x.id === id)!;
+  const level = m.level ?? 1;
   return {
-    id: `mission-${id}`, level: 1, kind: "mission", ref: id, title: m.title, goal: "Concevoir le schéma, au moins 2 étoiles",
-    href: `/niveau/1/missions?m=${id}`, after, branch: "schemas", difficulty: m.difficulty, optional: m.difficulty === "difficile", ...o,
+    id: `mission-${id}`, level, kind: "mission", ref: id, title: m.title, goal: "Concevoir le schéma, au moins 2 étoiles",
+    href: `/niveau/${level}/missions?m=${id}`, after, branch: "schemas", difficulty: m.difficulty, optional: m.difficulty === "difficile", ...o,
   };
 };
 const defi = (id: string, after: string[], o: Opts = {}): PathNode => {
@@ -73,17 +68,16 @@ const defi = (id: string, after: string[], o: Opts = {}): PathNode => {
 };
 const montage = (id: string, after: string[], o: Opts = {}): PathNode => {
   const m = MONTAGES.find((x) => x.id === id)!;
+  const level = m.level ?? 1;
   return {
-    id: `montage-${id}`, level: 1, kind: "montage", ref: id, title: m.title, goal: "Valider le montage sur l'établi 3D",
-    href: `/niveau/1/etabli?m=${id}`, after, branch: "etabli", difficulty: m.difficulty, optional: m.difficulty === "difficile", ...o,
+    id: `montage-${id}`, level, kind: "montage", ref: id, title: m.title, goal: "Valider le montage sur l'établi 3D",
+    href: `/niveau/${level}/etabli?m=${id}`, after, branch: "etabli", difficulty: m.difficulty, optional: m.difficulty === "difficile", ...o,
   };
 };
-const tableau = (id: string, after: string[]): PathNode => {
-  const m = SCENARIOS.find((x) => x.id === id)!;
-  return { id: `montage-${id}`, level: 2, kind: "montage", ref: id, title: m.title, goal: "Réussir l'intervention sur le tableau 3D", href: `/niveau/2/etabli?m=${id}`, after, branch: "etabli" };
-};
 
-const C = (k: number) => `cours-${k}`;
+/** Identifiant de l'étape de cours d'une section. */
+const CL = (level: number, k: number) => (level === 1 ? `cours-${k}` : `n${level}-cours-${k}`);
+const C = (k: number) => CL(1, k);
 const S = (...ids: string[]) => ids.map((i) => `mission-${i}`);
 const MT = (...ids: string[]) => ids.map((i) => `montage-${i}`);
 
@@ -97,141 +91,138 @@ const moyenM = { need: { count: 2, of: MT_FACILES } };
 const sommetM = { need: { count: 2, of: MT_MOYENS } };
 
 /**
- * Niveau 1. L'ordre de la liste est l'ordre conseillé (théorie, puis pratique tout de suite) ;
- * les prérequis, eux, dessinent l'arbre.
+ * Niveau 1 · Fondements (chapitre 1 du livre, sections 1.1 à 1.10).
+ * L'ordre de la liste est l'ordre conseillé (théorie, puis pratique tout de suite) ; les prérequis dessinent l'arbre.
  */
 const NIVEAU_1_NODES: PathNode[] = [
   cours(1, 1, []),
-  defi("courant", [C(1)]),
+  schema("sch-torche", [C(1)]),
+  schema("cabane", [C(1)]),
+  schema("ventilo", [C(1)]),
+  montage("mesure-pile", [C(1)]),
+  montage("ohmmetre", [C(1)]),
   cours(1, 2, [C(1)]),
-  schema("sch-torche", [C(2)]),
-  schema("cabane", [C(2)]),
-  schema("ventilo", [C(2)]),
+  defi("courant", [C(2)]),
   defi("led", [C(2)]),
   schema("veilleuse", ["defi-led"]),
   schema("temoin", ["defi-led"]),
   schema("usb", ["defi-led"]),
-  cours(1, 3, [C(2)]),
-  montage("mesure-pile", [C(3)]),
-  montage("ohmmetre", [C(3)]),
-  montage("premiere-led", [C(3)]),
-  defi("tension", [C(3)]),
-  schema("mesure-courant", [C(3)]),
+  montage("premiere-led", [C(2)]),
+  defi("tension", [C(2)]),
+  schema("mesure-courant", [C(2)]),
   montage("led-verte", MT("premiere-led")),
   montage("led-bleue", MT("premiere-led")),
-  montage("courant", [C(3)], moyenM),
+  montage("courant", [C(2)], moyenM),
   montage("rails-bas", MT("premiere-led"), moyenM),
+  defi("assoc", [C(2)]),
+  schema("deux-lampes", [C(2)]),
+  schema("escalier", [C(2)], moyenS),
+  schema("sch-deux-mains", [C(2)], moyenS),
+  schema("sch-sonnette", [C(2)], moyenS),
+  schema("sch-deux-voyants", [C(2)], moyenS),
+  schema("deux-commandes", [C(2)], moyenS),
+  schema("moteur-temoin", [C(2)], moyenS),
+  schema("marche-arret", [C(2)], moyenS),
+  montage("mailles", [C(2)], moyenM),
+  montage("deux-serie", [C(2)], moyenM),
+  montage("parallele", [C(2)], moyenM),
+  defi("diviseur", [C(2)]),
+  schema("sch-reference", [C(2)], moyenS),
+  montage("diviseur", [C(2)], moyenM),
+  defi("autonomie", [C(2)]),
+  defi("puissance", [C(2)]),
+  defi("depannage", [C(2)]),
+  cours(1, 3, [C(2)]),
+  defi("signaux", [C(3)]),
   cours(1, 4, [C(3)]),
-  defi("assoc", [C(4)]),
-  schema("deux-lampes", [C(4)]),
-  schema("escalier", [C(4)], moyenS),
-  schema("sch-deux-mains", [C(4)], moyenS),
-  schema("sch-sonnette", [C(4)], moyenS),
-  schema("sch-deux-voyants", [C(4)], moyenS),
-  schema("deux-commandes", [C(4)], moyenS),
-  schema("moteur-temoin", [C(4)], moyenS),
-  schema("marche-arret", [C(4)], moyenS),
-  montage("mailles", [C(4)], moyenM),
-  montage("deux-serie", [C(4)], moyenM),
-  montage("parallele", [C(4)], moyenM),
+  defi("rc", [C(4)]),
   cours(1, 5, [C(4)]),
-  defi("diviseur", [C(5)]),
-  schema("sch-reference", [C(5)], moyenS),
-  montage("diviseur", [C(5)], moyenM),
   cours(1, 6, [C(5)]),
-  defi("autonomie", [C(6)]),
-  defi("puissance", [C(6)]),
+  defi("alim", [C(6)]),
   cours(1, 7, [C(6)]),
+  defi("filtres", [C(7)]),
   cours(1, 8, [C(7)]),
-  defi("signaux", [C(8)]),
   cours(1, 9, [C(8)]),
   cours(1, 10, [C(9)]),
-  defi("rc", [C(10)]),
-  cours(1, 11, [C(10)]),
-  cours(1, 12, [C(11)]),
-  defi("alim", [C(12)]),
-  cours(1, 13, [C(12)]),
-  defi("filtres", [C(13)]),
-  cours(1, 14, [C(13)]),
-  cours(1, 15, [C(14)]),
-  defi("depannage", [C(15)]),
   defi("eclair", ["defi-tension", "defi-assoc", "defi-puissance"]),
   // Les sommets : facultatifs, pour aller plus loin.
-  schema("va-et-vient", [C(4)], sommetS),
-  schema("feu-bicolore", [C(4)], sommetS),
-  schema("presse-pret", [C(4)], sommetS),
-  schema("trois-postes", [C(4)], sommetS),
+  schema("va-et-vient", [C(2)], sommetS),
+  schema("feu-bicolore", [C(2)], sommetS),
+  schema("presse-pret", [C(2)], sommetS),
+  schema("trois-postes", [C(2)], sommetS),
   schema("couloir-temoin", S("va-et-vient"), sommetS),
-  schema("pont-mesure", [C(5)], sommetS),
-  schema("sch-guirlande", [C(6)], sommetS),
-  schema("led-24v", [C(6)], sommetS),
-  montage("panne", [C(4)], sommetM),
-  montage("noeuds", [C(4)], sommetM),
-  montage("trois-led", [C(4)], sommetM),
-  montage("blanches-serie", [C(4)], sommetM),
-  montage("led-inversee", [C(4)], sommetM),
-  montage("resistance-court", [C(4)], sommetM),
+  schema("pont-mesure", [C(2)], sommetS),
+  schema("sch-guirlande", [C(2)], sommetS),
+  schema("led-24v", [C(2)], sommetS),
+  montage("panne", [C(2)], sommetM),
+  montage("noeuds", [C(2)], sommetM),
+  montage("trois-led", [C(2)], sommetM),
+  montage("blanches-serie", [C(2)], sommetM),
+  montage("led-inversee", [C(2)], sommetM),
+  montage("resistance-court", [C(2)], sommetM),
 ];
 
 /**
- * Les missions et montages rattachés à un chapitre (champ `chapitre`) s'insèrent d'eux-mêmes
- * juste après les étapes de ce chapitre.
+ * Les missions et montages rattachés à une section (champ `chapitre`) s'insèrent d'eux-mêmes
+ * juste après les étapes de cette section.
  */
-function withChapters(nodes: PathNode[], extra: { node: PathNode; ch: number }[]): PathNode[] {
+function withChapters(level: number, nodes: PathNode[], extra: { node: PathNode; ch: number }[]): PathNode[] {
   const out = [...nodes];
   for (const { node, ch } of extra) {
     if (out.some((n) => n.id === node.id)) continue;
-    let at = out.findIndex((n) => n.id === C(ch));
+    let at = out.findIndex((n) => n.id === CL(level, ch));
     while (at + 1 < out.length && out[at + 1].kind !== "cours" && !out[at + 1].optional) at++;
     out.splice(at + 1, 0, node);
   }
   return out;
 }
 const tierOpts = (d: Difficulte, s: Opts, m: Opts): Opts => (d === "moyen" ? s : d === "difficile" ? m : {});
-const NIVEAU_1_ALL = withChapters(NIVEAU_1_NODES, [
-  ...CONCEPTIONS.filter((m) => m.chapitre).map((m) => ({ ch: m.chapitre!, node: schema(m.id, [C(m.chapitre!)], tierOpts(m.difficulty, moyenS, sommetS)) })),
-  ...MONTAGES.filter((m) => m.chapitre).map((m) => ({ ch: m.chapitre!, node: montage(m.id, [C(m.chapitre!)], tierOpts(m.difficulty, moyenM, sommetM)) })),
-]);
 
-const NIVEAU_1: PathNode[] = [
-  ...NIVEAU_1_ALL,
-  {
-    id: "certif", level: 1, kind: "certif", ref: "niveau1", title: "Certification · Bases de l'électricité", goal: "Toutes les étapes du niveau validées, sommets facultatifs",
-    href: "/profil", after: NIVEAU_1_ALL.filter((n) => !n.optional).map((n) => n.id), branch: "certif",
-  },
+/** Les missions et montages d'un niveau, placés après leur section, avec les paliers qui s'ouvrent peu à peu. */
+function practice(level: number, tiers?: { moyenS: Opts; sommetS: Opts; moyenM: Opts; sommetM: Opts }) {
+  const ms = CONCEPTIONS.filter((m) => (m.level ?? 1) === level && m.chapitre);
+  const mo = MONTAGES.filter((m) => (m.level ?? 1) === level && m.chapitre);
+  const need = (ids: string[], k: number): Opts => (ids.length ? { need: { count: Math.min(k, ids.length), of: ids } } : {});
+  const t = tiers ?? {
+    moyenS: need(S(...ms.filter((m) => m.difficulty === "facile").map((m) => m.id)), 2),
+    sommetS: need(S(...ms.filter((m) => m.difficulty === "moyen").map((m) => m.id)), 2),
+    moyenM: need(MT(...mo.filter((m) => m.difficulty === "facile").map((m) => m.id)), 1),
+    sommetM: need(MT(...mo.filter((m) => m.difficulty === "moyen").map((m) => m.id)), 2),
+  };
+  return [
+    ...ms.map((m) => ({ ch: m.chapitre!, node: schema(m.id, [CL(level, m.chapitre!)], tierOpts(m.difficulty, t.moyenS, t.sommetS)) })),
+    ...mo.map((m) => ({ ch: m.chapitre!, node: montage(m.id, [CL(level, m.chapitre!)], tierOpts(m.difficulty, t.moyenM, t.sommetM)) })),
+  ];
+}
+
+const NIVEAU_1_ALL = withChapters(1, NIVEAU_1_NODES, practice(1, { moyenS, sommetS, moyenM, sommetM }));
+
+const certif = (level: number, title: string, nodes: PathNode[]): PathNode => ({
+  id: level === 1 ? "certif" : `n${level}-certif`, level, kind: "certif", ref: `niveau${level}`, title, goal: "Toutes les étapes du niveau validées, sommets facultatifs",
+  href: "/profil", after: nodes.filter((n) => !n.optional).map((n) => n.id), branch: "certif",
+});
+
+const NIVEAU_1: PathNode[] = [...NIVEAU_1_ALL, certif(1, "Certification · Fondements", NIVEAU_1_ALL)];
+
+/** Niveau 2 · Transistors bipolaires (chapitre 2 du livre, sections 2.1 à 2.6). */
+const C2 = (k: number) => CL(2, k);
+const NIVEAU_2_NODES: PathNode[] = [
+  cours(2, 1, ["certif"]),
+  defi("b-inter", [C2(1)]),
+  cours(2, 2, [C2(1)]),
+  defi("b-suiveur", [C2(2)]),
+  defi("b-source", [C2(2)]),
+  cours(2, 3, [C2(2)]),
+  defi("b-em", [C2(3)]),
+  defi("b-ec", [C2(3)]),
+  cours(2, 4, [C2(3)]),
+  cours(2, 5, [C2(4)]),
+  defi("b-cr", [C2(5)]),
+  cours(2, 6, [C2(5)]),
+  defi("b-eclair", ["defi-b-inter", "defi-b-suiveur", "defi-b-ec", "defi-b-cr"]),
 ];
-
-/** Une suite linéaire : chaque étape après la précédente. */
-const chain = (first: string[], nodes: ((after: string[]) => PathNode)[]) =>
-  nodes.reduce<PathNode[]>((out, f) => [...out, f(out.length ? [out.at(-1)!.id] : first)], []);
-
-/** Niveau 2 : on comprend le danger, on apprend à s'en protéger, puis on dimensionne. */
-const NIVEAU_2_NODES = chain(["certif"], [
-  (a) => cours(2, 1, a),
-  (a) => defi("corps", a),
-  (a) => cours(2, 2, a),
-  (a) => defi("regles", a),
-  (a) => cours(2, 3, a),
-  (a) => tableau("consigner", a),
-  (a) => tableau("etiquette", a),
-  (a) => cours(2, 4, a),
-  (a) => defi("ib", a),
-  (a) => mission2("garage", a),
-  (a) => tableau("differentiel", a),
-  (a) => cours(2, 5, a),
-  (a) => defi("chute", a),
-  (a) => mission2("prises-atelier", a),
-  (a) => mission2("plaque", a),
-  (a) => mission2("chauffe-eau", a),
-  (a) => cours(2, 6, a),
-  (a) => defi("terre", a),
-  (a) => mission2("abri", a),
-  (a) => defi("securite", a),
-]);
-const NIVEAU_2: PathNode[] = [
-  ...NIVEAU_2_NODES,
-  { id: "n2-certif", level: 2, kind: "certif", ref: "niveau2", title: "Certification · Prévention du risque électrique", goal: "Toutes les étapes du niveau validées", href: "/profil", after: [NIVEAU_2_NODES.at(-1)!.id], branch: "certif" },
-];
+const NIVEAU_2_ALL = withChapters(2, NIVEAU_2_NODES, practice(2));
+const NIVEAU_2: PathNode[] = [...NIVEAU_2_ALL, certif(2, "Certification · Transistors bipolaires", NIVEAU_2_ALL)];
 
 /** Le fil complet, tous niveaux à la suite : un niveau s'ouvre quand le précédent est certifié. */
 export const PARCOURS: PathNode[] = [...NIVEAU_1, ...NIVEAU_2];
@@ -241,7 +232,7 @@ export const LAST_LEVEL = 2;
 /** Contenus hors du fil, débloqués en bonus après une étape. */
 const BONUS: Record<string, string> = {
   "defi:resistance": "montage-courant",
-  "defi:couleurs": "cours-2",
+  "defi:couleurs": "cours-10",
   "defi:expert": "defi-eclair",
 };
 

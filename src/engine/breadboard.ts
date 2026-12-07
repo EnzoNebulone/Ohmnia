@@ -70,7 +70,7 @@ export const holeLabel = (h: HoleId) => {
   return `${p.row}${p.col}`;
 };
 
-export type PartKind = "resistor" | "led" | "wire" | "capacitor" | "diode";
+export type PartKind = "resistor" | "led" | "wire" | "capacitor" | "diode" | "transistor";
 
 export interface Part {
   id: string;
@@ -86,7 +86,18 @@ export interface Part {
   farads?: number;
   /** LED grillée, condensateur éclaté : ne conduit plus. */
   dead?: boolean;
+  /** Transistor en boîtier TO-92, face plate vers soi : a = émetteur, trou du milieu = base, b = collecteur. */
+  bjt?: "npn" | "pnp";
 }
+
+/** Le trou du milieu d'un transistor : sa base. */
+export function midHole(p: Pick<Part, "a" | "b">): HoleId {
+  const a = parseHole(p.a)!, b = parseHole(p.b)!;
+  return `${a.row}${(a.col + b.col) / 2}`;
+}
+
+/** Tous les trous qu'occupe une pièce. */
+export const holesOf = (p: Part): HoleId[] => (p.kind === "transistor" ? [p.a, midHole(p), p.b] : [p.a, p.b]);
 
 export interface Board {
   parts: Part[];
@@ -121,6 +132,7 @@ export function netlist(board: Board, opts: { withSource?: boolean } = {}): Comp
     else if (p.kind === "resistor") comps.push({ kind: "resistor", id: p.id, a, b, ohms: p.ohms ?? 1000, maxWatts: 0.25 });
     else if (p.kind === "capacitor") { if (!p.dead) comps.push({ kind: "capacitor", id: p.id, a, b, farads: p.farads ?? 1e-4, polarized: electro(p.farads ?? 1e-4), maxVolts: 25 }); }
     else if (p.kind === "diode") comps.push({ kind: "diode", id: p.id, anode: a, cathode: b, vf: 0.7, rs: 0.5, imax: 30 });
+    else if (p.kind === "transistor") { if (!p.dead) comps.push({ kind: "bjt", id: p.id, type: p.bjt ?? "npn", e: a, b: stripOf(midHole(p)), c: b }); }
     else if (!p.dead) comps.push({ kind: "led", id: p.id, anode: a, cathode: b, color: p.color ?? "rouge" });
   }
   return comps;
@@ -129,7 +141,7 @@ export function netlist(board: Board, opts: { withSource?: boolean } = {}): Comp
 export interface BoardState {
   /** Tension de chaque bande, par rapport au − de la pile. */
   volts: Record<string, number>;
-  parts: Record<string, { current: number; voltage: number; power: number; lit?: boolean; burnt?: boolean; overloaded?: boolean }>;
+  parts: Record<string, { current: number; voltage: number; power: number; lit?: boolean; burnt?: boolean; overloaded?: boolean; /** Transistor : courant de base. */ ib?: number }>;
   sourceCurrent: number;
   /** Pile en court-circuit (plus de 1 A). */
   short: boolean;
@@ -153,7 +165,7 @@ export function simulate(board: Board, probes?: Probes): BoardState {
     parts[p.id] = {
       current: c.current, voltage: c.voltage, power: c.power,
       lit: c.kind === "led" ? c.conducting && c.current > 0.0005 : undefined,
-      burnt: c.burnt, overloaded: c.overloaded,
+      burnt: c.burnt, overloaded: c.overloaded, ...(c.ib !== undefined ? { ib: c.ib } : {}),
     };
   }
   const sourceCurrent = r.components.pile?.current ?? 0;
@@ -168,7 +180,7 @@ function stateOf(board: Board, r: SolveResult): BoardState {
   for (const p of board.parts) {
     const c = r.components[p.id];
     if (!c) continue;
-    parts[p.id] = { current: c.current, voltage: c.voltage, power: c.power, lit: c.kind === "led" ? c.conducting && c.current > 0.0005 : undefined, burnt: c.burnt, overloaded: c.overloaded };
+    parts[p.id] = { current: c.current, voltage: c.voltage, power: c.power, lit: c.kind === "led" ? c.conducting && c.current > 0.0005 : undefined, burnt: c.burnt, overloaded: c.overloaded, ...(c.ib !== undefined ? { ib: c.ib } : {}) };
   }
   const sourceCurrent = r.components.pile?.current ?? 0;
   return { volts: r.voltages, parts, sourceCurrent, short: Math.abs(sourceCurrent) > 1 };
@@ -258,7 +270,17 @@ export function measure(board: Board, mode: MeterMode, red: HoleId, black: HoleI
 export function canPlace(board: Board, a: HoleId, b: HoleId): string | null {
   if (!parseHole(a) || !parseHole(b)) return "Trou inconnu.";
   if (a === b) return "Les deux pattes ne peuvent pas aller dans le même trou.";
-  const used = new Set(board.parts.flatMap((p) => [p.a, p.b]));
+  const used = new Set(board.parts.flatMap(holesOf));
   if (used.has(a) || used.has(b)) return "Ce trou est déjà occupé.";
+  return null;
+}
+
+/** Un transistor TO-92 : trois trous voisins d'une même rangée (émetteur, base, collecteur). */
+export function canPlaceTransistor(board: Board, a: HoleId, b: HoleId): string | null {
+  const pa = parseHole(a), pb = parseHole(b);
+  if (!pa || !pb || pa.rail || pb.rail) return "Un transistor se pique dans la zone centrale, pas sur un rail.";
+  if (pa.row !== pb.row || Math.abs(pa.col - pb.col) !== 2) return "Ses trois pattes vont dans trois trous voisins d'une même rangée : clique l'émetteur, puis le trou deux colonnes plus loin (collecteur).";
+  const used = new Set(board.parts.flatMap(holesOf));
+  if ([a, midHole({ a, b }), b].some((h) => used.has(h))) return "Un de ces trous est déjà occupé.";
   return null;
 }
