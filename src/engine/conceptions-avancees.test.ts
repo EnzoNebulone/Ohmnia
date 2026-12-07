@@ -124,7 +124,7 @@ const fails = (mi: ConceptionMission, parts: P[], v: Variant) => gradeConception
 describe("missions des chapitres 5 à 14", () => {
   it("chaque nouvelle mission a un chapitre et une solution", () => {
     for (const mi of AVANCEES) {
-      expect(mi.chapitre, mi.id).toBeGreaterThanOrEqual(5);
+      expect(mi.chapitre, mi.id).toBeGreaterThanOrEqual(1);
       expect(SOL[mi.id], mi.id).toBeDefined();
     }
   });

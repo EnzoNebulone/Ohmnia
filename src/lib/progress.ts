@@ -4,7 +4,7 @@
  */
 import { CONCEPTIONS } from "@/engine/conceptions";
 import { COURS } from "@/content/cours";
-import { LEGACY_FICHES } from "@/content/niveau-1/cours";
+import { LEGACY_FICHES, OLD_TO_SECTION } from "@/content/niveau-1/cours";
 import { PARCOURS, nodeDone, type NodeKind, type PathNode } from "./parcours";
 
 export type Goal = "decouverte" | "bricolage" | "reconversion" | "pro";
@@ -79,7 +79,7 @@ export interface CourseState {
 }
 
 /** Nombre de questions de chaque niveau avant la v2.1 : un chapitre sans faute à l'époque reste validé. */
-const LEGACY_QUIZ: Record<number, number> = { 1: 20, 2: 18 };
+const LEGACY_QUIZ: Record<number, number> = { 1: 20 };
 
 /** Le quiz du chapitre a-t-il été réussi sans faute ? */
 export function quizPassed(p: Progress, level: number, ch: number): boolean {
@@ -90,7 +90,7 @@ export function quizPassed(p: Progress, level: number, ch: number): boolean {
 }
 
 /** Version actuelle du cours du niveau 1. */
-export const COURS_V = 22;
+export const COURS_V = 30;
 
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
@@ -98,6 +98,15 @@ export const EMPTY_PROGRESS: Progress = {
   version: 2, profile: null, xp: 0, read: [], quiz: {}, missions: {}, tries: {}, bestDefi: 0, defiRecords: {}, montages: {}, courses: {},
   badges: [], badgeDates: {}, certificates: {}, activeDays: [], stats: EMPTY_STATS, updatedAt: 0, coursV: COURS_V,
 };
+
+/** v3.0 : une section du livre est acquise si tous les anciens chapitres qui la composent l'étaient. */
+function remapSections(old: number[] | undefined): number[] {
+  const set = new Set(Array.isArray(old) ? old : []);
+  return COURS[1].chapitres.map((_, k) => k + 1).filter((sec) => {
+    const from = OLD_TO_SECTION.map((s, c) => [s, c] as const).filter(([s, c]) => c > 0 && s === sec).map(([, c]) => c);
+    return from.length > 0 && from.every((c) => set.has(c));
+  });
+}
 
 /** Remet d'aplomb une progression lue (version 1 ou fichier importé) en complétant les champs manquants. */
 export function migrate(raw: unknown): Progress {
@@ -124,6 +133,21 @@ export function migrate(raw: unknown): Progress {
       return old.length > 0 && old.every(([, i]) => p.read.includes(i));
     });
     p.acquis = [...new Set([...(Array.isArray(r.acquis) ? r.acquis : []), ...acquis])];
+    p.quizPassed = remapSections(r.quizPassed);
+    p.coursV = COURS_V;
+  } else if (r.coursV < 30) {
+    // v3.0 : le niveau 1 suit les sections 1.1 à 1.10 du livre. Une section est acquise
+    // si tous les anciens chapitres qui la composent l'étaient.
+    const remap = remapSections;
+    const oldDone = new Set([...(r.acquis ?? []), ...(r.quizPassed ?? [])]);
+    const allOld = OLD_TO_SECTION.every((_, c) => c === 0 || oldDone.has(c));
+    p.acquis = [...remap(r.acquis), ...(allOld ? [9] : [])];
+    p.quizPassed = remap(r.quizPassed);
+    // L'ancien niveau 2 « Sécurité et matériel » n'existe plus.
+    const { 2: _old, ...courses } = p.courses;
+    p.courses = courses;
+    const { niveau2: _cert, ...certificates } = p.certificates ?? {};
+    p.certificates = certificates;
     p.coursV = COURS_V;
   }
   if (p.profile && (typeof p.profile.name !== "string" || !p.profile.name.trim())) p.profile = null;
@@ -235,14 +259,23 @@ export const BADGES: Badge[] = [
   { id: "depanneur", name: "Dépanneur", description: "Trouver le départ qui fait sauter le différentiel" },
 ];
 
+/** Un niveau par chapitre de « The Art of Electronics » (3e éd.). */
 export const LEVELS = [
-  { name: "Fondamentaux", cert: "Bases de l'électricité" },
-  { name: "Sécurité et matériel", cert: "Prévention du risque électrique" },
-  { name: "Électricité domestique", cert: "Installateur résidentiel" },
-  { name: "Électronique analogique", cert: "Électronique de base" },
-  { name: "Électronique numérique", cert: "Électronique embarquée" },
-  { name: "Électrotechnique", cert: "Électrotechnicien" },
-  { name: "Armoire et automatisme", cert: "Expert câblage industriel" },
+  { name: "Fondements", cert: "Fondements de l'électronique" },
+  { name: "Transistors bipolaires", cert: "Transistors bipolaires" },
+  { name: "Transistors à effet de champ", cert: "Transistors à effet de champ" },
+  { name: "Amplificateurs opérationnels", cert: "Amplificateurs opérationnels" },
+  { name: "Circuits de précision", cert: "Circuits de précision" },
+  { name: "Filtres", cert: "Filtres" },
+  { name: "Oscillateurs et temporisateurs", cert: "Oscillateurs et temporisateurs" },
+  { name: "Techniques faible bruit", cert: "Faible bruit" },
+  { name: "Régulation et alimentations", cert: "Alimentations" },
+  { name: "Logique numérique", cert: "Logique numérique" },
+  { name: "Logique programmable", cert: "Logique programmable" },
+  { name: "Interfaces logiques", cert: "Interfaces logiques" },
+  { name: "Numérique et analogique", cert: "Conversion analogique-numérique" },
+  { name: "Ordinateurs et liaisons", cert: "Liaisons de données" },
+  { name: "Microcontrôleurs", cert: "Microcontrôleurs" },
 ];
 
 export interface Criterion {
@@ -297,17 +330,19 @@ export function skills(p: Progress): Skill[] {
   const read = (i: number) => (p.read.includes(i) ? 1 : 0);
   const quiz = (ch: number) => (quizPassed(p, 1, ch) ? 1 : 0);
   const stars = (id: string) => (p.missions[id] ?? 0) / 3;
-  const allStars = CONCEPTIONS.reduce((s, m) => s + stars(m.id), 0) / CONCEPTIONS.length;
+  const level1 = CONCEPTIONS.filter((m) => (m.level ?? 1) === 1);
+  const allStars = level1.reduce((s, m) => s + stars(m.id), 0) / level1.length;
   const defi = Math.min(p.bestDefi / 8, 1);
   return [
-    { name: "Loi d'Ohm", level: 1, value: pct(0.2 * read(0) + 0.2 * read(1) + 0.2 * quiz(1) + 0.4 * defi), detail: "Fiches 1 et 2, quiz, défi" },
+    { name: "Loi d'Ohm", level: 1, value: pct(0.2 * read(0) + 0.2 * read(1) + 0.2 * quiz(2) + 0.4 * defi), detail: "Section 1.2, quiz, défi" },
     { name: "Puissance et échauffement", level: 1, value: pct(0.4 * read(2) + 0.3 * defi + 0.3 * allStars), detail: "Fiche 3, défi, missions" },
-    { name: "LED et résistance de limitation", level: 1, value: pct(0.2 * read(3) + 0.3 * quiz(1) + 0.5 * allStars), detail: "Fiche 4, quiz, missions" },
+    { name: "LED et résistance de limitation", level: 1, value: pct(0.2 * read(3) + 0.3 * quiz(2) + 0.5 * allStars), detail: "Section 1.2, quiz, missions" },
     { name: "Montage en série", level: 1, value: pct((stars("escalier") + stars("sch-deux-mains") + stars("sch-guirlande")) / 3), detail: "Missions escalier, deux mains, guirlande" },
-    { name: "Lecture et conception de schémas", level: 1, value: pct(allStars), detail: `${CONCEPTIONS.length} missions de conception` },
-    { name: "Prévention du risque électrique", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && (n.kind === "montage" || ["2.1", "2.2", "2.3"].includes(n.ref)))), detail: "Cours 1 à 3, consignations sur l'établi" },
-    { name: "Protections et dimensionnement", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && (n.kind === "mission" || ["2.4", "2.5", "2.6", "ib", "chute", "terre"].includes(n.ref)))), detail: "Cours 4 à 6, missions, défis" },
-    { name: "Lecture de schémas", level: 3, value: 0, detail: "Niveau 3" },
-    { name: "Dépannage méthodique", level: 7, value: 0, detail: "Niveau 7" },
+    { name: "Lecture et conception de schémas", level: 1, value: pct(allStars), detail: `${level1.length} missions de conception` },
+    { name: "Transistor en commutation", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && (["2.1", "b-inter"].includes(n.ref) || n.ref.includes("inter") || n.ref.includes("relais")))), detail: "Section 2.1, défi Interrupteur, missions de commutation" },
+    { name: "Amplificateurs à transistors", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && ["2.2", "2.3", "2.4", "b-suiveur", "b-ec", "b-em"].includes(n.ref))), detail: "Sections 2.2 à 2.4, défis" },
+    { name: "Contre-réaction et circuits complets", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && ["2.5", "2.6", "b-cr"].includes(n.ref))), detail: "Sections 2.5 et 2.6" },
+    { name: "Transistors à effet de champ", level: 3, value: 0, detail: "Niveau 3" },
+    { name: "Amplificateurs opérationnels", level: 4, value: 0, detail: "Niveau 4" },
   ];
 }

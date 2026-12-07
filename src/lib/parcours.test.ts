@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_PROGRESS, criteriaLevel1, levelProgress } from "./progress";
 import { PARCOURS, access, currentIndex, currentLevel, levelNodes, pathState } from "./parcours";
 import { COURS } from "@/content/cours";
-import { MISSIONS_2 } from "@/content/niveau-2/missions";
-import { SCENARIOS } from "@/content/niveau-2/tableau";
 import { criteria } from "./progress";
 import { FICHES, QUIZ } from "@/content/niveau-1";
 import { MONTAGES } from "@/content/niveau-1/montages";
@@ -26,9 +24,9 @@ describe("fil conducteur", () => {
     expect(new Set(PARCOURS.map((n) => n.id)).size).toBe(PARCOURS.length);
     const ids = new Set(PARCOURS.map((n) => n.id));
     for (const n of PARCOURS) for (const a of [...n.after, ...(n.need?.of ?? [])]) expect(ids.has(a), `${n.id} → ${a}`).toBe(true);
-    // Chaque mission et chaque montage du niveau 1 est dans l'arbre.
-    for (const m of CONCEPTIONS) expect(ids.has(`mission-${m.id}`), m.id).toBe(true);
-    for (const m of MONTAGES) expect(ids.has(`montage-${m.id}`), m.id).toBe(true);
+    // Chaque mission et chaque montage est dans l'arbre, à son niveau.
+    for (const m of CONCEPTIONS) expect(PARCOURS.find((n) => n.id === `mission-${m.id}`)?.level, m.id).toBe(m.level ?? 1);
+    for (const m of MONTAGES) expect(PARCOURS.find((n) => n.id === `montage-${m.id}`)?.level, m.id).toBe(m.level ?? 1);
     expect(PARCOURS[0].kind).toBe("cours");
     expect(PARCOURS.at(-1)!.kind).toBe("certif");
   });
@@ -60,7 +58,8 @@ describe("arbre", () => {
     const open = openNodes(upTo(2));
     expect(open.length).toBeGreaterThanOrEqual(4);
     expect(new Set(open.map((n) => n.branch)).size).toBeGreaterThanOrEqual(3);
-    expect(unlockedBy(upTo(2), "cours-2").map((n) => n.id)).toEqual(expect.arrayContaining(["mission-sch-torche", "mission-cabane", "mission-ventilo", "defi-led", "cours-3"]));
+    expect(unlockedBy(upTo(1), "cours-1").map((n) => n.id)).toEqual(expect.arrayContaining(["mission-sch-torche", "mission-cabane", "mission-ventilo", "cours-2"]));
+    expect(unlockedBy(upTo(2), "cours-2").map((n) => n.id)).toEqual(expect.arrayContaining(["defi-led", "defi-courant", "montage-premiere-led", "cours-3"]));
   });
   it("un palier moyen demande quelques réussites du palier facile", () => {
     const p = upTo(4);
@@ -96,14 +95,21 @@ describe("niveau 2", () => {
     const c = COURS[2];
     const all = {
       ...certified,
-      courses: { 2: { read: c.fiches.map((_, i) => i), quiz: Object.fromEntries(c.quiz.map((q, i) => [i, q.answer])) } },
-      missions: { ...certified.missions, ...Object.fromEntries(MISSIONS_2.map((m) => [m.id, 2])) },
-      montages: { ...certified.montages, ...Object.fromEntries(SCENARIOS.map((m) => [m.id, 1])) },
-      defiRecords: { ...certified.defiRecords, corps: 7, regles: 8, ib: 7, chute: 7, terre: 9, securite: 6 },
+      courses: { 2: { read: c.fiches.map((_, i) => i), quiz: {}, passed: c.chapitres.map((_, k) => k + 1) } },
+      missions: { ...certified.missions, ...Object.fromEntries(CONCEPTIONS.filter((m) => m.level === 2).map((m) => [m.id, 2])) },
+      montages: { ...certified.montages, ...Object.fromEntries(MONTAGES.filter((m) => m.level === 2).map((m) => [m.id, 1])) },
+      defiRecords: { ...certified.defiRecords, "b-inter": 9, "b-suiveur": 9, "b-source": 9, "b-ec": 9, "b-em": 9, "b-cr": 9, "b-eclair": 9 },
     };
     expect(currentIndex(all)).toBe(PARCOURS.length - 1);
     expect(criteria(all, 2).every((x) => x.ok)).toBe(true);
     expect(levelProgress(all)[1]).toBe(1);
+  });
+  it("chaque section du niveau 2 a du cours, et les missions s'ouvrent après leur section", () => {
+    const n2 = levelNodes(2);
+    expect(n2.filter((n) => n.kind === "cours").map((n) => n.ref)).toEqual(["2.1", "2.2", "2.3", "2.4", "2.5", "2.6"]);
+    expect(n2.find((n) => n.id === "mission-b-commande")!.after).toEqual(["n2-cours-1"]);
+    expect(n2.find((n) => n.id === "montage-b-m-miroir")!.after).toEqual(["n2-cours-4"]);
+    for (const d of ["facile", "moyen", "difficile"]) expect(n2.filter((n) => n.difficulty === d).length).toBeGreaterThanOrEqual(3);
   });
 });
 

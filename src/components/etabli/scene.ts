@@ -37,7 +37,7 @@ export interface SceneInput {
   /** Action de l'outil en main, pour le mettre en évidence. */
   tool: string;
   fuse: boolean;
-  tray: { resistors: number[]; leds: LedColor[]; caps?: number[]; diodes?: boolean; hideValues?: boolean };
+  tray: { resistors: number[]; leds: LedColor[]; caps?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: ("npn" | "pnp")[] };
   /** Générateur à la place de la pile (son affichage), ou null pour la pile 9 V. */
   gen?: string | null;
   /** Oscilloscope sur la table : où sont la pointe et la pince de masse. */
@@ -520,6 +520,8 @@ export class EtabliScene {
         });
       } else if (p.kind === "capacitor") {
         this.capacitorMesh(g, p, a, b, mid);
+      } else if (p.kind === "transistor") {
+        this.transistorMesh(g, p, a, b, mid);
       } else if (p.kind === "diode") {
         const y = 0.8;
         const dir = b.clone().sub(a).normalize();
@@ -587,6 +589,37 @@ export class EtabliScene {
     }
   }
 
+
+  /** Transistor TO-92 : demi-cylindre noir debout, face plate vers l'avant, trois pattes (E, B, C). Noirci s'il a claqué. */
+  private transistorMesh(g: THREE.Group, p: Part, a: THREE.Vector3, b: THREE.Vector3, mid: THREE.Vector3) {
+    const y = 1.0, h = 1.3, r = 0.62;
+    const dir = b.clone().sub(a).normalize();
+    for (const q of [a, mid, b]) g.add(this.leg(q, q.clone().lerp(mid, 0.55).setY(y)));
+    const dead = !!p.dead;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: dead ? 0x2a1d14 : 0x151517, roughness: 0.5, side: THREE.DoubleSide }));
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(2 * r, h), new THREE.MeshStandardMaterial({ color: dead ? 0x3a2a1a : 0x222226, roughness: 0.6, side: THREE.DoubleSide }));
+    // Demi-cylindre : la face plate regarde vers l'avant de la table (+z), le dos arrondi vers l'arrière.
+    const ang = Math.atan2(dir.z, dir.x);
+    body.rotation.y = -ang + Math.PI / 2;
+    face.rotation.y = -ang;
+    body.position.copy(mid).setY(y + h / 2);
+    face.position.copy(mid).setY(y + h / 2);
+    body.castShadow = true;
+    g.add(body, face);
+    const name = (p.bjt ?? "npn") === "pnp" ? "3906" : "3904";
+    g.add(this.label(name, mid.x, mid.z + 1.3, 1.8, "#9a9aa0"));
+    g.add(this.label("E", a.x, a.z + 0.9, 0.7, "#f2f2f2"), this.label("B", mid.x, mid.z + 0.9, 0.7, "#f2f2f2"), this.label("C", b.x, b.z + 0.9, 0.7, "#f2f2f2"));
+    if (dead) {
+      const soot = new THREE.Mesh(new THREE.CircleGeometry(1.4, 24), new THREE.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: 0.75, depthWrite: false }));
+      soot.rotation.x = -Math.PI / 2;
+      soot.position.copy(mid).setY(0.03);
+      g.add(soot);
+      if (!this.deadSeen.has(p.id)) {
+        this.deadSeen.add(p.id);
+        if (this.built) { this.fx.burst(mid.clone().setY(y + h), 0xff7a1a); this.fx.spark(mid.clone().setY(y + h)); }
+      }
+    }
+  }
 
   /** Condensateur : électrolytique bleu debout (bande − côté b), ou céramique jaune. Éclaté s'il est mort. */
   private capacitorMesh(g: THREE.Group, p: Part, a: THREE.Vector3, b: THREE.Vector3, mid: THREE.Vector3) {
@@ -1009,7 +1042,7 @@ export class EtabliScene {
     base.receiveShadow = true;
     this.trayGroup.add(base);
     const y0 = FRONT_Y + 0.8;
-    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.diodes ? 1 : 0);
+    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0);
     const rowX = (i: number) => (items <= 5 ? 4 + i * 2.4 : -2 + i * Math.min(2.4, 18 / items));
     // Bobines de fil.
     WIRE_COLORS.forEach(([c, name], i) => {
@@ -1083,6 +1116,25 @@ export class EtabliScene {
       this.trayGroup.add(tag);
       this.trayGroup.add(this.tool(g, "tool:diode", "Diode 1N4007 : clique l'anode, puis la cathode (bague grise)"));
     }
+    // Transistors, à la suite.
+    (tray.transistors ?? []).forEach((t, i) => {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.3, 24, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.5, side: THREE.DoubleSide }));
+      body.rotation.y = Math.PI / 2;
+      body.position.y = 1.2;
+      g.add(body);
+      for (const dx of [-0.4, 0, 0.4]) {
+        const lead = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.2, 6), new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.9, roughness: 0.3 }));
+        lead.position.set(dx, 0.3, 0);
+        g.add(lead);
+      }
+      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.diodes ? 1 : 0) + i);
+      g.position.set(x, y0, 14.6);
+      const tag = this.label(t.toUpperCase(), x, 16.4, 2.2, "#f2f2f2");
+      tag.position.y = y0 + 0.02;
+      this.trayGroup.add(tag);
+      this.trayGroup.add(this.tool(g, `tool:transistor:${t}`, `Transistor ${t.toUpperCase()} (${t === "npn" ? "2N3904" : "2N3906"}), face plate vers toi : émetteur, base, collecteur de gauche à droite. Clique l'émetteur, puis le collecteur.`));
+    });
     // Résistances, couchées, étiquetées.
     const n = tray.resistors.length;
     const step = Math.min(2.6, 31 / Math.max(n, 1));
@@ -1158,7 +1210,7 @@ export class EtabliScene {
     const inp = this.input;
     if (!inp?.pending || !this.hovered || this.hovered === inp.pending) return;
     const [, kind, value] = inp.tool.split(":");
-    if (!["wire", "resistor", "led", "capacitor", "diode"].includes(kind)) return;
+    if (!["wire", "resistor", "led", "capacitor", "diode", "transistor"].includes(kind)) return;
     const a = holePos(inp.pending);
     const b = holePos(this.hovered);
     const same = kind !== "wire" && stripOf(inp.pending) === stripOf(this.hovered);

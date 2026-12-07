@@ -9,6 +9,7 @@ const R = (id: string, a: string, b: string, ohms: number): Part => ({ id, kind:
 const L = (id: string, a: string, b: string, color: Part["color"]): Part => ({ id, kind: "led", a, b, color });
 const C = (id: string, a: string, b: string, farads: number): Part => ({ id, kind: "capacitor", a, b, farads });
 const D = (id: string, a: string, b: string): Part => ({ id, kind: "diode", a, b });
+const Q = (id: string, e: string, c: string, bjt: "npn" | "pnp" = "npn"): Part => ({ id, kind: "transistor", a: e, b: c, bjt });
 const add = (...x: Part[]) => (ps: Part[]) => [...ps, ...x];
 const del = (...ids: string[]) => (ps: Part[]) => ps.filter((p) => !ids.includes(p.id));
 
@@ -37,6 +38,13 @@ const SOLUTIONS: Record<string, Step[]> = {
   "rc-oscillo": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b8", 10000), C("c", "c8", "T-:9", 100e-6)), scope: ["d8", "T-:20"] }, { power: true, run: 3 }],
   "redresseur-oscillo": [{ parts: add(D("d", "T+:2", "a5"), C("c", "b5", "T-:5", 1000e-6), R("r", "c5", "T-:7", 1000)), scope: ["d5", "T-:20"], power: true, run: 0.5 }],
   "passe-bas-oscillo": [{ parts: add(R("r", "T+:2", "a8", 4700), C("c", "b8", "T-:8", 470e-9)), scope: ["c8", "T-:20"], power: true, run: 0.12 }],
+  // Niveau 2 · transistors bipolaires.
+  "b-m-inter": [{ parts: add(Q("q", "a10", "a12"), W("e", "b10", "T-:10"), R("rb", "T+:15", "b11", 4700), W("w1", "T+:2", "a2"), R("rc", "b2", "b7", 470), L("d", "c7", "d12", "rouge")), power: true, m: ["V", "e12", "e10"] }],
+  "b-m-beta": [{ power: true, parts: del("wb") }, { m: ["A", "T+:15", "c15"] }, { parts: add(W("wb", "T+:15", "a15")) }, { parts: del("wc") }, { m: ["A", "T+:2", "c2"] }, { parts: add(W("wc", "T+:2", "a2")) }],
+  "b-m-suiveur": [{ parts: add(Q("q", "a10", "a12"), R("r1", "T+:15", "b11", 10000), R("r2", "c11", "T-:16", 4700), W("c", "b12", "T+:11"), R("re", "c10", "T-:9", 1000)), power: true, m: ["V", "e11", "T-:20"] }, { m: ["V", "e10", "T-:20"] }],
+  "b-m-source": [{ parts: add(Q("q", "a10", "a12"), R("r1", "T+:15", "b11", 4700), R("r2", "c11", "T-:16", 2200), R("re", "b10", "T-:9", 220), L("d", "c7", "d12", "rouge")), power: true, m: ["A", "T+:7", "b7"] }, { parts: add(W("w", "T+:7", "a7")) }],
+  "b-m-darlington": [{ parts: add(Q("q1", "a10", "a12"), Q("q2", "a14", "a16"), W("eb", "b10", "b15"), W("cc", "b12", "b16"), R("rb", "T+:13", "c11", 470000), W("w1", "T+:2", "a2"), R("rc", "b2", "b7", 470), L("d", "c7", "c16", "rouge"), W("e", "b14", "T-:14")), power: true }],
+  "b-m-miroir": [{ parts: add(Q("q1", "a10", "a12"), Q("q2", "a14", "a16"), W("bc", "b11", "b12"), W("bb", "c11", "b15"), W("e1", "c10", "T-:10"), W("e2", "b14", "T-:14"), R("rp", "T+:13", "c12", 820), W("w", "T+:17", "a17"), L("d", "b17", "c16", "rouge")), power: true }],
   "blanches-serie": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 220), L("d1", "c7", "c11", "blanc"), L("d2", "d11", "d15", "blanc"), W("w2", "e15", "T-:15")), power: true }],
 };
 

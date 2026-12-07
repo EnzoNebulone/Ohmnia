@@ -1,0 +1,235 @@
+/** Schémas du niveau 2 · Transistors bipolaires. */
+import { ACC, AC, Axes, BLUE, C, D, Dot, Frame, Gnd, I, INK, Lamp, MUT, OK, Plot, Q, R, RED, T, U, W } from "./parts";
+
+const TAU = Math.PI * 2;
+
+export const S3 = {
+  "bjt-symbole": () => (
+    <Frame w={560} h={240} label="NPN et PNP : la flèche est sur l'émetteur, elle indique le sens du courant">
+      <Q at={[150, 120]} label="NPN" />
+      <T at={[95, 112]} c={MUT} size={12}>B</T><T at={[175, 70]} c={MUT} size={12}>C</T><T at={[175, 178]} c={MUT} size={12}>E</T>
+      <Q at={[390, 120]} pnp label="PNP" />
+      <T at={[335, 112]} c={MUT} size={12}>B</T><T at={[415, 70]} c={MUT} size={12}>C</T><T at={[415, 178]} c={MUT} size={12}>E</T>
+      <T at={[280, 225]} c={ACC} bold>IE = IC + IB   ·   IC = β × IB</T>
+    </Frame>
+  ),
+  "bjt-regles": () => (
+    <Frame w={580} h={250} label="Les règles du NPN : collecteur plus positif, jonction BE passante, IC = β IB">
+      <W p={[[300, 30], [300, 60]]} /><T at={[300, 22]} c={INK}>+VCC</T>
+      <R a={[300, 60]} b={[300, 100]} label="RC" labelSide={1} />
+      <Q at={[288, 140]} />
+      <W p={[[300, 180], [300, 210]]} /><Gnd at={[300, 210]} />
+      <W p={[[150, 140], [258, 140]]} /><R a={[150, 140]} b={[250, 140]} label="RB" />
+      <I at={[215, 140]} label="IB" c={OK} />
+      <I at={[300, 80]} dir="down" label="IC" />
+      <T at={[470, 80]} c={INK} size={13}>{"1. VC > VE"}</T>
+      <T at={[470, 110]} c={INK} size={13}>2. VBE ≈ 0,6 V</T>
+      <T at={[470, 140]} c={INK} size={13}>3. IC ≈ β × IB</T>
+      <T at={[470, 170]} c={MUT} size={12}>(β ≈ 100 à 300, très variable)</T>
+    </Frame>
+  ),
+  "bjt-inter": () => (
+    <Frame w={560} h={260} label="Transistor en interrupteur : un petit courant de base commande une charge">
+      <W p={[[320, 30], [320, 50]]} /><T at={[320, 22]} c={INK}>+12 V</T>
+      <Lamp a={[320, 50]} b={[320, 110]} label="charge" labelSide={1} on />
+      <Q at={[308, 150]} />
+      <W p={[[320, 190], [320, 220]]} /><Gnd at={[320, 220]} />
+      <W p={[[110, 150], [140, 150]]} /><T at={[90, 154]} c={INK}>5 V</T>
+      <R a={[140, 150]} b={[278, 150]} label="RB" sub="1 kΩ" />
+      <T at={[470, 110]} c={ACC} bold>saturé :</T>
+      <T at={[470, 135]} c={INK} size={13}>VCE ≈ 0,1 V</T>
+      <T at={[470, 160]} c={INK} size={13}>IB ≥ IC / 10</T>
+    </Frame>
+  ),
+  "bjt-suiveur": () => (
+    <Frame w={560} h={260} label="Suiveur d'émetteur : la sortie recopie l'entrée, 0,6 V plus bas">
+      <W p={[[300, 30], [300, 110]]} /><T at={[300, 22]} c={INK}>+VCC</T>
+      <Q at={[288, 150]} />
+      <W p={[[300, 190], [300, 200]]} /><Dot at={[300, 200]} />
+      <R a={[300, 200]} b={[300, 240]} label="RE" labelSide={1} />
+      <W p={[[300, 200], [400, 200]]} /><T at={[430, 204]} c={ACC} bold>Vs = Ve − 0,6</T>
+      <W p={[[150, 150], [258, 150]]} /><T at={[130, 154]} c={INK}>Ve</T>
+      <Plot x={40} y={40} w={140} h={60} from={0} to={2} min={-1.4} max={1.4} f={(t) => Math.sin(TAU * t)} c={BLUE} />
+      <Plot x={400} y={60} w={140} h={60} from={0} to={2} min={-1.4} max={1.4} f={(t) => Math.sin(TAU * t) - 0.4} c={ACC} />
+    </Frame>
+  ),
+  "bjt-source": () => (
+    <Frame w={560} h={270} label="Source de courant : la charge reçoit (VB − 0,6) / RE, quelle que soit sa valeur">
+      <W p={[[300, 30], [300, 50]]} /><T at={[300, 22]} c={INK}>+VCC</T>
+      <R a={[300, 50]} b={[300, 110]} label="charge" labelSide={1} />
+      <Q at={[288, 150]} />
+      <R a={[300, 190]} b={[300, 240]} label="RE" labelSide={1} />
+      <Gnd at={[300, 240]} />
+      <W p={[[180, 150], [258, 150]]} /><Dot at={[180, 150]} />
+      <D a={[180, 230]} b={[180, 150]} zener label="VB fixe" labelSide={-1} />
+      <Gnd at={[180, 230]} />
+      <I at={[300, 125]} dir="down" label="I constant" />
+      <T at={[460, 160]} c={ACC} bold>I = (VB − 0,6) / RE</T>
+    </Frame>
+  ),
+  "bjt-ec": () => (
+    <Frame w={600} h={280} label="Amplificateur à émetteur commun : gain ≈ − RC / RE">
+      <W p={[[110, 30], [500, 30]]} /><T at={[60, 34]} c={INK}>+VCC</T>
+      <R a={[150, 30]} b={[150, 110]} label="R1" labelSide={-1} />
+      <R a={[150, 150]} b={[150, 240]} label="R2" labelSide={-1} />
+      <W p={[[150, 110], [150, 150]]} /><Dot at={[150, 130]} />
+      <W p={[[150, 130], [278, 130]]} />
+      <C a={[70, 130]} b={[150, 130]} label="C" />
+      <T at={[40, 134]} c={INK}>Ve</T>
+      <R a={[290, 30]} b={[290, 90]} label="RC" labelSide={1} />
+      <Q at={[278, 130]} />
+      <R a={[290, 170]} b={[290, 240]} label="RE" labelSide={1} />
+      <W p={[[150, 240], [290, 240]]} /><Gnd at={[220, 240]} />
+      <Dot at={[290, 90]} /><W p={[[290, 90], [420, 90]]} /><T at={[450, 94]} c={ACC} bold>Vs</T>
+      <T at={[480, 170]} c={ACC} bold>G = − RC / RE</T>
+      <T at={[480, 195]} c={MUT} size={12}>R1, R2 : polarisation</T>
+    </Frame>
+  ),
+  "bjt-ebers": () => (
+    <Frame w={560} h={260} label="Ebers et Moll : IC croît exponentiellement avec VBE (×10 tous les 60 mV)">
+      <Axes x={60} y={20} w={460} h={200} xl="VBE" yl="IC" />
+      <Plot x={60} y={20} w={440} h={200} from={0.5} to={0.72} min={0} max={1} f={(v) => Math.min(1, Math.exp((v - 0.72) / 0.026) * 1)} />
+      <T at={[380, 120]} c={INK} size={13}>IC = IS · exp(VBE / VT)</T>
+      <T at={[380, 145]} c={MUT} size={12}>VT = 25 mV à 20 °C</T>
+      <T at={[380, 170]} c={ACC} bold>re = 25 mV / IC</T>
+    </Frame>
+  ),
+  "bjt-pushpull": () => (
+    <Frame w={560} h={280} label="Push-pull : un NPN pousse, un PNP tire ; deux diodes suppriment la zone morte">
+      <W p={[[300, 30], [300, 60]]} /><T at={[300, 22]} c={INK}>+VCC</T>
+      <Q at={[288, 100]} />
+      <W p={[[300, 140], [300, 160]]} /><Dot at={[300, 150]} />
+      <Q at={[288, 200]} pnp flip />
+      <W p={[[300, 240], [300, 260]]} /><T at={[300, 275]} c={INK}>−VCC</T>
+      <W p={[[300, 150], [420, 150]]} /><R a={[420, 150]} b={[420, 230]} label="HP" labelSide={1} /><Gnd at={[420, 230]} />
+      <D a={[200, 100]} b={[200, 150]} /><D a={[200, 150]} b={[200, 200]} />
+      <W p={[[200, 100], [258, 100]]} /><W p={[[200, 200], [258, 200]]} />
+      <W p={[[120, 150], [200, 150]]} /><T at={[100, 154]} c={INK}>Ve</T>
+      <Plot x={430} y={40} w={110} h={60} from={0} to={2} min={-1.3} max={1.3} f={(t) => { const v = Math.sin(TAU * t); return Math.abs(v) < 0.3 ? 0 : v - Math.sign(v) * 0.3; }} c={RED} />
+      <T at={[485, 115]} c={RED} size={11}>sans diodes</T>
+    </Frame>
+  ),
+  "bjt-darlington": () => (
+    <Frame w={520} h={250} label="Darlington : deux transistors, les gains se multiplient">
+      <W p={[[260, 30], [360, 30]]} /><T at={[400, 34]} c={INK}>C</T>
+      <Q at={[188, 110]} />
+      <W p={[[200, 70], [200, 30]]} /><W p={[[200, 30], [260, 30]]} />
+      <W p={[[200, 150], [200, 170]]} /><W p={[[200, 170], [298, 170]]} />
+      <W p={[[310, 30], [310, 130]]} />
+      <Q at={[298, 170]} />
+      <W p={[[310, 210], [310, 230]]} /><T at={[330, 235]} c={INK}>E</T>
+      <W p={[[100, 110], [158, 110]]} /><T at={[85, 114]} c={INK}>B</T>
+      <T at={[430, 120]} c={ACC} bold>β ≈ β1 × β2</T>
+      <T at={[430, 145]} c={MUT} size={12}>VBE ≈ 1,2 V</T>
+    </Frame>
+  ),
+  "bjt-diff": () => (
+    <Frame w={580} h={280} label="Paire différentielle : elle amplifie la différence V1 − V2">
+      <W p={[[150, 30], [430, 30]]} /><T at={[100, 34]} c={INK}>+VCC</T>
+      <R a={[200, 30]} b={[200, 90]} label="RC" labelSide={-1} />
+      <R a={[380, 30]} b={[380, 90]} label="RC" labelSide={1} />
+      <Q at={[188, 130]} />
+      <g transform="translate(580 0) scale(-1 1)"><Q at={[188, 130]} /></g>
+      <W p={[[200, 170], [200, 190], [380, 190], [380, 170]]} /><Dot at={[290, 190]} />
+      <R a={[290, 190]} b={[290, 250]} label="queue" labelSide={1} />
+      <T at={[290, 270]} c={INK}>−VEE</T>
+      <W p={[[110, 130], [158, 130]]} /><T at={[90, 134]} c={INK}>V1</T>
+      <W p={[[422, 130], [470, 130]]} /><T at={[490, 134]} c={INK}>V2</T>
+      <Dot at={[380, 90]} /><W p={[[380, 90], [470, 90]]} /><T at={[500, 94]} c={ACC} bold>Vs</T>
+    </Frame>
+  ),
+  "bjt-miroir": () => (
+    <Frame w={540} h={260} label="Miroir de courant : le second transistor recopie le courant du premier">
+      <W p={[[120, 30], [420, 30]]} /><T at={[80, 34]} c={INK}>+VCC</T>
+      <R a={[180, 30]} b={[180, 110]} label="Rprog" labelSide={-1} />
+      <R a={[380, 30]} b={[380, 110]} label="charge" labelSide={1} />
+      <g transform="translate(360 0) scale(-1 1)"><Q at={[168, 150]} /></g>
+      <Q at={[368, 150]} />
+      <W p={[[180, 110], [180, 130]]} />
+      <W p={[[180, 120], [230, 120], [230, 150], [338, 150]]} /><Dot at={[180, 120]} />
+      <W p={[[192, 150], [210, 150]]} />
+      <W p={[[180, 190], [180, 220], [380, 220], [380, 190]]} /><Gnd at={[280, 220]} />
+      <T at={[280, 250]} c={ACC} bold>Icharge ≈ Iprog = (VCC − 0,6) / Rprog</T>
+    </Frame>
+  ),
+  "bjt-cr": () => (
+    <Frame w={560} h={220} label="Contre-réaction : on compare la sortie à l'entrée et on corrige">
+      <rect x={220} y={60} width={120} height={70} rx={8} fill="#1a1a1c" stroke={ACC} strokeWidth={2.2} />
+      <T at={[280, 102]} c={ACC} bold>A</T>
+      <circle cx={140} cy={95} r={16} fill="#1a1a1c" stroke={INK} strokeWidth={2.2} /><T at={[140, 100]} c={INK}>Σ</T>
+      <W p={[[60, 95], [124, 95]]} /><T at={[45, 99]} c={INK}>Ve</T>
+      <W p={[[156, 95], [220, 95]]} /><W p={[[340, 95], [470, 95]]} /><T at={[495, 99]} c={INK}>Vs</T>
+      <rect x={240} y={150} width={80} height={44} rx={6} fill="#1a1a1c" stroke={BLUE} strokeWidth={2} />
+      <T at={[280, 177]} c={BLUE} bold>B</T>
+      <W p={[[420, 95], [420, 172], [320, 172]]} /><W p={[[240, 172], [140, 172], [140, 111]]} />
+      <T at={[125, 130]} c={RED} bold>−</T>
+      <T at={[480, 190]} c={ACC} bold>G = A / (1 + AB) ≈ 1 / B</T>
+    </Frame>
+  ),
+  "bjt-regul": () => (
+    <Frame w={560} h={250} label="Régulateur à zener et transistor ballast">
+      <W p={[[60, 50], [270, 50]]} /><T at={[40, 54]} c={INK}>Ve</T>
+      <W p={[[310, 50], [470, 50]]} />
+      <g transform="rotate(-90 290 70)"><Q at={[290, 70]} /></g>
+      <R a={[150, 50]} b={[150, 130]} label="R" labelSide={-1} />
+      <W p={[[150, 130], [290, 130], [290, 100]]} /><Dot at={[150, 130]} />
+      <D a={[150, 210]} b={[150, 130]} zener label="DZ" labelSide={-1} />
+      <W p={[[60, 210], [470, 210]]} /><Gnd at={[260, 210]} />
+      <R a={[470, 50]} b={[470, 210]} label="charge" labelSide={1} />
+      <T at={[400, 30]} c={ACC} bold>Vs = VZ − 0,6</T>
+    </Frame>
+  ),
+  "bjt-relais": () => (
+    <Frame w={540} h={250} label="Commande d'un relais : diode de roue libre indispensable">
+      <W p={[[300, 30], [420, 30]]} /><T at={[300, 22]} c={INK}>+12 V</T>
+      <W p={[[300, 30], [300, 50]]} />
+      <R a={[300, 50]} b={[300, 110]} label="bobine" labelSide={1} />
+      <D a={[400, 110]} b={[400, 30]} label="roue libre" labelSide={-1} />
+      <W p={[[300, 110], [400, 110]]} /><Dot at={[300, 110]} />
+      <Q at={[288, 150]} />
+      <W p={[[300, 190], [300, 215]]} /><Gnd at={[300, 215]} />
+      <R a={[140, 150]} b={[258, 150]} label="RB" />
+      <W p={[[100, 150], [140, 150]]} /><T at={[80, 154]} c={INK}>5 V</T>
+    </Frame>
+  ),
+  "bjt-phase": () => (
+    <Frame w={560} h={260} label="Déphaseur : deux sorties égales et opposées">
+      <W p={[[300, 30], [300, 50]]} /><T at={[300, 22]} c={INK}>+VCC</T>
+      <R a={[300, 50]} b={[300, 100]} label="RC" labelSide={1} />
+      <Q at={[288, 140]} />
+      <R a={[300, 180]} b={[300, 230]} label="RE = RC" labelSide={1} />
+      <Gnd at={[300, 230]} />
+      <W p={[[180, 140], [258, 140]]} /><T at={[160, 144]} c={INK}>Ve</T>
+      <Dot at={[300, 100]} /><W p={[[300, 100], [420, 100]]} />
+      <Dot at={[300, 180]} /><W p={[[300, 180], [420, 180]]} />
+      <Plot x={430} y={70} w={100} h={60} from={0} to={2} min={-1.3} max={1.3} f={(t) => -Math.sin(TAU * t)} c={ACC} />
+      <Plot x={430} y={150} w={100} h={60} from={0} to={2} min={-1.3} max={1.3} f={(t) => Math.sin(TAU * t)} c={OK} />
+    </Frame>
+  ),
+  "bjt-ampli-ac": () => (
+    <Frame w={560} h={220} label="Signal à l'entrée et à la sortie d'un émetteur commun de gain 10">
+      <Axes x={40} y={20} w={480} h={180} xl="temps" zero={110} />
+      <Plot x={40} y={20} w={460} h={180} from={0} to={2} min={-11} max={11} f={(t) => Math.sin(TAU * t)} c={BLUE} />
+      <Plot x={40} y={20} w={460} h={180} from={0} to={2} min={-11} max={11} f={(t) => -8 * Math.sin(TAU * t)} c={ACC} />
+      <T at={[450, 50]} c={ACC} bold>sortie</T><T at={[450, 125]} c={BLUE} bold>entrée</T>
+      <T at={[280, 215]} c={MUT} size={12}>inversée et 10 fois plus grande</T>
+    </Frame>
+  ),
+  "bjt-temp": () => (
+    <Frame w={540} h={220} label="Emballement thermique : sans résistance d'émetteur, le transistor s'échauffe tout seul">
+      {[["chauffe", 80], ["VBE baisse (−2 mV/°C)", 200], ["IC monte", 330], ["chauffe plus", 450]].map(([t, x]) => (
+        <g key={t as string}><rect x={(x as number) - 58} y={70} width={116} height={50} rx={8} fill="#1a1a1c" stroke={RED} strokeWidth={2} /><T at={[x as number, 100]} c={INK} size={12}>{t}</T></g>
+      ))}
+      <W p={[[138, 95], [142, 95]]} /><W p={[[258, 95], [272, 95]]} /><W p={[[388, 95], [392, 95]]} />
+      <W p={[[450, 120], [450, 160], [80, 160], [80, 120]]} c={RED} dash />
+      <T at={[270, 200]} c={ACC} bold>Remède : RE, qui crée une contre-réaction locale</T>
+    </Frame>
+  ),
+  "bjt-ac": () => (
+    <Frame w={420} h={200} label="Source alternative d'entrée">
+      <AC a={[100, 160]} b={[100, 60]} label="signal" labelSide={1} />
+      <W p={[[100, 60], [300, 60]]} /><W p={[[100, 160], [300, 160]]} />
+      <U from={[300, 160]} to={[300, 60]} off={-30} label="Ve" />
+    </Frame>
+  ),
+};

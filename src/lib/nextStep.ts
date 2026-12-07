@@ -4,8 +4,6 @@
 import { CONCEPTIONS, DIFFICULTES } from "@/engine/conceptions";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { COURS, parseCoursRef } from "@/content/cours";
-import { MISSIONS_2 } from "@/content/niveau-2/missions";
-import { SCENARIOS } from "@/content/niveau-2/tableau";
 import { courseOf, quizPassed, type Progress } from "./progress";
 import { PARCOURS, access, currentIndex, defiRecord, levelNodes, type PathNode } from "./parcours";
 
@@ -38,14 +36,14 @@ export function sectionStatus(p: Progress, s: Section, level = 1): { ratio: numb
       return { ratio: done / total, label: `${done}/${total}` };
     }
     case "missions": {
-      const ids = level === 1 ? CONCEPTIONS.map((m) => m.id) : MISSIONS_2.map((m) => m.id);
+      const ids = CONCEPTIONS.filter((m) => (m.level ?? 1) === level).map((m) => m.id);
       const stars = ids.reduce((n, id) => n + (p.missions[id] ?? 0), 0);
-      return { ratio: stars / (ids.length * 3), label: `${stars}/${ids.length * 3} ★` };
+      return { ratio: ids.length ? stars / (ids.length * 3) : 0, label: `${stars}/${ids.length * 3} ★` };
     }
     case "etabli": {
-      const ids = level === 1 ? MONTAGES.filter((m) => m.xpPerStar > 0).map((m) => m.id) : SCENARIOS.map((m) => m.id);
+      const ids = MONTAGES.filter((m) => (m.level ?? 1) === level && m.xpPerStar > 0).map((m) => m.id);
       const stars = ids.reduce((n, id) => n + (p.montages[id] ?? 0), 0);
-      return { ratio: stars / (ids.length * 3), label: `${stars}/${ids.length * 3} ★` };
+      return { ratio: ids.length ? stars / (ids.length * 3) : 0, label: `${stars}/${ids.length * 3} ★` };
     }
     case "defi": {
       const nodes = levelNodes(level).filter((n) => n.kind === "defi");
@@ -93,7 +91,7 @@ export function stepOf(p: Progress, n: PathNode): Step {
 export function nextStep(p: Progress): Step {
   const i = currentIndex(p);
   if (i >= PARCOURS.length) {
-    return { title: "Niveaux 1 et 2 terminés", detail: "Le niveau 3, Électricité domestique, arrive dans une prochaine version. En attendant, vise un record.", href: "/niveau/2/defi?d=securite", cta: "Défi Prévention éclair" };
+    return { title: "Niveaux 1 et 2 terminés", detail: "Le niveau 3, Transistors à effet de champ, arrive dans une prochaine version. En attendant, vise un record.", href: "/niveau/2/defi?d=b-eclair", cta: "Défi Transistors éclair" };
   }
   return stepOf(p, PARCOURS[i]);
 }

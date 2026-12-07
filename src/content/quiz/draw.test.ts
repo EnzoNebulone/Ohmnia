@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { COURS } from "../cours";
 import { GENERATED, num, si } from "./generate";
 import { QUIZ_SIZE, drawQuiz } from "./draw";
-import { QUIZ_1_POOL, QUIZ_2_POOL } from "./plus";
+import { QUIZ_1_POOL } from "./plus";
+import { OLD_TO_SECTION } from "../niveau-1/cours";
 import { EMPTY_PROGRESS, quizPassed, withCourse } from "@/lib/progress";
 
 function seeded(seed: number) {
@@ -53,10 +54,9 @@ describe("quiz aléatoire", () => {
     expect(quizPassed(p, 2, 3)).toBe(true);
     expect(quizPassed(p, 2, 4)).toBe(false);
     const old = { ...EMPTY_PROGRESS, quiz: Object.fromEntries(COURS[1].quiz.slice(0, 20).map((q, i) => [i, q.answer])) };
-    // Avant la v2.2, les chapitres 7 et 8 étaient le condensateur et le dépannage, devenus 10 et 15.
-    for (const ch of [1, 2, 3, 4, 5, 6, 10, 15]) expect(quizPassed(old, 1, ch)).toBe(true);
-    // Les nouvelles questions arrivent juste après les anciennes.
-    expect(COURS[1].quiz[20]).toBe(QUIZ_1_POOL[0]);
-    expect(COURS[2].quiz[18]).toBe(QUIZ_2_POOL[0]);
+    // Les 20 questions d'avant la v2.1, rangées dans les sections du livre : chaque section touchée reste acquise.
+    for (const ch of new Set(COURS[1].quiz.slice(0, 20).map((q) => q.chapitre))) expect(quizPassed(old, 1, ch)).toBe(true);
+    // Les nouvelles questions arrivent juste après les anciennes, rangées par section.
+    expect(COURS[1].quiz[20]).toEqual({ ...QUIZ_1_POOL[0], chapitre: OLD_TO_SECTION[QUIZ_1_POOL[0].chapitre] });
   });
 });

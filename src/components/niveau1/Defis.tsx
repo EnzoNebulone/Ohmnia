@@ -14,7 +14,7 @@ const recordOf = (d: DefiDef, rec: Record<string, number>, best: number) => (d.i
 /** La liste des défis : un clic lance le défi choisi. */
 export function DefiList({ level = 1 }: { level?: number }) {
   const { progress } = useProgress();
-  const chronoNote = level === 1 ? "le Calcul éclair mélange tout, chrono en main" : "Prévention éclair mélange tout, chrono en main";
+  const chronoNote = `${defisOf(level).find((d) => d.mode === "chrono")?.title ?? "le défi éclair"} mélange tout, chrono en main`;
   return (
     <section className="pick">
       <header className="pick-head">

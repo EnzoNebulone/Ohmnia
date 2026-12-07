@@ -4,10 +4,11 @@ import { SCHEMA_IDS } from "@/components/schemas";
 import { EMPTY_PROGRESS, migrate } from "@/lib/progress";
 import { chapterDone } from "@/lib/parcours";
 
-describe("cours du niveau 1 (v2.2)", () => {
-  it("15 chapitres, chacun avec au moins trois fiches", () => {
-    expect(CHAPITRES).toHaveLength(15);
-    CHAPITRES.forEach((_, c) => expect(FICHES.filter((f) => f.chapitre === c + 1).length, CHAPITRES[c]).toBeGreaterThanOrEqual(3));
+describe("cours du niveau 1 (v3.0, sections 1.1 à 1.10 du livre)", () => {
+  it("10 sections, chacune avec au moins deux fiches", () => {
+    expect(CHAPITRES).toHaveLength(10);
+    expect(CHAPITRES[0]).toBe("Introduction");
+    CHAPITRES.forEach((_, c) => expect(FICHES.filter((f) => f.chapitre === c + 1).length, CHAPITRES[c]).toBeGreaterThanOrEqual(2));
   });
 
   it("les anciennes fiches gardent leur position", () => {
@@ -41,12 +42,17 @@ describe("cours du niveau 1 (v2.2)", () => {
     expect(text).not.toMatch(/sertir|sertissage|embout/i);
   });
 
-  it("un chapitre lu en entier avant la v2.2 reste validé", () => {
-    // Ancienne progression : tout le chapitre 1 (fiches 0 à 3) lu, quiz réussi.
-    const p = migrate({ read: [0, 1, 2, 3, 4], quizPassed: [1, 2] });
-    expect(p.acquis).toEqual([1]);
-    expect(chapterDone(p, 1, 1)).toBe(true);
-    expect(chapterDone(p, 1, 2)).toBe(false);
+  it("une progression d'avant la v3.0 garde ses acquis, rangés par section", () => {
+    // v2.2 : anciens chapitres 1, 4, 5, 6 et 15 (devenus la section 1.2) et 8, 9 (section 1.3) validés.
+    const p = migrate({ coursV: 22, read: [0, 1, 2, 3], acquis: [1, 4, 5, 6, 15], quizPassed: [1, 4, 5, 6, 15, 8, 9, 2], courses: { 2: { read: [0], quiz: {} } }, certificates: { niveau1: { date: "2026-12-06", code: "X" }, niveau2: { date: "2026-12-06", code: "Y" } } });
+    expect(p.coursV).toBe(30);
+    expect(p.acquis).toEqual([2]);
+    expect(p.quizPassed).toEqual([2, 3]);
+    expect(chapterDone(p, 1, 2)).toBe(true);
+    expect(chapterDone(p, 1, 3)).toBe(false);
+    // L'ancien niveau 2 disparaît, la certification du niveau 1 reste.
+    expect(p.courses[2]).toBeUndefined();
+    expect(Object.keys(p.certificates)).toEqual(["niveau1"]);
     // Une progression déjà à jour n'est pas retouchée, et un nouveau profil doit tout lire.
     expect(migrate({ ...EMPTY_PROGRESS, read: [0, 1, 2, 3] }).acquis).toBeUndefined();
     expect(chapterDone({ ...EMPTY_PROGRESS, read: [0, 1, 2, 3], quizPassed: [1] }, 1, 1)).toBe(false);

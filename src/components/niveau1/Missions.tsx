@@ -55,13 +55,13 @@ export function DiffGroups({ items, hot, doneAt = 2 }: { items: DiffItem[]; hot?
 }
 
 /** Les missions du niveau : uniquement de la conception de schéma, en trois paliers. */
-export function MissionList() {
+export function MissionList({ level = 1 }: { level?: number }) {
   const { progress } = useProgress();
-  const items: DiffItem[] = CONCEPTIONS.map((m) => {
+  const items: DiffItem[] = CONCEPTIONS.filter((m) => (m.level ?? 1) === level).map((m) => {
     const a = access(progress, "mission", m.id);
     return {
       id: m.id, title: m.title, client: m.client, meta: m.specs(m.variants[0])[0], difficulty: m.difficulty,
-      stars: progress.missions[m.id] ?? 0, href: `/niveau/1/missions?m=${m.id}`, lock: a.open ? { open: true } : { open: false, reason: a.reason },
+      stars: progress.missions[m.id] ?? 0, href: `/niveau/${level}/missions?m=${m.id}`, lock: a.open ? { open: true } : { open: false, reason: a.reason },
     };
   });
   const hot = items.find((x) => x.lock.open && x.stars < 2)?.id;

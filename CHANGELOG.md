@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 3.0.0
+
+Grande refonte : le parcours suit désormais le plan de « The Art of Electronics », un niveau par chapitre du livre, une section de cours par section du livre. Les textes, schémas et exercices sont originaux.
+
+- **Ancien niveau 2 « Sécurité et matériel » supprimé**, avec son tableau électrique 3D, ses missions de dimensionnement et ses défis. Sa progression est effacée ; la certification du niveau 1 reste.
+- **Niveau 1 « Fondements » redécoupé en sections 1.1 à 1.10** (introduction, tension et courant, signaux, condensateurs, inductances et transformateurs, diodes, impédance, radio AM, autres composants passifs, marquages et CMS). 7 nouvelles fiches et 14 questions pour les sections 1.1, 1.9 et 1.10. Les fiches lues, les quiz réussis et les étoiles sont gardés.
+- **Niveau 2 « Transistors bipolaires » (sections 2.1 à 2.6)** : 19 fiches détaillées (règles du NPN, interrupteur, suiveur, source de courant, émetteur commun, Ebers et Moll, re, polarisation stable, effet Miller, push-pull, Darlington, paire différentielle, miroir, cascode, contre-réaction, régulateur à ballast, pont en H, ampli complet), 18 schémas et 47 questions de quiz plus des calculs générés.
+- **Transistor NPN et PNP dans le simulateur** (modèle d'Ebers et Moll) : il se bloque, conduit ou sature, et grille si on le surcharge.
+- **Éditeur de schéma** : transistor NPN et PNP, posé en deux clics (base puis centre), bouton Retourner. **11 missions** du facile au difficile : LED commandée, lampe de 2 W, suiveur, source de courant à zener, préampli à émetteur commun, relais et roue libre, gain indépendant de β, Darlington, push-pull sans distorsion de croisement, miroir de courant, alimentation à ballast.
+- **Établi 3D** : transistor TO-92 (émetteur, base, collecteur), qui claque en cas d'abus. **6 montages** : premier transistor, mesurer β, suiveur d'émetteur, source de courant, Darlington, miroir de courant.
+- **7 défis** de calcul sur les transistors, en trois paliers, dont un défi chrono.
+- Barre latérale : les 15 niveaux du livre, les suivants marqués « bientôt ».
+
 ## 2.5.0
 
 Le fil rouge devient un chemin, et chaque notion des cours se pratique enfin.
