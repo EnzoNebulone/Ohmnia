@@ -814,3 +814,6 @@ a.tree-node:hover{border-color:var(--c3)}
 .radio-mods span{padding:6px 10px;border-radius:10px;font-size:13px;border:1px dashed #2e4a5a;color:var(--mut)}
 .radio-mods span.on{border-style:solid;border-color:#7fd3ff;color:#dff4ff;background:#16303d}
 @media(max-width:900px){.lp-screen.two,.lp-screen.lab{grid-template-columns:1fr}.lp-title{display:none}.ls{grid-template-columns:1fr auto}.ls input{grid-column:1/-1;grid-row:2}}
+.poste{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:#101c22;border:1px solid #23404f;color:var(--mut)}
+.poste b{font:700 20px var(--font-title),sans-serif}
+.poste.on{border-color:#7fd3ff;color:#dff4ff;box-shadow:0 0 0 3px #7fd3ff22}

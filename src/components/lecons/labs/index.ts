@@ -3,6 +3,8 @@ import type { LabProps } from "./kit";
 import { LabDecibels, LabFormes, LabLogique, LabSinus } from "./s13";
 import { LabMinuterie, LabRC, LabRCCarre } from "./s14";
 import { LabBobine, LabDecoupage, LabTransfo, LabWheeler } from "./s15";
+import { LabDiode, LabEcreteur, LabRedresseur, LabRoueLibre } from "./s16";
+import { LabAM, LabFiltreRC, LabLC, LabPhaseur, LabPoste } from "./s17";
 import { LabAssoc, LabDiviseur, LabOhm, LabSource, LabThevenin, LabTropChaud, LabVoltmetre, LabZener } from "./s12";
 
 /** Les mini-labos des leçons, par identifiant. */
@@ -26,4 +28,13 @@ export const LABS: Record<string, ComponentType<LabProps>> = {
   wheeler: LabWheeler,
   transfo: LabTransfo,
   decoupage: LabDecoupage,
+  diode: LabDiode,
+  redresseur: LabRedresseur,
+  ecreteur: LabEcreteur,
+  "roue-libre": LabRoueLibre,
+  "filtre-rc": LabFiltreRC,
+  phaseur: LabPhaseur,
+  lc: LabLC,
+  am: LabAM,
+  poste: LabPoste,
 };
