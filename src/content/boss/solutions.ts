@@ -2,12 +2,15 @@
  * Solutions de référence des boss, pour les tests : un schéma qui passe chaque variante,
  * et une façon de réussir chaque montage pas à pas. Jamais importé par l'application.
  */
-import { CAPS, INDUCTANCES, WATTS, type Pt, type SPart } from "@/engine/schema";
-import type { Variant } from "@/engine/conceptions";
+import { CAPS, INDUCTANCES, WATTS, ZENERS, sheetOf, simulate, type Pt, type SPart } from "@/engine/schema";
+import { gradeConception, type Variant } from "@/engine/conceptions";
 import type { Wave } from "@/engine/circuit";
 import { E12 } from "@/engine/e12";
 import type { MeterMode, Part } from "@/engine/breadboard";
 import { BOSS_1 } from "./niveau-1";
+import { BOSS_2 } from "./niveau-2";
+import { BOSS_3 } from "./niveau-3";
+import { BOSS_4 } from "./niveau-4";
 
 export type P = Omit<SPart, "id">;
 export type Step = { parts?: (ps: Part[]) => Part[]; power?: boolean; m?: [MeterMode, string, string]; scope?: [string, string]; run?: number };
@@ -40,8 +43,31 @@ export const R = (ohms: number, watts?: number): El => ({ kind: "resistance", oh
 export const C = (farads: number): El => ({ kind: "condensateur", farads });
 export const best = <T,>(xs: T[], score: (x: T) => number) => xs.reduce((a, b) => (score(b) < score(a) ? b : a));
 export const pairs = <A, B>(as: A[], bs: B[]) => as.flatMap((a) => bs.map((b) => [a, b] as [A, B]));
-const preset = (id: string, v: Variant) => BOSS_1.find((b) => b.mission.id === id)!.mission.palette.secteur!(v).wave;
+const preset = (id: string, v: Variant) => ALL().find((b) => b.mission.id === id)!.mission.palette.secteur!(v).wave;
 const E = E12.filter((x) => x >= 10 && x <= 1e6);
+const ALL = () => [...BOSS_1, ...BOSS_2, ...BOSS_3, ...BOSS_4];
+const missionOf = (id: string) => ALL().find((b) => b.mission.id === id)!.mission;
+/** Le premier candidat qui vaut 3 étoiles (sinon le dernier essayé). */
+export function firstPass(id: string, v: Variant, cands: Iterable<P[]>): P[] {
+  let last: P[] = [];
+  for (const c of cands) {
+    last = c;
+    if (gradeConception(missionOf(id), sheetOf(c), v, 1).stars === 3) return c;
+  }
+  return last;
+}
+const dc = (parts: P[], v: Variant) => simulate(sheetOf(parts), v.volts);
+const loadMA = (parts: P[], v: Variant) => {
+  const sh = sheetOf(parts);
+  const id = sh.parts.find((p) => p.kind === "charge")!.id;
+  return Math.abs(simulate(sh, v.volts).currents[id] ?? 0);
+};
+/** Trié par un score, du meilleur au moins bon. */
+const ranked = <T,>(xs: T[], score: (x: T) => number) => xs.map((x) => [x, score(x)] as const).filter(([, s]) => Number.isFinite(s)).sort((a, b) => a[1] - b[1]).map(([x]) => x);
+// Rails : pile à gauche, + en haut (ligne 0), masse en bas (ligne 8). Transistor : base (x − 1, y), collecteur (x, y − 1), émetteur (x, y + 1) ; pos 1 les échange.
+const RAILS: P[] = [...G, wire([0, 0], [14, 0]), wire([0, 8], [14, 8])];
+const Rp = (a: Pt, b: Pt, ohms: number): P => ({ kind: "resistance", a, b, ohms });
+const Q = (x: number, y: number, kind: "npn" | "pnp" | "nmos" | "pmos" | "njfet" = "npn", pos: 0 | 1 = 0): P => ({ kind, a: [x - 1, y], b: [x, y], pos });
 
 // ——— Établi ———
 export const W = (id: string, a: string, b: string): Part => ({ id, kind: "wire", a, b, wire: "#d33" });
@@ -52,7 +78,7 @@ export const D = (id: string, a: string, b: string): Part => ({ id, kind: "diode
 export const add = (...x: Part[]) => (ps: Part[]) => [...ps, ...x];
 export const del = (...ids: string[]) => (ps: Part[]) => ps.filter((p) => !ids.includes(p.id));
 
-export const BOSS_SOL: Record<string, (v: Variant, i: number) => P[]> = {
+const SOL_1: Record<string, (v: Variant, i: number) => P[]> = {
   "boss-1-1-m": (v) => {
     const r = best(E, (x) => Math.abs((v.volts - 2) / (x + 2) * 1000 - (v.min + v.max) / 2));
     return [...branches(G, [{ kind: "amperemetre" }, R(r)], [[{ kind: "led", color: "rouge" }]]), wire([6, 0], [7, 0]), { kind: "voltmetre", a: [7, 0], b: [7, 2] }, wire([7, 2], [6, 2])];
@@ -111,7 +137,7 @@ export const BOSS_SOL: Record<string, (v: Variant, i: number) => P[]> = {
   "boss-1-10-m": (v) => [...branches([{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("boss-1-10-m", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8])], [R(v.p!.r)], [[C(v.p!.c)]]), ...scopeOn(4)],
 };
 
-export const BOSS_STEPS: Record<string, Step[]> = {
+const STEPS_1: Record<string, Step[]> = {
   "boss-1-1-e": [{ m: ["ohm", "e3", "e8"] }, { power: true, m: ["V", "T+:5", "T-:5"] }, { m: ["V", "e3", "e8"] }, { parts: del("s4") }, { m: ["A", "e12", "T-:14"] }, { parts: add({ id: "s4", kind: "wire", a: "d12", b: "T-:11", wire: "#222" }) }],
   "boss-1-2-e": [{ parts: add(W("w1", "T+:2", "a2"), Rb("r1", "b2", "b8", 1000), Rb("r2", "c8", "c14", 1000), Rb("r3", "d14", "d20", 1000), W("w2", "e20", "T-:20")), power: true, m: ["V", "e14", "T-:21"] }],
   "boss-1-3-e": [{ parts: add(Rb("r1", "T+:3", "a5", 4700), Rb("r2", "b5", "T-:7", 4700)), scope: ["c5", "T-:20"], power: true, run: 0.12 }],
@@ -123,3 +149,243 @@ export const BOSS_STEPS: Record<string, Step[]> = {
   "boss-1-9-e": [{ parts: add(W("w1", "T+:2", "a2"), Rb("r1", "b2", "b7", 1000), Rb("r2", "c7", "c12", 1000), Rb("r3", "d7", "d12", 1000), L("d", "a12", "a16", "rouge"), W("w2", "b16", "T-:16")), m: ["ohm", "e2", "e12"] }, { power: true }],
   "boss-1-10-e": [{ m: ["ohm", "e2", "e7"], parts: add(W("w1", "T+:2", "a2"), Rb("r1", "b2", "b7", 3300), L("d1", "c7", "c11", "rouge"), W("w2", "d11", "T-:11"), W("w3", "T+:14", "a14"), Rb("r2", "b14", "b19", 3300), L("d2", "c19", "c23", "vert"), W("w4", "d23", "T-:23")) }, { power: true }],
 };
+
+// ——— Niveau 2 ———
+const Ez = (lo: number, hi: number) => E.filter((x) => x >= lo && x <= hi);
+const SOL_2: Record<string, (v: Variant, i: number) => P[]> = {
+  "boss-2-1-m": (v) => {
+    const mk = (rb: number, rc: number): P[] => [...RAILS, Q(6, 2, "pnp", 1), wire([6, 0], [6, 1]), Rp([6, 3], [6, 5], rc), { kind: "led", a: [6, 5], b: [6, 7], color: "rouge" }, wire([6, 7], [6, 8]),
+      wire([4, 2], [5, 2]), Rp([4, 2], [4, 4], rb), { kind: "inter", a: [4, 4], b: [4, 6], closed: false }, wire([4, 6], [4, 8])];
+    const rc = best(E, (x) => Math.abs((v.volts - 2.1) / x * 1000 - (v.min + v.max) / 2));
+    return firstPass("boss-2-1-m", v, ranked(E, (rb) => { const ib = (v.volts - 0.7) / rb * 1000; return ib > v.p!.ib * 0.95 ? Infinity : Math.abs(ib - 0.3); }).slice(0, 6).map((rb) => mk(rb, rc)));
+  },
+  "boss-2-2-m": (v) => {
+    const mk = (vz: number, re: number): P[] => [...RAILS, Rp([6, 0], [6, 3], re), Q(6, 4, "pnp", 1), { kind: "charge", a: [6, 5], b: [6, 7], ohms: v.load! }, wire([6, 7], [6, 8]),
+      { kind: "zener", a: [4, 2], b: [4, 0], vz }, wire([4, 2], [4, 4]), wire([4, 4], [5, 4]), Rp([4, 4], [4, 8], 2200)];
+    const cands = pairs(ZENERS.filter((z) => z < v.volts - 1), Ez(10, 100000));
+    return firstPass("boss-2-2-m", v, ranked(cands, ([z, re]) => Math.abs(loadMA(mk(z, re), v) / v.p!.i - 1) + z / 100).slice(0, 12).map(([z, re]) => mk(z, re)));
+  },
+  "boss-2-3-m": (v) => {
+    const rc = 4700, g = v.p!.gain;
+    const mk = (r1: number): P[] => [...RAILS, Rp([2, 0], [2, 4], r1), Rp([2, 4], [2, 8], 10000), wire([2, 4], [5, 4]), Q(6, 4), Rp([6, 0], [6, 3], rc), Rp([6, 5], [6, 8], 1000),
+      wire([6, 5], [7, 5]), { kind: "condensateur", a: [7, 5], b: [7, 7], farads: 1e-3 }, wire([7, 7], [7, 8]),
+      { kind: "condensateur", a: [4, 4], b: [4, 6], farads: 1e-5 }, { kind: "gbf", a: [4, 6], b: [4, 8], wave: preset("boss-2-3-m", v) },
+      wire([6, 3], [8, 3]), { kind: "oscillo", a: [8, 3], b: [8, 5], ch: 1 }, wire([8, 5], [8, 8])];
+    const ic = (g * 0.0259) / rc * 1000;
+    return firstPass("boss-2-3-m", v, ranked(Ez(10000, 1000000), (r1) => Math.abs((dc(mk(r1), v).bjts[0]?.icMA ?? 0) / ic - 1)).slice(0, 4).map(mk));
+  },
+  "boss-2-4-m": (v) => {
+    const mk = (rb1: number, rb2: number): P[] => [...RAILS, { kind: "inter", a: [2, 0], b: [2, 2], closed: false }, Rp([2, 2], [2, 6], rb1), wire([2, 6], [3, 6]), Q(4, 6), wire([4, 7], [4, 8]),
+      Rp([4, 2], [4, 5], rb2), wire([4, 2], [5, 2]), Q(6, 2, "pnp", 1), wire([6, 0], [6, 1]), { kind: "lampe", a: [6, 3], b: [6, 5] }, wire([6, 5], [6, 8])];
+    const il = 2 / v.volts;
+    const rb2 = best(E, (x) => Math.abs((v.volts - 0.8) / x - il / 20));
+    return firstPass("boss-2-4-m", v, ranked(E, (rb1) => { const ib = (v.volts - 0.7) / rb1 * 1000; return ib > v.p!.ib * 0.95 ? Infinity : -ib; }).slice(0, 4).map((rb1) => mk(rb1, rb2)));
+  },
+  "boss-2-5-m": (v) => {
+    const { vc, imin, imax } = v.p!;
+    const mk = (r1: number, r2: number, rc: number, re: number): P[] => [...RAILS, Rp([2, 0], [2, 4], r1), Rp([2, 4], [2, 8], r2), wire([2, 4], [5, 4]), Q(6, 4), Rp([6, 0], [6, 3], rc), Rp([6, 5], [6, 8], re)];
+    const cands: [number, number, number, number][] = [];
+    for (const rc of E) {
+      const ic = (v.volts - vc) / rc * 1000;
+      if (ic < imin || ic > imax) continue;
+      for (const re of Ez(100, 10000)) {
+        const ve = (ic / 1000) * re;
+        if (ve < 1 || ve > 2.5) continue;
+        for (const r2 of Ez(1000, 47000)) {
+          const r1 = best(E, (x) => Math.abs((v.volts * r2) / (x + r2) - (ve + 0.65)));
+          cands.push([r1, r2, rc, re]);
+        }
+      }
+    }
+    const err = ([r1, r2, rc, re]: number[]) => {
+      const s = (b: number) => simulate({ parts: sheetOf(mk(r1, r2, rc, re)).parts.map((p) => (p.kind === "npn" ? { ...p, beta: b } : p)) }, v.volts).bjts[0];
+      const a = s(100), c = s(300);
+      const vca = v.volts - (rc * (a?.icMA ?? 0)) / 1000, vcc = v.volts - (rc * (c?.icMA ?? 0)) / 1000;
+      return Math.max(Math.abs(vca / vc - 1), Math.abs(vcc / vc - 1));
+    };
+    return firstPass("boss-2-5-m", v, ranked(cands, err).slice(0, 5).map((x) => mk(...x)));
+  },
+  "boss-2-6-m": (v) => {
+    const mk = (vz: number, rs: number): P[] => [...RAILS, Rp([2, 0], [2, 2], 1000), { kind: "zener", a: [2, 4], b: [2, 2], vz }, wire([2, 4], [2, 8]), wire([2, 2], [5, 2]),
+      Q(6, 2), wire([6, 0], [6, 1]), Rp([6, 3], [6, 5], rs), { kind: "charge", a: [6, 5], b: [6, 7], ohms: v.load! }, wire([6, 7], [6, 8]),
+      Q(9, 4), wire([6, 5], [9, 5]), wire([6, 3], [8, 3]), wire([8, 3], [8, 4]), wire([9, 3], [9, 2]), wire([9, 2], [5, 2])];
+    const cands = pairs(ZENERS, Ez(10, 47).filter((r) => 0.62 / r * 1000 <= v.p!.ilim && 0.62 / r * 1000 >= v.p!.ilim / 2));
+    return firstPass("boss-2-6-m", v, ranked(cands, ([z, rs]) => Math.abs(z - 0.64 - (v.p!.vout / v.load!) * rs - v.p!.vout)).slice(0, 6).map(([z, rs]) => mk(z, rs)));
+  },
+};
+const Qb = (id: string, e: string, c: string, bjt: "npn" | "pnp" = "npn"): Part => ({ id, kind: "transistor", a: e, b: c, bjt });
+const STEPS_2: Record<string, Step[]> = {
+  "boss-2-1-e": [{ parts: add(Qb("q", "a10", "a12", "pnp"), W("e", "b10", "T+:10"), Rb("rc", "b12", "b17", 470), L("d", "c17", "c21", "rouge"), W("w", "d21", "T-:21"), Rb("rb", "c11", "T-:13", 10000)), power: true, m: ["V", "d10", "d12"] }],
+  "boss-2-2-e": [{ parts: add(Qb("q", "a10", "a12"), Rb("rb", "T+:9", "b11", 4700), D("d1", "c11", "c15"), D("d2", "b15", "T-:16"), Rb("re", "b10", "T-:9", 68),
+    L("l1", "T+:22", "b22", "rouge"), L("l2", "c22", "c26", "jaune"), L("l3", "d26", "d12", "vert")), power: true }],
+  "boss-2-3-e": [{ parts: add(Qb("q", "a10", "a12"), W("bc", "b11", "b12"), W("e", "b10", "T-:10"), Rb("r", "T+:14", "c12", 10000)), power: true, m: ["V", "d11", "d10"] },
+    { parts: (ps) => [...del("r")(ps), Rb("r2", "T+:14", "c12", 1000)], m: ["V", "d11", "d10"] }],
+  "boss-2-4-e": [{ parts: add(Qb("q1", "a10", "a12"), W("bc", "b11", "b12"), W("e1", "b10", "T-:10"), Rb("rr", "T+:13", "c12", 820),
+    Qb("q2", "a14", "a16"), Qb("q3", "a18", "a20"), W("b2", "c11", "b15"), W("b3", "d11", "b19"), W("e2", "b14", "T-:14"), W("e3", "b18", "T-:19"),
+    L("dr", "T+:15", "c16", "rouge"), L("dg", "T+:21", "c20", "vert")), power: true }],
+  "boss-2-5-e": [{ parts: add(Qb("q", "a10", "a12"), W("e", "b10", "T-:10"), Rb("rc", "T+:14", "b12", 4700), Rb("rb", "c12", "c11", 470000)), power: true, m: ["V", "d12", "d10"] }],
+  "boss-2-6-e": [{ parts: add(Qb("q1", "a10", "a12"), L("d", "T+:13", "b12", "rouge"), Rb("rb", "T+:9", "b11", 1000), Rb("rs", "b10", "T-:9", 33),
+    Qb("q2", "a14", "a16"), W("e2", "b14", "T-:14"), W("b2", "c10", "b15"), W("c2", "b16", "c11")), power: true, m: ["V", "d10", "T-:8"] }],
+};
+
+
+// ——— Niveau 3 ———
+const ratioPairs = () => pairs(Ez(1000, 1000000), Ez(1000, 1000000));
+const SOL_3: Record<string, (v: Variant, i: number) => P[]> = {
+  "boss-3-1-m": (v) => {
+    const mk = (r1: number, r2: number, r3: number): P[] => [...RAILS, { kind: "charge", a: [6, 0], b: [6, 3], ohms: v.load! }, Q(6, 4, "nmos"), wire([6, 5], [6, 8]), Rp([2, 0], [2, 4], r1), Rp([2, 4], [2, 6], r2),
+      r3 ? Rp([2, 6], [2, 8], r3) : wire([2, 6], [2, 8]), wire([2, 4], [5, 4])];
+    const id = v.p!.i / 1000, vds = v.volts - id * v.load!;
+    const vgs = 2 + Math.sqrt(id / (0.25 * (1 + 0.01 * vds)));
+    const F = Ez(1000, 100000);
+    const cands = F.flatMap((a) => F.flatMap((b) => [0, ...F].map((c) => [a, b, c] as [number, number, number])));
+    return firstPass("boss-3-1-m", v, ranked(cands, ([a, b, c]) => Math.abs((v.volts * (b + c)) / (a + b + c) - vgs)).slice(0, 20).map(([a, b, c]) => mk(a, b, c)));
+  },
+  "boss-3-2-m": (v) => {
+    const mk = (rs: number, r1: number, r2: number): P[] => [{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("boss-3-2-m", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8]), wire([0, 8], [8, 8]),
+      Rp([0, 0], [2, 0], rs), wire([2, 0], [4, 0]), wire([4, 0], [4, 1]), Q(4, 2, "njfet"), wire([4, 3], [4, 8]),
+      wire([2, 0], [2, 2]), { kind: "oscillo", a: [2, 2], b: [2, 4], ch: 1 }, wire([2, 4], [2, 8]),
+      wire([3, 2], [5, 2]), Rp([5, 2], [5, 6], r2), wire([5, 6], [5, 8]), { kind: "pile", a: [7, 6], b: [7, 2] }, wire([7, 6], [7, 8]), Rp([7, 2], [5, 2], r1)];
+    const att = v.p!.att, rs = 1000;
+    const rds = (att / (1 - att)) * (rs + 50);
+    const vgs = -1.5 + 1 / (0.0044 * rds);
+    return firstPass("boss-3-2-m", v, ranked(ratioPairs(), ([a, b]) => Math.abs((-v.volts * b) / (a + b) - vgs)).slice(0, 8).map(([a, b]) => mk(rs, a, b)));
+  },
+  "boss-3-3-m": (v) => {
+    const mk = (a: number, b: number): P[] => [...RAILS, { kind: "amperemetre", a: [6, 0], b: [6, 2] }, { kind: "charge", a: [6, 2], b: [6, 4], ohms: v.load! }, Q(6, 5, "njfet"),
+      wire([5, 5], [4, 5]), wire([4, 5], [4, 8]), { kind: "voltmetre", a: [6, 6], b: [6, 8] },
+      Rp([6, 6], [8, 6], a), ...(b ? [Rp([8, 6], [8, 8], b)] : [wire([8, 6], [8, 8])])];
+    const rs = v.p!.vgs / v.p!.i * 1000;
+    return firstPass("boss-3-3-m", v, ranked(pairs(E, [0, ...E]), ([a, b]) => Math.abs(a + b - rs)).slice(0, 10).map(([a, b]) => mk(a, b)));
+  },
+  "boss-3-4-m": (v) => {
+    const r = best(E, (x) => Math.abs((v.volts - 2.2) / x * 1000 - (v.min + v.max) / 2));
+    return [...RAILS, Q(6, 2, "pmos", 1), wire([6, 0], [6, 1]), Q(9, 2, "pmos", 1), wire([9, 0], [9, 1]), wire([6, 3], [9, 3]),
+      Q(9, 5, "nmos"), wire([9, 3], [9, 4]), Q(9, 7, "nmos"),
+      wire([6, 3], [6, 4]), { kind: "led", a: [6, 4], b: [6, 6], color: "vert" }, Rp([6, 6], [6, 8], r),
+      { kind: "inter", a: [3, 0], b: [3, 2], closed: false }, wire([3, 2], [5, 2]), Rp([4, 2], [4, 4], 100000), wire([4, 4], [4, 8]), wire([5, 2], [5, 5]), wire([5, 5], [8, 5]),
+      { kind: "inter", a: [12, 0], b: [12, 2], closed: false }, wire([8, 2], [13, 2]), Rp([13, 2], [13, 6], 100000), wire([13, 6], [13, 8]), wire([11, 2], [11, 7]), wire([11, 7], [8, 7])];
+  },
+  "boss-3-5-m": (v) => {
+    const mk = (r1: number, r2: number): P[] => [...RAILS, { kind: "inter", a: [2, 0], b: [2, 2], closed: false }, Rp([2, 2], [2, 4], 220000), Rp([2, 4], [2, 8], 100000), wire([2, 4], [3, 4]),
+      Q(4, 4, "nmos"), wire([4, 5], [4, 8]), Rp([6, 0], [6, 2], r1), wire([6, 2], [7, 2]), Rp([6, 2], [4, 2], r2), wire([4, 2], [4, 3]),
+      Q(8, 2, "pmos", 1), wire([8, 0], [8, 1]), { kind: "moteur", a: [8, 3], b: [8, 5] }, wire([8, 5], [8, 8]), wire([8, 3], [10, 3]), wire([10, 3], [10, 4]), { kind: "diode", a: [10, 6], b: [10, 4] }, wire([10, 6], [10, 8])];
+    return firstPass("boss-3-5-m", v, ranked(pairs(Ez(1000, 100000), Ez(1000, 100000)), ([a, b]) => Math.abs((v.volts * a) / (a + b) - 9)).slice(0, 6).map(([a, b]) => mk(a, b)));
+  },
+  "boss-3-6-m": (v) => {
+    const mk = (rs: number, rb: number): P[] => [...RAILS, { kind: "charge", a: [6, 0], b: [6, 2], ohms: v.load! }, Rp([6, 2], [6, 4], rb), Q(6, 5, "nmos"), Rp([6, 6], [6, 8], rs),
+      Rp([3, 0], [3, 3], 10000), wire([3, 3], [3, 5]), wire([3, 5], [5, 5]), Q(9, 5), wire([9, 4], [9, 3]), wire([9, 3], [3, 3]), wire([6, 6], [8, 6]), wire([8, 6], [8, 5]), wire([9, 6], [9, 8])];
+    const i = v.p!.i / 1000;
+    const rs = best(E, (x) => Math.abs(0.66 / x - i));
+    const lo = (v.volts - i * (v.load! + rs) - v.p!.pmax / i) / i, hi = (v.volts - i * (v.load! + rs) - 1.2) / i;
+    const withW = (rb: number) => { const parts = mk(rs, rb); const w = WATTS.find((x) => x >= i * i * rb * 1.3); return parts.map((p) => (p.kind === "resistance" && p.ohms === rb && p.a[0] === 6 && p.a[1] === 2 ? { ...p, watts: w } : p)); };
+    return firstPass("boss-3-6-m", v, E.filter((x) => x >= lo && x <= hi).map(withW));
+  },
+};
+const Qf = (id: string, s: string, d: string, fet: "nmos" | "pmos" | "njfet"): Part => ({ id, kind: "transistor", a: s, b: d, fet });
+const STEPS_3: Record<string, Step[]> = {
+  "boss-3-1-e": [{ parts: add(Qf("q", "a10", "a12", "nmos"), W("s", "b10", "T-:10"), Rb("r1", "T+:9", "b11", 33000), Rb("r2", "c11", "T-:13", 10000), Rb("rd", "T+:15", "b15", 1000), L("d", "c15", "b12", "rouge")), power: true, m: ["V", "d11", "d10"] }],
+  "boss-3-2-e": [{ parts: add(Qf("q", "a10", "a12", "njfet"), W("gs", "b10", "b11"), W("s", "c10", "T-:10"), L("l1", "T+:14", "b14", "rouge"), L("l2", "c14", "b12", "vert")), power: true, m: ["V", "d12", "d10"] }],
+  "boss-3-3-e": [{ parts: add(Qf("q", "a10", "a12", "njfet"), W("g", "b11", "T-:11"), W("s", "b10", "T-:9")), power: true, m: ["A", "T+:13", "e12"] },
+    { parts: (ps) => [...del("s")(ps), Rb("rs", "b10", "T-:9", 100000), W("d", "T+:13", "b12")], m: ["V", "d10", "T-:8"] }],
+  "boss-3-4-e": [{ parts: add(Qf("p1", "a10", "a12", "pmos"), W("ps", "b10", "T+:10"), Qf("p2", "a14", "a16", "pmos"), W("pp", "b12", "b14"),
+    Qf("n1", "a20", "a22", "nmos"), Qf("n2", "a25", "a27", "nmos"), W("o1", "b16", "b22"), W("o2", "c22", "b27"), W("s1", "b20", "T-:20"), W("s2", "b25", "T-:25"),
+    W("a", "c11", "c21"), W("b", "c15", "c26"), W("ia", "d11", "T-:11"), W("ib", "d15", "T-:15")), power: true, m: ["V", "d16", "T-:17"] },
+    { parts: (ps) => [...del("ia")(ps), W("ia", "d11", "T+:11")], m: ["V", "d16", "T-:17"] }],
+  "boss-3-5-e": [{ parts: add(Qf("q", "a10", "a12", "nmos"), W("s", "b10", "T-:10"), Rb("rg", "T+:9", "b11", 100000), Cb("cg", "c11", "T-:13", 10e-6), Rb("rd", "T+:15", "b15", 470), L("d", "c15", "b12", "rouge")), scope: ["d11", "T-:20"], power: true, run: 3 }],
+  "boss-3-6-e": [{ parts: add(Qf("q", "a10", "a12", "nmos"), W("s", "b10", "T-:10"), Rb("r1", "T+:9", "b11", 1000000), Rb("r2", "c11", "T-:13", 1000000), Rb("rd", "T+:15", "b15", 470), L("d", "c15", "b12", "rouge")), power: true, m: ["V", "d12", "d10"] }],
+};
+
+
+// ——— Niveau 4 ———
+/** AOP, sortie en (x, y) : entrée − en (x − 2, y − 1), + en (x − 2, y + 1) ; pos 1 les échange. */
+const op = (x: number, y: number, pos: 0 | 1 = 0, single = false): P => ({ kind: "aop", a: [x, y], b: [x - 2, y], pos, ...(single ? { model: "lm358", single: true } : { model: "tl071", rails: [-12, 12] }) });
+const gen = (id: string, v: Variant, a: Pt, b: Pt): P => ({ kind: "gbf", a, b, wave: preset(id, v) });
+const GND: P[] = [wire([1, 8], [14, 8])];
+const SOL_4: Record<string, (v: Variant, i: number) => P[]> = {
+  "boss-4-1-m": (v) => {
+    const mk = (ra: number, rb: number, rc: number): P[] => [...G, wire([0, 0], [1, 0]), wire([0, 8], [14, 8]),
+      Rp([1, 0], [1, 2], ra), Rp([1, 2], [1, 4], rb), Rp([1, 4], [1, 6], rc), wire([1, 6], [1, 8]),
+      gen("boss-4-1-m", v, [3, 4], [3, 8]), op(7, 2), op(7, 6),
+      wire([1, 2], [2, 2]), wire([2, 2], [2, 1]), wire([2, 1], [5, 1]), wire([3, 4], [3, 3]), wire([3, 3], [5, 3]),
+      wire([3, 4], [4, 4]), wire([4, 4], [4, 5]), wire([4, 5], [5, 5]), wire([1, 4], [2, 4]), wire([2, 4], [2, 7]), wire([2, 7], [5, 7]),
+      { kind: "diode", a: [7, 2], b: [9, 2] }, { kind: "diode", a: [7, 6], b: [9, 6] }, wire([9, 2], [9, 6]), Rp([9, 6], [9, 8], 10000),
+      wire([9, 2], [11, 2]), { kind: "oscillo", a: [11, 2], b: [11, 4], ch: 1 }, wire([11, 4], [11, 8])];
+    const F = Ez(1000, 100000), { lo, hi } = v.p!;
+    const cands = F.flatMap((a) => F.flatMap((b) => F.map((c) => [a, b, c] as [number, number, number])));
+    return firstPass("boss-4-1-m", v, ranked(cands, ([a, b, c]) => { const S = a + b + c; return Math.abs((v.volts * (b + c)) / S - hi) + Math.abs((v.volts * c) / S - lo); }).slice(0, 10).map(([a, b, c]) => mk(a, b, c)));
+  },
+  "boss-4-2-m": (v) => {
+    const mk = (ra: number, rb: number, rc: number): P[] => [...GND, gen("boss-4-2-m", v, [2, 4], [2, 6]), wire([2, 6], [2, 8]), wire([2, 4], [2, 3]), Rp([2, 3], [6, 3], 100000),
+      op(8, 4), wire([6, 5], [6, 8]), wire([6, 3], [6, 2]), Rp([6, 2], [8, 2], ra), Rp([8, 2], [10, 2], rb), wire([10, 2], [10, 4]), wire([8, 4], [10, 4]),
+      Rp([8, 2], [8, 0], rc), wire([8, 0], [13, 0]), wire([13, 0], [13, 8]), wire([10, 4], [11, 4]), { kind: "oscillo", a: [11, 4], b: [11, 6], ch: 1 }, wire([11, 6], [11, 8])];
+    const F = Ez(1000, 100000);
+    const cands = F.flatMap((a) => F.flatMap((b) => Ez(10, 100000).map((c) => [a, b, c] as [number, number, number])));
+    return firstPass("boss-4-2-m", v, ranked(cands, ([a, b, c]) => (Math.abs((a + b + (a * b) / c) / 100000 / v.p!.gain - 1.02) > 0.03 ? 10 : 0) - c / 1e6).slice(0, 12).map(([a, b, c]) => mk(a, b, c)));
+  },
+  "boss-4-3-m": (v, i) => {
+    const [rf, r1, r2] = [[10000, 4700, 33000], [22000, 4700, 68000], [10000, 10000, 15000]][i];
+    return [...G, wire([0, 8], [14, 8]), gen("boss-4-3-m", v, [2, 4], [2, 6]), wire([2, 6], [2, 8]), wire([2, 4], [2, 3]), Rp([2, 3], [6, 3], r1),
+      wire([0, 0], [3, 0]), Rp([3, 0], [6, 0], r2), wire([6, 0], [6, 3]), Rp([6, 1], [9, 1], rf), wire([9, 1], [9, 4]), op(8, 4), wire([6, 5], [6, 8]), wire([8, 4], [9, 4]),
+      wire([9, 4], [10, 4]), { kind: "oscillo", a: [10, 4], b: [10, 6], ch: 1 }, wire([10, 6], [10, 8])];
+  },
+  "boss-4-4-m": (v, i) => {
+    const rf = [82000, 180000, 56000][i];
+    return [...GND, gen("boss-4-4-m", v, [2, 3], [2, 5]), wire([2, 5], [2, 8]), wire([2, 3], [6, 3]), op(8, 4, 1), Rp([6, 5], [6, 8], 10000), Rp([6, 5], [9, 5], rf),
+      wire([8, 4], [9, 4]), wire([9, 4], [9, 5]), wire([9, 4], [10, 4]), { kind: "oscillo", a: [10, 4], b: [10, 6], ch: 1 }, wire([10, 6], [10, 8]),
+      wire([10, 4], [12, 4]), { kind: "charge", a: [12, 4], b: [12, 6], ohms: v.load! }, wire([12, 6], [12, 8])];
+  },
+  "boss-4-5-m": (v) => [...GND, gen("boss-4-5-m", v, [2, 3], [2, 5]), wire([2, 5], [2, 8]), wire([2, 3], [6, 3]), op(8, 4, 1), { kind: "diode", a: [8, 4], b: [10, 4] },
+    wire([10, 4], [13, 4]), { kind: "condensateur", a: [11, 4], b: [11, 6], farads: 1e-6 }, wire([11, 6], [11, 8]), Rp([12, 4], [12, 6], 100000), wire([12, 6], [12, 8]),
+    { kind: "oscillo", a: [13, 4], b: [13, 6], ch: 1 }, wire([13, 6], [13, 8]), wire([6, 5], [6, 7]), wire([6, 7], [9, 7]), wire([9, 7], [9, 5]), wire([9, 5], [10, 5]), wire([10, 5], [10, 4])],
+  "boss-4-6-m": (v) => [...RAILS, Rp([2, 0], [2, 4], 10000), Rp([2, 4], [2, 8], 10000), op(6, 4, 0, true), wire([2, 4], [3, 4]), wire([3, 4], [3, 5]), wire([3, 5], [4, 5]),
+    wire([4, 3], [4, 2]), wire([4, 2], [6, 2]), wire([6, 2], [6, 4]), wire([6, 4], [8, 4]),
+    ...(v.p!.side ? [{ kind: "charge", a: [8, 0], b: [8, 2], ohms: v.load! } as P, wire([8, 2], [8, 4])] : [{ kind: "charge", a: [8, 4], b: [8, 6], ohms: v.load! } as P, wire([8, 6], [8, 8])])],
+  "boss-4-7-m": (v, i) => {
+    const [a, b] = [[82000, 10000], [47000, 10000], [22000, 10000]][i];
+    return [...RAILS, Rp([2, 0], [2, 4], 100000), Rp([2, 4], [2, 8], 100000), wire([2, 4], [3, 4]), gen("boss-4-7-m", v, [3, 2], [3, 4]),
+      op(6, 5, 1), wire([3, 4], [4, 4]), Rp([4, 6], [4, 8], a), Rp([4, 6], [6, 6], b), wire([6, 6], [6, 5]),
+      op(10, 3, 1), wire([3, 2], [8, 2]), Rp([8, 4], [8, 6], b), wire([8, 6], [6, 6]), Rp([8, 4], [10, 4], a), wire([10, 4], [10, 3]),
+      wire([10, 3], [12, 3]), { kind: "oscillo", a: [12, 3], b: [12, 5], ch: 1 }, wire([12, 5], [12, 8])];
+  },
+  "boss-4-8-m": (v) => {
+    const mk = (r: number, c2: number): P[] => [...GND, gen("boss-4-8-m", v, [2, 4], [2, 8]), wire([2, 4], [2, 5]), Rp([2, 5], [4, 5], r), Rp([4, 5], [6, 5], r), op(8, 4),
+      { kind: "condensateur", a: [6, 5], b: [6, 7], farads: c2 }, wire([6, 7], [6, 8]), { kind: "condensateur", a: [4, 5], b: [4, 3], farads: +(2.2 * c2).toPrecision(2) },
+      wire([4, 3], [4, 2]), wire([4, 2], [9, 2]), wire([9, 2], [9, 4]), wire([8, 4], [9, 4]), wire([6, 3], [8, 3]), wire([8, 3], [8, 4]),
+      wire([9, 4], [10, 4]), { kind: "oscillo", a: [10, 4], b: [10, 6], ch: 1 }, wire([10, 6], [10, 8])];
+    const f = v.p!.f;
+    return firstPass("boss-4-8-m", v, ranked(pairs(Ez(1000, 100000), [1e-9, 1e-8, 1e-7]), ([r, c]) => Math.abs(1 / (2 * Math.PI * r * c * Math.sqrt(2.2)) / f - 1)).slice(0, 6).map(([r, c]) => mk(r, c)));
+  },
+  "boss-4-9-m": (v) => {
+    const mk = (r: number, c: number): P[] => [...GND, gen("boss-4-9-m", v, [2, 2], [2, 6]), wire([2, 6], [2, 8]), wire([2, 2], [4, 2]), Rp([4, 2], [6, 2], 10000), wire([6, 2], [6, 3]),
+      op(8, 4), wire([6, 2], [6, 1]), Rp([6, 1], [9, 1], 10000), wire([9, 1], [9, 4]), wire([8, 4], [9, 4]),
+      wire([3, 2], [3, 5]), Rp([3, 5], [6, 5], r), { kind: "condensateur", a: [6, 5], b: [6, 7], farads: c }, wire([6, 7], [6, 8]),
+      wire([9, 4], [10, 4]), { kind: "oscillo", a: [10, 4], b: [10, 6], ch: 1 }, wire([10, 6], [10, 8])];
+    const f = v.p!.f;
+    return firstPass("boss-4-9-m", v, ranked(pairs(Ez(1000, 100000), CAPS.filter((c) => c <= 1e-6)), ([r, c]) => Math.abs(1 / (2 * Math.PI * r * c) / f - 1)).slice(0, 6).map(([r, c]) => mk(r, c)));
+  },
+};
+const U = (id: string, col: number): Part => ({ id, kind: "opamp", a: `e${col}`, b: `f${col}`, op: "lm358" });
+const PW = [W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13")];
+const STEPS_4: Record<string, Step[]> = {
+  "boss-4-1-e": [{ parts: add(U("u", 10), ...PW, Rb("l1", "T+:2", "a3", 10000), Rb("l2", "b3", "a5", 10000), Rb("l3", "b5", "T-:5", 10000), W("ra", "c5", "a11"), W("rb", "c3", "j12"),
+    Rb("i1", "T+:16", "a16", 10000), Rb("i2", "b16", "T-:16", 10000), W("ia", "c16", "b12"), W("ib", "d16", "j13"), Rb("rl", "b10", "a8", 1000), L("d", "b8", "g11", "rouge")), power: true, m: ["V", "d5", "T-:20"] },
+    { m: ["V", "d3", "T-:20"] }, { m: ["V", "e16", "T-:20"] }],
+  "boss-4-2-e": [{ parts: add(U("u", 10), ...PW, Rb("r1", "T+:14", "a12", 33000), Rb("r2", "b12", "T-:15", 10000), Rb("rf", "a10", "a11", 10000), Rb("rg", "b11", "T-:8", 10000)), power: true, m: ["V", "c10", "T-:20"] },
+    { parts: add(Rb("rl", "d10", "T-:7", 470)), m: ["V", "c10", "T-:20"] }],
+  "boss-4-3-e": [{ parts: add(U("u", 10), ...PW, Rb("rs", "T+:14", "c11", 1e6), Rb("b1", "T+:15", "a12", 10000), Rb("b2", "b12", "T-:15", 10000), Rb("rf", "a10", "a11", 680000)), power: true, m: ["V", "c12", "T-:20"] },
+    { m: ["V", "c10", "T-:20"] }],
+  "boss-4-4-e": [{ parts: add(U("u", 10), ...PW, Rb("b1", "T+:14", "a12", 10000), Rb("b2", "b12", "T-:15", 10000), W("fb", "b10", "b11"), Rb("rl", "c10", "a7", 120), L("d", "b7", "T-:7", "rouge")), power: true, m: ["V", "d10", "T-:20"] }],
+  "boss-4-5-e": [{ parts: add(U("u", 10), ...PW, Rb("r1", "T+:14", "a12", 10000), Rb("r2", "b12", "T-:15", 1000), Qf("q", "a20", "a22", "nmos"), W("g", "b10", "b21"), W("s", "b20", "b11"), Rb("rs", "c20", "T-:19", 82),
+    L("l1", "T+:25", "b25", "rouge"), L("l2", "c25", "c22", "vert")), power: true, m: ["V", "d20", "T-:20"] }],
+  "boss-4-6-e": [{ parts: add(U("u", 10), ...PW, Rb("b1", "T+:14", "a12", 10000), Rb("b2", "b12", "T-:15", 10000), Cb("cb", "c12", "T-:17", 10e-6), W("fb", "b10", "b11"), Rb("rl", "c10", "T+:8", 470)), power: true, m: ["V", "d10", "T-:20"] }],
+  "boss-4-7-e": [{ parts: add(U("u", 10), ...PW, Rb("l1", "T+:2", "a3", 10000), Rb("l2", "b3", "a5", 10000), Rb("l3", "b5", "T-:5", 10000), W("ra", "c5", "a12"), W("fa", "b10", "b11"),
+    W("ab", "c10", "j13"), Rb("rfb", "g11", "g12", 10000), Rb("rgb", "h12", "T-:14", 10000)), power: true, m: ["V", "d10", "T-:20"] }, { m: ["V", "i11", "T-:20"] }],
+  "boss-4-8-e": [{ parts: add(U("u", 10), ...PW, Rb("ra", "T+:14", "a12", 100000), Rb("rb", "b12", "T-:15", 100000), Rb("rc", "c12", "c10", 100000),
+    D("d1", "d10", "a16"), Rb("r1", "b16", "b11", 47000), Rb("r2", "c11", "a18", 100000), W("ox", "a10", "a24"), D("d2", "b18", "b24"),
+    Cb("c", "d11", "T-:11", 10e-6), Rb("rl", "c24", "a27", 1000), L("led", "b27", "T-:27", "vert")), power: true, run: 8 }],
+  "boss-4-9-e": [{ parts: add(U("u", 10), ...PW, Rb("b1", "T+:14", "a12", 10000), Rb("b2", "b12", "T-:15", 10000), W("fb", "b10", "b11"), Rb("ri", "c10", "a7", 100), Cb("cl", "b7", "T-:7", 10e-6), Cb("cd", "i10", "d13", 100e-9)), power: true, m: ["V", "c7", "T-:20"] }],
+};
+
+export const BOSS_SOL = { ...SOL_1, ...SOL_2, ...SOL_3, ...SOL_4 };
+export const BOSS_STEPS = { ...STEPS_1, ...STEPS_2, ...STEPS_3, ...STEPS_4 };

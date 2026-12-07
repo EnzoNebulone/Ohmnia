@@ -129,4 +129,27 @@ describe("les pièges des boss", () => {
     const parts = [pile([0, 2], [0, 6]), w([0, 0], [0, 2]), w([0, 6], [0, 8]), w([0, 0], [2, 0]), { kind: "resistance" as const, a: [2, 0] as Pt, b: [2, 2] as Pt, ohms: 47 }, { kind: "resistance" as const, a: [2, 2] as Pt, b: [2, 4] as Pt, ohms: 47 }, w([2, 4], [2, 8]), w([0, 8], [2, 8])];
     expect(fails(mi, parts, v).join(" ")).toMatch(/brûlerait|chauffe/);
   });
+  it("polarisation fixe : le point de repos suit le β", () => {
+    const mi = B("boss-2-5-m").mission, v = mi.variants[0];
+    const w = (a: Pt, b: Pt) => ({ kind: "fil" as const, a, b });
+    const r = (a: Pt, b: Pt, ohms: number) => ({ kind: "resistance" as const, a, b, ohms });
+    const parts = [{ kind: "pile" as const, a: [0, 2] as Pt, b: [0, 6] as Pt }, w([0, 0], [0, 2]), w([0, 6], [0, 8]), w([0, 0], [14, 0]), w([0, 8], [14, 8]),
+      r([2, 0], [2, 4], 1000000), w([2, 4], [5, 4]), { kind: "npn" as const, a: [5, 4] as Pt, b: [6, 4] as Pt, pos: 0 as const }, r([6, 0], [6, 3], 3300), w([6, 5], [6, 8])];
+    expect(fails(mi, parts, v).join(" ")).toMatch(/β = 300/);
+  });
+  it("trop de gain : le sinus s'écrase sur la limite de courant", () => {
+    const mi = B("boss-4-4-m").mission, v = mi.variants[0];
+    const parts = BOSS_SOL["boss-4-4-m"](v, 0).map((p) => (p.kind === "resistance" && p.ohms === 82000 ? { ...p, ohms: 150000 } : p));
+    expect(fails(mi, parts, v).join(" ")).toMatch(/déformé/);
+  });
+  it("la LED sans limiteur grille", () => {
+    const mo = B("boss-2-6-e").montage;
+    const steps: Step[] = [{ parts: (ps) => [...ps, { id: "q1", kind: "transistor", a: "a10", b: "a12", bjt: "npn" }, { id: "d", kind: "led", a: "T+:13", b: "b12", color: "rouge" },
+      { id: "rb", kind: "resistor", a: "T+:9", b: "b11", ohms: 1000 }, { id: "rs", kind: "resistor", a: "b10", b: "T-:9", ohms: 33 }], power: true }];
+    let board: Board = { parts: [], power: false, volts: 9, supply: true };
+    for (const st of steps) board = { ...board, parts: st.parts!(board.parts), power: true };
+    const sim = simulate(board);
+    expect(Object.values(sim.parts).some((p) => p.burnt), "la LED doit griller").toBe(true);
+    void mo;
+  });
 });

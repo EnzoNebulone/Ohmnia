@@ -1,6 +1,6 @@
 /** Outils communs aux boss : contrôles des schémas et des montages. */
 import type { Check, Ctx, Variant } from "@/engine/conceptions";
-import { measureSignal, simulate, type Sheet } from "@/engine/schema";
+import { measureSignal, simulate, type Pt, type Sheet } from "@/engine/schema";
 import { stripOf, type Generator, type Part } from "@/engine/breadboard";
 import { nets, type Check as MCheck, type MontageCtx } from "../niveau-1/montages";
 
@@ -84,3 +84,16 @@ export function rcPairs(c: MontageCtx): number[] {
 }
 export const mc = (label: string, ok: boolean): MCheck => ({ label, ok });
 export { nets, stripOf };
+
+/** Tension continue entre deux points du schéma (voltmètre virtuel), avec d'éventuelles options de simulation. */
+export function pointVolt(sheet: Sheet, v: Variant, a: Pt, b: Pt, o: Parameters<typeof simulate>[2] = {}): number {
+  const probe = { ...sheet, parts: [...sheet.parts, { id: "__pv", kind: "voltmetre" as const, a, b }] };
+  return simulate(probe, v.volts, { nominal: v.nominal, ...o }).volts.__pv ?? 0;
+}
+/** Le même schéma avec un autre gain pour chaque transistor bipolaire. */
+export const withBeta = (sheet: Sheet, beta: number): Sheet => ({ parts: sheet.parts.map((p) => (p.kind === "npn" || p.kind === "pnp" ? { ...p, beta } : p)) });
+/** Le même schéma avec une autre valeur de module (charge). */
+export const withLoad = (sheet: Sheet, ohms: number): Sheet => ({ parts: sheet.parts.map((p) => (p.kind === "charge" ? { ...p, ohms } : p)) });
+export const allClosed = (c: Ctx) => Object.fromEntries(c.of("inter").map((p) => [p.id, true]));
+/** Le point de masse : borne − de la pile. */
+export const groundOf = (c: Ctx): Pt | null => c.of("pile")[0]?.b ?? c.of("gbf")[0]?.b ?? null;

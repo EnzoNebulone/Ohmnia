@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.1.0
+
+Un boss de fin de chapitre derrière chaque trophée du chemin : 31 boss, des sections 1.1 à 4.9.
+
+- **Combat en trois manches**, 3 vies pour tout le combat : quiz éclair (8 questions tirées parmi au moins 10, 20 secondes chacune), schéma à concevoir (8 minutes, chaque mise sous tension ratée coûte une vie), montage sur l'établi 3D (10 minutes, chaque incident coûte une vie). Plus de vie : le combat recommence depuis le début.
+- **Tout est inédit** : aucune question, mission ou montage existant n'est réutilisé. Chaque boss a ses propres questions, sa mission de schéma (difficile, sans indice) et son montage 3D (difficile, sans indice), avec des variantes tirées au hasard.
+- Exemples : diviseur à trois résistances et deux voltmètres, filtre passe-bande à deux cellules, PNP côté plus, source de courant qui ignore la charge, régulateur qui survit au court-circuit, porte NON-ET en quatre MOSFET, côté haut en 24 V sans claquer une grille, courant constant qui ne fait pas fondre le MOSFET, gain en T, détecteur de crête de précision, ampli d'instrumentation à deux AOP, Sallen-Key de Butterworth, déphaseur à 90°.
+- **Trophée cliquable** sur le chemin : rouge et pulsant quand le boss est ouvert (section terminée), doré une fois vaincu. Nouvel onglet « Boss » dans chaque niveau.
+- 150 XP par boss vaincu, 100 de plus sans perdre une vie. Badges « Tombeur de boss », « Intouchable » et « Maître du niveau ».
+
 ## 4.0.0
 
 Niveau 4 « Amplificateurs opérationnels » (chapitre 4 du livre, sections 4.1 à 4.9), avec le plus de pratique possible et de vrais pièges.
