@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { COLS, ROWS, RAILS, Q3_REF, allHoles, holesOfStrip, isFetQ, parseHole, stripOf, type BoardState, type HoleId, type Part, type Q3 } from "@/engine/breadboard";
+import { COLS, ROWS, RAILS, Q3_REF, Q8_INFO, allHoles, canPlaceOpamp, dipHoles, holesOfStrip, isFetQ, parseHole, stripOf, type BoardState, type HoleId, type Part, type Q3, type Q8 } from "@/engine/breadboard";
 
 const Q3_TAG: Record<Q3, string> = { npn: "NPN", pnp: "PNP", nmos: "MOS N", pmos: "MOS P", njfet: "JFET" };
 const Q3_NAME: Record<Q3, string> = { npn: "Transistor NPN", pnp: "Transistor PNP", nmos: "MOSFET canal N", pmos: "MOSFET canal P", njfet: "JFET canal N" };
@@ -40,7 +40,7 @@ export interface SceneInput {
   /** Action de l'outil en main, pour le mettre en évidence. */
   tool: string;
   fuse: boolean;
-  tray: { resistors: number[]; leds: LedColor[]; caps?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[] };
+  tray: { resistors: number[]; leds: LedColor[]; caps?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; opamps?: Q8[] };
   /** Générateur à la place de la pile (son affichage), ou null pour la pile 9 V. */
   gen?: string | null;
   /** Oscilloscope sur la table : où sont la pointe et la pince de masse. */
@@ -525,6 +525,8 @@ export class EtabliScene {
         this.capacitorMesh(g, p, a, b, mid);
       } else if (p.kind === "transistor") {
         this.transistorMesh(g, p, a, b, mid);
+      } else if (p.kind === "opamp") {
+        this.opampMesh(g, p);
       } else if (p.kind === "diode") {
         const y = 0.8;
         const dir = b.clone().sub(a).normalize();
@@ -621,6 +623,42 @@ export class EtabliScene {
       if (!this.deadSeen.has(p.id)) {
         this.deadSeen.add(p.id);
         if (this.built) { this.fx.burst(mid.clone().setY(y + h), 0xff7a1a); this.fx.spark(mid.clone().setY(y + h)); }
+      }
+    }
+  }
+
+  /** AOP en boîtier DIP-8 : corps noir à cheval sur la tranchée, encoche et point de la broche 1 à gauche, référence sur le dessus. */
+  private opampMesh(g: THREE.Group, p: Part) {
+    const hs = dipHoles(p).map(holePos);
+    const x0 = Math.min(...hs.map((h) => h.x)), x1 = Math.max(...hs.map((h) => h.x));
+    const cx = (x0 + x1) / 2, cz = 0, y = 0.45, h = 0.75;
+    const w = x1 - x0 + P * 0.9, d = 1.5;
+    const dead = !!p.dead;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: dead ? 0x2a1d14 : 0x161618, roughness: 0.55 }));
+    body.position.set(cx, y + h / 2, cz);
+    body.castShadow = true;
+    g.add(body);
+    // Pattes en aile de mouette : elles sortent des flancs et plongent dans les trous.
+    for (const q of hs) g.add(this.leg(q, new THREE.Vector3(q.x, y + 0.25, Math.sign(q.z) * (d / 2))));
+    const notch = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 20, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x050505 }));
+    notch.rotation.y = Math.PI / 2;
+    notch.position.set(x0 - P * 0.45, y + h + 0.01, cz);
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.13, 16), new THREE.MeshStandardMaterial({ color: 0x3a3a40 }));
+    dot.rotation.x = -Math.PI / 2;
+    dot.position.set(x0 + 0.05, y + h + 0.012, -d / 2 + 0.3);
+    g.add(notch, dot);
+    const tag = this.label(Q8_INFO[p.op ?? "tl071"].ref, cx + 0.15, cz, Math.min(w * 0.8, 2.6), dead ? "#6b5a4a" : "#d8d8dc");
+    tag.position.y = y + h + 0.015;
+    g.add(tag);
+    g.add(this.label("1", hs[0].x, hs[0].z + 0.75, 0.55, "#ffc700"), this.label("8", hs[7].x, hs[7].z - 0.75, 0.55, "#9a9aa0"));
+    if (dead) {
+      const soot = new THREE.Mesh(new THREE.CircleGeometry(1.8, 24), new THREE.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: 0.7, depthWrite: false }));
+      soot.rotation.x = -Math.PI / 2;
+      soot.position.set(cx, 0.03, cz);
+      g.add(soot);
+      if (!this.deadSeen.has(p.id)) {
+        this.deadSeen.add(p.id);
+        if (this.built) { this.fx.burst(new THREE.Vector3(cx, y + h, cz), 0xff7a1a); this.fx.spark(new THREE.Vector3(cx, y + h, cz)); }
       }
     }
   }
@@ -1046,7 +1084,7 @@ export class EtabliScene {
     base.receiveShadow = true;
     this.trayGroup.add(base);
     const y0 = FRONT_Y + 0.8;
-    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0);
+    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0);
     const rowX = (i: number) => (items <= 5 ? 4 + i * 2.4 : -2 + i * Math.min(2.4, 18 / items));
     // Bobines de fil.
     WIRE_COLORS.forEach(([c, name], i) => {
@@ -1141,6 +1179,25 @@ export class EtabliScene {
         ? `${Q3_NAME[t]} (${Q3_REF[t]}), face plate vers toi : source, grille, drain de gauche à droite. Clique la source, puis le drain.`
         : `Transistor ${t.toUpperCase()} (${Q3_REF[t]}), face plate vers toi : émetteur, base, collecteur de gauche à droite. Clique l'émetteur, puis le collecteur.`));
     });
+    // AOP en boîtier DIP-8, à la suite.
+    (tray.opamps ?? []).forEach((t, i) => {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.6, 1.1), new THREE.MeshStandardMaterial({ color: 0x161618, roughness: 0.55 }));
+      body.position.y = 0.6;
+      g.add(body);
+      for (const dz of [-0.6, 0.6]) for (const dx of [-0.45, -0.15, 0.15, 0.45]) {
+        const lead = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.6, 0.06), new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.9, roughness: 0.3 }));
+        lead.position.set(dx, 0.3, dz);
+        g.add(lead);
+      }
+      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + i);
+      g.position.set(x, y0, 14.6);
+      const info = Q8_INFO[t];
+      const tag = this.label(info.ref, x, 16.4, 2.2, info.vmax < 9 ? "#ff8a6a" : "#f2f2f2");
+      tag.position.y = y0 + 0.02;
+      this.trayGroup.add(tag);
+      this.trayGroup.add(this.tool(g, `tool:opamp:${t}`, `${info.ref}, ${info.name} : clique le trou de la broche 1 sur la rangée e.`));
+    });
     // Résistances, couchées, étiquetées.
     const n = tray.resistors.length;
     const step = Math.min(2.6, 31 / Math.max(n, 1));
@@ -1214,6 +1271,17 @@ export class EtabliScene {
   private drawPreview() {
     this.clear(this.previewGroup);
     const inp = this.input;
+    // AOP en main : fantôme du boîtier là où il se poserait.
+    if (inp?.tool.startsWith("tool:opamp:") && this.hovered) {
+      const ok = !canPlaceOpamp({ parts: inp.parts, power: false, volts: 9, supply: true }, this.hovered);
+      const col = parseHole(this.hovered)?.col ?? 1;
+      if (parseHole(this.hovered)?.row !== "e" && parseHole(this.hovered)?.row !== "f") return;
+      const x0 = holePos(`e${col}`).x, x1 = holePos(`e${Math.min(col + 3, COLS)}`).x;
+      const ghost = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + P * 0.9, 0.75, 1.5), new THREE.MeshStandardMaterial({ color: ok ? 0xffc700 : 0xff5a4a, transparent: true, opacity: 0.4, depthWrite: false }));
+      ghost.position.set((x0 + x1) / 2, 0.82, 0);
+      this.previewGroup.add(ghost);
+      return;
+    }
     if (!inp?.pending || !this.hovered || this.hovered === inp.pending) return;
     const [, kind, value] = inp.tool.split(":");
     if (!["wire", "resistor", "led", "capacitor", "diode", "transistor"].includes(kind)) return;
