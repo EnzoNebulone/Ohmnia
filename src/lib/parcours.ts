@@ -244,10 +244,34 @@ const NIVEAU_3_NODES: PathNode[] = [
 const NIVEAU_3_ALL = withChapters(3, NIVEAU_3_NODES, practice(3));
 const NIVEAU_3: PathNode[] = [...NIVEAU_3_ALL, certif(3, "Certification · Transistors à effet de champ", NIVEAU_3_ALL)];
 
+/** Niveau 4 · Amplificateurs opérationnels (chapitre 4 du livre, sections 4.1 à 4.9). */
+const C4 = (k: number) => CL(4, k);
+const NIVEAU_4_NODES: PathNode[] = [
+  cours(4, 1, ["n3-certif"]),
+  cours(4, 2, [C4(1)]),
+  defi("o-gain", [C4(2)]),
+  cours(4, 3, [C4(2)]),
+  defi("o-montage", [C4(3)]),
+  cours(4, 4, [C4(3)]),
+  defi("o-reel", [C4(4)]),
+  cours(4, 5, [C4(4)]),
+  defi("o-precis", [C4(5)]),
+  cours(4, 6, [C4(5)]),
+  defi("o-unique", [C4(6)]),
+  cours(4, 7, [C4(6)]),
+  cours(4, 8, [C4(7)]),
+  defi("o-typique", [C4(8)]),
+  cours(4, 9, [C4(8)]),
+  defi("o-stab", [C4(9)]),
+  defi("o-eclair", ["defi-o-gain", "defi-o-montage", "defi-o-reel", "defi-o-unique", "defi-o-typique"]),
+];
+const NIVEAU_4_ALL = withChapters(4, NIVEAU_4_NODES, practice(4));
+const NIVEAU_4: PathNode[] = [...NIVEAU_4_ALL, certif(4, "Certification · Amplificateurs opérationnels", NIVEAU_4_ALL)];
+
 /** Le fil complet, tous niveaux à la suite : un niveau s'ouvre quand le précédent est certifié. */
-export const PARCOURS: PathNode[] = [...NIVEAU_1, ...NIVEAU_2, ...NIVEAU_3];
+export const PARCOURS: PathNode[] = [...NIVEAU_1, ...NIVEAU_2, ...NIVEAU_3, ...NIVEAU_4];
 export const levelNodes = (level: number) => PARCOURS.filter((n) => n.level === level);
-export const LAST_LEVEL = 3;
+export const LAST_LEVEL = 4;
 
 /** Contenus hors du fil, débloqués en bonus après une étape. */
 const BONUS: Record<string, string> = {
