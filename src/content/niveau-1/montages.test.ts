@@ -11,6 +11,7 @@ const C = (id: string, a: string, b: string, farads: number): Part => ({ id, kin
 const D = (id: string, a: string, b: string): Part => ({ id, kind: "diode", a, b });
 const Q = (id: string, e: string, c: string, bjt: "npn" | "pnp" = "npn"): Part => ({ id, kind: "transistor", a: e, b: c, bjt });
 const F = (id: string, s: string, d: string, fet: "nmos" | "pmos" | "njfet"): Part => ({ id, kind: "transistor", a: s, b: d, fet });
+const U = (id: string, col: number, op: Part["op"] = "lm358"): Part => ({ id, kind: "opamp", a: `e${col}`, b: `f${col}`, op });
 const add = (...x: Part[]) => (ps: Part[]) => [...ps, ...x];
 const del = (...ids: string[]) => (ps: Part[]) => ps.filter((p) => !ids.includes(p.id));
 
@@ -60,6 +61,23 @@ const SOLUTIONS: Record<string, Step[]> = {
     { parts: (ps) => [...del("in")(ps), W("in", "c11", "T+:13")] }, { m: ["V", "e12", "T-:20"] }],
   "b-m-miroir": [{ parts: add(Q("q1", "a10", "a12"), Q("q2", "a14", "a16"), W("bc", "b11", "b12"), W("bb", "c11", "b15"), W("e1", "c10", "T-:10"), W("e2", "b14", "T-:14"), R("rp", "T+:13", "c12", 820), W("w", "T+:17", "a17"), L("d", "b17", "c16", "rouge")), power: true }],
   "blanches-serie": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 220), L("d1", "c7", "c11", "blanc"), L("d2", "d11", "d15", "blanc"), W("w2", "e15", "T-:15")), power: true }],
+  // Niveau 4 · AOP. LM358 en colonne 10 : sortie A = H10, entrée − = H11, entrée + = H12, V− = H13, V+ = L10.
+  "o-m-suiveur": [{ parts: add(U("u", 10), W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13"), R("r1", "T+:14", "a12", 10000), R("r2", "b12", "T-:14", 10000), W("fb", "b10", "b11")), power: true, m: ["V", "c10", "T-:20"] }],
+  "o-m-comparateur": [{ parts: add(U("u", 10), W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13"), R("r1", "T+:14", "a12", 10000), R("r2", "b12", "T-:15", 22000), R("s1", "T+:8", "a11", 10000), R("s2", "b11", "T-:8", 10000), R("rl", "a10", "a5", 470), L("d", "b5", "T-:4", "rouge")), power: true, m: ["V", "c10", "T-:20"] }],
+  "o-m-noninv": [{ parts: add(U("u", 10), W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13"), R("r1", "T+:14", "a12", 22000), R("r2", "b12", "T-:15", 3300), R("rf", "a10", "a11", 22000), R("rg", "b11", "T-:8", 10000)), power: true, m: ["V", "c12", "T-:20"] }, { m: ["V", "c10", "T-:20"] }],
+  "o-m-tl071": [{ parts: add(U("u", 10, "tl071"), W("vp", "j11", "T+:11"), W("vn", "a13", "T-:13"), R("r1", "T+:14", "a12", 10000), R("r2", "b12", "T-:14", 10000), W("fb", "h12", "b11")), power: true, m: ["V", "i12", "T-:20"] }],
+  "o-m-inverseur": [{ parts: add(U("u", 10), W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13"), R("r1", "T+:14", "a12", 10000), R("r2", "b12", "T-:15", 10000),
+    R("s1", "T+:5", "a5", 10000), R("s2", "b5", "T-:5", 6800), R("ri", "c5", "a11", 10000), R("rf", "b11", "a10", 22000)), power: true, m: ["V", "c12", "T-:20"] }, { m: ["V", "c10", "T-:20"] }],
+  "o-m-source": [{ parts: add(U("u", 10), W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13"), R("r1", "T+:14", "a12", 10000), R("r2", "b12", "T-:15", 2200),
+    Q("q", "a20", "a22"), W("ob", "b10", "b21"), W("fb", "b20", "b11"), R("re", "c20", "T-:19", 100), L("d", "T+:23", "b22", "rouge")), power: true, m: ["V", "d20", "T-:20"] }],
+  "o-m-oscillateur": [{ parts: add(U("u", 10), W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13"), R("ra", "T+:14", "a12", 100000), R("rb", "b12", "T-:15", 100000), R("rc", "c12", "c10", 100000),
+    R("rt", "d10", "d11", 100000), C("c", "c11", "T-:11", 10e-6), R("rl", "a10", "a5", 1000), L("d", "b5", "T-:4", "vert")), power: true, run: 6 }],
+  "o-m-alim": [{ parts: add(U("u", 10), W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13"), R("r1", "T+:14", "a12", 22000), R("r2", "b12", "T-:15", 10000),
+    Q("q", "a20", "a22"), W("ob", "b10", "b21"), W("c", "b22", "T+:22"), R("f1", "b20", "b11", 10000), R("f2", "c11", "T-:8", 10000), R("rl", "c20", "T-:19", 220)), power: true, m: ["V", "d20", "T-:20"] }],
+  "o-m-dynamique": [{ parts: add(U("u", 10), W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13"), R("r1", "T+:14", "a12", 47000), R("r2", "b12", "T-:15", 3300), R("rf", "a10", "a11", 100000), R("rg", "b11", "T-:8", 10000)), power: true, m: ["V", "c10", "T-:20"] }],
+  // Triangle : sortie B = L11, entrée − B = L12, entrée + B = L13.
+  "o-m-triangle": [{ parts: add(U("u", 10), W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13"), R("r1", "T+:14", "a12", 10000), R("r2", "b12", "T-:15", 10000), W("m", "c12", "j12"),
+    R("ri", "j11", "a11", 1e6), C("c", "b11", "b10", 470e-9), R("rs", "c10", "j13", 10000), R("rp", "i11", "i13", 22000)), scope: ["d10", "T-:20"], power: true, run: 12 }],
 };
 
 function play(id: string) {
@@ -125,6 +143,20 @@ describe("montages de l'établi", () => {
     expect(failing("condo-remanence", [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 1000), L("d", "c7", "c11", "rouge"), W("w2", "d11", "T-:11")), power: true, run: 0.3 }, { power: false, run: 0.3 }])).toContain("Elle reste allumée après la coupure");
     // Constante de temps trop courte : la charge est instantanée à l'écran.
     expect(failing("rc-oscillo", [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b8", 1000), C("c", "c8", "T-:9", 10e-6)), scope: ["d8", "T-:20"] }, { power: true, run: 1 }])).toContain("Courbe de charge vue à l'écran");
+  });
+  it("pièges des AOP sur l'établi", () => {
+    const pw = [W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13")];
+    // Un MCP6002 (6 V au plus) sur la pile 9 V claque ; un LM358 alimenté à l'envers aussi.
+    expect(simulate({ parts: [U("u", 10, "mcp6002"), ...pw], power: true, volts: 9, supply: true }).parts.u.burnt).toBe(true);
+    expect(simulate({ parts: [U("u", 10), W("vp", "j10", "T-:10"), W("vn", "a13", "T+:13")], power: true, volts: 9, supply: true }).parts.u.burnt).toBe(true);
+    // Oscillateur sans réaction positive : la LED ne clignote pas.
+    SOLUTIONS.__osc = [{ parts: add(U("u", 10), ...pw, R("ra", "T+:14", "a12", 100000), R("rb", "b12", "T-:15", 100000), R("rt", "d10", "d11", 100000), C("c", "c11", "T-:11", 10e-6), R("rl", "a10", "a5", 1000), L("d", "b5", "T-:4", "vert")), power: true, run: 6 }];
+    MONTAGES.push({ ...MONTAGES.find((x) => x.id === "o-m-oscillateur")!, id: "__osc" });
+    try { expect(play("__osc").filter((c) => !c.ok).map((c) => c.label)).toContain("Au moins trois éclats de la LED"); } finally { MONTAGES.pop(); delete SOLUTIONS.__osc; }
+    // Trop de gain : la sortie colle au plafond.
+    SOLUTIONS.__dyn = [{ parts: add(U("u", 10), ...pw, R("r1", "T+:14", "a12", 47000), R("r2", "b12", "T-:15", 3300), R("rf", "a10", "a11", 220000), R("rg", "b11", "T-:8", 10000)), power: true, m: ["V", "c10", "T-:20"] }];
+    MONTAGES.push({ ...MONTAGES.find((x) => x.id === "o-m-dynamique")!, id: "__dyn" });
+    try { expect(play("__dyn").filter((c) => !c.ok).map((c) => c.label)).toContain("AOP en zone linéaire (entrées égales, pas d'écrêtage)"); } finally { MONTAGES.pop(); delete SOLUTIONS.__dyn; }
   });
   it("un électrolytique à l'envers éclate", () => {
     const board: Board = { parts: [C("c", "T-:3", "T+:4", 1000e-6)], power: true, volts: 9, supply: true };
