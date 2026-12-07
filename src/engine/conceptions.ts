@@ -5,10 +5,11 @@
  */
 import { LEDS, type LedColor } from "./leds";
 import { labels, nodesOf, simulate, simulateTime, type SKind, type Sheet, type SimOpts, type SimState, type TimeSim } from "./schema";
-import type { Wave } from "./circuit";
+import type { OpModel, Wave } from "./circuit";
 import { AVANCEES } from "./conceptions-avancees";
 import { BJT_CONCEPTIONS } from "./conceptions-bjt";
 import { FET_CONCEPTIONS } from "./conceptions-fet";
+import { AOP_CONCEPTIONS } from "./conceptions-aop";
 
 export type Difficulte = "facile" | "moyen" | "difficile";
 export const DIFFICULTES: Record<Difficulte, { label: string; xp: number }> = {
@@ -69,6 +70,12 @@ export interface Palette {
   nmos?: number;
   pmos?: number;
   njfet?: number;
+  /** Amplificateurs opérationnels fournis. */
+  aop?: number;
+  /** Modèles d'AOP au choix (TL071 seul par défaut). */
+  aopModels?: OpModel[];
+  /** Alimentation des AOP, non dessinée : symétrique (rails, ±12 V par défaut) ou unique, entre la masse et la pile. */
+  aopSupply?: "single" | [number, number];
 }
 
 /** Ce que reçoivent les contrôles propres à une mission. */
@@ -169,7 +176,7 @@ export const PRESET_OHMS = 0.5;
 const NEED_NAMES: Record<string, string> = {
   inter: "interrupteur", inverseur: "inverseur", lampe: "lampe", moteur: "moteur", voltmetre: "voltmètre", amperemetre: "ampèremètre",
   pile: "pile", condensateur: "condensateur", diode: "diode", zener: "diode zener", bobine: "bobine", gbf: "générateur", oscillo: "voie d'oscilloscope",
-  transfo: "transformateur", charge: "charge", resistance: "résistance", npn: "transistor NPN", pnp: "transistor PNP", nmos: "MOSFET N", pmos: "MOSFET P", njfet: "JFET N",
+  transfo: "transformateur", charge: "charge", resistance: "résistance", npn: "transistor NPN", pnp: "transistor PNP", nmos: "MOSFET N", pmos: "MOSFET P", njfet: "JFET N", aop: "AOP",
 };
 
 export interface ConceptionGrade { stars: 0 | 1 | 2 | 3; checks: Check[] }
@@ -566,7 +573,7 @@ const BASE: ConceptionMission[] = [
   },
 ];
 
-export const CONCEPTIONS: ConceptionMission[] = [...BASE, ...AVANCEES, ...BJT_CONCEPTIONS, ...FET_CONCEPTIONS];
+export const CONCEPTIONS: ConceptionMission[] = [...BASE, ...AVANCEES, ...BJT_CONCEPTIONS, ...FET_CONCEPTIONS, ...AOP_CONCEPTIONS];
 
 /** Les missions d'une difficulté, dans l'ordre. */
 export const conceptionsOf = (d: Difficulte) => CONCEPTIONS.filter((m) => m.difficulty === d);

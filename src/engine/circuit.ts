@@ -37,7 +37,53 @@ export type Component =
    * Transistor à effet de champ, modèle quadratique (avec une transition douce sous le seuil).
    * MOSFET à enrichissement (nmos, pmos) ou JFET (njfet, pjfet), symétrique drain-source.
    */
-  | { kind: "fet"; id: string; type: FetType; d: Node; g: Node; s: Node; /** Tension de seuil (pincement pour un JFET), en valeur absolue sens N. */ vth?: number; /** Coefficient K (A/V²). */ k?: number; lambda?: number; idMax?: number; pMax?: number };
+  | { kind: "fet"; id: string; type: FetType; d: Node; g: Node; s: Node; /** Tension de seuil (pincement pour un JFET), en valeur absolue sens N. */ vth?: number; /** Coefficient K (A/V²). */ k?: number; lambda?: number; idMax?: number; pMax?: number }
+  /**
+   * Amplificateur opérationnel : gain fini, pôle dominant (produit gain × bande), vitesse de balayage,
+   * sortie limitée aux rails moins une marge, résistance de sortie (qui limite aussi le courant de court-circuit).
+   * Les rails sont soit des nœuds (vp, vn : broches d'alimentation), soit des tensions fixes par rapport à la masse.
+   */
+  | { kind: "opamp"; id: string; inp: Node; inm: Node; out: Node; vp?: Node; vn?: Node; rails?: [lo: number, hi: number]; model?: OpModel; /** Tension de décalage d'entrée (V). */ vos?: number; /** Courant de polarisation entrant dans chaque entrée (A). */ ib?: number };
+
+export type OpModel = "tl071" | "lm358" | "rrio" | "ua741";
+/** Caractéristiques des AOP proposés : marges de sortie, produit gain × bande (Hz), vitesse de balayage (V/s). */
+export const OP_MODELS: Record<OpModel, { name: string; hrHi: number; hrLo: number; gbw: number; slew: number; gain: number; rout: number; iMax: number }> = {
+  tl071: { name: "TL071 (entrée JFET)", hrHi: 1.5, hrLo: 1.5, gbw: 3e6, slew: 13e6, gain: 2e5, rout: 75, iMax: 0.025 },
+  lm358: { name: "LM358 (alimentation unique)", hrHi: 1.5, hrLo: 0.02, gbw: 1e6, slew: 0.3e6, gain: 1e5, rout: 75, iMax: 0.025 },
+  rrio: { name: "AOP rail à rail", hrHi: 0.05, hrLo: 0.05, gbw: 1e6, slew: 1e6, gain: 1e5, rout: 75, iMax: 0.025 },
+  ua741: { name: "µA741 (historique)", hrHi: 2, hrLo: 2, gbw: 1e6, slew: 0.5e6, gain: 2e5, rout: 75, iMax: 0.025 },
+};
+const OP_SOFT = 0.02;
+const OP_MIN_SLOPE = 0.01;
+const softplus = (x: number) => (x > 30 ? x : Math.log1p(Math.exp(x)));
+const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
+/** Sortie bornée entre lo et hi, raccord doux : renvoie la valeur et sa dérivée. */
+function railClamp(u: number, lo: number, hi: number) {
+  if (hi < lo) { const m = (hi + lo) / 2; hi = m; lo = m; }
+  const w = OP_SOFT;
+  const y = u - w * softplus((u - hi) / w) + w * softplus((lo - u) / w);
+  const d = 1 - sigmoid((u - hi) / w) - sigmoid((lo - u) / w);
+  return { y, d: Math.max(d, 0) };
+}
+/**
+ * Tension interne d'un AOP (avant sa résistance de sortie) pour une tension différentielle vd.
+ * En continu : clamp(A vd). Dans le temps : pôle dominant puis vitesse de balayage, à partir de l'état précédent.
+ */
+export function opInternal(c: Extract<Component, { kind: "opamp" }>, vd: number, lo: number, hi: number, dt?: number, prev?: number) {
+  const m = OP_MODELS[c.model ?? "tl071"];
+  const A = m.gain;
+  if (!dt || prev === undefined) {
+    const r = railClamp(A * vd, lo, hi);
+    return { e: r.y, de: r.d * A, raw: r.y };
+  }
+  const tau = A / (2 * Math.PI * m.gbw), a = dt / tau;
+  const P = (prev + a * A * vd) / (1 + a), dP = (a * A) / (1 + a);
+  const sdt = m.slew * dt;
+  const th = Math.tanh((P - prev) / sdt);
+  const y = prev + sdt * th, dy = (1 - th * th) * dP;
+  const r = railClamp(y, lo, hi);
+  return { e: r.y, de: r.d * dy, raw: Math.max(lo - 0.2, Math.min(hi + 0.2, y)) };
+}
 
 export type FetType = "nmos" | "pmos" | "njfet" | "pjfet";
 
@@ -105,7 +151,7 @@ function pnjlim(vnew: number, vold: number): number {
 }
 
 /** Ce que les condensateurs et les bobines retiennent d'un pas de temps au suivant. */
-export interface SimMemory { vc: Record<string, number>; il: Record<string, number> }
+export interface SimMemory { vc: Record<string, number>; il: Record<string, number>; /** État interne de chaque AOP (tension avant les rails). */ op?: Record<string, number>; /** Point de fonctionnement de chaque AOP au pas précédent, point de départ du pas suivant. */ opq?: Record<string, { vd: number; lo: number; hi: number }> }
 export interface SolveOpts { t?: number; dt?: number; mem?: SimMemory }
 
 export function waveAt(w: Wave, t: number): number {
@@ -141,6 +187,10 @@ export interface ComponentResult {
   ib?: number;
   vbe?: number;
   region?: "bloqué" | "linéaire" | "saturé";
+  /** AOP : sortie en limitation (courant ou rail), état interne pour le pas suivant. */
+  opSat?: "haut" | "bas" | "courant";
+  opState?: number;
+  opQ?: { vd: number; lo: number; hi: number };
   /** Transistor à effet de champ : tension grille-source, état (« saturé » = source de courant, « ohmique » = interrupteur fermé). */
   vgs?: number;
   fetRegion?: "bloqué" | "ohmique" | "saturé";
@@ -185,7 +235,14 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
   for (const c of components) if (c.kind === "bjt") jn.set(c.id, { vbe: 0.6, vbc: -1 });
   const fq = new Map<string, { vgs: number; vds: number }>();
   for (const c of components) if (c.kind === "fet") fq.set(c.id, { vgs: 0, vds: 0 });
-  const maxIt = jn.size || fq.size ? 400 : 50;
+  /** Point de linéarisation de chaque AOP : tension différentielle et rails. */
+  const oq = new Map<string, { vd: number; lo: number; hi: number }>();
+  // Premier passage avec des rails très larges : la première solution est celle de l'AOP idéal en zone linéaire.
+  // En transitoire, on repart du point du pas précédent : un montage à réaction positive (trigger) garde ainsi son état au lieu de tomber sur l'équilibre instable.
+  for (const c of components) if (c.kind === "opamp") oq.set(c.id, (dt && mem?.opq?.[c.id]) || { vd: 0, lo: -1e3, hi: 1e3 });
+  /** Tension de sortie de chaque AOP à l'itération précédente (pour la limitation de courant). */
+  const ovo = new Map<string, number>();
+  const maxIt = jn.size || fq.size || oq.size ? 400 : 50;
 
   let v: number[] = new Array(size).fill(0);
   let iterations = 0;
@@ -301,6 +358,32 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
           stampG(c.g, c.s, GATE_LEAK);
           break;
         }
+        case "opamp": {
+          const m = OP_MODELS[c.model ?? "tl071"];
+          const st = oq.get(c.id)!;
+          const o = opInternal(c, st.vd, st.lo, st.hi, dt, dt ? mem?.op?.[c.id] ?? 0 : undefined);
+          // Pente minimale dans la linéarisation : même saturé, Newton « voit » la boucle de contre-réaction.
+          // Elle ne change pas la solution finale (vd = vd0 à convergence), seulement le chemin pour y arriver.
+          const u0 = m.gain * st.vd;
+          const de = !dt && u0 > st.lo - 5 && u0 < st.hi + 5 ? Math.max(o.de, OP_MIN_SLOPE * m.gain) : o.de;
+          // Étage de sortie : i = iMax × tanh((E − vout) / (rout × iMax)), linéarisé autour du point précédent.
+          // Une petite charge voit rout ; un court-circuit plafonne à iMax.
+          const x0 = o.e - (ovo.get(c.id) ?? 0), th = Math.tanh(x0 / (m.rout * m.iMax));
+          const g = Math.max((1 - th * th) / m.rout, 1e-9), i0 = m.iMax * th - g * x0;
+          const io = index.get(c.out), ip = index.get(c.inp), im = index.get(c.inm);
+          stampG(c.out, ground, g);
+          if (io !== undefined) {
+            if (ip !== undefined) G[io][ip] -= g * de;
+            if (im !== undefined) G[io][im] += g * de;
+            I[io] += g * (o.e - de * (st.vd - (c.vos ?? 0))) + i0;
+          }
+          // Entrées : impédance très grande, et un éventuel courant de polarisation.
+          stampG(c.inp, ground, 1e-12);
+          stampG(c.inm, ground, 1e-12);
+          if (c.ib) { stampI(c.inp, ground, c.ib); stampI(c.inm, ground, c.ib); }
+          if (c.vp) stampG(c.vp, c.vn ?? ground, 1e-9);
+          break;
+        }
         case "led": {
           const { vf, rs } = ledParams(c.color);
           if (ledOn.get(c.id)) {
@@ -339,6 +422,27 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
       fq.set(c.id, { vgs: ngs, vds: nds });
     }
     for (const c of components) {
+      if (c.kind !== "opamp") continue;
+      const m = OP_MODELS[c.model ?? "tl071"], old = oq.get(c.id)!;
+      const vd = volt(v, index, c.inp) - volt(v, index, c.inm) + (c.vos ?? 0);
+      const lo = c.vp ? volt(v, index, c.vn ?? ground) + m.hrLo : (c.rails?.[0] ?? 0) + m.hrLo;
+      const hi = c.vp ? volt(v, index, c.vp) - m.hrHi : (c.rails?.[1] ?? 0) - m.hrHi;
+      // En continu, Newton pourrait rebondir d'un rail à l'autre (sortie saturée = pente nulle). On borne donc A × vd
+      // à un rail d'écart au-delà des rails, et on n'avance que d'une demi-plage par itération : la sortie traverse
+      // la zone linéaire, où la pente plancher fait converger. En transitoire, la continuité d'un pas à l'autre suffit.
+      let nvd = vd;
+      if (!dt && old.hi - old.lo < 1e3) {
+        const span = Math.max(hi - lo, 1);
+        const u = Math.max(lo - span, Math.min(hi + span, m.gain * vd)), u0 = m.gain * old.vd;
+        nvd = (Math.abs(u - u0) > span / 2 ? u0 + Math.sign(u - u0) * (span / 2) : u) / m.gain;
+      }
+      if (Math.abs(nvd - old.vd) * m.gain > 1e-6 || Math.abs(lo - old.lo) > 1e-6 || Math.abs(hi - old.hi) > 1e-6) changed = true;
+      oq.set(c.id, { vd: nvd, lo, hi });
+      const vo = volt(v, index, c.out);
+      if (Math.abs(vo - (ovo.get(c.id) ?? 0)) > 1e-6) changed = true;
+      ovo.set(c.id, vo);
+    }
+    for (const c of components) {
       if (c.kind === "diode") {
         const { vf, vz } = diodeParams(c);
         const vak = volt(v, index, c.anode) - volt(v, index, c.cathode);
@@ -369,7 +473,7 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
   for (const n of free) voltages[n] = volt(v, index, n);
 
   const results: Record<string, ComponentResult> = {};
-  for (const c of components) results[c.id] = c.kind === "bjt" ? measureBjt(c, voltages) : c.kind === "fet" ? measureFet(c, voltages) : measure(c, voltages, ledOn, dState, opts);
+  for (const c of components) results[c.id] = c.kind === "bjt" ? measureBjt(c, voltages) : c.kind === "fet" ? measureFet(c, voltages) : c.kind === "opamp" ? measureOp(c, voltages, ground, opts) : measure(c, voltages, ledOn, dState, opts);
   return { voltages, components: results, ground, iterations: iterations + 1 };
 }
 
@@ -411,6 +515,7 @@ function measure(c: Component, V: Record<Node, number>, ledOn: Map<string, boole
       const burnt = (c.polarized && u < -1) || (c.maxVolts !== undefined && Math.abs(u) > c.maxVolts);
       return { id: c.id, kind: c.kind, current: i, voltage: u, power: u * i, burnt };
     }
+    case "opamp": return { id: c.id, kind: c.kind, current: 0, voltage: 0, power: 0 };
     case "inductor": {
       const u = V[c.a] - V[c.b];
       const r = Math.max(c.ohms ?? 0, WIRE_OHMS);
@@ -445,6 +550,20 @@ function measureFet(c: Extract<Component, { kind: "fet" }>, V: Record<Node, numb
   return { id: c.id, kind: c.kind, current: id, voltage: u, power, vgs: V[c.g] - V[c.s], fetRegion: region, burnt, conducting: region !== "bloqué" };
 }
 
+function measureOp(c: Extract<Component, { kind: "opamp" }>, V: Record<Node, number>, ground: Node, opts: SolveOpts): ComponentResult {
+  const m = OP_MODELS[c.model ?? "tl071"];
+  const at = (n: Node | undefined) => (n === undefined ? 0 : V[n] ?? 0);
+  const vd = at(c.inp) - at(c.inm) + (c.vos ?? 0);
+  const lo = c.vp ? at(c.vn ?? ground) + m.hrLo : (c.rails?.[0] ?? 0) + m.hrLo;
+  const hi = c.vp ? at(c.vp) - m.hrHi : (c.rails?.[1] ?? 0) - m.hrHi;
+  const o = opInternal(c, vd, lo, hi, opts.dt, opts.dt ? opts.mem?.op?.[c.id] ?? 0 : undefined);
+  const vout = at(c.out);
+  const i = m.iMax * Math.tanh((o.e - vout) / (m.rout * m.iMax));
+  const lim = Math.abs(i) > 0.9 * m.iMax;
+  const sat = lim ? "courant" : o.e > hi - 0.05 ? "haut" : o.e < lo + 0.05 ? "bas" : undefined;
+  return { id: c.id, kind: c.kind, current: i, voltage: vout - at(ground), power: Math.abs(i * (vout - (i > 0 ? hi : lo))), overloaded: lim, opSat: sat, opState: o.raw, opQ: { vd, lo, hi }, conducting: true };
+}
+
 function measureBjt(c: Extract<Component, { kind: "bjt" }>, V: Record<Node, number>): ComponentResult {
   const p = bjtPol(c), beta = c.beta ?? bjtDefaults.beta;
   const vbe = p * (V[c.b] - V[c.e]), vbc = p * (V[c.b] - V[c.c]);
@@ -468,10 +587,11 @@ export interface Trace {
 
 /** Simulation dans le temps, à pas fixe, en partant de condensateurs vides et de bobines au repos. */
 export function transient(components: Component[], o: { tEnd: number; dt: number; ground?: Node; mem?: SimMemory; /** Partir du point de repos continu (condensateurs chargés) plutôt que de condensateurs vides. */ dcStart?: boolean }): Trace {
-  const mem: SimMemory = { vc: { ...(o.mem?.vc ?? {}) }, il: { ...(o.mem?.il ?? {}) } };
+  const mem: SimMemory = { vc: { ...(o.mem?.vc ?? {}) }, il: { ...(o.mem?.il ?? {}) }, op: { ...(o.mem?.op ?? {}) }, opq: { ...(o.mem?.opq ?? {}) } };
   if (o.dcStart) {
     const r0 = solve(components, o.ground, { t: 0 });
     for (const c of components) {
+      if (c.kind === "opamp") { mem.op![c.id] = r0.components[c.id].opState ?? 0; mem.opq![c.id] = r0.components[c.id].opQ!; }
       if (c.kind === "capacitor") mem.vc[c.id] = r0.components[c.id].voltage;
       if (c.kind === "inductor") mem.il[c.id] = r0.components[c.id].current;
     }
@@ -491,6 +611,7 @@ export function transient(components: Component[], o: { tEnd: number; dt: number
     for (const c of components) {
       if (c.kind === "capacitor") mem.vc[c.id] = r.components[c.id].voltage;
       if (c.kind === "inductor") mem.il[c.id] = r.components[c.id].current;
+      if (c.kind === "opamp") { mem.op![c.id] = r.components[c.id].opState ?? 0; mem.opq![c.id] = r.components[c.id].opQ!; }
     }
   }
   out.burnt = [...burnt];
@@ -507,6 +628,8 @@ function terminals(c: Component): Node[] {
       return [c.c, c.b, c.e];
     case "fet":
       return [c.d, c.g, c.s];
+    case "opamp":
+      return [c.inp, c.inm, c.out, ...(c.vp ? [c.vp] : []), ...(c.vn ? [c.vn] : [])];
     case "led":
     case "diode":
       return [c.anode, c.cathode];

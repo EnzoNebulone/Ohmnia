@@ -27,10 +27,10 @@ describe("banc du niveau 1", () => {
 });
 
 describe("série E12", () => {
-  it("contient 49 valeurs de 10 Ω à 10 kΩ", () => {
-    expect(E12).toHaveLength(49);
+  it("contient 61 valeurs de 10 Ω à 1 MΩ", () => {
+    expect(E12).toHaveLength(61);
     expect(E12[0]).toBe(10);
-    expect(E12.at(-1)).toBe(10000);
+    expect(E12.at(-1)).toBe(1000000);
   });
   it("donne les anneaux jaune, violet, marron, or pour 470 Ω", () => {
     expect(colorBands(470)).toEqual([BAND_COLORS[4], BAND_COLORS[7], BAND_COLORS[1], GOLD]);

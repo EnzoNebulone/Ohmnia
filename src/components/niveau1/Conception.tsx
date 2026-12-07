@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { E12, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
-import { CAPS, GRID, INDUCTANCES, SECONDARIES, WATTS, ZENERS, bjtPins, canPlace, isFet, isTri, danglingEnds, isBjt, formatFarads, formatHenries, formatHz, isElectro, junctions, key, labels, measureSignal, secondaryOf, simulate, thirdPoint, type Pt, type SKind, type SPart, type Sheet, type SimState, type TimeSim } from "@/engine/schema";
+import { OP_MODELS } from "@/engine/circuit";
+import { CAPS, GRID, aopPins, INDUCTANCES, SECONDARIES, WATTS, ZENERS, bjtPins, canPlace, isFet, isTri, danglingEnds, isBjt, formatFarads, formatHenries, formatHz, isElectro, junctions, key, labels, measureSignal, secondaryOf, simulate, thirdPoint, type Pt, type SKind, type SPart, type Sheet, type SimState, type TimeSim } from "@/engine/schema";
 import { CONCEPTIONS, DIFFICULTES, PRESET_OHMS, gradeConception, previewTime, type ConceptionGrade, type ConceptionMission, type Variant } from "@/engine/conceptions";
 import type { Wave } from "@/engine/circuit";
 import { Stars } from "./ui";
@@ -24,7 +25,7 @@ const NAMES: Record<SKind, string> = {
   moteur: "moteur", voltmetre: "voltmètre", amperemetre: "ampèremètre", fil: "fil",
   condensateur: "condensateur", diode: "diode", zener: "diode zener", bobine: "bobine", gbf: "générateur de signaux", oscillo: "voie d'oscilloscope",
   transfo: "transformateur", charge: "module (charge)", npn: "transistor NPN", pnp: "transistor PNP",
-  nmos: "MOSFET canal N", pmos: "MOSFET canal P", njfet: "JFET canal N",
+  nmos: "MOSFET canal N", pmos: "MOSFET canal P", njfet: "JFET canal N", aop: "Amplificateur opérationnel",
 };
 
 const FIRST_HINT: Partial<Record<SKind, string>> = {
@@ -34,6 +35,7 @@ const FIRST_HINT: Partial<Record<SKind, string>> = {
   oscillo: "Clique le point à mesurer (la pointe de la sonde).", transfo: "Clique la première borne du primaire.",
   npn: "Clique où arrive la base du transistor.", pnp: "Clique où arrive la base du transistor.",
   nmos: "Clique où arrive la grille du MOSFET.", pmos: "Clique où arrive la grille du MOSFET.", njfet: "Clique où arrive la grille du JFET.",
+  aop: "Clique où sort l'AOP (la pointe du triangle).",
 };
 const PENDING_HINT: Partial<Record<SKind, string>> = {
   pile: "Clique la borne −.", led: "Clique le côté cathode (−).", inverseur: "Clique la sortie 1. La sortie 2 sera juste à côté.",
@@ -44,6 +46,7 @@ const PENDING_HINT: Partial<Record<SKind, string>> = {
   nmos: "Clique le carreau voisin : le drain sort au-dessus, la source en dessous (« Retourner » les échange).",
   pmos: "Clique le carreau voisin : le drain sort au-dessus, la source en dessous (« Retourner » les échange).",
   njfet: "Clique le carreau voisin : le drain sort au-dessus, la source en dessous (« Retourner » les échange).",
+  aop: "Clique deux carreaux plus loin, côté entrées : l'entrée − se place en haut, la + en bas (on peut les échanger).",
 };
 
 const draftKey = (id: string) => `ohmnia-schema-${id}`;
@@ -119,7 +122,7 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     pile: pal.piles ?? (src || m.need.pile === 0 ? 0 : 1), inter: pal.inter ?? 0, inverseur: pal.inverseur ?? 0, lampe: pal.lampe ?? 0, moteur: pal.moteur ?? 0,
     voltmetre: pal.voltmetre ? 1 : 0, amperemetre: pal.amperemetre ? 1 : 0, resistance: pal.resistances ?? 3, led: pal.ledMax ?? 1, fil: Infinity,
     condensateur: pal.condensateur ?? 0, diode: pal.diode ?? 0, zener: pal.zener ?? 0, bobine: pal.bobine ?? 0, gbf: src ? 1 : 0, oscillo: pal.oscillo ?? 0,
-    transfo: pal.transfo ? 1 : 0, charge: pal.charge ? 1 : 0, npn: pal.npn ?? 0, pnp: pal.pnp ?? 0, nmos: pal.nmos ?? 0, pmos: pal.pmos ?? 0, njfet: pal.njfet ?? 0,
+    transfo: pal.transfo ? 1 : 0, charge: pal.charge ? 1 : 0, npn: pal.npn ?? 0, pnp: pal.pnp ?? 0, nmos: pal.nmos ?? 0, pmos: pal.pmos ?? 0, njfet: pal.njfet ?? 0, aop: pal.aop ?? 0,
   }[k]);
   const preset = pal.secteur?.(v);
   const full_ = (t: Tool) => {
@@ -151,6 +154,7 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     ...((pal.nmos ?? 0) > 0 ? [{ t: "nmos" as Tool, label: (pal.nmos ?? 0) > 1 ? `MOSFET N (×${pal.nmos})` : "MOSFET N", kind: "nmos" as SKind }] : []),
     ...((pal.pmos ?? 0) > 0 ? [{ t: "pmos" as Tool, label: (pal.pmos ?? 0) > 1 ? `MOSFET P (×${pal.pmos})` : "MOSFET P", kind: "pmos" as SKind }] : []),
     ...((pal.njfet ?? 0) > 0 ? [{ t: "njfet" as Tool, label: (pal.njfet ?? 0) > 1 ? `JFET N (×${pal.njfet})` : "JFET N", kind: "njfet" as SKind }] : []),
+    ...((pal.aop ?? 0) > 0 ? [{ t: "aop" as Tool, label: (pal.aop ?? 0) > 1 ? `AOP (×${pal.aop})` : "AOP", kind: "aop" as SKind }] : []),
     ...((pal.oscillo ?? 0) > 0 ? [{ t: "oscillo" as Tool, label: (pal.oscillo ?? 0) > 1 ? "Oscilloscope (2 voies)" : "Oscilloscope", kind: "oscillo" as SKind }] : []),
   ];
 
@@ -176,6 +180,7 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
       if (part.kind === "inverseur") d = Math.min(d, distSeg(p, px(part.b), px(thirdPoint(part))));
       if (part.kind === "transfo") { const [c2, d2] = secondaryOf(part); d = Math.min(d, distSeg(p, px(c2), px(d2))); }
       if (isTri(part.kind)) { const { c, e } = bjtPins(part); d = Math.min(d, distSeg(p, px(part.b), px(c)), distSeg(p, px(part.b), px(e))); }
+      if (part.kind === "aop") { const { inm, inp } = aopPins(part); d = Math.min(d, distSeg(p, px(inm), px(inp)), distSeg(p, px(inm), px(part.a)), distSeg(p, px(inp), px(part.a))); }
       if (d < bd) { bd = d; best = part; }
     }
     return best;
@@ -220,7 +225,12 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
     if (kind === "charge") part.ohms = v.load ?? 1000;
     if (kind === "led") part.color = tool.slice(4) as LedColor;
     if (kind === "inter") part.closed = false;
-    if (kind === "inverseur" || isTri(kind)) part.pos = 0;
+    if (kind === "inverseur" || isTri(kind) || kind === "aop") part.pos = 0;
+    if (kind === "aop") {
+      part.model = pal.aopModels?.[0] ?? "tl071";
+      if (pal.aopSupply === "single") part.single = true;
+      else part.rails = pal.aopSupply ?? [-12, 12];
+    }
     edit({ parts: [...sheet.parts, part] });
     if (kind === "fil") setPending(pt); // les fils s'enchaînent : chaque clic prolonge le tracé
     else {
@@ -400,6 +410,13 @@ export function ConceptionView({ m }: { m: ConceptionMission }) {
           {isBjt(sel.kind) && <p className="small muted">β = {sel.beta ?? 150} · B à gauche, C et E de part et d&apos;autre</p>}
           {isFet(sel.kind) && <p className="small muted">{sel.kind === "njfet" ? "Conduit à VGS = 0, se bloque vers −1,5 V" : `Seuil Vth = ${sel.vth ?? 2} V`} · G à gauche, D et S de part et d&apos;autre</p>}
           {isFet(sel.kind) && <button className="btn" onClick={() => patch(sel.id, { pos: sel.pos === 1 ? 0 : 1 })}>Retourner (drain ↔ source)</button>}
+          {sel.kind === "aop" && <p className="small muted">{sel.single ? `Alimenté entre la masse et la pile (0 / ${v.volts} V)` : `Alimentation symétrique ±${(sel.rails ?? [-12, 12])[1]} V`} · sortie à la pointe</p>}
+          {sel.kind === "aop" && (pal.aopModels?.length ?? 0) > 1 && (
+            <label className="prop-row">Modèle
+              <select value={sel.model ?? "tl071"} onChange={(e) => patch(sel.id, { model: e.target.value as SPart["model"] })}>{pal.aopModels!.map((x) => <option key={x} value={x}>{OP_MODELS[x].name}</option>)}</select>
+            </label>
+          )}
+          {sel.kind === "aop" && <button className="btn" onClick={() => patch(sel.id, { pos: sel.pos === 1 ? 0 : 1 })}>Échanger les entrées + et −</button>}
           {isBjt(sel.kind) && <button className="btn" onClick={() => patch(sel.id, { pos: sel.pos === 1 ? 0 : 1 })}>Retourner (collecteur ↔ émetteur)</button>}
           {(["led", "pile", "diode", "zener", "condensateur", "oscillo", "gbf"] as SKind[]).includes(sel.kind) && <button className="btn" onClick={() => patch(sel.id, { a: sel.b, b: sel.a })}>Retourner</button>}
           <button className="btn" onClick={() => { edit({ parts: sheet.parts.filter((p) => p.id !== sel.id) }); setSelected(null); }}>Supprimer</button>
@@ -550,12 +567,20 @@ function Symbol({ kind, closed, pos, lit, glow, color, burnt, small, len }: { ki
       <polyline points="-2,8 8,8 8,14" fill="none" stroke={INK} strokeWidth={sw} />
       {kind === "pmos" ? <polygon points="7,1 1,-2 1,4" fill={INK} /> : kind === "nmos" ? <polygon points="-1,1 5,-2 5,4" fill={INK} /> : <polygon points="-3,0 -9,-3 -9,3" fill={INK} />}
     </>);
+    case "aop": return g(<>
+      <polygon points="-14,-16 -14,16 16,0" fill={PAN} stroke={INK} strokeWidth={sw} strokeLinejoin="round" />
+      <line x1={-24} y1={-8} x2={-14} y2={-8} stroke={INK} strokeWidth={sw} />
+      <line x1={-24} y1={8} x2={-14} y2={8} stroke={INK} strokeWidth={sw} />
+      <line x1={16} y1={0} x2={24} y2={0} stroke={INK} strokeWidth={sw} />
+      <text x={-8} y={-4} fill={INK} fontSize={11} textAnchor="middle">−</text>
+      <text x={-8} y={12} fill={INK} fontSize={11} textAnchor="middle">+</text>
+    </>);
   }
 }
 
 const BODY: Record<SKind, number> = {
   inter: 21, inverseur: 21, voltmetre: 16, amperemetre: 16, lampe: 15, moteur: 16, pile: 4, led: 11, resistance: 22, fil: 0,
-  condensateur: 5, diode: 11, zener: 11, bobine: 22, gbf: 16, oscillo: 18, transfo: 22, charge: 22, npn: 0, pnp: 0, nmos: 0, pmos: 0, njfet: 0,
+  condensateur: 5, diode: 11, zener: 11, bobine: 22, gbf: 16, oscillo: 18, transfo: 22, charge: 22, npn: 0, pnp: 0, nmos: 0, pmos: 0, njfet: 0, aop: 0,
 };
 
 /** Un transistor dessiné en vraie grandeur : la base arrive sur la barre, collecteur et émetteur en biais. */
@@ -649,12 +674,47 @@ function FetSvg({ p, label, sim, selected }: { p: SPart; label?: string; sim: Si
   );
 }
 
+/** Un AOP : triangle pointé vers la sortie, entrées − et + sur le dos. */
+function AopSvg({ p, label, sim, selected }: { p: SPart; label?: string; sim: SimState | null; selected: boolean }) {
+  const { out, inm, inp } = aopPins(p);
+  const [ox, oy] = px(out), [bx, by] = px(p.b), [mx, my] = px(inm), [qx, qy] = px(inp);
+  const ux = (ox - bx) / (2 * STEP), uy = (oy - by) / (2 * STEP);
+  const st = sim?.aops.find((x) => x.id === p.id);
+  const col = selected ? ACC : st?.sat === "courant" ? RED : INK;
+  const pt = (x: number, y: number) => `${x.toFixed(1)},${y.toFixed(1)}`;
+  // Dos du triangle un peu en avant du milieu, pointe un peu avant la sortie.
+  const back = [bx + ux * 10, by + uy * 10] as const, tip = [ox - ux * 14, oy - uy * 14] as const;
+  const h = STEP * 1.25;
+  const nx = (mx - bx) / STEP, ny = (my - by) / STEP;
+  const c1 = [back[0] + nx * h, back[1] + ny * h] as const, c2 = [back[0] - nx * h, back[1] - ny * h] as const;
+  const legM = [back[0] + nx * STEP, back[1] + ny * STEP] as const, legP = [back[0] - nx * STEP, back[1] - ny * STEP] as const;
+  const sign = (o: readonly [number, number], s: string) => <text x={o[0] + ux * 9} y={o[1] + uy * 9 + 5} fill={col} fontSize={15} fontWeight={700} textAnchor="middle">{s}</text>;
+  const fmt = (x: number, d = 2) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
+  const sub = st ? (st.sat === "courant" ? "sortie en limite" : `${fmt(st.vout)} V${st.sat ? ` · saturé ${st.sat}` : ""}`) : OP_MODELS[p.model ?? "tl071"].name.split(" (")[0];
+  const vert = Math.abs(ux) < 0.5;
+  const [lx, ly] = vert ? [bx + 2 * STEP * 0.15 + 30, (by + oy) / 2 - 6] : [(bx + ox) / 2, Math.min(my, qy) - 22];
+  return (
+    <g>
+      {selected && <circle cx={(bx + ox) / 2} cy={(by + oy) / 2} r={STEP * 1.5} fill="none" stroke={ACC} strokeDasharray="4 4" />}
+      <polygon points={`${pt(...c1)} ${pt(...c2)} ${pt(...tip)}`} fill={PAN} stroke={col} strokeWidth={2.4} strokeLinejoin="round" />
+      <polyline points={`${pt(mx, my)} ${pt(...legM)}`} fill="none" stroke={col} strokeWidth={2.4} />
+      <polyline points={`${pt(qx, qy)} ${pt(...legP)}`} fill="none" stroke={col} strokeWidth={2.4} />
+      <line x1={tip[0]} y1={tip[1]} x2={ox} y2={oy} stroke={col} strokeWidth={2.4} />
+      {sign(legM, "−")}
+      {sign(legP, "+")}
+      <text x={lx} y={ly} fill={selected ? ACC : INK} fontSize={13} fontWeight={700} textAnchor={vert ? "start" : "middle"}>{label}</text>
+      <text x={lx} y={ly + 14} fill={st?.sat === "courant" ? RED : st?.sat ? MUT : st ? OK : MUT} fontSize={11} textAnchor={vert ? "start" : "middle"}>{sub}</text>
+    </g>
+  );
+}
+
 function PartSvg({ p, label, volts, sim, tsim, selected }: { p: SPart; label?: string; volts: number; sim: SimState | null; tsim: TimeSim | null; selected: boolean }) {
   const [x1, y1] = px(p.a), [x2, y2] = px(p.b);
   const color = selected ? ACC : INK;
   if (p.kind === "fil") return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={selected ? ACC : INK} strokeWidth={2.4} strokeLinecap="round" />;
   if (isBjt(p.kind)) return <BjtSvg p={p} label={label} sim={sim} selected={selected} />;
   if (isFet(p.kind)) return <FetSvg p={p} label={label} sim={sim} selected={selected} />;
+  if (p.kind === "aop") return <AopSvg p={p} label={label} sim={sim} selected={selected} />;
   const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
   const len = Math.hypot(x2 - x1, y2 - y1);
   const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;

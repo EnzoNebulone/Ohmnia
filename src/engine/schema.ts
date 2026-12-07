@@ -3,13 +3,13 @@
  * reliés par des fils. On en tire une netlist pour le moteur nodal, puis on corrige
  * selon le cahier des charges de la mission (voir conceptions.ts).
  */
-import { solve, transient, type Component, type Trace, type Wave } from "./circuit";
+import { OP_MODELS, solve, transient, type Component, type OpModel, type Trace, type Wave } from "./circuit";
 import { LEDS, type LedColor } from "./leds";
 import { formatOhms } from "./e12";
 
 export type Pt = readonly [number, number];
 export type SKind = "pile" | "resistance" | "led" | "inter" | "inverseur" | "lampe" | "moteur" | "voltmetre" | "amperemetre" | "fil"
-  | "condensateur" | "diode" | "zener" | "bobine" | "gbf" | "oscillo" | "transfo" | "charge" | "npn" | "pnp" | "nmos" | "pmos" | "njfet";
+  | "condensateur" | "diode" | "zener" | "bobine" | "gbf" | "oscillo" | "transfo" | "charge" | "npn" | "pnp" | "nmos" | "pmos" | "njfet" | "aop";
 
 export interface SPart {
   id: string;
@@ -41,6 +41,11 @@ export interface SPart {
   beta?: number;
   /** FET : tension de seuil (MOSFET, positive) ou de pincement (JFET, négative). */
   vth?: number;
+  /** AOP : modèle (TL071 par défaut). */
+  model?: OpModel;
+  /** AOP : alimentation symétrique (rails absolus, ±12 V par défaut) ; single = alimenté entre la masse et la pile. */
+  rails?: [number, number];
+  single?: boolean;
 }
 
 export interface Sheet { parts: SPart[] }
@@ -73,8 +78,25 @@ export const isFet = (k: SKind): k is "nmos" | "pmos" | "njfet" => k === "nmos" 
 /** Composant à trois pattes posé comme un transistor : base ou grille en a, collecteur ou drain d'un côté, émetteur ou source de l'autre. */
 export const isTri = (k: SKind) => isBjt(k) || isFet(k);
 
+/**
+ * Bornes d'un AOP : a = sortie (pointe du triangle), b = milieu du dos, deux carreaux plus loin.
+ * Les entrées sont de part et d'autre du dos : l'entrée − en haut (ou à gauche) par défaut, pos 1 les échange.
+ */
+export function aopPins(p: Pick<SPart, "a" | "b" | "pos">): { out: Pt; inm: Pt; inp: Pt } {
+  const dx = Math.sign(p.b[0] - p.a[0]), dy = Math.sign(p.b[1] - p.a[1]);
+  const one: Pt = [p.b[0] - dy, p.b[1] + dx], two: Pt = [p.b[0] + dy, p.b[1] - dx];
+  // On met l'entrée − du côté du haut de la feuille (ou de la gauche si l'AOP est vertical).
+  const topFirst = one[1] < two[1] || (one[1] === two[1] && one[0] < two[0]);
+  const [m, q] = topFirst ? [one, two] : [two, one];
+  return p.pos === 1 ? { out: p.a, inm: q, inp: m } : { out: p.a, inm: m, inp: q };
+}
+
 /** Toutes les bornes d'un composant. */
 export function terminals(p: SPart): Pt[] {
+  if (p.kind === "aop") {
+    const { out, inm, inp } = aopPins(p);
+    return [out, inm, inp];
+  }
   if (isTri(p.kind)) {
     const { c, e } = bjtPins(p);
     return [p.a, c, e];
@@ -85,7 +107,7 @@ export function terminals(p: SPart): Pt[] {
 /** Longueur minimale (en pas de grille) d'un composant : la place de son symbole. */
 export const MIN_SPAN: Record<SKind, number> = {
   pile: 2, resistance: 2, led: 2, inter: 2, inverseur: 2, lampe: 2, moteur: 2, voltmetre: 2, amperemetre: 2, fil: 1,
-  condensateur: 2, diode: 2, zener: 2, bobine: 2, gbf: 2, oscillo: 2, transfo: 2, charge: 2, npn: 1, pnp: 1, nmos: 1, pmos: 1, njfet: 1,
+  condensateur: 2, diode: 2, zener: 2, bobine: 2, gbf: 2, oscillo: 2, transfo: 2, charge: 2, npn: 1, pnp: 1, nmos: 1, pmos: 1, njfet: 1, aop: 2,
 };
 const inGrid = (c: Pt) => c[0] >= 0 && c[1] >= 0 && c[0] < GRID.cols && c[1] < GRID.rows;
 
@@ -100,6 +122,11 @@ export function canPlace(kind: SKind, a: Pt, b: Pt): string | null {
     const { c, e } = bjtPins({ a, b });
     if (!inGrid(c) || !inGrid(e)) return "Il faut un carreau libre de chaque côté pour le collecteur et l'émetteur.";
   }
+  if (kind === "aop") {
+    if (len !== 2) return "L'AOP se pose en deux clics : la sortie, puis le milieu de ses entrées, deux carreaux plus loin.";
+    const { inm, inp } = aopPins({ a, b });
+    if (!inGrid(inm) || !inGrid(inp)) return "Il faut un carreau libre de chaque côté du dos de l'AOP pour ses deux entrées.";
+  }
   if (kind === "inverseur") {
     const c = thirdPoint({ a, b });
     if (!inGrid(c)) return "Il faut un carreau libre à côté de la sortie pour la seconde position.";
@@ -113,7 +140,7 @@ export function canPlace(kind: SKind, a: Pt, b: Pt): string | null {
 
 const PREFIX: Record<SKind, string> = {
   pile: "G", resistance: "R", led: "D", inter: "S", inverseur: "K", lampe: "L", moteur: "M", voltmetre: "V", amperemetre: "A", fil: "",
-  condensateur: "C", diode: "D", zener: "DZ", bobine: "L", gbf: "GBF", oscillo: "CH", transfo: "T", charge: "RL", npn: "Q", pnp: "Q", nmos: "Q", pmos: "Q", njfet: "Q",
+  condensateur: "C", diode: "D", zener: "DZ", bobine: "L", gbf: "GBF", oscillo: "CH", transfo: "T", charge: "RL", npn: "Q", pnp: "Q", nmos: "Q", pmos: "Q", njfet: "Q", aop: "U",
 };
 
 /** Repère affiché de chaque composant (R1, D1, S1…), dans l'ordre de pose. */
@@ -160,6 +187,8 @@ export function nodesOf(sheet: Sheet): (p: Pt) => string {
 }
 
 export const VOLTMETRE_OHMS = 1e7;
+/** Tension de décalage des AOP de l'éditeur : infime, mais un oscillateur démarre grâce à elle, comme dans la réalité. */
+export const AOP_VOS = 1e-4;
 export const AMPEREMETRE_OHMS = 0.1;
 /** Une lampe ou un moteur est prévu pour la tension de la pile : 2 W pour la lampe, 3 W pour le moteur. */
 export const loadOhms = (kind: "lampe" | "moteur", volts: number) => (volts * volts) / (kind === "lampe" ? 2 : 3);
@@ -220,6 +249,12 @@ export function netlist(sheet: Sheet, volts: number, opts: SimOpts = {}): Compon
         out.push({ kind: "fet", id: p.id, type: p.kind, g: a, d: node(c), s: node(e), ...(p.vth !== undefined ? { vth: p.vth } : {}) });
         break;
       }
+      case "aop": {
+        const { out: o, inm, inp } = aopPins(p);
+        const rails: [number, number] = p.single ? [0, volts] : p.rails ?? [-12, 12];
+        out.push({ kind: "opamp", id: p.id, inp: node(inp), inm: node(inm), out: o === p.a ? a : node(o), rails, model: p.model ?? "tl071", vos: AOP_VOS });
+        break;
+      }
       case "fil": break;
     }
   }
@@ -246,7 +281,10 @@ export interface SimState {
   bjts: BjtState[];
   /** État de chaque FET. */
   fets: FetState[];
+  /** État de chaque AOP. */
+  aops: AopState[];
 }
+export interface AopState { id: string; label: string; vout: number; vd: number; sat: "haut" | "bas" | "courant" | null; mA: number }
 export interface FetState { id: string; label: string; idMA: number; vgs: number; vds: number; region: "bloqué" | "ohmique" | "saturé"; burnt: boolean }
 export interface BjtState { id: string; label: string; icMA: number; ibMA: number; vce: number; region: "bloqué" | "linéaire" | "saturé"; burnt: boolean }
 
@@ -263,7 +301,7 @@ export function simulate(sheet: Sheet, volts: number, opts: SimOpts = {}): SimSt
     return {
       leds: parts.filter((p) => p.kind === "led").map(off),
       loads: parts.filter((p) => p.kind === "lampe" || p.kind === "moteur").map((p) => ({ id: p.id, label: lab[p.id], kind: p.kind as "lampe" | "moteur", ratio: 0, on: false })),
-      volts: {}, amps: {}, sourceMA: 0, short: false, overloaded: [], currents: {}, bjts: [], fets: [],
+      volts: {}, amps: {}, sourceMA: 0, short: false, overloaded: [], currents: {}, bjts: [], fets: [], aops: [],
     };
   }
   const r = solve(netlist(sheet, volts, opts));
@@ -294,7 +332,14 @@ export function simulate(sheet: Sheet, volts: number, opts: SimOpts = {}): SimSt
     const c = r.components[p.id];
     return { id: p.id, label: lab[p.id], idMA: Math.abs(c.current) * 1000, vgs: c.vgs ?? 0, vds: c.voltage, region: c.fetRegion ?? "bloqué", burnt: !!c.burnt };
   });
-  return { leds, loads, volts: vm, amps: am, sourceMA, short: sourceMA > SHORT_MA, overloaded, currents, bjts, fets };
+  const node = nodesOf(sheet);
+  const aops = parts.filter((p) => p.kind === "aop").map((p) => {
+    const c = r.components[p.id];
+    const { inm, inp } = aopPins(p);
+    const vd = (r.voltages[node(inp)] ?? 0) - (r.voltages[node(inm)] ?? 0);
+    return { id: p.id, label: lab[p.id], vout: c.voltage, vd, sat: c.opSat ?? null, mA: Math.abs(c.current) * 1000 };
+  });
+  return { leds, loads, volts: vm, amps: am, sourceMA, short: sourceMA > SHORT_MA, overloaded, currents, bjts, fets, aops };
 }
 
 export interface ScopeTrace { id: string; ch: 1 | 2; label: string; v: number[] }
@@ -414,6 +459,7 @@ export function partLabel(p: SPart, volts: number): string {
     case "nmos": return `MOSFET N · Vth ${String(p.vth ?? 2).replace(".", ",")} V`;
     case "pmos": return `MOSFET P · Vth ${String(p.vth ?? 2).replace(".", ",")} V`;
     case "njfet": return "JFET N · IDSS ≈ 5 mA";
+    case "aop": return `${OP_MODELS[p.model ?? "tl071"].name.split(" (")[0]} · ${p.single ? `0 / ${volts} V` : `±${(p.rails ?? [-12, 12])[1]} V`}`;
   }
 }
 
