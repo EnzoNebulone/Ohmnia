@@ -1,7 +1,7 @@
-/** Valeurs normalisées de la série E12, de 10 Ω à 10 kΩ. */
+/** Valeurs normalisées de la série E12, de 10 Ω à 1 MΩ. */
 const E12_BASE = [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82];
 
-export const E12: number[] = [...[1, 10, 100, 1000].flatMap((d) => E12_BASE.map((e) => e * d)), 10000];
+export const E12: number[] = [...[1, 10, 100, 1000, 10000].flatMap((d) => E12_BASE.map((e) => e * d)), 1000000];
 
 /** Couleurs du code des résistances, du chiffre 0 au chiffre 9. */
 export const BAND_COLORS = [
@@ -18,6 +18,7 @@ export function colorBands(ohms: number): string[] {
 }
 
 export function formatOhms(ohms: number): string {
+  if (ohms >= 1e6) return `${(ohms / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} MΩ`;
   if (ohms >= 1000) {
     const k = ohms / 1000;
     return `${k.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kΩ`;

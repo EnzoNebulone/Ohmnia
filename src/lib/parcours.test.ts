@@ -139,8 +139,34 @@ describe("niveau 3", () => {
       montages: { ...n2done.montages, ...Object.fromEntries(MONTAGES.filter((m) => m.level === 3).map((m) => [m.id, 1])) },
       defiRecords: { ...n2done.defiRecords, "f-mos": 9, "f-jfet": 9, "f-lin": 9, "f-com": 9, "f-puiss": 9, "f-soa": 9, "f-eclair": 9 },
     };
-    expect(currentIndex(all)).toBe(PARCOURS.length - 1);
+    expect(currentIndex(all)).toBe(PARCOURS.findIndex((n) => n.id === "n3-certif"));
     expect(criteria(all, 3).every((x) => x.ok)).toBe(true);
+  });
+  it("niveau 4 : ouvert après la certification du niveau 3, et tout valider mène à sa certification", () => {
+    const c3 = COURS[3], c4 = COURS[4];
+    const n3done = {
+      ...n2done,
+      courses: { ...n2done.courses, 3: { read: c3.fiches.map((_, i) => i), quiz: {}, passed: c3.chapitres.map((_, k) => k + 1) } },
+      missions: { ...n2done.missions, ...Object.fromEntries(CONCEPTIONS.filter((m) => m.level === 3).map((m) => [m.id, 2])) },
+      montages: { ...n2done.montages, ...Object.fromEntries(MONTAGES.filter((m) => m.level === 3).map((m) => [m.id, 1])) },
+      defiRecords: { ...n2done.defiRecords, "f-mos": 9, "f-jfet": 9, "f-lin": 9, "f-com": 9, "f-puiss": 9, "f-soa": 9, "f-eclair": 9 },
+      certificates: { ...n2done.certificates, niveau3: { date: "2026-12-07", code: "OH-N3-TEST" } },
+    };
+    expect(access(n3done, "cours", "4.1").open).toBe(true);
+    expect(access(n3done, "cours", "4.2").open).toBe(false);
+    const n4 = levelNodes(4);
+    expect(n4.filter((n) => n.kind === "cours").map((n) => n.ref)).toEqual(["4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "4.9"]);
+    expect(n4.filter((n) => n.kind === "mission").length).toBe(19);
+    expect(n4.filter((n) => n.kind === "montage").length).toBe(10);
+    const all = {
+      ...n3done,
+      courses: { ...n3done.courses, 4: { read: c4.fiches.map((_, i) => i), quiz: {}, passed: c4.chapitres.map((_, k) => k + 1) } },
+      missions: { ...n3done.missions, ...Object.fromEntries(CONCEPTIONS.filter((m) => m.level === 4).map((m) => [m.id, 2])) },
+      montages: { ...n3done.montages, ...Object.fromEntries(MONTAGES.filter((m) => m.level === 4).map((m) => [m.id, 1])) },
+      defiRecords: { ...n3done.defiRecords, ...Object.fromEntries(["o-gain", "o-montage", "o-reel", "o-precis", "o-unique", "o-typique", "o-stab", "o-eclair"].map((d) => [d, 9])) },
+    };
+    expect(currentIndex(all)).toBe(PARCOURS.length - 1);
+    expect(criteria(all, 4).every((x) => x.ok)).toBe(true);
   });
 });
 

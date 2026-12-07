@@ -6,7 +6,7 @@ import { useProgress } from "../ProgressProvider";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
 import { Stars } from "../niveau1/ui";
-import { Q3_REF, RAILS, canPlace, canPlaceTransistor, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
+import { Q3_REF, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
 import { formatOhms } from "@/engine/e12";
 import { formatFarads } from "@/engine/schema";
 import { LiveBench, type ScopeProbes } from "@/engine/live";
@@ -191,6 +191,17 @@ export function MontageView({ m }: { m: Montage }) {
       setImpact(Date.now());
       setBoard((b) => ({ ...b, parts: b.parts.map((p) => (fried.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
     }
+    const chips = board.parts.filter((p) => p.kind === "opamp" && !p.dead && sim.parts[p.id]?.burnt);
+    if (chips.length) {
+      for (const p of chips) {
+        const v = sim.parts[p.id]?.voltage ?? 0, info = Q8_INFO[p.op ?? "tl071"];
+        incident(`chip${p.id}`, v < 0
+          ? `Le ${info.ref} a claqué : alimenté à l'envers (${v.toFixed(1).replace(".", ",")} V entre V+ et V−). Vérifie le brochage : V+ et V− ne sont pas aux mêmes broches sur tous les AOP. Retire-le à la pince.`
+          : `Le ${info.ref} a claqué : ${v.toFixed(1).replace(".", ",")} V d'alimentation pour ${info.vmax} V au plus. Retire-le à la pince et choisis un AOP qui tient la tension de la pile.`);
+      }
+      setImpact(Date.now());
+      setBoard((b) => ({ ...b, parts: b.parts.map((p) => (chips.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
+    }
     for (const p of board.parts) if (p.kind === "resistor" && sim.parts[p.id]?.overloaded) incident(`hot${p.id}`, `La résistance ${formatOhms(p.ohms ?? 0)} chauffe : ${Math.round(sim.parts[p.id].power * 1000)} mW pour 250 mW.`);
     if (Object.values(sim.parts).some((p) => p.lit && !p.burnt)) badge("lumiere");
   }, [sim, board.parts, incident, badge]);
@@ -296,6 +307,15 @@ export function MontageView({ m }: { m: Montage }) {
         setScopeP((sp) => (!sp.tip || sp.gnd ? { tip: h, gnd: null } : { ...sp, gnd: h }));
         return;
       }
+      if (tool.startsWith("tool:opamp:")) {
+        const err = canPlaceOpamp(board, h);
+        if (err) { setMsg(err); return; }
+        const col = Number(h.slice(1));
+        const op = tool.split(":")[2] as Q8;
+        setBoard((b) => ({ ...b, parts: [...b.parts, { id: `u${++counter.current}`, kind: "opamp", a: `e${col}`, b: `f${col}`, op }] }));
+        setMsg(`${Q8_INFO[op].ref} posé : broche 1 en ${`e${col}`}, encoche à gauche. Survole ses broches pour voir leur rôle.`);
+        return;
+      }
       if (!pending) { setPending(h); return; }
       const err = tool.startsWith("tool:transistor") ? canPlaceTransistor(board, pending, h) : canPlace(board, pending, h);
       if (err) { setMsg(err); setPending(null); return; }
@@ -314,7 +334,7 @@ export function MontageView({ m }: { m: Montage }) {
   };
 
   const hint = pending ? `Premier point : ${holeLabel(pending)}. Clique le second.`
-    : hoverLabel ?? (hover ? `${holeLabel(hover)} · relié à ${describeStrip(hover)}` : toolLine(tool, probes, scopeP, m.tray.hideValues));
+    : hoverLabel ?? (hover ? `${holeLabel(hover)}${pinInfo(board, hover)} · relié à ${describeStrip(hover)}` : toolLine(tool, probes, scopeP, m.tray.hideValues));
 
   return (
     <div className="etabli">
@@ -380,6 +400,7 @@ function InHand({ tool, pending, drop, pick, hide }: { tool: string; pending: Ho
   else if (kind === "capacitor") { icon = <span className="sw cap" />; name = `Condensateur ${formatFarads(Number(value))}`; }
   else if (kind === "diode") { icon = <span className="sw dio" />; name = "Diode 1N4007"; }
   else if (kind === "transistor") { icon = <span className="sw dio" />; name = isFetQ(value) ? `${value === "njfet" ? "JFET N" : value === "nmos" ? "MOSFET N" : "MOSFET P"} ${Q3_REF[value]}` : value === "pnp" ? "Transistor PNP 2N3906" : "Transistor NPN 2N3904"; }
+  else if (kind === "opamp") { icon = <span className="sw dio" />; name = `AOP ${Q8_INFO[value as Q8].ref} (DIP-8)`; }
   else if (kind === "scope") { icon = <span className="sw ico">∿</span>; name = "Sonde de l'oscilloscope"; }
   else if (kind === "led") { icon = <span className="sw led" style={{ background: LEDS[value as LedColor].hex }} />; name = `LED ${LEDS[value as LedColor].name.toLowerCase()}`; }
   else if (kind === "remove") { icon = <span className="sw ico">✂</span>; name = "Pince coupante"; }
@@ -410,6 +431,7 @@ function toolLine(tool: string, probes: Probes, scope: ScopeProbes, hide?: boole
   if (kind === "diode") return "Diode en main : clique l'anode, puis la cathode (côté bague grise).";
   if (kind === "transistor" && isFetQ(value)) return "FET en main, face plate vers toi : clique le trou de la source (patte gauche), puis celui du drain deux colonnes plus loin. La grille tombe au milieu.";
   if (kind === "transistor") return "Transistor en main, face plate vers toi : clique le trou de l'émetteur (patte gauche), puis celui du collecteur deux colonnes plus loin. La base tombe au milieu.";
+  if (kind === "opamp") return `${Q8_INFO[value as Q8].ref} en main (${Q8_INFO[value as Q8].name}) : clique le trou de la broche 1, sur la rangée e. Le boîtier enjambe la tranchée vers la droite, encoche à gauche.`;
   if (kind === "scope") return scope.tip && !scope.gnd ? "Sonde posée : clique maintenant le point de masse (en général T−)." : "Sonde en main : clique le point à observer.";
   if (kind === "led") return `LED ${LEDS[value as LedColor].name.toLowerCase()} en main : anode (patte longue, côté +) puis cathode.`;
   if (kind === "remove") return "Pince en main : clique une pièce pour la retirer.";
@@ -423,7 +445,16 @@ function partName(p: Part, hide?: boolean) {
   if (p.kind === "diode") return "Diode";
   if (p.kind === "transistor" && p.fet) return p.fet === "njfet" ? "JFET N" : `MOSFET ${p.fet === "nmos" ? "N" : "P"}`;
   if (p.kind === "transistor") return `Transistor ${(p.bjt ?? "npn").toUpperCase()}`;
+  if (p.kind === "opamp") return `AOP ${Q8_INFO[p.op ?? "tl071"].ref}`;
   return `LED ${LEDS[p.color ?? "rouge"].name.toLowerCase()}`;
+}
+
+/** Rôle de la broche d'AOP plantée dans ce trou, s'il y en a une. */
+function pinInfo(board: Board, h: HoleId) {
+  const u = board.parts.find((p) => p.kind === "opamp" && dipHoles(p).includes(h));
+  if (!u) return "";
+  const k = dipHoles(u).indexOf(h);
+  return ` · ${Q8_INFO[u.op ?? "tl071"].ref} broche ${k + 1} (${pinNames(u.op ?? "tl071")[k]})`;
 }
 
 function describeStrip(h: HoleId) {

@@ -254,3 +254,27 @@ export function F({ at, type = "nmos", label, flip, c = INK }: { at: P; type?: "
     </g>
   );
 }
+
+/**
+ * Amplificateur opérationnel centré en `at` : entrée − en (x − 45, y − 15), + en (x − 45, y + 15), sortie en (x + 45, y).
+ * `flip` met l'entrée + en haut. `supply` dessine les deux broches d'alimentation.
+ */
+export function Op({ at, flip, label, supply, c = INK }: { at: P; flip?: boolean; label?: ReactNode; supply?: [ReactNode, ReactNode]; c?: string }) {
+  const [x, y] = at;
+  const top = flip ? "+" : "−", bot = flip ? "−" : "+";
+  return (
+    <g>
+      <polygon points={`${x - 30},${y - 32} ${x - 30},${y + 32} ${x + 32},${y}`} fill={BG} stroke={c} strokeWidth={SW} strokeLinejoin="round" />
+      <W p={[[x - 45, y - 15], [x - 30, y - 15]]} c={c} />
+      <W p={[[x - 45, y + 15], [x - 30, y + 15]]} c={c} />
+      <W p={[[x + 32, y], [x + 45, y]]} c={c} />
+      <T at={[x - 21, y - 10]} c={c} size={16} bold>{top}</T>
+      <T at={[x - 21, y + 21]} c={c} size={16} bold>{bot}</T>
+      {supply && <>
+        <W p={[[x, y - 16], [x, y - 34]]} c={c} /><T at={[x, y - 40]} c={MUT} size={12}>{supply[0]}</T>
+        <W p={[[x, y + 16], [x, y + 34]]} c={c} /><T at={[x, y + 48]} c={MUT} size={12}>{supply[1]}</T>
+      </>}
+      {label && <T at={[x + 4, y + 5]} c={MUT} size={11}>{label}</T>}
+    </g>
+  );
+}

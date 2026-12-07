@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 4.0.0
+
+Niveau 4 « Amplificateurs opérationnels » (chapitre 4 du livre, sections 4.1 à 4.9), avec le plus de pratique possible et de vrais pièges.
+
+- **Cours** : 29 fiches détaillées (règles d'or, comparateur, inverseur, non-inverseur, suiveur, sommateur, ampli de différence, intégrateur, trigger de Schmitt, booster et transimpédance, rails et courant de sortie, décalage et courants d'entrée, produit gain-bande, vitesse de balayage, redresseur de précision, source de courant, détails de câblage, alimentation unique, choix rail à rail, diviseur de rail, ampli d'instrumentation, familles d'AOP, comparateurs et puissance, alimentation stabilisée, oscillateur à relaxation, filtres actifs, marge de phase, compensation interne, stabilité), 21 schémas, 72 questions de quiz et des calculs générés.
+- **AOP dans le simulateur** : gain fini, saturation près des rails selon le modèle (TL071, LM358, rail à rail, µA741), produit gain-bande, vitesse de balayage, limitation du courant de sortie, décalage d'entrée.
+- **Éditeur de schéma** : AOP posé en deux clics, choix du modèle, bouton pour échanger les entrées. **19 missions** : suiveur, comparateur, inverseur, non-inverseur, convertisseur numérique-analogique, intégrateur, trigger de Schmitt, saturation, bande passante à deux étages, redresseur de précision, source de courant, amplificateur de différence, alimentation unique, rail à rail, vitesse de balayage, booster de courant, alimentation de labo, oscillateur, filtre actif.
+- **Établi 3D** : AOP en boîtier DIP-8 à cheval sur la tranchée (TL071, µA741, LM358 double, MCP6002 rail à rail double), brochage réel, rôle de chaque broche au survol. Il claque s'il est alimenté à l'envers ou au-delà de sa tension maximale. **10 montages** : suiveur, alarme à comparateur, préampli de gain 3, brochage du TL071, inverseur sur une pile, gain sans écrêtage, LED à courant exact, clignotant à AOP, alimentation stabilisée, générateur de triangles à deux AOP.
+- **8 défis** en trois paliers (règles d'or, montages, AOP réel, précision, une seule pile, alim et oscillateurs, stabilité), dont « AOP éclair » en chrono, qui compte pour la certification.
+- Compétences du niveau 4 dans le profil ; le niveau s'ouvre à la certification du niveau 3.
+- Résistances E12 jusqu'à 1 MΩ dans l'éditeur.
+
 ## 3.1.0
 
 Niveau 3 « Transistors à effet de champ » (chapitre 3 du livre, sections 3.1 à 3.6), avec beaucoup de pratique variée.

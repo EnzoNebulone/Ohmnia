@@ -1,0 +1,88 @@
+/** Quiz du niveau 4 · Amplificateurs opérationnels (chapitre = section 4.x). */
+import type { QuizQuestion } from "../niveau-1/cours";
+
+const q = (chapitre: number, question: string, options: string[], answer: number, explain: string): QuizQuestion => ({ chapitre, question, options, answer, explain });
+
+export const QUIZ_AOP: QuizQuestion[] = [
+  // 4.1
+  q(1, "Un AOP amplifie…", ["La différence entre ses entrées + et −", "La somme de ses entrées", "Seulement l'entrée +", "Le courant d'entrée"], 0, "Vs = A (V+ − V−)."),
+  q(1, "Ordre de grandeur du gain en boucle ouverte d'un AOP ?", ["100 000 à 1 000 000", "10", "1 000", "1"], 0, "Énorme, mais mal défini."),
+  q(1, "Première règle d'or (avec contre-réaction) ?", ["La sortie fait tout pour que V+ = V−", "La sortie vaut toujours 0", "V+ = 2 V−", "Le courant de sortie est nul"], 0, "Par la boucle, la différence est annulée."),
+  q(1, "Deuxième règle d'or ?", ["Les entrées n'absorbent aucun courant", "Les entrées absorbent 1 mA", "La sortie n'a pas de courant", "Les rails sont égaux"], 0, "Courants de quelques pA ou nA."),
+  q(1, "Un AOP sans contre-réaction, V+ = 2,01 V, V− = 2 V. Sortie ?", ["Contre le rail haut", "10 mV", "2 V", "Contre le rail bas"], 0, "10 mV × 100 000 : saturation."),
+  q(1, "La contre-réaction relie la sortie à…", ["L'entrée −", "L'entrée +", "Le rail +", "La masse uniquement"], 0, "Retour négatif, donc stabilisant."),
+  q(1, "Les règles d'or ne valent que si…", ["La sortie n'est pas saturée", "L'AOP est éteint", "Le gain vaut 1", "Il n'y a pas de résistance"], 0, "Saturé, l'AOP ne peut plus égaliser."),
+  q(1, "Sur un TL071 en DIP-8, l'entrée non inverseuse est la broche…", ["3", "2", "6", "7"], 0, "2 = −, 3 = +, 6 = sortie."),
+  // 4.2
+  q(2, "Gain d'un inverseur avec Rf = 47 kΩ, R1 = 4,7 kΩ ?", ["−10", "+10", "+11", "−11"], 0, "−Rf / R1."),
+  q(2, "Gain d'un non-inverseur avec Rf = 47 kΩ, R1 = 4,7 kΩ ?", ["+11", "−10", "+10", "+1"], 0, "1 + Rf / R1."),
+  q(2, "Impédance d'entrée d'un inverseur ?", ["R1", "Infinie", "Rf", "Nulle"], 0, "L'entrée − est une masse virtuelle."),
+  q(2, "Impédance d'entrée d'un non-inverseur ?", ["Très élevée", "R1", "Rf", "50 Ω"], 0, "Le signal arrive sur l'entrée +."),
+  q(2, "Un suiveur a un gain de…", ["1", "0", "−1", "A"], 0, "Sortie reliée directement à l'entrée −."),
+  q(2, "À quoi sert un suiveur ?", ["Isoler une source fragile d'une charge", "Doubler la tension", "Inverser le signal", "Filtrer le secteur"], 0, "Entrée infinie, sortie basse impédance."),
+  q(2, "« Masse virtuelle » désigne…", ["L'entrée − d'un inverseur, maintenue à 0 V par la boucle", "Le boîtier de l'AOP", "Le rail bas", "Une masse débranchée"], 0, "V− = V+ = 0."),
+  q(2, "Si l'on inverse les entrées + et − d'un inverseur…", ["La boucle devient positive : la sortie part au rail", "Le gain change de signe seulement", "Rien ne change", "Le gain double"], 0, "Réaction positive = bascule."),
+  // 4.3
+  q(3, "Sommateur inverseur, trois entrées de 10 kΩ, Rf = 10 kΩ. Entrées 1, 2 et 0,5 V. Sortie ?", ["−3,5 V", "+3,5 V", "−1,17 V", "−10 V"], 0, "−(1 + 2 + 0,5)."),
+  q(3, "Un intégrateur remplace Rf par…", ["Un condensateur", "Une diode", "Une bobine", "Un fil"], 0, "Vs = −(1/RC) ∫ Ve dt."),
+  q(3, "Intégrateur R = 10 kΩ, C = 100 nF, entrée +1 V. Pente de sortie ?", ["−1 V/ms", "+1 V/ms", "−10 V/ms", "−0,1 V/ms"], 0, "1 / RC = 1 000 V/s."),
+  q(3, "Pourquoi place-t-on une grande résistance en parallèle sur le condensateur d'un intégrateur ?", ["Pour éviter qu'un petit décalage le fasse dériver jusqu'au rail", "Pour doubler le gain", "Pour le rendre plus rapide", "Pour protéger la diode"], 0, "Gain continu limité."),
+  q(3, "Un trigger de Schmitt utilise…", ["Une réaction positive", "Une contre-réaction seule", "Aucune résistance", "Un condensateur dans la boucle"], 0, "D'où deux seuils."),
+  q(3, "Quel est l'intérêt de l'hystérésis ?", ["Éviter les rebonds quand le signal est bruité autour du seuil", "Augmenter le gain", "Réduire la consommation", "Linéariser la sortie"], 0, "Deux seuils distincts."),
+  q(3, "Un transistor push-pull dans la boucle d'un AOP sert à…", ["Fournir plus de courant de sortie", "Réduire le gain", "Augmenter Vos", "Inverser le signal"], 0, "Booster de courant."),
+  q(3, "Convertisseur courant-tension (transimpédance), Rf = 1 MΩ, courant 2 µA. Sortie ?", ["−2 V", "2 µV", "−0,5 V", "+20 V"], 0, "−I × Rf."),
+  // 4.4
+  q(4, "Dynamique de sortie d'un TL071 en ±12 V ?", ["≈ ±10,5 V", "±12 V", "±6 V", "0 à 12 V"], 0, "1,5 V sous chaque rail."),
+  q(4, "Vos = 2 mV, non-inverseur de gain 101. Erreur en sortie ?", ["≈ 0,2 V", "2 mV", "≈ 20 mV", "≈ 2 V"], 0, "101 × 2 mV."),
+  q(4, "Produit gain-bande de 1 MHz, gain 50. Bande passante ?", ["20 kHz", "1 MHz", "50 kHz", "2 kHz"], 0, "1 MHz / 50."),
+  q(4, "Le gain en boucle ouverte d'un AOP compensé chute de…", ["20 dB par décade", "40 dB par décade", "6 dB par décade", "0 dB"], 0, "Pôle dominant."),
+  q(4, "Vitesse de balayage 0,5 V/µs. Fréquence max pour 10 V crête ?", ["≈ 8 kHz", "≈ 80 kHz", "≈ 800 Hz", "≈ 1 MHz"], 0, "SR / (2π Vcrête)."),
+  q(4, "Une sinusoïde limitée par la vitesse de balayage devient…", ["Triangulaire", "Carrée", "Plus grande", "Continue"], 0, "Pente constante."),
+  q(4, "Le courant de polarisation IB d'un AOP à entrée JFET est de l'ordre de…", ["Quelques pA", "Quelques mA", "Quelques µA", "Quelques A"], 0, "Jonction de grille bloquée."),
+  q(4, "Courant de sortie typique d'un AOP courant ?", ["20 à 40 mA", "1 A", "1 µA", "500 mA"], 0, "Au-delà : étage de puissance."),
+  // 4.5
+  q(5, "Dans une super-diode, la contre-réaction est prise…", ["Après la diode, côté charge", "Avant la diode", "Sur le rail", "Sur l'entrée +"], 0, "La chute de la diode est corrigée."),
+  q(5, "Super-diode, entrée −0,3 V. La charge voit…", ["0 V", "−0,3 V", "+0,3 V", "−0,9 V"], 0, "Diode bloquée, charge tirée à la masse."),
+  q(5, "Super-diode, alternance négative : où est la sortie de l'AOP ?", ["Contre le rail bas", "À 0 V", "À −0,6 V", "Égale à Ve"], 0, "La boucle est ouverte."),
+  q(5, "Source de courant à AOP, Vréf = 5 V, RE = 1 kΩ. Courant ?", ["5 mA", "0,5 mA", "50 mA", "1 mA"], 0, "Vréf / RE."),
+  q(5, "Dans la source de courant à AOP et transistor, le VBE…", ["N'intervient plus", "S'ajoute au courant", "Fixe le courant", "Double la tension"], 0, "Il est dans la boucle."),
+  q(5, "Pourquoi un condensateur de 100 nF sur chaque alimentation d'un AOP ?", ["Découpler et éviter les oscillations", "Fixer le gain", "Filtrer l'entrée", "Réduire Vos"], 0, "Courants locaux."),
+  q(5, "Une entrée + qui ne voit qu'un condensateur de liaison…", ["Dérive jusqu'à un rail", "Reste à 0 V", "Double le gain", "Devient une masse virtuelle"], 0, "IB n'a pas de chemin continu."),
+  q(5, "Plage conseillée des résistances autour d'un AOP ?", ["1 kΩ à 1 MΩ", "1 Ω à 100 Ω", "10 MΩ à 1 GΩ", "Toutes se valent"], 0, "Ni trop de courant, ni trop de bruit."),
+  // 4.6
+  q(6, "Sur une seule pile, à quelle tension polarise-t-on l'entrée + d'un ampli audio ?", ["À mi-tension", "À 0 V", "Au rail haut", "À 0,6 V"], 0, "Le signal oscille autour de V/2."),
+  q(6, "Un condensateur de liaison en entrée d'un inverseur sur pile rend le gain continu égal à…", ["1", "0", "−Rf / R1", "Infini"], 0, "C1 ouvert : suiveur de V+."),
+  q(6, "Quel AOP descend sa sortie jusqu'à 0 V en alimentation unique ?", ["LM358", "TL071", "µA741", "Aucun"], 0, "Étage de sortie conçu pour."),
+  q(6, "Batterie 5 V, sortie voulue 4,8 V. AOP ?", ["Rail à rail", "LM358", "TL071", "µA741"], 0, "Il faut s'approcher du rail haut."),
+  q(6, "L'inversion de phase (« phase reversal ») arrive quand…", ["Une entrée sort de sa plage de mode commun", "Le gain est trop faible", "La pile est neuve", "La charge est trop grande"], 0, "La sortie part au rail opposé."),
+  q(6, "Un diviseur de rail (rail splitter) est…", ["Un pont filtré suivi d'un suiveur", "Une zener seule", "Deux piles en série", "Un comparateur"], 0, "Masse de signal capable de courant."),
+  q(6, "Pile 9 V, repos 4,5 V, LM358 (sortie 0 à 7,5 V). Amplitude max sans écrêter ?", ["3 V crête", "4,5 V crête", "7,5 V crête", "9 V crête"], 0, "Limitée en haut."),
+  q(6, "Pourquoi un condensateur de sortie derrière un étage polarisé à V/2 ?", ["Rendre à la charge un signal centré sur 0", "Augmenter le gain", "Polariser l'entrée", "Accélérer l'AOP"], 0, "Il bloque le continu."),
+  // 4.7
+  q(7, "Gain d'un ampli d'instrumentation G = 1 + 2R/RG, R = 25 kΩ, RG = 500 Ω ?", ["101", "51", "50", "1 001"], 0, "1 + 50 000 / 500."),
+  q(7, "Avantage principal de l'ampli d'instrumentation sur l'ampli de différence ?", ["Entrées à très haute impédance et excellent rejet du mode commun", "Moins cher", "Plus rapide", "Sortie rail à rail"], 0, "Trois AOP appariés."),
+  q(7, "La sortie d'un LM393 est…", ["À collecteur ouvert", "Push-pull rail à rail", "Différentielle", "En courant"], 0, "Il faut une résistance de tirage."),
+  q(7, "Peut-on utiliser un comparateur comme amplificateur linéaire ?", ["Non, il est instable en contre-réaction", "Oui, toujours", "Seulement en suiveur", "Seulement à 50 Hz"], 0, "Pas de compensation."),
+  q(7, "Pour une mesure en continu à quelques µV, on choisit un AOP…", ["À zéro automatique", "Vidéo rapide", "µA741", "Comparateur"], 0, "Vos et dérive quasi nuls."),
+  q(7, "Pour un sonar de 10 V crête à 50 kHz, quel AOP ?", ["TL071 (13 V/µs)", "LM358 (0,3 V/µs)", "µA741 (0,5 V/µs)", "N'importe lequel"], 0, "Pente nécessaire ≈ 3 V/µs."),
+  q(7, "Un AOP utilisé en comparateur est lent parce que…", ["Il doit sortir de saturation", "Il est trop précis", "Ses entrées sont en JFET", "Il est découplé"], 0, "Plusieurs µs pour récupérer."),
+  q(7, "Un étage push-pull dans la boucle d'un AOP élimine en plus…", ["La distorsion de croisement", "Le bruit thermique", "La consommation", "L'offset"], 0, "La boucle corrige le seuil des transistors."),
+  // 4.8
+  q(8, "Alimentation stabilisée : VZ = 5,1 V, gain 2. Sortie ?", ["10,2 V", "5,1 V", "2,55 V", "7,1 V"], 0, "VZ × (1 + R2/R1)."),
+  q(8, "Ballast : entrée 15 V, sortie 10 V, 0,1 A. Puissance dissipée ?", ["0,5 W", "1 W", "1,5 W", "0,1 W"], 0, "(15 − 10) × 0,1."),
+  q(8, "Oscillateur à relaxation symétrique, R1 = R2, RC = 1 ms. Période ?", ["≈ 2,2 ms", "1 ms", "≈ 0,7 ms", "10 ms"], 0, "2 RC ln 3."),
+  q(8, "En alimentation unique, trois résistances égales sur l'entrée + placent les seuils à…", ["1/3 et 2/3 de la pile", "0 et V", "V/2 seulement", "0,6 V et V − 0,6 V"], 0, "Puis T ≈ 1,39 RC."),
+  q(8, "Sans réaction positive, l'oscillateur à relaxation…", ["N'oscille plus", "Oscille deux fois plus vite", "Brûle", "Devient un intégrateur parfait"], 0, "Il faut deux seuils."),
+  q(8, "Pente d'un passe-bas de Sallen et Key au-delà de fc ?", ["−40 dB/décade", "−20 dB/décade", "−6 dB/décade", "−80 dB/décade"], 0, "Second ordre."),
+  q(8, "Un filtre actif cesse de bien couper quand…", ["La fréquence approche la bande de l'AOP", "Le gain vaut 1", "On l'alimente sur pile", "La charge augmente"], 0, "Il « remonte »."),
+  q(8, "La protection d'une alimentation contre les courts-circuits se fait par…", ["Une limitation de courant", "Une zener plus grosse", "Un condensateur de sortie", "Un gain plus grand"], 0, "Petite résistance + transistor qui pince la base."),
+  // 4.9
+  q(9, "Une boucle oscille si, là où le gain de boucle vaut 1, le retard atteint…", ["180°", "90°", "45°", "0°"], 0, "La contre-réaction devient positive."),
+  q(9, "Marge de phase conseillée ?", ["45 à 60°", "0°", "180°", "5°"], 0, "Réponse propre sans gros dépassement."),
+  q(9, "Retard maximal d'un étage à un seul pôle ?", ["90°", "180°", "45°", "270°"], 0, "Donc toujours stable."),
+  q(9, "La compensation interne d'un AOP crée…", ["Un pôle dominant à basse fréquence", "Un gain infini", "Une réaction positive", "Une zener interne"], 0, "Un petit condensateur interne."),
+  q(9, "Le cas le plus difficile pour la stabilité d'un AOP ?", ["Le suiveur", "Le gain 1 000", "Le comparateur", "L'AOP éteint"], 0, "B = 1."),
+  q(9, "Un AOP « décompensé » est stable seulement…", ["Au-delà d'un gain minimal", "En suiveur", "En boucle ouverte", "Sans alimentation"], 0, "Lire « minimum stable gain »."),
+  q(9, "Remède à une oscillation due à un long câble en sortie ?", ["Une résistance de 50 à 100 Ω en série avec la sortie", "Plus de gain", "Retirer le découplage", "Une diode"], 0, "Elle isole la capacité."),
+  q(9, "Un dépassement de 30 % sur un signal carré indique…", ["Une marge de phase faible", "Un AOP parfait", "Une saturation", "Une pile vide"], 0, "Test classique de stabilité."),
+];
