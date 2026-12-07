@@ -152,7 +152,7 @@ function pnjlim(vnew: number, vold: number): number {
 
 /** Ce que les condensateurs et les bobines retiennent d'un pas de temps au suivant. */
 export interface SimMemory { vc: Record<string, number>; il: Record<string, number>; /** État interne de chaque AOP (tension avant les rails). */ op?: Record<string, number>; /** Point de fonctionnement de chaque AOP au pas précédent, point de départ du pas suivant. */ opq?: Record<string, { vd: number; lo: number; hi: number; vo?: number }>; /** État de chaque diode au pas précédent. */ dst?: Record<string, "off" | "on" | "z"> }
-export interface SolveOpts { t?: number; dt?: number; mem?: SimMemory; /** Continu par relaxation : seuls les AOP évoluent dans le temps, avec ce pas. */ opDt?: number }
+export interface SolveOpts { t?: number; dt?: number; mem?: SimMemory; /** Continu par relaxation : seuls les AOP évoluent dans le temps, avec ce pas. */ opDt?: number; /** Transitoire : amortir les AOP dont Newton rebondit d'un rail à l'autre. */ opDamp?: boolean }
 
 export function waveAt(w: Wave, t: number): number {
   const ph = (t * w.freq) % 1;
@@ -442,7 +442,8 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
       // à un rail d'écart au-delà des rails, et on n'avance que d'une demi-plage par itération : la sortie traverse
       // la zone linéaire, où la pente plancher fait converger. En transitoire, la continuité d'un pas à l'autre suffit.
       let nvd = vd;
-      if (!dt && old.hi - old.lo < 1e3) {
+      // En transitoire, seulement sur demande (opDamp) et si Newton rebondit déjà depuis 20 itérations.
+      if ((!dt || (opts.opDamp && iterations >= 20)) && old.hi - old.lo < 1e3) {
         // u = sortie visée avant les rails (A × vd en continu, cible du pas en transitoire), affine en vd.
         const base = opInternal(c, old.vd, lo, hi, odt, odt ? mem?.op?.[c.id] ?? 0 : undefined, !dt);
         const k = base.dmax, span = Math.max(hi - lo, 1);
@@ -458,7 +459,8 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
       const want = (st2.e - volt(v, index, c.out)) / m.rout, lim = olim.get(c.id) ?? 0;
       const next = lim === 0 ? (Math.abs(want) > m.iMax * 1.0001 ? Math.sign(want) : 0) : want * lim < m.iMax * 0.9999 ? 0 : lim;
       if (next !== lim) limPending.set(c.id, next);
-      if (lim) {
+      // Une sortie de limitation en attente fige le point de suivi : sinon la source « court » après la sortie sans fin.
+      else if (lim) {
         const vo = volt(v, index, c.out);
         if (Math.abs(vo - (olv.get(c.id) ?? 0)) > 1e-6) changed = true;
         olv.set(c.id, vo);

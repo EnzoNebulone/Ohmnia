@@ -6,7 +6,7 @@
  * sur toute la longueur (T+ et T− en haut, B+ et B− en bas). La pile arrive par un bornier
  * à vis sur les rails du haut ; ceux du bas ne sont alimentés que si on les relie.
  */
-import { solve, type Component, type SimMemory, type SolveResult, type Wave } from "./circuit";
+import { solve, type Component, type OpModel, type SimMemory, type SolveResult, type Wave } from "./circuit";
 import type { LedColor } from "./leds";
 
 export const COLS = 30;
@@ -70,7 +70,7 @@ export const holeLabel = (h: HoleId) => {
   return `${p.row}${p.col}`;
 };
 
-export type PartKind = "resistor" | "led" | "wire" | "capacitor" | "diode" | "transistor";
+export type PartKind = "resistor" | "led" | "wire" | "capacitor" | "diode" | "transistor" | "opamp";
 
 export interface Part {
   id: string;
@@ -90,7 +90,37 @@ export interface Part {
   bjt?: "npn" | "pnp";
   /** FET en boîtier TO-92, face plate vers soi : a = source, trou du milieu = grille, b = drain. */
   fet?: "nmos" | "pmos" | "njfet";
+  /** AOP en boîtier DIP-8 à cheval sur la tranchée : a = broche 1 (rangée e), b = broche 8 (rangée f, même colonne). */
+  op?: Q8;
 }
+
+/** Les AOP en boîtier DIP-8 du tiroir. */
+export type Q8 = "tl071" | "ua741" | "lm358" | "mcp6002";
+export const Q8_INFO: Record<Q8, { ref: string; model: OpModel; dual: boolean; vmax: number; name: string }> = {
+  tl071: { ref: "TL071", model: "tl071", dual: false, vmax: 36, name: "AOP simple à entrée JFET" },
+  ua741: { ref: "µA741", model: "ua741", dual: false, vmax: 36, name: "AOP simple historique" },
+  lm358: { ref: "LM358", model: "lm358", dual: true, vmax: 32, name: "double AOP, alimentation unique" },
+  mcp6002: { ref: "MCP6002", model: "rrio", dual: true, vmax: 6, name: "double AOP rail à rail, 6 V au plus" },
+};
+
+/** Les trous des 8 broches : 1 à 4 sur la rangée e (de gauche à droite), 5 à 8 sur la rangée f (de droite à gauche). */
+export function dipHoles(p: Pick<Part, "a">): HoleId[] {
+  const c = parseHole(p.a)!.col;
+  return [`e${c}`, `e${c + 1}`, `e${c + 2}`, `e${c + 3}`, `f${c + 3}`, `f${c + 2}`, `f${c + 1}`, `f${c}`];
+}
+
+/** Rôle de chaque broche selon le brochage (simple : TL071, µA741 ; double : LM358, MCP6002). */
+export function opPins(p: Pick<Part, "a" | "op">) {
+  const h = dipHoles(p);
+  const pin = (n: number) => h[n - 1];
+  return Q8_INFO[p.op ?? "tl071"].dual
+    ? { out: pin(1), inm: pin(2), inp: pin(3), vn: pin(4), vp: pin(8), b: { inp: pin(5), inm: pin(6), out: pin(7) } }
+    : { out: pin(6), inm: pin(2), inp: pin(3), vn: pin(4), vp: pin(7), b: null };
+}
+
+export const pinNames = (op: Q8): string[] => Q8_INFO[op].dual
+  ? ["sortie A", "entrée − A", "entrée + A", "V−", "entrée + B", "entrée − B", "sortie B", "V+"]
+  : ["réglage d'offset", "entrée −", "entrée +", "V−", "réglage d'offset", "sortie", "V+", "non connectée"];
 
 /** Ce qu'on peut piquer en boîtier TO-92. */
 export type Q3 = "npn" | "pnp" | "nmos" | "pmos" | "njfet";
@@ -105,7 +135,7 @@ export function midHole(p: Pick<Part, "a" | "b">): HoleId {
 }
 
 /** Tous les trous qu'occupe une pièce. */
-export const holesOf = (p: Part): HoleId[] => (p.kind === "transistor" ? [p.a, midHole(p), p.b] : [p.a, p.b]);
+export const holesOf = (p: Part): HoleId[] => (p.kind === "transistor" ? [p.a, midHole(p), p.b] : p.kind === "opamp" ? dipHoles(p) : [p.a, p.b]);
 
 export interface Board {
   parts: Part[];
@@ -144,6 +174,14 @@ export function netlist(board: Board, opts: { withSource?: boolean } = {}): Comp
       // Petits MOSFET TO-92 : 200 mA et 0,4 W au plus.
       if (!p.dead) comps.push({ kind: "fet", id: p.id, type: p.fet, s: a, g: stripOf(midHole(p)), d: b, ...(p.fet === "njfet" ? {} : { idMax: 0.2, pMax: 0.4 }) });
     }
+    else if (p.kind === "opamp") {
+      if (p.dead) continue;
+      const q = opPins(p), info = Q8_INFO[p.op ?? "tl071"], st = (h: HoleId) => stripOf(h);
+      // Consommation propre de la puce, et un léger décalage d'entrée comme sur un vrai composant.
+      comps.push({ kind: "resistor", id: `${p.id}:iq`, a: st(q.vp), b: st(q.vn), ohms: 6000, maxWatts: 1e9 });
+      comps.push({ kind: "opamp", id: p.id, inp: st(q.inp), inm: st(q.inm), out: st(q.out), vp: st(q.vp), vn: st(q.vn), model: info.model, vos: 3e-4 });
+      if (q.b) comps.push({ kind: "opamp", id: `${p.id}:B`, inp: st(q.b.inp), inm: st(q.b.inm), out: st(q.b.out), vp: st(q.vp), vn: st(q.vn), model: info.model, vos: 3e-4 });
+    }
     else if (p.kind === "transistor") { if (!p.dead) comps.push({ kind: "bjt", id: p.id, type: p.bjt ?? "npn", e: a, b: stripOf(midHole(p)), c: b }); }
     else if (!p.dead) comps.push({ kind: "led", id: p.id, anode: a, cathode: b, color: p.color ?? "rouge" });
   }
@@ -180,8 +218,23 @@ export function simulate(board: Board, probes?: Probes): BoardState {
       burnt: c.burnt, overloaded: c.overloaded, ...(c.ib !== undefined ? { ib: c.ib } : {}),
     };
   }
+  opHealth(board, r.voltages, parts);
   const sourceCurrent = r.components.pile?.current ?? 0;
   return { volts: r.voltages, parts, sourceCurrent, short: sourceCurrent > 1 };
+}
+
+/** Alimentation d'un AOP : inversée ou au-delà de sa tension maximale, la puce claque. */
+export function opSupply(p: Part, volts: Record<string, number>) {
+  const q = opPins(p);
+  return (volts[stripOf(q.vp)] ?? 0) - (volts[stripOf(q.vn)] ?? 0);
+}
+function opHealth(board: Board, volts: Record<string, number>, parts: BoardState["parts"]) {
+  for (const p of board.parts) {
+    if (p.kind !== "opamp" || p.dead || !parts[p.id]) continue;
+    const v = opSupply(p, volts);
+    if (v < -0.5 || v > Q8_INFO[p.op ?? "tl071"].vmax) parts[p.id].burnt = true;
+    parts[p.id].voltage = v;
+  }
 }
 
 /** Le circuit change-t-il avec le temps (condensateur, signal) ? */
@@ -194,6 +247,7 @@ function stateOf(board: Board, r: SolveResult): BoardState {
     if (!c) continue;
     parts[p.id] = { current: c.current, voltage: c.voltage, power: c.power, lit: c.kind === "led" ? c.conducting && c.current > 0.0005 : undefined, burnt: c.burnt, overloaded: c.overloaded, ...(c.ib !== undefined ? { ib: c.ib } : {}) };
   }
+  opHealth(board, r.voltages, parts);
   const sourceCurrent = r.components.pile?.current ?? 0;
   return { volts: r.voltages, parts, sourceCurrent, short: Math.abs(sourceCurrent) > 1 };
 }
@@ -205,8 +259,11 @@ export function stepBoard(board: Board, mem: SimMemory, t: number, dt: number, p
     comps.push({ kind: "resistor", id: "__shunt", a: stripOf(probes.red), b: stripOf(probes.black), ohms: 0.05, maxWatts: 1e9 });
   }
   if (!comps.length) return { volts: {}, parts: {}, sourceCurrent: 0, short: false };
-  const r = solve(comps, "T-", { t, dt, mem });
+  const ops = comps.filter((c) => c.kind === "opamp");
+  const keepOp = (r: SolveResult) => { for (const c of ops) { (mem.op ??= {})[c.id] = r.components[c.id].opState ?? 0; (mem.opq ??= {})[c.id] = r.components[c.id].opQ!; } };
+  const r = solve(comps, "T-", { t, dt, mem, opDamp: true });
   for (const c of comps) if (c.kind === "capacitor") mem.vc[c.id] = r.components[c.id].voltage;
+  keepOp(r);
   const s = stateOf(board, r);
   const sh = r.components.__shunt;
   if (sh) s.parts.__shunt = { current: sh.current, voltage: sh.voltage, power: sh.power };
@@ -284,6 +341,16 @@ export function canPlace(board: Board, a: HoleId, b: HoleId): string | null {
   if (a === b) return "Les deux pattes ne peuvent pas aller dans le même trou.";
   const used = new Set(board.parts.flatMap(holesOf));
   if (used.has(a) || used.has(b)) return "Ce trou est déjà occupé.";
+  return null;
+}
+
+/** Un AOP DIP-8 : broche 1 cliquée sur la rangée e (ou f), le boîtier enjambe la tranchée vers la droite. */
+export function canPlaceOpamp(board: Board, h: HoleId): string | null {
+  const p = parseHole(h);
+  if (!p || p.rail || (p.row !== "e" && p.row !== "f")) return "Un AOP DIP-8 se pose à cheval sur la tranchée centrale : clique un trou de la rangée e ou f, là où ira la broche 1.";
+  if (p.col + 3 > COLS) return "Pas assez de place à droite : le boîtier occupe quatre colonnes.";
+  const used = new Set(board.parts.flatMap(holesOf));
+  if (dipHoles({ a: `e${p.col}` }).some((x) => used.has(x))) return "Un de ces trous est déjà occupé.";
   return null;
 }
 
