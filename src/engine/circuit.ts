@@ -152,7 +152,7 @@ function pnjlim(vnew: number, vold: number): number {
 
 /** Ce que les condensateurs et les bobines retiennent d'un pas de temps au suivant. */
 export interface SimMemory { vc: Record<string, number>; il: Record<string, number>; /** État interne de chaque AOP (tension avant les rails). */ op?: Record<string, number>; /** Point de fonctionnement de chaque AOP au pas précédent, point de départ du pas suivant. */ opq?: Record<string, { vd: number; lo: number; hi: number; vo?: number }>; /** État de chaque diode au pas précédent. */ dst?: Record<string, "off" | "on" | "z"> }
-export interface SolveOpts { t?: number; dt?: number; mem?: SimMemory; /** Continu par relaxation : seuls les AOP évoluent dans le temps, avec ce pas. */ opDt?: number; /** Transitoire : amortir les AOP dont Newton rebondit d'un rail à l'autre. */ opDamp?: boolean }
+export interface SolveOpts { t?: number; dt?: number; mem?: SimMemory; /** Continu par relaxation : seuls les AOP évoluent dans le temps, avec ce pas. */ opDt?: number; /** Transitoire : amortir les AOP dont Newton rebondit d'un rail à l'autre. */ opDamp?: boolean; /** Transitoire, second essai : état des AOP avancé explicitement (usage interne). */ opExplicit?: boolean }
 
 export function waveAt(w: Wave, t: number): number {
   const ph = (t * w.freq) % 1;
@@ -368,7 +368,7 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
           // Pente minimale dans la linéarisation : même saturé, Newton « voit » la boucle de contre-réaction.
           // Elle ne change pas la solution finale (vd = vd0 à convergence), seulement le chemin pour y arriver.
           // En transitoire, la pente utile est celle d'un pas (gain × dt / τ), et u la sortie visée avant les rails.
-          const de = o.u > st.lo - 5 && o.u < st.hi + 5 ? Math.max(o.de, OP_MIN_SLOPE * o.dmax) : o.de;
+          const de = opts.opExplicit && dt ? 0 : o.u > st.lo - 5 && o.u < st.hi + 5 ? Math.max(o.de, OP_MIN_SLOPE * o.dmax) : o.de;
           // Étage de sortie : source E derrière rout ; en limitation, une source de courant iMax (comme l'état d'une diode).
           const lim = olim.get(c.id) ?? 0;
           const io = index.get(c.out), ip = index.get(c.inp), im = index.get(c.inm);
@@ -441,7 +441,7 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
       // En continu, Newton pourrait rebondir d'un rail à l'autre (sortie saturée = pente nulle). On borne donc A × vd
       // à un rail d'écart au-delà des rails, et on n'avance que d'une demi-plage par itération : la sortie traverse
       // la zone linéaire, où la pente plancher fait converger. En transitoire, la continuité d'un pas à l'autre suffit.
-      let nvd = vd;
+      let nvd = opts.opExplicit && dt ? old.vd : vd;
       // En transitoire, seulement sur demande (opDamp) et si Newton rebondit déjà depuis 20 itérations.
       if ((!dt || (opts.opDamp && iterations >= 20)) && old.hi - old.lo < 1e3) {
         // u = sortie visée avant les rails (A × vd en continu, cible du pas en transitoire), affine en vd.
@@ -500,6 +500,10 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
   if (odt && mem) mem.dst = Object.fromEntries(dState);
   // Newton n'a pas convergé avec des AOP : on cherche le continu en laissant les AOP évoluer jusqu'au repos.
   if (!odt && oq.size && iterations >= maxIt) return dcByRelaxation(components, groundHint, t);
+  // Pas transitoire qui n'a pas convergé (bascule d'un trigger : plusieurs solutions, Newton rebondit) : on le refait
+  // avec l'état des AOP avancé explicitement depuis le pas précédent. La sortie part dans le sens où l'entraînait
+  // la différence d'entrée, à la vitesse de balayage : c'est la vraie physique d'une bascule, sans point faux.
+  if (dt && oq.size && iterations >= maxIt && !opts.opExplicit) return solve(components, groundHint, { ...opts, opExplicit: true });
   const voltages: Record<Node, number> = { [ground]: 0 };
   for (const n of free) voltages[n] = volt(v, index, n);
 
@@ -607,7 +611,8 @@ function measureOp(c: Extract<Component, { kind: "opamp" }>, V: Record<Node, num
   const lo = c.vp ? at(c.vn ?? ground) + m.hrLo : (c.rails?.[0] ?? 0) + m.hrLo;
   const hi = c.vp ? at(c.vp) - m.hrHi : (c.rails?.[1] ?? 0) - m.hrHi;
   const odt = opts.dt ?? opts.opDt;
-  const o = opInternal(c, vd, lo, hi, odt, odt ? opts.mem?.op?.[c.id] ?? 0 : undefined, !opts.dt);
+  const vdEff = opts.opExplicit && opts.dt ? opts.mem?.opq?.[c.id]?.vd ?? vd : vd;
+  const o = opInternal(c, vdEff, lo, hi, odt, odt ? opts.mem?.op?.[c.id] ?? 0 : undefined, !opts.dt);
   const vout = at(c.out);
   const raw = (o.e - vout) / m.rout;
   const lim = Math.abs(raw) >= m.iMax * 0.999;
