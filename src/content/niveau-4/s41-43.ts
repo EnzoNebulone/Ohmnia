@@ -7,7 +7,7 @@ export const S41: Fiche[] = [
     chapitre: 1, title: "Un amplificateur de différence presque idéal", minutes: 7,
     goal: "Savoir ce qu'est un AOP, à quoi servent ses broches et pourquoi on ne l'utilise jamais seul.",
     blocs: [
-      p("L'**amplificateur opérationnel** (AOP, *op-amp*) est un amplificateur intégré à **deux entrées** et **une sortie**. Il amplifie la **différence** entre son entrée **non inverseuse (+)** et son entrée **inverseuse (−)**, avec un gain énorme : de cent mille à plusieurs millions."),
+      p("L'**amplificateur opérationnel** (AOP, « op-amp ») est un amplificateur intégré à **deux entrées** et **une sortie**. Il amplifie la **différence** entre son entrée **non inverseuse (+)** et son entrée **inverseuse (−)**, avec un gain énorme : de cent mille à plusieurs millions."),
       sch("aop-symbole"),
       f("Vs = A × (V+ − V−)", "A : gain en boucle ouverte, de 10⁵ à 10⁷"),
       p("Il faut aussi l'**alimenter** : deux broches, souvent **+15 V et −15 V** (alimentation symétrique), ou **+V et la masse** pour les modèles prévus en alimentation unique. Sur les schémas, on omet souvent ces broches : elles sont sous-entendues. La sortie ne peut jamais dépasser ces tensions : ce sont les **rails**."),
@@ -89,7 +89,7 @@ export const S42: Fiche[] = [
       f("Vs = (1 + Rf / R1) × Ve", "gain toujours ≥ 1, en phase"),
       p("La source attaque l'entrée + : elle ne fournit **aucun courant**. Le non-inverseur a une résistance d'entrée quasi infinie (des GΩ, voire des TΩ pour un AOP à entrée JFET). C'est l'ampli idéal pour un capteur fragile."),
       sch("aop-suiveur"),
-      p("Avec Rf = 0 (un fil) et sans R1, le gain vaut 1 : c'est le **suiveur** (*buffer*). Il ne gagne rien en tension, mais il transforme une source incapable de fournir du courant en une source qui en fournit."),
+      p("Avec Rf = 0 (un fil) et sans R1, le gain vaut 1 : c'est le **suiveur** (« buffer »). Il ne gagne rien en tension, mais il transforme une source incapable de fournir du courant en une source qui en fournit."),
       ex("Capteur de 0,5 V crête, gain 11", "1 + Rf / R1 = 11 → Rf / R1 = 10", "R1 = 1 kΩ, Rf = 10 kΩ", "Sortie : 5,5 V crête, en phase", "Le capteur ne débite rien"),
       chk("R1 = 1 kΩ, Rf = 4,7 kΩ. Gain du non-inverseur ?", ["5,7", "4,7", "−4,7", "0,21"], 0, "1 + 4,7 / 1."),
       chk("Pourquoi un suiveur derrière un pont de 100 kΩ ?", ["Pour alimenter une charge sans écraser la tension du pont", "Pour doubler la tension", "Pour inverser le signal", "Pour filtrer le bruit"], 0, "Le pont ne fournit presque rien ; le suiveur fournit le courant."),

@@ -9,8 +9,8 @@ export const S5 = {
   "aop-symbole": () => (
     <Frame w={600} h={260} label="Le symbole de l'AOP : deux entrées, une sortie, deux broches d'alimentation">
       <Op at={[300, 130]} supply={["+V (broche 7)", "−V (broche 4)"]} />
-      <W p={[[120, 115], [255, 115]]} /><T at={[110, 100]} c={INK} anchor="end">entrée inverseuse (−)</T><T at={[110, 119]} c={MUT} size={12} anchor="end">broche 2</T>
-      <W p={[[120, 145], [255, 145]]} /><T at={[110, 140]} c={INK} anchor="end">entrée non inverseuse (+)</T><T at={[110, 159]} c={MUT} size={12} anchor="end">broche 3</T>
+      <W p={[[200, 115], [255, 115]]} /><T at={[190, 110]} c={INK} anchor="end">entrée inverseuse (−)</T><T at={[190, 129]} c={MUT} size={12} anchor="end">broche 2</T>
+      <W p={[[200, 145], [255, 145]]} /><T at={[190, 150]} c={INK} anchor="end">entrée non inverseuse (+)</T><T at={[190, 169]} c={MUT} size={12} anchor="end">broche 3</T>
       <W p={[[345, 130], [440, 130]]} /><T at={[450, 125]} c={INK} anchor="start">sortie</T><T at={[450, 144]} c={MUT} size={12} anchor="start">broche 6</T>
       <T at={[300, 250]} c={ACC} size={13} bold>Vs = A × (V+ − V−), avec A ≈ 100 000 à 1 000 000</T>
     </Frame>
@@ -136,8 +136,9 @@ export const S5 = {
     </Frame>
   ),
   "aop-bode": () => (
-    <Frame w={600} h={270} label="Gain en boucle ouverte et produit gain-bande : gain × bande ≈ constante">
-      <Axes x={60} y={20} w={500} h={210} xl="fréquence (1 Hz → 10 MHz)" yl="gain (dB)" />
+    <Frame w={600} h={285} label="Gain en boucle ouverte et produit gain-bande : gain × bande ≈ constante">
+      <Axes x={60} y={20} w={500} h={210} yl="gain (dB)" />
+      <T at={[310, 272]} c={MUT} size={12}>fréquence (Hz, échelle logarithmique)</T>
       <Plot x={60} y={20} w={500} h={210} from={0} to={7} min={0} max={120} f={(t) => openLoopDb(10 ** t)} c={ACC} n={200} />
       <Plot x={60} y={20} w={500} h={210} from={0} to={7} min={0} max={120} f={(t) => Math.min(40, openLoopDb(10 ** t))} c={BLUE} n={200} dash />
       <Plot x={60} y={20} w={500} h={210} from={0} to={7} min={0} max={120} f={(t) => Math.min(20, openLoopDb(10 ** t))} c={OK} n={200} dash />

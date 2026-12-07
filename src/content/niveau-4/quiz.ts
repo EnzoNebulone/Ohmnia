@@ -54,7 +54,7 @@ export const QUIZ_AOP: QuizQuestion[] = [
   q(6, "Un condensateur de liaison en entrée d'un inverseur sur pile rend le gain continu égal à…", ["1", "0", "−Rf / R1", "Infini"], 0, "C1 ouvert : suiveur de V+."),
   q(6, "Quel AOP descend sa sortie jusqu'à 0 V en alimentation unique ?", ["LM358", "TL071", "µA741", "Aucun"], 0, "Étage de sortie conçu pour."),
   q(6, "Batterie 5 V, sortie voulue 4,8 V. AOP ?", ["Rail à rail", "LM358", "TL071", "µA741"], 0, "Il faut s'approcher du rail haut."),
-  q(6, "L'inversion de phase (*phase reversal*) arrive quand…", ["Une entrée sort de sa plage de mode commun", "Le gain est trop faible", "La pile est neuve", "La charge est trop grande"], 0, "La sortie part au rail opposé."),
+  q(6, "L'inversion de phase (« phase reversal ») arrive quand…", ["Une entrée sort de sa plage de mode commun", "Le gain est trop faible", "La pile est neuve", "La charge est trop grande"], 0, "La sortie part au rail opposé."),
   q(6, "Un diviseur de rail (rail splitter) est…", ["Un pont filtré suivi d'un suiveur", "Une zener seule", "Deux piles en série", "Un comparateur"], 0, "Masse de signal capable de courant."),
   q(6, "Pile 9 V, repos 4,5 V, LM358 (sortie 0 à 7,5 V). Amplitude max sans écrêter ?", ["3 V crête", "4,5 V crête", "7,5 V crête", "9 V crête"], 0, "Limitée en haut."),
   q(6, "Pourquoi un condensateur de sortie derrière un étage polarisé à V/2 ?", ["Rendre à la charge un signal centré sur 0", "Augmenter le gain", "Polariser l'entrée", "Accélérer l'AOP"], 0, "Il bloque le continu."),

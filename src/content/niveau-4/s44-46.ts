@@ -11,7 +11,7 @@ export const S44: Fiche[] = [
       li(
         "**TL071, µA741** : sortie limitée à environ **1,5 à 2 V** de chaque rail. En ±12 V, la sortie va de −10,5 à +10,5 V.",
         "**LM358** : descend jusqu'à **0 V** du rail bas, mais reste à 1,5 V du rail haut. Pratique en alimentation unique.",
-        "**Rail à rail** (*rail-to-rail*) : s'approche des deux rails à quelques dizaines de mV.",
+        "**Rail à rail** (« rail-to-rail ») : s'approche des deux rails à quelques dizaines de mV.",
       ),
       p("Au-delà, la sortie **écrête** : les crêtes du signal sont coupées net, le son devient criard, la mesure est fausse. Il faut donc choisir le gain pour que la sortie reste dans la dynamique, avec une marge."),
       f("Gain max = (Vrail − marge) / Ve crête", "pour ne pas écrêter"),
@@ -26,7 +26,7 @@ export const S44: Fiche[] = [
     chapitre: 4, title: "Décalage et courants d'entrée", minutes: 8,
     goal: "Estimer les erreurs en continu d'un montage à AOP.",
     blocs: [
-      p("Les deux entrées d'un AOP réel ne sont pas parfaitement équilibrées. Tout se passe comme s'il y avait une petite pile **Vos** (*offset*) en série avec une entrée, et deux petites sources de courant **IB** qui sortent ou entrent dans chaque entrée."),
+      p("Les deux entrées d'un AOP réel ne sont pas parfaitement équilibrées. Tout se passe comme s'il y avait une petite pile **Vos** (« offset ») en série avec une entrée, et deux petites sources de courant **IB** qui sortent ou entrent dans chaque entrée."),
       li(
         "**Tension de décalage Vos** : 1 à 10 mV pour un AOP courant, moins de 50 µV pour un modèle de précision. Elle est **amplifiée par le gain non inverseur** du montage, même pour un inverseur.",
         "**Courant de polarisation IB** : quelques dizaines de nA (bipolaire) ou quelques pA (JFET, CMOS). Il traverse les résistances vues par chaque entrée et crée une tension parasite.",
@@ -60,7 +60,7 @@ export const S44: Fiche[] = [
     chapitre: 4, title: "La vitesse de balayage", minutes: 7,
     goal: "Vérifier qu'un AOP est assez rapide pour les grands signaux.",
     blocs: [
-      p("La sortie d'un AOP ne peut pas varier plus vite qu'une certaine pente : la **vitesse de balayage** (*slew rate*, SR), en V/µs. Elle vient du courant limité qui charge le condensateur de compensation interne."),
+      p("La sortie d'un AOP ne peut pas varier plus vite qu'une certaine pente : la **vitesse de balayage** (« slew rate », SR), en V/µs. Elle vient du courant limité qui charge le condensateur de compensation interne."),
       sch("aop-slew"),
       f("pente max d'une sinusoïde = 2π × f × Vcrête", "il faut 2π f Vcrête < SR"),
       li(
@@ -158,10 +158,10 @@ export const S46: Fiche[] = [
       li(
         "**Entrée incluant le rail bas** (LM358, LM324) : on peut mesurer des tensions jusqu'à 0 V.",
         "**Sortie rail à rail** : la sortie s'approche à quelques dizaines de mV des deux rails.",
-        "**Entrée et sortie rail à rail** (*RRIO*) : indispensables sous 5 V, et quand le signal touche les rails.",
+        "**Entrée et sortie rail à rail** (« RRIO ») : indispensables sous 5 V, et quand le signal touche les rails.",
       ),
       ex("Suiveur à 95 % de 5 V", "Entrée + : pont 1 kΩ / 18 kΩ → 4,74 V", "LM358 : sortie bloquée à 3,5 V (5 − 1,5)", "TL071 : ni l'entrée ni la sortie ne tiennent si près des rails", "AOP rail à rail : 4,74 V en sortie"),
-      att("Un TL071 dont une entrée approche trop le rail bas peut **inverser sa sortie** (*phase reversal*) : elle part brutalement au rail opposé. C'est une source classique de pannes en alimentation unique."),
+      att("Un TL071 dont une entrée approche trop le rail bas peut **inverser sa sortie** (« phase reversal ») : elle part brutalement au rail opposé. C'est une source classique de pannes en alimentation unique."),
       chk("Sortie à 4,9 V sur une alimentation de 5 V : quel AOP ?", ["Rail à rail", "LM358", "TL071", "µA741"], 0, "Seul un rail à rail approche 50 mV du rail."),
       chk("Le LM358 est apprécié en alimentation unique parce que…", ["Ses entrées et sa sortie descendent jusqu'à 0 V", "Il est rail à rail des deux côtés", "Il est très rapide", "Il a un Vos nul"], 0, "Mais il reste à 1,5 V du rail haut."),
     ],
@@ -171,7 +171,7 @@ export const S46: Fiche[] = [
     chapitre: 6, title: "La masse virtuelle et le diviseur de rail", minutes: 6,
     goal: "Créer une demi-alimentation solide pour tout un montage.",
     blocs: [
-      p("Quand plusieurs étages travaillent autour de V / 2, on fabrique une **masse de signal** commune : un pont de deux résistances, filtré, suivi d'un AOP en **suiveur**. La sortie du suiveur fournit et absorbe du courant à V / 2 sans que la tension bouge : c'est un **diviseur de rail** (*rail splitter*)."),
+      p("Quand plusieurs étages travaillent autour de V / 2, on fabrique une **masse de signal** commune : un pont de deux résistances, filtré, suivi d'un AOP en **suiveur**. La sortie du suiveur fournit et absorbe du courant à V / 2 sans que la tension bouge : c'est un **diviseur de rail** (« rail splitter »)."),
       ex("Fausse alimentation symétrique sur 9 V", "Pont 2 × 100 kΩ + 10 µF : 4,5 V très propre, mais sans courant", "Suiveur : 4,5 V capable de ±20 mA", "Les étages suivants voient ±4,5 V autour de cette masse", "Limite : le courant de sortie de l'AOP"),
       li(
         "La masse virtuelle doit être **découplée** par un condensateur, mais pas trop gros directement sur la sortie de l'AOP (charge capacitive : 4.5).",
