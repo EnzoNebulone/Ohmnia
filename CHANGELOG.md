@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.2.0
+
+Refonte complète des cours du niveau 1 : des leçons interactives en plein écran qui suivent pas à pas le chapitre 1 de *The Art of Electronics*, avec la construction d'une radio AM comme fil rouge.
+
+- **44 leçons, une par sous-section du livre** (1.1 à 1.10) : les explications, raisonnements, exemples chiffrés et exercices numérotés du livre, reformulés en français. Diviseurs et Thévenin, sources, zener, alarme « trop chaud », signaux et décibels, RC et minuteries, bobines et découpage, diodes et redresseurs, impédance, filtres exacts, phaseurs, circuits résonants, radio AM, interrupteurs et relais, voyants, marquages, exercices de fin de chapitre (Norton, filtres audio, sonde ×10).
+- **Lecteur plein écran**, un écran à la fois, sans long défilement : notions, pièges, exemples guidés pas à pas, QCM, calculs à saisir (« 4,7k », « 4k7 », « 2R2 », µ, n, p…), mini-labos, ateliers radio et bilan. Indice après une erreur, solution après deux. Clavier : ← → Entrée, Échap. Étoiles selon les erreurs, XP à la première réussite et à chaque amélioration.
+- **33 mini-labos** à manipuler : loi d'Ohm qui fait chauffer la résistance, diviseur sous charge, voltmètre qui perturbe, boîte noire de Thévenin, zener, alarme à thermistance, oscilloscope, décibels, charge RC, intégrateur et dérivateur, minuterie, bobine, formule de Wheeler, transformateur, découpage, diode, redresseur avec ondulation, écrêteur, roue libre, diagrammes de Bode, phaseur, circuit LC et facteur Q, détection AM, poste à galène (avec le câble qui change de station), alarme de portière, va-et-vient, voyants LED, marquages, sonde ×10 à compenser.
+- **Fil rouge « Ta radio AM »** : chaque section terminée installe un module de la radio, visible au-dessus de chaque leçon. Nouveau défi « Atelier radio AM », missions de schéma « Le voyant de la radio » et « L'alarme de portière », montage 3D « Le voyant de ta radio ».
+- **Progression** : une section dont toutes les anciennes fiches étaient lues reste acquise ; les quiz réussis et les certifications sont gardés.
+
 ## 4.1.0
 
 Un boss de fin de chapitre derrière chaque trophée du chemin : 31 boss, des sections 1.1 à 4.9.

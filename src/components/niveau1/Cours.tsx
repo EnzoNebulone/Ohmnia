@@ -1,5 +1,6 @@
 "use client";
 
+import { RADIO_MODULES } from "@/content/lecons/niveau-1/radio";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -178,6 +179,8 @@ function LeconView({ level, i, auto }: { level: number; i: number; auto: boolean
     : { label: "Quiz de la section", go: () => { setOpen(false); router.push(href({ quiz: f.chapitre })); } };
 
   return (
+    <div className="lecon-col">
+    {level === 1 && <RadioPanel level={level} />}
     <article className="fiche lecon-card">
       <p className="kicker">Section {f.chapitre} · {CHAPITRES[f.chapitre - 1]} · {f.minutes} min{done && <span className="done"> · faite ✓</span>}</p>
       <h2><span className="lp-ref">{ref}</span> {f.title}</h2>
@@ -200,6 +203,24 @@ function LeconView({ level, i, auto }: { level: number; i: number; auto: boolean
       {done && <p className="muted" style={{ textAlign: "right" }}><Link href={sameCh ? href(after) : href({ quiz: f.chapitre })}>{sameCh ? `Passer à ${FICHES[after].ref} ${FICHES[after].title}` : "Passer au quiz de la section"} →</Link></p>}
       {open && <Player key={i} lecon={{ ref, section: f.chapitre, title: f.title, minutes: f.minutes, goal: f.goal, ecrans }} onClose={() => setOpen(false)} onFinish={finish} next={next} libre={!!progress.sandbox} />}
     </article>
+    </div>
+  );
+}
+
+/** Fil rouge du niveau 1 : chaque section terminée installe un module de la radio AM. */
+function RadioPanel({ level }: { level: number }) {
+  const { progress } = useProgress();
+  const { fiches: FICHES } = COURS[level];
+  const read = courseOf(progress, level).read;
+  const fait = (s: number) => FICHES.every((x, k) => x.chapitre !== s || read.includes(k));
+  const n = RADIO_MODULES.filter((m) => fait(m.section)).length;
+  return (
+    <section className="radio-panel" aria-label="Ta radio AM">
+      <h3>Ta radio AM · {n}/{RADIO_MODULES.length} modules installés</h3>
+      <div className="radio-mods">
+        {RADIO_MODULES.map((m) => <span key={m.section} className={fait(m.section) ? "on" : undefined}>{m.section}. {m.nom}</span>)}
+      </div>
+    </section>
   );
 }
 

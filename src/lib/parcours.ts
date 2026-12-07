@@ -142,6 +142,7 @@ const NIVEAU_1_NODES: PathNode[] = [
   cours(1, 7, [C(6)]),
   defi("filtres", [C(7)]),
   cours(1, 8, [C(7)]),
+  defi("radio", [C(8)]),
   cours(1, 9, [C(8)]),
   cours(1, 10, [C(9)]),
   defi("eclair", ["defi-tension", "defi-assoc", "defi-puissance"]),

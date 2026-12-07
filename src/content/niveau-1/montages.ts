@@ -548,6 +548,30 @@ export const MONTAGES: Montage[] = [
     xpPerStar: 60,
   },
   {
+    id: "voyant-radio",
+    difficulty: "facile",
+    chapitre: 9,
+    title: "Le voyant de ta radio",
+    client: "Ta radio AM",
+    brief: "La façade de ta radio reçoit son voyant de marche : une LED rouge sur la pile 9 V. Le livre conseille 2 à 10 mA pour un voyant ; ici, ménage la pile : entre 3 et 8 mA, pas plus.",
+    tips: [
+      "R = (9 − 2) / 0,005 = 1 400 Ω : 1 kΩ donne 7 mA, 1,5 kΩ environ 4,7 mA. Les deux conviennent.",
+      "470 Ω ferait 15 mA : trop pour un voyant à pile. 4,7 kΩ ne donnerait que 1,5 mA : à peine visible.",
+      "Une LED est une diode : la patte longue (anode) vers le +.",
+    ],
+    start: [],
+    tray: { resistors: [470, 1000, 1500, 4700], leds: ["rouge"] },
+    checks: (c) => {
+      const lit = litLeds(c);
+      return [
+        { label: "LED rouge allumée", ok: lit.length > 0 },
+        { label: "Courant entre 3 et 8 mA", ok: lit.some((p) => ma(c, p.id) >= 3 && ma(c, p.id) <= 8) },
+        { label: "Aucune LED grillée", ok: lit.length > 0 && noDead(c) },
+      ];
+    },
+    xpPerStar: 40,
+  },
+  {
     id: "gbf-oscillo",
     difficulty: "facile",
     chapitre: 3,

@@ -821,3 +821,4 @@ a.tree-node:hover{border-color:var(--c3)}
 .ltab th,.ltab td{padding:1px 12px;text-align:center;border-bottom:1px solid var(--line)}
 .ltab th{color:var(--mut);font-weight:600}
 .lv2 .lg{max-height:23vh}
+.lecon-col{min-width:0}
