@@ -8,10 +8,11 @@ import { LEDS, type LedColor } from "./leds";
 import { BAND_COLORS, E12, colorBands, formatOhms, nearestE12 } from "./e12";
 import { DEFIS_BJT, T_BJT, type BjtKind } from "./defi-bjt";
 import { DEFIS_FET, T_FET, type FetKind } from "./defi-fet";
+import { DEFIS_AOP, T_AOP, type AopKind } from "./defi-aop";
 
 export type DefiKind = "courant" | "resistance" | "tension" | "led" | "puissance" | "couleurs" | "serie" | "parallele" | "diviseur" | "autonomie" | "rc"
   | "signal" | "oscillo" | "filtre" | "alim" | "depannage"
-  | BjtKind | FetKind;
+  | BjtKind | FetKind | AopKind;
 
 export type Palier = 1 | 2 | 3;
 export const PALIERS: Record<Palier, string> = { 1: "Échauffement", 2: "Application", 3: "Situation" };
@@ -66,6 +67,7 @@ export const DEFIS: DefiDef[] = [
   { id: "expert", title: "Fondamentaux complets", pitch: "Tout le niveau 1 mélangé, 60 secondes chrono. Pour viser plus haut que le Calcul éclair.", kinds: ALL_1, mode: "chrono" },
   ...DEFIS_BJT,
   ...DEFIS_FET,
+  ...DEFIS_AOP,
 ];
 
 export const SERIE_LENGTH = 10;
@@ -500,6 +502,7 @@ const T: Record<DefiKind, Tpl[]> = {
   ...T_BJT,
   // ——— Niveau 3 ———
   ...T_FET,
+  ...T_AOP,
 };
 
 /** Modèles disponibles pour un palier, en redescendant si une famille n'en a pas à ce palier. */
