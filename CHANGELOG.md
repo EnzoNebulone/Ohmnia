@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 4.26.0
+
+- **Correction boutique** : les pantalons, ceintures et chaussures s'équipent enfin. L'équipement les rangeait par erreur dans le poste de travail. Un test vérifie maintenant chaque emplacement.
+- **Mur des trophées** (versus, établi, boutique) : un cadre par niveau, de 1 à 15. Le certificat obtenu y est affiché, sinon un cadre vide avec un « ? », comme pour les badges. Les étoiles s'affichent « gagnées / toutes les étoiles de la plateforme ».
+- **Accueil** : le personnage est couché sur le bord des cartes, en léger surplomb. Il projette son ombre sur les cartes.
+
 ## 4.25.0
 
 - **Plus de tablier ni de badge** : les trois tabliers quittent la boutique, et le badge jaune n'est plus épinglé sur la poitrine. Un tablier déjà équipé est remplacé par « Rien ». Lucas et Marc n'en portent plus non plus.

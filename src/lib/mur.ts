@@ -1,17 +1,22 @@
-/** Le contenu du mur des trophées d'un joueur : certificats obtenus, tous les badges, total d'étoiles. */
+/** Le contenu du mur des trophées d'un joueur : tous les certificats (obtenus ou non), tous les badges, étoiles gagnées sur le total. */
 import type { Trophees } from "@/components/etabli/trophees";
-import { LEVELS, type Progress } from "./progress";
+import { EMPTY_PROGRESS, LEVELS, type Progress } from "./progress";
 import { allBadges, etoilesTotales } from "./recompenses";
+import { toutDebloque } from "./toutDebloque";
+
+let max: number | null = null;
+/** Toutes les étoiles de la plateforme : celles d'une progression où tout est fait à 3 étoiles. */
+export function etoilesMax(): number {
+  max ??= etoilesTotales(toutDebloque(EMPTY_PROGRESS, "2026-01-01"));
+  return max;
+}
 
 export function mesTrophees(p: Progress): Trophees {
   return {
-    certs: Object.entries(p.certificates)
-      .map(([k, v]) => ({ n: Number(k.replace("niveau", "")), date: v.date }))
-      .filter((c) => c.n > 0)
-      .sort((a, b) => a.n - b.n)
-      .map((c) => ({ ...c, nom: LEVELS[c.n - 1]?.cert ?? "" })),
+    certs: LEVELS.map((l, i) => ({ n: i + 1, nom: l.cert, date: p.certificates[`niveau${i + 1}`]?.date })),
     badges: allBadges(p).map((b) => ({ nom: b.name, ok: p.badges.includes(b.id) })),
     etoiles: etoilesTotales(p),
+    etoilesMax: etoilesMax(),
     nom: p.profile?.name,
   };
 }

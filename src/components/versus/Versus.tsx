@@ -10,6 +10,7 @@ import type { OppInput } from "../etabli/scene";
 import type { Trophees } from "../etabli/trophees";
 import { EMPTY_PROGRESS, LEVELS } from "@/lib/progress";
 import { allBadges } from "@/lib/recompenses";
+import { etoilesMax } from "@/lib/mur";
 import type { Montage } from "@/content/niveau-1/montages";
 import { boardChecks } from "@/content/challenges";
 import { simulate } from "@/engine/breadboard";
@@ -224,7 +225,8 @@ function palmaresOf(bot: Bot): Trophees {
   return {
     nom: bot.nom,
     etoiles,
-    certs: Array.from({ length: certs }, (_, i) => ({ n: i + 1, nom: LEVELS[i]?.cert ?? "", date: `2026-1${Math.min(2, i + 1)}-0${i + 2}` })),
+    etoilesMax: etoilesMax(),
+    certs: LEVELS.map((l, i) => ({ n: i + 1, nom: l.cert, date: i < certs ? `2026-1${Math.min(2, i + 1)}-0${i + 2}` : undefined })),
     badges: allBadges(EMPTY_PROGRESS).map((b, i) => ({ nom: b.name, ok: i < badges })),
   };
 }

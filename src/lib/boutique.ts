@@ -1,5 +1,5 @@
 /** Achats et équipement de la boutique, rangés dans Progress.avatar. */
-import { ITEM, lookOf, setupOf, type Item, type Look, type Setup, type SlotPerso } from "@/content/boutique";
+import { ITEM, SLOTS_PERSO, lookOf, setupOf, type Item, type Look, type Setup, type SlotPerso } from "@/content/boutique";
 import { crediter, solde } from "./credits";
 import type { Progress } from "./progress";
 
@@ -33,6 +33,6 @@ export function equiper(p: Progress, id: string): Progress {
   const x: Item | undefined = ITEM[id];
   if (!x || !possede(p, id)) return p;
   const a = avatarOf(p);
-  const perso = ["peau", "cheveux", "coupe", "haut", "tete", "yeux", "visage", "cou"].includes(x.slot);
+  const perso = SLOTS_PERSO.some((s) => s.slot === x.slot);
   return { ...p, avatar: perso ? { ...a, look: { ...a.look, [x.slot as SlotPerso]: id } } : { ...a, setup: { ...a.setup, [x.slot]: id } } };
 }

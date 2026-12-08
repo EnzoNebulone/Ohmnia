@@ -27,6 +27,8 @@ export function Personnage() {
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -34,9 +36,26 @@ export function Personnage() {
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = 0.45;
     scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2a2e, 1.5));
-    const key = new THREE.DirectionalLight(0xffffff, 1.9);
-    key.position.set(-30, 70, -60);
-    scene.add(key);
+    // La lumière du haut, qui projette son ombre sur le dessus des cartes.
+    const GROUND = -13.5;
+    const key = new THREE.DirectionalLight(0xffffff, 2.1);
+    key.position.set(0, 150, 50);
+    key.target.position.set(-20, GROUND, 86);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.radius = 6;
+    Object.assign(key.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 10, far: 400 });
+    scene.add(key, key.target);
+    // Il est éclairé de face par un fill doux : la lumière du haut arrive de derrière et jette l'ombre vers nous, sur la carte.
+    const fill = new THREE.DirectionalLight(0xffffff, 1.2);
+    fill.position.set(-40, 40, -120);
+    scene.add(fill);
+    // Le sol invisible : il ne garde que l'ombre, posée sur le bord des cartes.
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(320, 140), new THREE.ShadowMaterial({ opacity: 0.5 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(-20, GROUND, 86);
+    floor.receiveShadow = true;
+    scene.add(floor);
     // Un contre-jour jaune, la couleur d'Ohmnia.
     const rim = new THREE.DirectionalLight(0xffc700, 2.6);
     rim.position.set(40, 40, 90);
@@ -46,12 +65,13 @@ export function Personnage() {
     c.tag.visible = false;
     // Couché sur le flanc : la racine pivote de −90° (son côté +x au sol, la tête vers la gauche de l'écran).
     c.root.rotation.z = -Math.PI / 2;
+    c.root.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
     scene.add(c.root);
 
-    // De face (il regarde −z), cadré de la tête aux pieds, le sol au bas du cadre.
+    // De face (il regarde −z), un peu au-dessus : on voit le dessus des cartes où il est couché, en perspective.
     const cam = new THREE.PerspectiveCamera(24, 1, 1, 1200);
-    cam.position.set(-4, 34, -130);
-    cam.lookAt(-4, 34, 86);
+    cam.position.set(-4, 80, -126);
+    cam.lookAt(-4, 22, 86);
 
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight;
