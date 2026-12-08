@@ -4,7 +4,7 @@ import Link from "next/link";
 import { hubOrigine, useOrigine } from "@/lib/origine";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
-import { monSetup } from "@/lib/boutique";
+import { monLook, monSetup } from "@/lib/boutique";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
 import { Stars } from "../niveau1/ui";
@@ -17,7 +17,7 @@ import { MONTAGES, type Measure, type Montage } from "@/content/niveau-1/montage
 import type { EtabliScene } from "./scene";
 import { FullscreenButton, useFullscreen } from "./fullscreen";
 import { carteEtabli } from "@/content/composants";
-import type { OppInput } from "./scene";
+import type { OppInput, View } from "./scene";
 
 /** Couleurs des bobines de fil (mêmes valeurs que dans la scène). */
 const WIRES: [string, string][] = [["#d33", "rouge"], ["#222", "noir"], ["#2a5bd8", "bleu"], ["#3f8a3f", "vert"], ["#e8a317", "jaune"]];
@@ -85,7 +85,7 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
   const [log, setLog] = useState<Measure[]>([]);
   const [incidents, setIncidents] = useState(0);
   const [done, setDone] = useState<number | null>(null);
-  const [view, setView] = useState<"board" | "sheet" | "opp">("board");
+  const [view, setView] = useState<View>("board");
   const [msg, setMsg] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const counter = useRef(0);
@@ -299,6 +299,8 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
   useEffect(() => { scene.current?.view(view); }, [view, tick]);
   const setupKey = JSON.stringify(monSetup(progress));
   useEffect(() => { scene.current?.setSetup(JSON.parse(setupKey)); }, [setupKey, tick]);
+  const lookKey = JSON.stringify(monLook(progress));
+  useEffect(() => { scene.current?.setLook(JSON.parse(lookKey)); }, [lookKey, tick]);
   useEffect(() => { scene.current?.setOpponent(versus?.opp ?? null); }, [versus?.opp, tick]);
 
   const pick = (t: string) => {
@@ -466,10 +468,12 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
             <button className="btn icon" aria-label="Zoomer" onClick={() => scene.current?.zoom(0.8)}>+</button>
             <button className="btn icon" aria-label="Dézoomer" onClick={() => scene.current?.zoom(1.25)}>−</button>
             <button className="btn icon" aria-label="Recentrer" onClick={() => { setView("board"); scene.current?.view("board"); }}>⌂</button>
+            <button className="btn small" aria-pressed={view === "poste"} onClick={() => setView((v) => (v === "poste" ? "board" : "poste"))}>{view === "poste" ? "Ma plaque" : "Mon poste"}</button>
             {versus && <button className="btn small" aria-pressed={view === "opp"} onClick={() => setView((v) => (v === "opp" ? "board" : "opp"))}>{view === "opp" ? "Ma plaque" : "Regarder l'adversaire"}</button>}
             <FullscreenButton full={full} toggle={toggleFull} />
           </span>
         </div>
+        {view === "poste" && <Link href="/boutique" className="etabli-poste-tag">Ton poste, ta tenue : change-les en boutique →</Link>}
         {msg && <div className="etabli-msg" role="status">{msg}</div>}
       </div>
     </div>

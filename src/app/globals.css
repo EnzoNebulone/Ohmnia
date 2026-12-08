@@ -1411,3 +1411,7 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .perso3d-scene{position:absolute;inset:0;filter:drop-shadow(0 18px 24px rgba(0,0,0,.55))}
 .perso3d-scene canvas{display:block;width:100%!important;height:100%!important}
 @media(max-width:1000px){.acc-trio{grid-template-columns:minmax(0,1fr)}}
+
+/* v4.21 : vue « Mon poste » de l'établi */
+.etabli-poste-tag{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:5;padding:8px 14px;border-radius:999px;background:rgba(15,15,16,.85);border:1px solid var(--c3);color:var(--c3);font-weight:700;font-size:14px;text-decoration:none}
+.etabli-poste-tag:hover{background:var(--c3);color:#0f0f10}
