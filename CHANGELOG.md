@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.17.0
+
+Accueil complet, une page par type d'épreuve, fil rouge épuré.
+
+- **Accueil** : cinq cartes de plus, Cours, Missions, Défis, Établi 3D et Boss, à côté du Fil rouge, des Challenges, de la Révision, du Carnet, du Versus et de la Collection. La grille se range sur 4, 3 ou 2 colonnes selon l'écran, avec toujours les éclairs entre les cartes. Le bouton « Ouvrir le cours » a disparu.
+- **Cinq pages qui regroupent tout** (/cours, /missions, /defis, /etabli, /boss) : on choisit le niveau en haut (le niveau en cours par défaut), puis toutes ses épreuves s'affichent. Chaque carte ouvre l'élément directement.
+- **Fil rouge** : il ne reste que la grande route. Un clic sur une bulle ouvre directement l'élément (cours, mission, défi, montage, boss), sans fenêtre intermédiaire ; le détail passe en info-bulle. À gauche, un fil léger avec une bulle par niveau : un clic fait défiler la route jusqu'à la porte du niveau, et la bulle du niveau à l'écran s'allume.
+- **Radio vivante** : elle quitte le fil rouge pour la page Collection.
+- Les pages d'un niveau n'ont plus de fil à gauche : on y circule par les onglets.
+
 ## 4.16.0
 
 Nouvelle navigation : plus de menu latéral, un en-tête épuré et une vraie page d'accueil.

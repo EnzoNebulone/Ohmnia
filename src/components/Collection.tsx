@@ -6,6 +6,7 @@ import { COMPOSANTS, RARETES, CARTE_XP, type CarteComposant, type Rarete } from 
 import { COURS } from "@/content/cours";
 import { formatDay } from "@/lib/progress";
 import { Symbol } from "./niveau1/Conception";
+import { RadioVivante } from "./RadioVivante";
 
 const RANG: Rarete[] = ["commun", "rare", "epique", "legendaire"];
 
@@ -36,6 +37,10 @@ export function CollectionPage() {
         ))}
       </dl>
       <div className="meter collec-meter"><i style={{ width: `${(n / COMPOSANTS.length) * 100}%` }} /></div>
+
+      <div className="collec-radio">
+        <RadioVivante />
+      </div>
 
       <div className={`collec-body${cur ? " has-sel" : ""}`}>
         <ul className="collec-grid">

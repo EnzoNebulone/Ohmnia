@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
 import { LEVELS, levelProgress, streak, titleOf } from "@/lib/progress";
 import { currentLevel } from "@/lib/parcours";
-import { nextStep } from "@/lib/nextStep";
-import { challengeStars } from "@/lib/recompenses";
+import { nextStep, sectionStatus } from "@/lib/nextStep";
+import { challengeStars, starsOfLevel } from "@/lib/recompenses";
+import { bossCount } from "@/lib/boss";
+import { COURS } from "@/content/cours";
+import { courseOf } from "@/lib/progress";
 import { REVISION_TAILLE, revisionFaite, serieRevision } from "@/lib/revision";
 import { nbOuvertes } from "@/lib/carnet";
 import { fmtCr, solde } from "@/lib/credits";
@@ -78,23 +81,122 @@ function IcoCollection() {
   );
 }
 
+function IcoCours() {
+  return (
+    <svg viewBox="0 0 120 90" aria-hidden="true">
+      <path className="ic-sheet" d="M60 18C48 10 30 10 14 14v60c16-4 34-4 46 4z" />
+      <path className="ic-sheet c1" d="M60 18c12-8 30-8 46-4v60c-16-4-34-4-46 4z" />
+      <path className="ic-line" d="M24 28c9-2 19-2 28 1M24 40c9-2 19-2 28 1M24 52c9-2 19-2 28 1" />
+      <path className="ic-hand" d="M70 30h26M70 42h20M70 54h24" />
+    </svg>
+  );
+}
+function IcoMissions() {
+  return (
+    <svg viewBox="0 0 120 90" aria-hidden="true">
+      <rect className="ic-sheet" x="8" y="8" width="104" height="74" rx="6" />
+      <path className="ic-res" d="M24 62V30h22l4-6 6 12 6-12 6 12 4-6h22v32H66" />
+      <path className="ic-hand" d="M44 56v12M52 60v4" />
+      <path className="ic-line" d="M24 62h20M52 62h14" />
+      <circle className="ic-node live" cx="96" cy="46" r="5" />
+    </svg>
+  );
+}
+function IcoDefis() {
+  return (
+    <svg viewBox="0 0 120 90" aria-hidden="true">
+      <circle className="ic-ring" cx="52" cy="48" r="32" />
+      <path className="ic-hand" d="M52 48V26M46 10h12M52 10v6" />
+      <path className="ic-star" d="M92 8 74 46h14l-8 36 26-44H92z" />
+    </svg>
+  );
+}
+function IcoEtabli() {
+  return (
+    <svg viewBox="0 0 120 90" aria-hidden="true">
+      <path className="ic-sheet" d="M10 52 60 28l50 24-50 24z" />
+      <path className="ic-sheet c3" d="M10 52v8l50 24v-8zM110 52v8L60 84v-8z" />
+      <path className="ic-line" d="M26 52l34-16M38 58l34-16M50 64l34-16" />
+      <path className="ic-res" d="M44 40c0-16 8-22 16-22s16 6 16 22" />
+      <circle className="ic-node live" cx="60" cy="18" r="6" />
+    </svg>
+  );
+}
+function IcoBoss() {
+  return (
+    <svg viewBox="0 0 120 90" aria-hidden="true">
+      <path className="ic-sheet c1" d="M60 6l40 14v24c0 22-17 36-40 42-23-6-40-20-40-42V20z" />
+      <path className="ic-star" d="M60 22c-12 0-20 8-20 18 0 6 3 10 7 13v8h26v-8c4-3 7-7 7-13 0-10-8-18-20-18z" />
+      <circle cx="52" cy="40" r="4.5" fill="#0f0f10" />
+      <circle cx="68" cy="40" r="4.5" fill="#0f0f10" />
+      <path d="M55 61v-6M60 61v-6M65 61v-6" stroke="#0f0f10" strokeWidth="2.5" />
+    </svg>
+  );
+}
+
 /* ---------- Les éclairs qui séparent les tuiles ---------- */
 
-function Bolt({ dir, cell, near }: { dir: "v" | "h" | "x"; cell: string; near: number[] }) {
+function Bolt({ dir, col, row, hot }: { dir: "v" | "h" | "x"; col: number; row: number; hot: boolean }) {
   const d = dir === "v"
     ? "M18 0 L10 38 L24 44 L8 92 L22 98 L12 140"
-    : dir === "h"
-      ? "M0 18 L44 10 L52 26 L104 8 L112 24 L160 14"
-      : "M18 4 L12 18 L22 18 L16 32";
-  const box = dir === "v" ? "0 0 32 140" : dir === "h" ? "0 0 160 32" : "0 0 34 36";
+    : "M0 18 L44 10 L52 26 L104 8 L112 24 L160 14";
+  const box = dir === "v" ? "0 0 32 140" : "0 0 160 32";
   return (
-    <span className={`bolt bolt-${dir}`} style={{ gridArea: cell }} data-near={near.join(" ")} aria-hidden="true">
-      <svg viewBox={box} preserveAspectRatio="none">
-        <path className="b-glow" d={d} />
-        <path className="b-core" d={d} />
-      </svg>
+    <span className={`bolt bolt-${dir}${hot ? " hot" : ""}`} style={{ gridColumn: col, gridRow: row }} aria-hidden="true">
+      {dir !== "x" && (
+        <svg viewBox={box} preserveAspectRatio="none">
+          <path className="b-glow" d={d} />
+          <path className="b-core" d={d} />
+        </svg>
+      )}
     </span>
   );
+}
+
+/** Le nombre de colonnes de tuiles selon la largeur de l'écran (1 : tuiles empilées). */
+function useCols(): number {
+  const [cols, setCols] = useState(4);
+  useEffect(() => {
+    const pick = () => setCols(window.innerWidth > 1180 ? 4 : window.innerWidth > 900 ? 3 : window.innerWidth > 600 ? 2 : 1);
+    pick();
+    window.addEventListener("resize", pick);
+    return () => window.removeEventListener("resize", pick);
+  }, []);
+  return cols;
+}
+
+/**
+ * Range les tuiles ligne par ligne dans une grille où une piste sur deux est réservée aux éclairs :
+ * un éclair vertical entre deux tuiles voisines, un horizontal sous chaque case, un nœud aux croisements.
+ */
+function layout(spans: number[], cols: number) {
+  const cells: number[][] = [];
+  const place: { col: number; row: number; span: number }[] = [];
+  let r = 0, c = 0;
+  spans.forEach((sp0, i) => {
+    const sp = Math.min(sp0, cols);
+    if (c + sp > cols) { r++; c = 0; }
+    (cells[r] ??= Array(cols).fill(-1));
+    for (let k = 0; k < sp; k++) cells[r][c + k] = i;
+    place.push({ col: c, row: r, span: sp });
+    c += sp;
+    if (c >= cols) { r++; c = 0; }
+  });
+  const rows = cells.length;
+  const bolts: { dir: "v" | "h" | "x"; col: number; row: number; near: number[] }[] = [];
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols - 1; x++) {
+      const a = cells[y][x], b = cells[y][x + 1];
+      if (a !== b && a >= 0 && b >= 0) bolts.push({ dir: "v", col: 2 * x + 2, row: 2 * y + 1, near: [a, b] });
+    }
+    if (y === rows - 1) continue;
+    for (let x = 0; x < cols; x++) {
+      const a = cells[y][x], b = cells[y + 1]?.[x] ?? -1;
+      if (a >= 0 && b >= 0) bolts.push({ dir: "h", col: 2 * x + 1, row: 2 * y + 2, near: [a, b] });
+      if (x < cols - 1) bolts.push({ dir: "x", col: 2 * x + 2, row: 2 * y + 2, near: [a, cells[y][x + 1], b, cells[y + 1]?.[x + 1] ?? -1].filter((t) => t >= 0) });
+    }
+  }
+  return { place, bolts, rows };
 }
 
 /* ---------- Une tuile en 3D : elle suit le pointeur, s'enfonce au clic, puis bondit vers toi. ---------- */
@@ -110,9 +212,10 @@ interface TileProps {
   icon: ReactNode;
   onHot: (i: number | null) => void;
   big?: boolean;
+  at: { col: number; row: number; span: number };
 }
 
-function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big }: TileProps) {
+function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, at }: TileProps) {
   const router = useRouter();
   const ref = useRef<HTMLAnchorElement>(null);
   const [zap, setZap] = useState(false);
@@ -144,7 +247,7 @@ function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big }: Til
   };
 
   return (
-    <div className={`tile-slot${big ? " big" : ""}`} style={{ gridArea: `t${i}` }}>
+    <div className={`tile-slot${big ? " big" : ""}`} style={{ gridColumn: `${2 * at.col + 1} / span ${2 * at.span - 1}`, gridRow: 2 * at.row + 1 }}>
       <Link
         ref={ref}
         href={href}
@@ -177,10 +280,11 @@ function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big }: Til
   );
 }
 
-/** L'accueil : un tableau de six tuiles, séparées par des éclairs, vers chaque grande partie d'Ohmnia. */
+/** L'accueil : des tuiles séparées par des éclairs, vers chaque grande partie d'Ohmnia. */
 export function Accueil() {
   const { progress, loaded } = useProgress();
   const [hot, setHot] = useState<number | null>(null);
+  const cols = useCols();
   const t = titleOf(progress.xp);
   const level = currentLevel(progress);
   const lp = levelProgress(progress);
@@ -192,11 +296,38 @@ export function Accueil() {
   const err = nbOuvertes(progress);
   const vs = progress.versus;
   const cartes = nbCartes(progress);
+  const cours = COURS[level];
+  const lus = courseOf(progress, level).read.length;
+  const mis = sectionStatus(progress, "missions", level);
+  const def = starsOfLevel(progress, level, "defi");
+  const eta = sectionStatus(progress, "etabli", level);
+  const bo = bossCount(progress, level);
+  const nv = `Niveau ${level}`;
 
-  const tiles: Omit<TileProps, "onHot" | "i">[] = [
+  const tiles: Omit<TileProps, "onHot" | "i" | "at">[] = [
     {
-      href: "/fil-rouge", kicker: `Niveau ${level} · ${Math.round((lp[level - 1] ?? 0) * 100)} %`, title: "Fil rouge",
+      href: "/fil-rouge", kicker: `${nv} · ${Math.round((lp[level - 1] ?? 0) * 100)} %`, title: "Fil rouge",
       stat: LEVELS[level - 1]?.name ?? "", line: `Prochaine étape : ${step.title}`, icon: <IcoFil />, big: true,
+    },
+    {
+      href: "/cours", kicker: nv, title: "Cours",
+      stat: <>{lus}<em>/{cours.fiches.length} fiches lues</em></>, line: "Les leçons de chaque niveau, chapitre par chapitre.", icon: <IcoCours />,
+    },
+    {
+      href: "/missions", kicker: nv, title: "Missions",
+      stat: <>{mis.label.replace(" ★", "")}<em> ★</em></>, line: "Un cahier des charges, une feuille blanche, ton schéma.", icon: <IcoMissions />,
+    },
+    {
+      href: "/defis", kicker: nv, title: "Défis",
+      stat: <>{def.stars}<em>/{def.total} ★</em></>, line: "Calculs et réflexes, en série ou contre la montre.", icon: <IcoDefis />,
+    },
+    {
+      href: "/etabli", kicker: nv, title: "Établi 3D",
+      stat: <>{eta.label.replace(" ★", "")}<em> ★</em></>, line: "Les pièces dans les bacs, la plaque, le multimètre.", icon: <IcoEtabli />,
+    },
+    {
+      href: "/boss", kicker: nv, title: "Boss",
+      stat: <>{bo.beaten}<em>/{bo.total} battus</em></>, line: "Quiz, schéma et établi, trois vies pour tout.", icon: <IcoBoss />,
     },
     {
       href: "/challenges", kicker: "Cahiers des charges", title: "Challenges",
@@ -222,13 +353,11 @@ export function Accueil() {
     },
   ];
 
-  // Grille 3 × 2 : les éclairs verticaux entre les colonnes, les horizontaux entre les rangées, des nœuds aux croisements.
-  const bolts: { dir: "v" | "h" | "x"; cell: string; near: number[] }[] = [
-    { dir: "v", cell: "v01", near: [0, 1] }, { dir: "v", cell: "v12", near: [1, 2] },
-    { dir: "v", cell: "v34", near: [3, 4] }, { dir: "v", cell: "v45", near: [4, 5] },
-    { dir: "h", cell: "h03", near: [0, 3] }, { dir: "h", cell: "h14", near: [1, 4] }, { dir: "h", cell: "h25", near: [2, 5] },
-    { dir: "x", cell: "x1", near: [0, 1, 3, 4] }, { dir: "x", cell: "x2", near: [1, 2, 4, 5] },
-  ];
+  const { place, bolts, rows } = layout(tiles.map((x) => (x.big ? 2 : 1)), Math.max(cols, 2));
+  const grid = {
+    gridTemplateColumns: Array.from({ length: Math.max(cols, 2) }, () => "minmax(0,1fr)").join(" 40px "),
+    gridTemplateRows: Array.from({ length: rows }, () => "auto").join(" 40px "),
+  } as CSSProperties;
 
   return (
     <main className="band accueil">
@@ -236,20 +365,17 @@ export function Accueil() {
         <section className="acc-hero">
           <span className="acc-logo"><OhmLogo size={64} /></span>
           <div>
-            <p className="kicker">{loaded ? `${t.name} · niveau ${level}${days ? ` · série de ${days} jour${days > 1 ? "s" : ""}` : ""}` : " "}</p>
+            <p className="kicker">{loaded ? `${t.name} · niveau ${level}${days ? ` · série de ${days} jour${days > 1 ? "s" : ""}` : ""}` : "\u00a0"}</p>
             <h1>{name ? `Bonjour ${name}, on branche quoi ?` : "Bienvenue dans Ohmnia"}</h1>
           </div>
-          <Link className="btn pri big" href={step.href}>{step.cta}</Link>
         </section>
 
-        <div className="acc-grid" data-hot={hot ?? undefined}>
+        <div className="acc-grid" style={grid}>
           {tiles.map((tile, i) => (
-            <Tile key={tile.href} {...tile} i={i} onHot={setHot} />
+            <Tile key={tile.href} {...tile} i={i} at={place[i]} onHot={setHot} />
           ))}
           {bolts.map((b) => (
-            <Fragment key={b.cell}>
-              <Bolt {...b} />
-            </Fragment>
+            <Bolt key={`${b.dir}${b.col}.${b.row}`} dir={b.dir} col={b.col} row={b.row} hot={hot !== null && b.near.includes(hot)} />
           ))}
         </div>
       </div>
