@@ -18,8 +18,6 @@ const ZONES: Record<Zone, { pos: [number, number, number]; at: [number, number, 
 
 function render(look: Look, zone: Zone): string {
   const key = JSON.stringify([look, zone]);
-  // Pour le bas du corps, sans tablier : il cacherait la ceinture et le haut du pantalon.
-  if (zone !== "tete") look = { ...look, cou: "cou-aucun" };
   const hit = cache.get(key);
   if (hit) return hit;
   if (!renderer) {

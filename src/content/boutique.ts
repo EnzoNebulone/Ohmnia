@@ -142,9 +142,6 @@ export const ITEMS: Item[] = [
 
   // Accessoires.
   it("cou", "aucun", "Rien", 0, "commun"),
-  it("cou", "tablier-noir", "Tablier d'atelier", 0, "commun", { style: "tablier", color: "#1a1a1c" }),
-  it("cou", "tablier-cuir", "Tablier en cuir", 120, "rare", { style: "tablier", color: "#6b4226" }),
-  it("cou", "tablier-jaune", "Tablier jaune", 120, "rare", { style: "tablier", color: "#ffc700" }),
   it("cou", "echarpe", "Écharpe jaune et noire", 100, "rare", { style: "echarpe", color: "#ffc700", color2: "#1a1a1c" }),
   it("cou", "noeud", "Nœud papillon", 90, "commun", { style: "noeud", color: "#c0392b" }),
   it("cou", "casque-cou", "Casque autour du cou", 150, "rare", { style: "casque-cou", color: "#1f1f22", color2: "#ffc700" }),
@@ -247,7 +244,7 @@ export const ITEMS: Item[] = [
 export const ITEM: Record<string, Item> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export const itemsOf = (slot: Slot) => ITEMS.filter((i) => i.slot === slot);
 
-export const LOOK_DEFAUT: Look = { peau: "peau-2", cheveux: "cheveux-chatain", coupe: "coupe-courte", haut: "haut-tshirt-noir", tete: "tete-aucun", yeux: "yeux-aucun", visage: "visage-aucun", cou: "cou-tablier-noir", pantalon: "pantalon-noir", ceinture: "ceinture-noire", chaussures: "chaussures-basket-noire" };
+export const LOOK_DEFAUT: Look = { peau: "peau-2", cheveux: "cheveux-chatain", coupe: "coupe-courte", haut: "haut-tshirt-noir", tete: "tete-aucun", yeux: "yeux-aucun", visage: "visage-aucun", cou: "cou-aucun", pantalon: "pantalon-noir", ceinture: "ceinture-noire", chaussures: "chaussures-basket-noire" };
 export const SETUP_DEFAUT: Setup = { plaque: "plaque-blanche", tapis: "tapis-gris", table: "table-chene", decor: "decor-atelier" };
 
 /** Un article d'un emplacement, ou celui par défaut si l'id est inconnu (sauvegarde ancienne). */

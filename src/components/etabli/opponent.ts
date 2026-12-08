@@ -228,22 +228,6 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
     }
   }
   // Accessoire au cou ou sur le buste.
-  if (cou.style === "tablier") {
-    // Le tablier couvre le devant (−z) : de la poitrine jusqu'au milieu des cuisses.
-    const apron = new THREE.Mesh(new THREE.CylinderGeometry(13.6, 15.5, 44, 24, 1, true, Math.PI - 0.95, 1.9), std(cou.color!, { side: THREE.DoubleSide, roughness: 0.8 }));
-    apron.position.y = 12;
-    apron.scale.set(1.28, 1, 0.84);
-    torso.add(apron);
-    for (const sx of [-1, 1]) {
-      const strap = new THREE.Mesh(new THREE.BoxGeometry(1.6, 12, 0.6), std(cou.color!));
-      strap.position.set(sx * 5, 38, -9.6);
-      strap.rotation.z = sx * 0.35;
-      torso.add(strap);
-    }
-  }
-  // Le badge Ohmnia, épinglé sur la poitrine (sur le tablier s'il y en a un).
-  const badge = front(3.6, 4.6, 0.5, 6.5, 31, std("#ffc700", { roughness: 0.4 }), cou.style === "tablier" ? -11.9 : -10.9);
-  badge.visible = haut.style !== "blouse";
   if (salopette) {
     front(18, 16, 0.8, 0, 12, pants, -10.8);
     for (const sx of [-1, 1]) { const st = front(2.2, 22, 0.8, sx * 6.5, 30, pants, -10.4); st.rotation.z = sx * -0.12; }
@@ -544,7 +528,8 @@ function between(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3) {
 }
 
 /** « stand » : debout, bras le long du corps (accueil, sans table). */
-export type Mood = "work" | "think" | "won" | "lost" | "idle" | "stand";
+/** couche : allongé sur le côté (+x au sol, une fois la racine tournée de −90° autour de z), accoudé, la tête dans la main. */
+export type Mood = "work" | "think" | "won" | "lost" | "idle" | "stand" | "couche";
 
 /** Anime le personnage : respiration, regard vers la main, bras qui vont chercher la cible. */
 export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3 | null) {
@@ -552,11 +537,14 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
   // Debout : il se penche franchement pour atteindre la plaque.
   const lean = mood === "work" ? 0.55 : mood === "think" ? 0.22 : mood === "lost" ? 0.4 : mood === "won" ? -0.12 : mood === "stand" ? 0 : 0.12;
   c.torso.rotation.x += (-lean - c.torso.rotation.x) * 0.08;
+  // Couché : le buste se redresse sur le coude, côté sol (+x).
+  const COUCHE = 0.8;
+  c.torso.rotation.z += ((mood === "couche" ? COUCHE : 0) - c.torso.rotation.z) * 0.08;
   c.torso.position.y = HIP + breathe * 0.4 + (mood === "won" ? Math.abs(Math.sin(t * 6)) * 2.5 : 0);
   // Les épaules suivent le buste (pivot à sa base).
   const shoulderOf = (base: THREE.Vector3) => {
     const p = base.clone().sub(new THREE.Vector3(0, HIP, BODY_Z));
-    p.applyAxisAngle(new THREE.Vector3(1, 0, 0), c.torso.rotation.x);
+    p.applyEuler(c.torso.rotation);
     return p.add(c.torso.position);
   };
   // La main la plus proche de la pièce à poser travaille ; l'autre reste posée.
@@ -564,7 +552,19 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
   c.arms.forEach((a, i) => {
     const sh = shoulderOf(a.shoulder);
     let goal: THREE.Vector3;
-    if (mood === "won") goal = new THREE.Vector3(a.elbowOut * 24, HIP + 74 + Math.sin(t * 6 + i) * 3, BODY_Z - 6);
+    let elbow: THREE.Vector3 | null = null;
+    if (mood === "couche") {
+      const inTorso = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyEuler(c.torso.rotation).add(c.torso.position);
+      if (a.elbowOut > 0) {
+        // Le coude au sol, sous l'épaule ; la main soutient la joue.
+        goal = inTorso(9, 45 + Math.sin(t * 1.6) * 0.4, -6);
+        elbow = new THREE.Vector3(12, sh.y + 4, sh.z - 8);
+      } else {
+        // L'autre main sur la hanche, le coude bien sorti : la pose.
+        goal = new THREE.Vector3(-15, HIP + 1, BODY_Z - 4);
+        elbow = sh.clone().lerp(goal, 0.5).add(new THREE.Vector3(-15, -2, -4));
+      }
+    } else if (mood === "won") goal = new THREE.Vector3(a.elbowOut * 24, HIP + 74 + Math.sin(t * 6 + i) * 3, BODY_Z - 6);
     else if (mood === "stand") goal = new THREE.Vector3(a.elbowOut * 19, HIP - 8 + Math.sin(t * 1.6 + i) * 0.6, BODY_Z - 1);
     else if (mood === "lost") goal = new THREE.Vector3(a.elbowOut * 10, 1.5, TABLE_EDGE - 6);
     else if (i === worker && work) goal = work.clone().add(new THREE.Vector3(Math.sin(t * 5) * 0.8, 2.5 + Math.abs(Math.sin(t * 4)) * 2.5, Math.cos(t * 3) * 0.8));
@@ -572,16 +572,16 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
     // Un bras a une longueur : au-delà, la main s'arrête au bout du bras tendu (il se penche déjà au maximum).
     const reach = goal.clone().sub(sh);
     if (reach.length() > REACH) goal = sh.clone().add(reach.setLength(REACH));
-    a.cur.lerp(goal, mood === "work" ? 0.07 : 0.05);
+    a.cur.lerp(goal, mood === "work" ? 0.07 : mood === "couche" ? 0.2 : 0.05);
     // Coude : au milieu, poussé vers l'extérieur et vers le bas.
-    const mid = sh.clone().lerp(a.cur, 0.5).add(mood === "stand" ? new THREE.Vector3(a.elbowOut * 1.5, 0, 1.5) : new THREE.Vector3(a.elbowOut * 7, -6, 4));
+    const mid = elbow ?? sh.clone().lerp(a.cur, 0.5).add(mood === "stand" ? new THREE.Vector3(a.elbowOut * 1.5, 0, 1.5) : new THREE.Vector3(a.elbowOut * 7, -6, 4));
     between(a.upper, sh, mid);
     between(a.fore, mid, a.cur);
     a.hand.position.copy(a.cur);
   });
   // La tête regarde la main droite, ou l'adversaire (le joueur) quand le match est fini.
-  const look = mood === "won" || mood === "idle" || mood === "stand" ? new THREE.Vector3(0, 30, -200) : c.arms[worker].cur;
-  const hp = new THREE.Vector3(0, 53, 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), c.torso.rotation.x).add(c.torso.position);
+  const hp = new THREE.Vector3(0, 53, 0).applyEuler(c.torso.rotation).add(c.torso.position);
+  const look = mood === "couche" ? hp.clone().add(new THREE.Vector3(0, 0, -200)) : mood === "won" || mood === "idle" || mood === "stand" ? new THREE.Vector3(0, 30, -200) : c.arms[worker].cur;
   const d = look.clone().sub(hp);
   const yaw = Math.atan2(-d.x, -d.z);
   const pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
