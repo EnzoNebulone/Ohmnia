@@ -5,6 +5,7 @@
 - **Les textes d'abord** : l'établi garde toujours la pleine définition de l'écran. Quand l'image rame, il retire des détails, dans cet ordre : les ombres portées, puis les reflets des matières (la lumière d'ambiance compense), puis les objets du décor. Le mur des trophées et tous les textes restent. Il remet chaque détail dès que c'est fluide.
 - **Écritures plus nettes** : l'écran du multimètre et la fiche de contrôle passent en double définition, avec un filtrage maximal vu de biais. Les étiquettes des bacs (valeurs des résistances, zeners, CTN…) ont toutes la même hauteur de lettres. Avant, les valeurs longues (« 1,5kΩ ») rapetissaient et se mangeaient entre voisines.
 - Le compteur (Maj + F) indique ce qui est allumé : ombres, reflets, décor.
+- **Accueil sans gel au chargement** : le personnage 3D se monte quand le navigateur est libre, compile ses shaders en tâche de fond, puis apparaît en fondu. Il n'a plus de carte d'environnement à calculer : la lumière d'ambiance la remplace. La plus longue tâche bloquante du chargement passe d'environ 1,8 s à moins de 0,3 s (mesure en rendu logiciel).
 
 ## 4.27.0
 
