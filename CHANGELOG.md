@@ -10,6 +10,15 @@ Le tableau de bord devient un seul grand fil rouge, de niveau en niveau.
 - **Boutons centrés** : le texte des boutons-liens (« Ouvrir le cours », « Lancer le défi »…) est centré, et plus rien n'est souligné. Les boss portent une étiquette propre, sans cadre.
 - **Onglet Boss dans le menu** : sous chaque niveau, à côté de Cours, Missions, Défi et Établi 3D, avec le compte des boss battus.
 
+## 4.8.0
+
+Une nouvelle page **Challenges**, ouverte depuis le menu latéral : de gros montages sans corrigé imposé.
+
+- **Le principe** : un client, un cahier des charges chiffré, puis deux phases. D'abord le schéma sur une feuille deux fois plus grande (28 × 16), avec toutes les pièces du niveau. Ensuite le câblage sur l'établi 3D : plaque vide, bac complet avec des leurres. Le câblage s'ouvre quand le schéma remplit tout le cahier des charges.
+- **Une correction par le comportement** : aucune solution n'est attendue. La fiche met le montage dans chaque situation du client (thermistance à 25 °C puis à 60 °C, pile neuve à 9,6 V puis usée à 7,5 V) et vérifie ce qu'il fait : sorties allumées ou éteintes, courant de chaque LED, budget de courant de la pile, fusible en tête, diode de roue libre, branches indépendantes, rien qui grille ou chauffe.
+- **Quatre challenges du niveau 1** (17 à 22 pièces, 22 à 28 fils) : la guirlande du marché de Noël (LED en série pour tenir le budget), l'alarme du local radio (CTN, relais et un seul contact), le tableau de bord du voilier (détecter une batterie faible avec une zener et un relais), la couveuse (un thermostat qui tient avec une pile neuve comme usée). Les niveaux 2 à 4 sont annoncés, leurs challenges viendront ensuite.
+- **Établi** : un grand bac range ses pièces sur deux rangées.
+
 ## 4.7.0
 
 Le relais arrive sur l'établi 3D, sur une plaque d'essai plus grande.

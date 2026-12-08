@@ -13,9 +13,7 @@ import { Stars } from "./ui";
 import { access } from "@/lib/parcours";
 import { FullscreenButton, useFullscreen } from "../etabli/fullscreen";
 
-const { cols: COLS, rows: ROWS } = GRID;
 const STEP = 48, M = 24;
-const W = M * 2 + (COLS - 1) * STEP, H = M * 2 + (ROWS - 1) * STEP;
 const px = (p: Pt) => [M + p[0] * STEP, M + p[1] * STEP] as const;
 const INK = "#F2F2F2", MUT = "#9A9AA0", ACC = "#FFC700", LINE = "#2E2E33", OK = "#4ADE80", RED = "#FF5A4E", PAN = "#1A1A1C";
 
@@ -94,7 +92,14 @@ export interface BossHooks {
   exit: string;
 }
 
-export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossHooks }) {
+/** Le schéma joué comme phase d'un challenge : grande feuille, retour vers la page Challenges. */
+export interface ChallengeHooks {
+  exit: string;
+  /** Après chaque mise sous tension : les étoiles obtenues. */
+  onGrade?: (stars: number) => void;
+}
+
+export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; boss?: BossHooks; challenge?: ChallengeHooks }) {
   const { progress, update, award, badge, bump } = useProgress();
   const [sheet, setSheet] = useState<Sheet>({ parts: [] });
   const [history, setHistory] = useState<Sheet[]>([]);
@@ -112,6 +117,8 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
   const svg = useRef<SVGSVGElement>(null);
   const { ref: stage, full, toggle } = useFullscreen<HTMLDivElement>((w) => setMsg(w));
   const v: Variant = m.variants[vi % m.variants.length];
+  const { cols: COLS, rows: ROWS } = m.grid ?? GRID;
+  const W = M * 2 + (COLS - 1) * STEP, H = M * 2 + (ROWS - 1) * STEP;
 
   // Le brouillon se garde d'une visite à l'autre ; une mission déjà tentée commence sur d'autres valeurs.
   useEffect(() => {
@@ -249,7 +256,7 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
       setPending(pt);
       return;
     }
-    const why = canPlace(kind, pending, pt);
+    const why = canPlace(kind, pending, pt, m.grid);
     if (why) { setMsg(why); return; }
     const id = `p${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
     const part: SPart = { id, kind, a: pending, b: pt };
@@ -261,9 +268,9 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
     if (kind === "oscillo") part.ch = countOf("oscillo") === 0 || sheet.parts.some((x) => x.kind === "oscillo" && x.ch === 2) ? 1 : 2;
     if (kind === "transfo") part.secondary = 12;
     if (kind === "pot") { part.ohms = pal.potValues?.[0] ?? 10000; part.ratio = 0.5; }
-    if (kind === "ctn") { part.ohms = v.p?.ctn ?? 10000; part.temp = 25; }
+    if (kind === "ctn") { part.ohms = v.p?.ctn ?? pal.ctnValues?.[0] ?? 10000; part.temp = 25; }
     if (kind === "ldr") part.lux = 100;
-    if (kind === "relais") part.rating = v.volts;
+    if (kind === "relais") part.rating = pal.relaisValues?.includes(v.volts) ? v.volts : pal.relaisValues?.[0] ?? v.volts;
     if (kind === "ecouteur") part.ohms = pal.ecouteurValues?.[0] ?? 32;
     if (kind === "fusible") part.rating = pal.fuseValues?.[0] ?? 0.5;
     if (kind === "charge") part.ohms = v.load ?? 1000;
@@ -312,6 +319,7 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
     setPowered(true);
     setSelected(null);
     if (boss) { boss.onPower(g.stars >= 2); return; }
+    challenge?.onGrade?.(g.stars);
     const prev = progress.missions[m.id] ?? 0;
     update((p) => ({ ...p, tries: { ...p.tries, [m.id]: (p.tries[m.id] ?? 0) + 1 }, missions: { ...p.missions, [m.id]: Math.max(p.missions[m.id] ?? 0, g.stars) } }));
     if (g.stars > prev) award((g.stars - prev) * m.xpPerStar, `schéma ${m.title}`);
@@ -333,7 +341,7 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
 
   const same = CONCEPTIONS.filter((x) => x.difficulty === m.difficulty);
   const idx = same.findIndex((x) => x.id === m.id);
-  const next = CONCEPTIONS.slice(CONCEPTIONS.indexOf(m) + 1).find((x) => (x.level ?? 1) === (m.level ?? 1) && access(progress, "mission", x.id).open && (progress.missions[x.id] ?? 0) < 2);
+  const next = challenge ? undefined : CONCEPTIONS.slice(CONCEPTIONS.indexOf(m) + 1).find((x) => (x.level ?? 1) === (m.level ?? 1) && access(progress, "mission", x.id).open && (progress.missions[x.id] ?? 0) < 2);
   const kindOf = (t: Tool): SKind => (t.startsWith("led:") ? "led" : (t as SKind));
   const hint = msg ?? (tool === "select" ? "Clique un composant pour le régler. Un clic sur un interrupteur ou un inverseur le manœuvre."
     : tool === "gomme" ? "Clique un élément pour l'effacer."
@@ -360,7 +368,7 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
         {pending && (() => { const [x, y] = px(pending); return <circle cx={x} cy={y} r={7} fill="none" stroke={ACC} strokeWidth={2} />; })()}
         {hover && pending && (() => {
           const [x1, y1] = px(pending), [x2, y2] = px(hover);
-          const bad = !!canPlace(kindOf(tool), pending, hover);
+          const bad = !!canPlace(kindOf(tool), pending, hover, m.grid);
           return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={bad ? RED : ACC} strokeDasharray="6 5" strokeWidth={2} pointerEvents="none" />;
         })()}
         {hover && tool !== "select" && tool !== "gomme" && (() => { const [x, y] = px(hover); return <circle cx={x} cy={y} r={5} fill={ACC} opacity={0.6} pointerEvents="none" />; })()}
@@ -368,9 +376,9 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
 
       {/* En-tête flottant : retour, mission, plein écran. */}
       <div className="hud hud-top">
-        <Link href={boss?.exit ?? `/niveau/${m.level ?? 1}/missions`} className="hud-btn" aria-label={boss ? "Abandonner le combat" : "Toutes les missions"}>←</Link>
+        <Link href={boss?.exit ?? challenge?.exit ?? `/niveau/${m.level ?? 1}/missions`} className="hud-btn" aria-label={boss ? "Abandonner le combat" : challenge ? "Retour au challenge" : "Toutes les missions"}>←</Link>
         <button className="hud-title" onClick={() => setBriefOpen((o) => !o)} aria-expanded={briefOpen}>
-          {boss ? <span className="diff diff-difficile">Boss · manche 2</span> : <span className={`diff diff-${m.difficulty}`}>{DIFFICULTES[m.difficulty].label} {idx + 1}/{same.length}</span>}
+          {boss ? <span className="diff diff-difficile">Boss · manche 2</span> : challenge ? <span className="diff diff-difficile">Challenge · schéma</span> : <span className={`diff diff-${m.difficulty}`}>{DIFFICULTES[m.difficulty].label} {idx + 1}/{same.length}</span>}
           <b>{m.title}</b>
           {!boss && <Stars n={progress.missions[m.id] ?? 0} />}
           <span className="muted small">{boss ? "" : `essai ${run.n} · `}{briefOpen ? "masquer" : "cahier des charges"}</span>
@@ -457,6 +465,11 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
           )}
           {sel.kind === "ctn" && (
             <div className="rpick">
+              {(pal.ctnValues?.length ?? 0) > 1 && (
+                <label className="prop-row">Valeur à 25 °C
+                  <select value={sel.ohms ?? 10000} onChange={(e) => patch(sel.id, { ohms: +e.target.value })}>{pal.ctnValues!.map((r) => <option key={r} value={r}>{formatOhms(r)}</option>)}</select>
+                </label>
+              )}
               <input type="range" min={-10} max={80} value={sel.temp ?? 25} onChange={(e) => patch(sel.id, { temp: +e.target.value })} aria-label="Température" />
               <small className="muted">Essai à {sel.temp ?? 25} °C · {formatOhms(Math.round(ctnOhms(sel.ohms ?? 10000, sel.temp ?? 25)))} ({formatOhms(sel.ohms ?? 10000)} à 25 °C). La correction essaie les températures du client.</small>
             </div>
@@ -464,6 +477,11 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
           {sel.kind === "ldr" && (
             <label className="prop-row">Lumière
               <select value={sel.lux ?? 100} onChange={(e) => patch(sel.id, { lux: +e.target.value })}>{LUX.map(([x, n]) => <option key={x} value={x}>{n} · {formatOhms(Math.round(ldrOhms(x)))}</option>)}</select>
+            </label>
+          )}
+          {sel.kind === "relais" && (pal.relaisValues?.length ?? 0) > 1 && (
+            <label className="prop-row">Bobine
+              <select value={sel.rating ?? v.volts} onChange={(e) => patch(sel.id, { rating: +e.target.value })}>{pal.relaisValues!.map((x) => <option key={x} value={x}>{x} V</option>)}</select>
             </label>
           )}
           {sel.kind === "relais" && <p className="small muted">Bobine {(sel.rating ?? v.volts).toLocaleString("fr-FR")} V, {formatOhms(Math.round(relayCoilOhms(sel.rating ?? v.volts)))} : colle à 70 % de sa tension. Contact ouvert au repos.</p>}
@@ -519,7 +537,8 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
               {grade.stars < 2 && <button className="btn pri" onClick={() => { setGrade(null); setPowered(false); }}>Corriger le schéma</button>}
             </div>
           ) : <div className="hud-actions">
-            <button className={`btn${grade.stars < 3 ? " pri" : ""}`} onClick={replay}>{grade.stars < 3 ? "Autres valeurs, pour les 3 étoiles" : "Rejouer, autres valeurs"}</button>
+            {challenge ? <Link className="btn pri" href={challenge.exit}>{grade.stars >= 2 ? "Retour au challenge : place au câblage →" : "Revoir le cahier des charges"}</Link>
+              : <button className={`btn${grade.stars < 3 ? " pri" : ""}`} onClick={replay}>{grade.stars < 3 ? "Autres valeurs, pour les 3 étoiles" : "Rejouer, autres valeurs"}</button>}
             {grade.stars >= 2 && next && <Link className="btn pri" href={`/niveau/${next.level ?? 1}/missions?m=${next.id}`}>Suivante : {next.title} →</Link>}
           </div>}
         </div>

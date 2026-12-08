@@ -53,7 +53,7 @@ export interface MontageBoss {
   exit: string;
 }
 
-export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
+export function MontageView({ m, boss, exit }: { m: Montage; boss?: MontageBoss; /** Où mène le retour, hors parcours (challenges). */ exit?: string }) {
   const { progress, update, award, badge, toast } = useProgress();
   const host = useRef<HTMLDivElement>(null);
   const { ref: stage, full, toggle: toggleFull } = useFullscreen<HTMLDivElement>((w) => setMsg(w));
@@ -404,7 +404,7 @@ export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
       <div className={`etabli-stage${impact ? " impact" : ""}${full ? " full" : ""}`} ref={stage}>
         <div className="etabli-canvas" ref={host} />
         <div className="etabli-top">
-          <Link href={boss?.exit ?? `/niveau/${m.level ?? 1}/etabli`} className="etabli-back" aria-label={boss ? "Abandonner le combat" : "Tous les montages"}>←</Link>
+          <Link href={boss?.exit ?? exit ?? `/niveau/${m.level ?? 1}/etabli`} className="etabli-back" aria-label={boss ? "Abandonner le combat" : exit ? "Retour" : "Tous les montages"}>←</Link>
           <b>{m.title}</b>
           {done !== null && !boss && <span className="etabli-done"><Stars n={done} /></span>}
         </div>

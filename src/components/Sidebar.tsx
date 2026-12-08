@@ -34,6 +34,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <Link href="/" className={`nav-item${path === "/" ? " on" : ""}`} aria-current={path === "/" ? "page" : undefined} onClick={onNavigate}>
         Tableau de bord
       </Link>
+      <Link href="/challenges" className={`nav-item${path.startsWith("/challenges") ? " on" : ""}`} aria-current={path.startsWith("/challenges") ? "page" : undefined} onClick={onNavigate}>
+        Challenges
+      </Link>
 
       <p className="nav-title">Parcours</p>
       <ol className="nav-levels">
