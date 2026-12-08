@@ -5,7 +5,6 @@
  */
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { animate, buildCharacter } from "./etabli/opponent";
 import { useProgress } from "./ProgressProvider";
 import { monLook } from "@/lib/boutique";
@@ -19,6 +18,11 @@ export function Personnage() {
     if (!loaded) return;
     const el = host.current;
     if (!el) return;
+    let stop: (() => void) | null = null;
+    let cancelled = false;
+    // La page d'abord : le personnage se monte quand le navigateur souffle, puis apparaît en fondu une fois ses
+    // shaders compilés en tâche de fond. Avant, tout se faisait d'un bloc au chargement : un gel d'une à deux secondes.
+    const start = async () => {
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -32,10 +36,8 @@ export function Personnage() {
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.45;
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2a2e, 1.5));
+    // Pas de carte d'environnement (son calcul coûtait à lui seul ~200 ms au chargement) : l'ambiance la remplace.
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2a2e, 2.3));
     // La lumière du haut, qui projette son ombre sur le dessus des cartes.
     const GROUND = -13.5;
     const key = new THREE.DirectionalLight(0xffffff, 2.1);
@@ -106,16 +108,26 @@ export function Personnage() {
       renderer.render(scene, cam);
       raf = requestAnimationFrame(loop);
     };
-    loop();
-
-    return () => {
+    stop = () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.removeEventListener("pointermove", onMove);
       scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
-      pmrem.dispose();
       renderer.dispose();
       renderer.domElement.remove();
+    };
+    // Shaders compilés sans bloquer la page (extension KHR_parallel_shader_compile quand elle existe).
+    try { await renderer.compileAsync(scene, cam); } catch { /* compilation au premier rendu */ }
+    if (cancelled) { stop(); return; }
+    loop();
+    el.dataset.on = "1"; // un data-attribut : React ne l’écrase pas en re-rendant
+    };
+
+    const idle = window.requestIdleCallback ? window.requestIdleCallback(() => void start(), { timeout: 1200 }) : window.setTimeout(() => void start(), 300);
+    return () => {
+      cancelled = true;
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle); else window.clearTimeout(idle);
+      stop?.();
     };
   }, [look, loaded]);
 

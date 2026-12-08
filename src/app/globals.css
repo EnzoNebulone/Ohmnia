@@ -1409,7 +1409,8 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .acc-perso-anchor>.acc-grid{position:relative;z-index:1}
 .perso3d{position:absolute;z-index:3;left:50%;right:0;height:290px;bottom:calc(100% - 52px);pointer-events:none}
 @media(min-width:1201px){.accueil .acc-hero{min-height:200px;align-items:center}}
-.perso3d-scene{position:absolute;inset:0;filter:drop-shadow(0 18px 24px rgba(0,0,0,.55))}
+.perso3d-scene{position:absolute;inset:0;opacity:0;transition:opacity .6s ease;filter:drop-shadow(0 18px 24px rgba(0,0,0,.55))}
+.perso3d-scene[data-on]{opacity:1}
 .perso3d-scene canvas{display:block;width:100%!important;height:100%!important}
 @media(max-width:1000px){.acc-trio{grid-template-columns:minmax(0,1fr)}}
 

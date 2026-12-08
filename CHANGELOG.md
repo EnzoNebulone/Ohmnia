@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 4.28.1
+
+- **Accueil sans gel au chargement** : le personnage 3D se monte quand le navigateur est libre, compile ses shaders en tâche de fond, puis apparaît en fondu. Il n'a plus de carte d'environnement à calculer : la lumière d'ambiance la remplace. La plus longue tâche bloquante du chargement passe d'environ 1,8 s à moins de 0,3 s (mesure en rendu logiciel).
+
 ## 4.28.0
 
 - **Les textes d'abord** : l'établi garde toujours la pleine définition de l'écran. Quand l'image rame, il retire des détails, dans cet ordre : les ombres portées, puis les reflets des matières (la lumière d'ambiance compense), puis les objets du décor. Le mur des trophées et tous les textes restent. Il remet chaque détail dès que c'est fluide.
