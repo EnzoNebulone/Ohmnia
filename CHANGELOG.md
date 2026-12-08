@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 4.24.0
+
+- **Bas du corps dans la boutique** : 22 pantalons (droit, cargo, short, survêtement, salopette, combinaison), 13 ceintures (cuir, sangle, cloutée, porte-outils, harnais, boucle de champion) et 15 paires de chaussures (baskets, sécurité, montantes, bottes, ville). Les vignettes cadrent les jambes, la taille ou les pieds. Lucas, Inès et Marc ont aussi leur tenue complète.
+- **Aperçu de la boutique** : le mur de tes certificats, badges et étoiles est accroché derrière ton personnage. Pour un pantalon, une ceinture ou des chaussures, la table s'efface et l'aperçu montre le personnage en pied.
+- **Accueil** : le personnage est affiché entier, de la tête aux pieds, debout sur le coin des cartes.
+- **Corrections 3D** : le tablier n'est plus une bande noire posée de profil, il couvre bien le devant. Le badge est plaqué dessus. Les bras ne s'étirent plus pour atteindre le bout de la plaque : le personnage se penche davantage.
+
 ## 4.23.0
 
 - **Personnage refait de la tête aux pieds** : il a maintenant des jambes et des chaussures et se tient debout derrière la table. Avant, il était assis sur un tabouret, le buste pris dans la table. Il se penche pour atteindre la plaque. Le changement vaut pour l'établi, le versus, la boutique et l'accueil.
