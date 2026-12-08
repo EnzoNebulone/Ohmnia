@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
+import { monSetup } from "@/lib/boutique";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
 import { Stars } from "../niveau1/ui";
@@ -294,6 +295,8 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
   useEffect(() => { scene.current?.drawScope(scopeView.v, scopeView.info, scopeView.vdiv); }, [scopeView, tick]);
 
   useEffect(() => { scene.current?.view(view); }, [view, tick]);
+  const setupKey = JSON.stringify(monSetup(progress));
+  useEffect(() => { scene.current?.setSetup(JSON.parse(setupKey)); }, [setupKey, tick]);
   useEffect(() => { scene.current?.setOpponent(versus?.opp ?? null); }, [versus?.opp, tick]);
 
   const pick = (t: string) => {

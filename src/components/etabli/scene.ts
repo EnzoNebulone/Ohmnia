@@ -15,7 +15,8 @@ import { LEDS, type LedColor } from "@/engine/leds";
 import { formatFarads, formatHenries } from "@/engine/schema";
 import { Fx } from "./fx";
 import { animate, buildCharacter, type Character, type Mood } from "./opponent";
-import type { Look } from "@/engine/versus";
+import type { Look, Setup } from "@/content/boutique";
+import { buildDecor, buildPoste, decorBg, plaqueLook, tableMaterial, tapisGrid, tapisGridColor, tapisMaterial } from "./poste";
 
 /** L'adversaire du mode versus : sa plaque, son humeur, ce qu'il s'apprête à poser. */
 export interface OppInput {
@@ -23,6 +24,7 @@ export interface OppInput {
   sim: BoardState;
   power: boolean;
   look: Look;
+  setup: Setup;
   name: string;
   sub: string;
   mood: Mood;
@@ -134,6 +136,10 @@ export class EtabliScene {
   private genKey = "";
   private oppCam = new THREE.PerspectiveCamera(36, 1.6, 1, 600);
   private opp: { root: THREE.Group; parts: THREE.Group; char: Character; key: string; input: OppInput } | null = null;
+  /** Le poste du joueur, personnalisé en boutique. */
+  private deco!: { wood: THREE.Mesh; mat: THREE.Mesh; grid: THREE.GridHelper; wall: THREE.Group | null; body: THREE.Mesh; groove: THREE.Mesh; key: string };
+  private holeBase = new THREE.Color(0x1b1b1e);
+  private bg = "#0f0f10";
 
   constructor(private host: HTMLElement, private ev: SceneEvents) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -401,7 +407,7 @@ export class EtabliScene {
   }
 
   private paintHoles() {
-    const base = new THREE.Color(0x1b1b1e);
+    const base = this.holeBase;
     for (const id of this.highlighted) this.holes.setColorAt(this.holeIndex.get(id)!, base);
     this.highlighted = [];
     const mark = (ids: HoleId[], c: number) => {
@@ -421,16 +427,17 @@ export class EtabliScene {
 
 
   private buildTable() {
-    const wood = new THREE.Mesh(new THREE.BoxGeometry(150, 2, 90), new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.85 }));
+    const wood = new THREE.Mesh(new THREE.BoxGeometry(150, 2, 90), tableMaterial("table-chene"));
     wood.position.y = -2.6;
     wood.receiveShadow = true;
     this.scene.add(wood);
-    const mat = new THREE.Mesh(new THREE.BoxGeometry(84 + 2 * DX, 0.3, 46), new THREE.MeshStandardMaterial({ color: 0x24303a, roughness: 0.95 }));
+    const mat = new THREE.Mesh(new THREE.BoxGeometry(84 + 2 * DX, 0.3, 46), tapisMaterial("tapis-gris"));
     mat.position.set(0, -1.45, 4);
     mat.receiveShadow = true;
     this.scene.add(mat);
     // Grille du tapis antistatique.
-    const grid = new THREE.GridHelper(44, 22, 0x3a4a58, 0x2e3c48);
+    const grid = new THREE.GridHelper(44, 22, 0x3a3a40, 0x333338);
+    this.deco = { wood, mat, grid, wall: null, body: null as unknown as THREE.Mesh, groove: null as unknown as THREE.Mesh, key: "" };
     grid.scale.set((84 + 2 * DX) / 44, 1, 46 / 44);
     grid.position.set(0, -1.28, 4);
     this.scene.add(grid);
@@ -443,6 +450,8 @@ export class EtabliScene {
     body.castShadow = body.receiveShadow = true;
     g.add(body);
     const groove = new THREE.Mesh(new THREE.BoxGeometry(COLS * P + 1, 0.05, 0.8), new THREE.MeshStandardMaterial({ color: 0xd9d6cc }));
+    this.deco.body = body;
+    this.deco.groove = groove;
     groove.position.y = 0.01;
     g.add(groove);
     // Lignes rouge et bleue des rails.
@@ -459,7 +468,7 @@ export class EtabliScene {
 
     const holes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.04, 0.42), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), this.holeIds.length);
     const m = new THREE.Matrix4();
-    const c = new THREE.Color(0x1b1b1e);
+    const c = this.holeBase;
     this.holeIds.forEach((id, i) => {
       const p = holePos(id);
       m.makeTranslation(p.x, 0.005, p.z);
@@ -1514,36 +1523,19 @@ export class EtabliScene {
   /** Le mode versus : construit l'établi d'en face (une fois), puis suit la plaque de l'adversaire. */
   setOpponent(o: OppInput | null) {
     if (!o) {
-      if (this.opp) { this.clear(this.opp.parts); this.scene.remove(this.opp.root); this.opp = null; this.scene.fog = new THREE.Fog(0x0f0f10, 110, 200); this.view(this.current); }
+      if (this.opp) { this.clear(this.opp.parts); this.scene.remove(this.opp.root); this.opp = null; this.scene.fog = new THREE.Fog(this.bg, 110, 200); if (this.deco.wall) this.deco.wall.visible = true; this.view(this.current); }
       return;
     }
     if (!this.opp) {
-      const root = new THREE.Group();
+      const { root, parts } = buildPoste(o.setup);
       root.position.set(0, 0, OPP_Z);
       root.rotation.y = Math.PI;
-      const wood = new THREE.Mesh(new THREE.BoxGeometry(150, 2, 90), new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.85 }));
-      wood.position.y = -2.6;
-      wood.receiveShadow = true;
-      const mat = new THREE.Mesh(new THREE.BoxGeometry(84 + 2 * DX, 0.3, 46), new THREE.MeshStandardMaterial({ color: 0x24303a, roughness: 0.95 }));
-      mat.position.set(0, -1.45, 4);
-      root.add(wood, mat, this.boardVisual());
-      // Sa pile 9 V, à gauche de sa plaque.
-      const batt = new THREE.Mesh(new THREE.BoxGeometry(6, 4, 9), new THREE.MeshStandardMaterial({ color: 0x1b1b1e, roughness: 0.5 }));
-      batt.position.set(-26 - DX, 0.7, -6);
-      const label = new THREE.Mesh(new THREE.BoxGeometry(6.1, 2, 6), new THREE.MeshStandardMaterial({ color: 0xffc700 }));
-      label.position.set(-26 - DX, 0.9, -5.5);
-      root.add(batt, label);
-      // Une lampe d'atelier au-dessus de son établi.
-      const lamp = new THREE.PointLight(0xfff1cf, 600, 160, 1.6);
-      lamp.position.set(-20, 60, 10);
-      root.add(lamp);
-      const parts = new THREE.Group();
-      root.add(parts);
       const char = buildCharacter(o.look, o.name, o.sub);
       char.root.scale.setScalar(CHAR_SCALE);
       root.add(char.root);
       this.scene.add(root);
-      this.scene.fog = new THREE.Fog(0x0f0f10, 190, 380);
+      this.scene.fog = new THREE.Fog(this.bg, 190, 380);
+      if (this.deco.wall) this.deco.wall.visible = false;
       this.opp = { root, parts, char, key: "", input: o };
       this.oppCam.position.set(0, 30, OPP_Z + 60);
       this.oppCam.lookAt(0, 14, OPP_Z - 10);
@@ -1557,24 +1549,31 @@ export class EtabliScene {
     }
   }
 
-  /** Une plaque d'essai décorative (celle de l'adversaire) : mêmes dimensions, aucun trou cliquable. */
-  private boardVisual(): THREE.Group {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(COLS * P + 2, 1.3, 21), new THREE.MeshStandardMaterial({ color: 0xf1efe8, roughness: 0.6 }));
-    body.position.y = -0.65;
-    body.castShadow = body.receiveShadow = true;
-    g.add(body);
-    for (const [rail, z] of Object.entries(RAIL_Z)) {
-      const line = new THREE.Mesh(new THREE.BoxGeometry(COLS * P, 0.02, 0.08), new THREE.MeshBasicMaterial({ color: rail.endsWith("+") ? 0xd8322a : 0x2a5bd8 }));
-      line.position.set(0, 0.02, z + (rail.startsWith("T") ? -0.55 : 0.55) * (rail.endsWith("+") ? 1 : -1) * (rail.startsWith("T") ? 1 : -1));
-      g.add(line);
-    }
-    const ids = allHoles();
-    const holes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.04, 0.42), new THREE.MeshStandardMaterial({ color: 0x1b1b1e, roughness: 1 }), ids.length);
-    const m = new THREE.Matrix4();
-    ids.forEach((id, i) => { const q = holePos(id); m.makeTranslation(q.x, 0.005, q.z); holes.setMatrixAt(i, m); });
-    g.add(holes);
-    return g;
+  /** Habille le poste du joueur : table, tapis, breadboard et décor du fond. */
+  setSetup(setup: Setup) {
+    const key = JSON.stringify(setup);
+    if (key === this.deco.key) return;
+    this.deco.key = key;
+    const d = this.deco;
+    d.wood.material = tableMaterial(setup.table);
+    d.mat.material = tapisMaterial(setup.tapis);
+    d.grid.visible = tapisGrid(setup.tapis);
+    (d.grid.material as THREE.LineBasicMaterial).color.set(tapisGridColor(setup.tapis));
+    const pl = plaqueLook(setup.plaque);
+    d.body.material = new THREE.MeshStandardMaterial({ color: pl.body, ...pl.params });
+    d.groove.material = new THREE.MeshStandardMaterial({ color: pl.groove });
+    this.holeBase = new THREE.Color(pl.hole);
+    this.holeIds.forEach((id, i) => { if (!this.highlighted.includes(id)) this.holes.setColorAt(i, this.holeBase); });
+    if (this.holes.instanceColor) this.holes.instanceColor.needsUpdate = true;
+    this.paintHoles();
+    if (d.wall) this.scene.remove(d.wall);
+    d.wall = buildDecor(setup.decor);
+    d.wall.position.set(0, -2, -78);
+    d.wall.visible = !this.opp;
+    this.scene.add(d.wall);
+    this.bg = decorBg(setup.decor);
+    this.scene.background = new THREE.Color(this.bg);
+    this.scene.fog = this.opp ? new THREE.Fog(this.bg, 190, 380) : new THREE.Fog(this.bg, 110, 200);
   }
 
   update(input: SceneInput) {

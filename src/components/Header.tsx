@@ -25,7 +25,7 @@ export function Header({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boo
           <div className="xptxt">{progress.xp} XP{t.next ? ` · ${t.next.xp - progress.xp} avant ${t.next.name}` : ""}</div>
         </div>
       </div>
-      {loaded && <Link href="/versus" className="wallet" title="Ta bourse : les crédits gagnés en versus">{fmtCr(solde(progress))}</Link>}
+      {loaded && <Link href="/boutique" className="wallet" title="Ta bourse : les crédits gagnés en versus, à dépenser en boutique">{fmtCr(solde(progress))}</Link>}
       {testMode && (
         <button className="test-chip" onClick={() => setTestMode(false)} title="Quitter le mode test : ta vraie progression revient">
           Mode test · quitter

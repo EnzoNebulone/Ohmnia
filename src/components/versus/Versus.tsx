@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { Portrait } from "../boutique/Portrait";
+import { ITEM } from "@/content/boutique";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { MontageView, type MontageVersus } from "../etabli/Etabli";
@@ -59,13 +61,12 @@ export function VersusLobby() {
               return (
                 <li key={b.id}>
                   <button className="vs-bot" onClick={() => setMatch({ bot: b, seed: Date.now() })}>
-                    <span className="vs-face" style={{ background: b.look.shirt }} aria-hidden="true">
-                      <i style={{ background: b.look.skin }} /><em style={{ background: b.look.hair }} />
-                    </span>
+                    <Portrait look={b.look} className="vs-face" />
                     <span className="vs-bot-txt">
                       <small>{b.titre}</small>
                       <b>{b.nom}</b>
                       <span className="muted small">{b.desc}</span>
+                      <span className="muted small">Son poste : {ITEM[b.setup.decor]?.nom.toLowerCase()}, plaque {ITEM[b.setup.plaque]?.nom.toLowerCase()}, tapis {ITEM[b.setup.tapis]?.nom.toLowerCase()}.</span>
                       <span className="vs-meta">Prime de base <b>{fmtCr(b.prime)}</b>{r ? ` · ${r.gagnes}/${r.joues} gagnés${r.best ? ` · record ${fmtClock(r.best)}` : ""}` : ""}</span>
                     </span>
                     <span className="vs-go">Défier →</span>
@@ -140,7 +141,7 @@ function VersusMatch({ bot, seed, unlocked, onExit, onAgain }: { bot: Bot; seed:
   const mood = phase === "won" ? "lost" : phase === "lost" || phase === "review" ? "won" : phase === "race" ? (bb.next ? "work" : "think") : "idle";
   const opp = useMemo<OppInput>(() => {
     const board = { parts: bb.parts, power: bb.power, volts: 9, supply: true };
-    return { parts: bb.parts, sim: simulate(board), power: bb.power, look: bot.look, name: bot.nom, sub: bot.titre, mood, next: phase === "race" ? bb.next : null };
+    return { parts: bb.parts, sim: simulate(board), power: bb.power, look: bot.look, setup: bot.setup, name: bot.nom, sub: bot.titre, mood, next: phase === "race" ? bb.next : null };
   }, [partsKey, mood, bot, phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const montage = useMemo<Montage | null>(() => sujet && ({

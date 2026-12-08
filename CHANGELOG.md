@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.15.0
+
+Personnalisation du personnage et de son poste, et la boutique pour dépenser ses crédits.
+
+- **Boutique** (menu « Boutique », et la bourse de l'en-tête y mène) : plus de 100 articles payés en crédits, du commun au légendaire. Un clic essaie l'article sur un aperçu 3D qu'on fait tourner à la souris. On l'achète (il s'équipe aussitôt) ou on remet un article déjà acheté.
+- **Personnage** : 14 coupes (de la rasée à l'afro, l'iroquoise et la coiffure « électrisée »), 12 couleurs de cheveux, 6 teints offerts, 18 vêtements (t-shirts, sweats à capuche, chemises, combinaisons, blouse de labo, gilet haute visibilité, veste en cuir), 12 couvre-chefs (casquettes, bonnets, casque de chantier, casque audio, chapeau, couronne), 8 paires de lunettes (dont loupe frontale et monocle), 7 barbes et moustaches, 8 accessoires (tabliers, écharpe, nœud papillon, médaille).
+- **Poste de travail** : 7 breadboards (noire, jaune, transparente fumée, plaquée or…), 8 tapis (rayé chantier, damier, cuivre, circuit imprimé…), 7 tables et 7 décors pour le mur du fond (garage, laboratoire, chantier, studio radio, néons, centrale électrique). Ton poste s'affiche sur l'établi 3D de tous les montages.
+- **Versus** : Lucas, Inès et Marc s'habillent dans le même catalogue et ont chacun leur poste (garage, laboratoire, néons). On voit leur tenue et leur établi en face, et leur portrait 3D dans le hall.
+- **4 badges** (premier achat, tenue complète, mon atelier, légendaire), dans la catégorie « Versus et boutique ».
+
 ## 4.14.0
 
 Mode versus contre un bot, en 3D, et une monnaie : les crédits.
