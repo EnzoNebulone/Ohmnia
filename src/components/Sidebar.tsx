@@ -10,6 +10,7 @@ import { Lock } from "./Locked";
 import { challengeStars, starsOfLevel } from "@/lib/recompenses";
 import { nbOuvertes } from "@/lib/carnet";
 import { revisionFaite } from "@/lib/revision";
+import { fmtCr, solde } from "@/lib/credits";
 import { nbCartes } from "@/lib/collection";
 import { COMPOSANTS } from "@/content/composants";
 
@@ -47,6 +48,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <Link href="/challenges" className={`nav-item${path.startsWith("/challenges") ? " on" : ""}`} aria-current={path.startsWith("/challenges") ? "page" : undefined} onClick={onNavigate}>
         <span className="lname">Challenges</span>
         <span className="lpct">{(({ stars, total }) => `${stars}/${total} ★`)(challengeStars(progress))}</span>
+      </Link>
+      <Link href="/versus" className={`nav-item${path.startsWith("/versus") ? " on" : ""}`} aria-current={path.startsWith("/versus") ? "page" : undefined} onClick={onNavigate}>
+        <span className="lname">Versus</span>
+        <span className="lpct">{fmtCr(solde(progress))}</span>
       </Link>
       <Link href="/revision" className={`nav-item${path.startsWith("/revision") ? " on" : ""}`} aria-current={path.startsWith("/revision") ? "page" : undefined} onClick={onNavigate}>
         <span className="lname">Révision du jour</span>

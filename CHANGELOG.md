@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 4.14.0
+
+Mode versus contre un bot, en 3D, et une monnaie : les crédits.
+
+- **Versus** (menu « Versus ») : choisis ton adversaire, un sujet est tiré au hasard et posé sur la table, puis le match se lance en plein écran sur l'établi 3D. Le premier dont le montage passe toute la fiche de contrôle gagne.
+- **Sujets aléatoires** : trois familles (tableau de signalisation, guirlande économe sur pile, alarme de chaleur à relais), avec des couleurs, des nombres de LED, des piles et des limites de courant qui changent à chaque tirage. Un sujet n'utilise que les composants de ta collection, et chaque tirage est vérifié par le correcteur avant d'être proposé. L'alarme de chaleur n'arrive qu'avec la thermistance, le relais, la diode, le buzzer et le fusible.
+- **L'adversaire en face** : un personnage 3D sur son propre établi, de l'autre côté, qui câble sa plaque pièce par pièce. Il se voit en direct dans un médaillon, ou en grand avec « Regarder l'adversaire ». Il réfléchit, se trompe parfois de résistance et la retire, lève les bras s'il gagne. Après une défaite, on peut regarder sa plaque.
+- **Trois bots** : Lucas l'apprenti (lent, se trompe souvent), Inès la technicienne, Marc l'expert (rapide et juste). Record et victoires gardés par adversaire.
+- **Crédits** : la monnaie d'Ohmnia. Une victoire rapporte la prime du bot (60, 120 ou 220 cr, plus pour la guirlande et l'alarme) et 40 XP. Ta bourse s'affiche dans l'en-tête et le menu, avec le journal des opérations dans le hall du versus.
+- **5 badges versus** (première victoire, 10 victoires, battre Marc, battre les trois, 1 000 cr).
+- Le personnage, sa table et ses composants sont décrits par une apparence modifiable : la base de la personnalisation à venir.
+
 ## 4.13.0
 
 Révision du jour et radio vivante.

@@ -61,10 +61,10 @@ export function challengeStars(p: Progress, level?: number): { stars: number; to
 
 // ——— Badges ———
 
-export type BadgeCat = "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "challenge" | "regularite" | "xp" | "carnet" | "collection" | "divers";
+export type BadgeCat = "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "challenge" | "regularite" | "xp" | "carnet" | "collection" | "versus" | "divers";
 export const BADGE_CATS: Record<BadgeCat, string> = {
   radio: "Fil rouge · la radio AM", cours: "Cours", schema: "Missions de schéma", etabli: "Établi 3D", defi: "Défis", boss: "Boss",
-  challenge: "Challenges", regularite: "Régularité", xp: "Expérience", carnet: "Carnet d'erreurs", collection: "Collection de composants", divers: "Coulisses de l'atelier",
+  challenge: "Challenges", regularite: "Régularité", xp: "Expérience", carnet: "Carnet d'erreurs", collection: "Collection de composants", versus: "Versus", divers: "Coulisses de l'atelier",
 };
 
 export interface AutoBadge extends Badge {
@@ -187,6 +187,12 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "revision-serie-7", cat: "carnet", name: "Une semaine sans trou", description: "Réviser 7 jours d'affilée", prog: (p) => n(serieRevision(p), 7) },
   { id: "revision-30", cat: "carnet", name: "Mémoire d'éléphant", description: "Réviser 30 jours au total", prog: (p) => n(joursRevision(p), 30) },
   { id: "revision-parfaite", cat: "carnet", name: "Rien n'a fui", description: "Une révision du jour sans faute", prog: (p) => n(Object.values(p.revision?.jours ?? {}).some((j) => j.n > 0 && j.ok === j.n) ? 1 : 0, 1) },
+  // Versus.
+  { id: "vs-1", cat: "versus", name: "Premier duel", description: "Gagner un match de versus", prog: (p) => n(p.versus?.gagnes ?? 0, 1) },
+  { id: "vs-10", cat: "versus", name: "Duelliste", description: "Gagner 10 matchs de versus", prog: (p) => n(p.versus?.gagnes ?? 0, 10) },
+  { id: "vs-expert", cat: "versus", name: "Plus rapide que Marc", description: "Battre l'expert en versus", prog: (p) => n(p.versus?.parBot.expert?.gagnes ?? 0, 1) },
+  { id: "vs-tous", cat: "versus", name: "Tout l'atelier y est passé", description: "Battre chacun des trois adversaires", prog: (p) => n(["apprenti", "technicien", "expert"].filter((b) => (p.versus?.parBot[b]?.gagnes ?? 0) > 0).length, 3) },
+  { id: "cr-1000", cat: "versus", name: "Bourse pleine", description: "Avoir 1 000 crédits en poche", prog: (p) => n(p.credits?.solde ?? 0, 1000) },
   // Collection.
   { id: "collec-1", cat: "collection", name: "Première carte", description: "Découvrir un composant", prog: (p) => n(cards(p), 1) },
   { id: "collec-8", cat: "collection", name: "Tiroir bien rempli", description: "Découvrir 8 composants", prog: (p) => n(cards(p), 8) },

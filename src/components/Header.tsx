@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useProgress } from "./ProgressProvider";
 import { Avatar } from "./Avatar";
 import { titleOf } from "@/lib/progress";
+import { fmtCr, solde } from "@/lib/credits";
 
 /** Barre du haut : titre et XP, et le seul accès au profil. */
 export function Header({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean }) {
@@ -24,6 +25,7 @@ export function Header({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boo
           <div className="xptxt">{progress.xp} XP{t.next ? ` · ${t.next.xp - progress.xp} avant ${t.next.name}` : ""}</div>
         </div>
       </div>
+      {loaded && <Link href="/versus" className="wallet" title="Ta bourse : les crédits gagnés en versus">{fmtCr(solde(progress))}</Link>}
       {testMode && (
         <button className="test-chip" onClick={() => setTestMode(false)} title="Quitter le mode test : ta vraie progression revient">
           Mode test · quitter
