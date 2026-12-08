@@ -1,24 +1,19 @@
 "use client";
 /**
- * Ton personnage en grand sur l'accueil : le même modèle 3D que la boutique et le versus, avec ta tenue.
- * Il est accoudé à sa carte (nom, titre, lien vers la boutique), respire, et suit la souris des yeux.
+ * Ton personnage sur l'accueil, en haut à droite : le même modèle 3D que la boutique et le versus, avec ta tenue.
+ * Il passe la tête et les épaules derrière le coin des cartes, respire, et suit la souris des yeux.
  */
-import Link from "next/link";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { animate, buildCharacter } from "./etabli/opponent";
 import { useProgress } from "./ProgressProvider";
 import { monLook } from "@/lib/boutique";
-import { titleOf } from "@/lib/progress";
-import { currentLevel } from "@/lib/parcours";
 
 export function Personnage() {
   const { progress, loaded } = useProgress();
   const host = useRef<HTMLDivElement>(null);
   const look = JSON.stringify(monLook(progress));
-  const t = titleOf(progress.xp);
-  const name = progress.profile?.name ?? "Toi";
 
   useEffect(() => {
     if (!loaded) return;
@@ -28,7 +23,7 @@ export function Personnage() {
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     } catch {
-      return; // pas de WebGL : la carte reste seule
+      return; // pas de WebGL : pas de personnage
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -52,10 +47,10 @@ export function Personnage() {
     c.tag.visible = false;
     scene.add(c.root);
 
-    // Face au personnage (il regarde −z), un peu en contre-plongée pour le grandir.
+    // En buste, face au personnage (il regarde −z) : la tête et les épaules, le reste est caché par la carte.
     const cam = new THREE.PerspectiveCamera(24, 1, 1, 900);
-    cam.position.set(-16, 30, -172);
-    cam.lookAt(0, 30, 30);
+    cam.position.set(-14, 38, -118);
+    cam.lookAt(0, 30, 44);
 
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight;
@@ -104,14 +99,8 @@ export function Personnage() {
   }, [look, loaded]);
 
   return (
-    <aside className="perso3d" aria-label="Ton personnage">
-      <div className="perso3d-scene" ref={host} aria-hidden="true" />
-      <Link href="/boutique" className="perso3d-card">
-        <span className="tile-stripe" aria-hidden="true" />
-        <small>Niveau {currentLevel(progress)} · {t.name}</small>
-        <b>{name}</b>
-        <span className="muted small">Ta tenue, ton poste : change-les en boutique →</span>
-      </Link>
-    </aside>
+    <div className="perso3d" aria-hidden="true">
+      <div className="perso3d-scene" ref={host} />
+    </div>
   );
 }

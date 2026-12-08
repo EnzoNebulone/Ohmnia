@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 4.20.0
+
+- **Personnage en haut à droite** : il passe la tête et les épaules derrière le coin des cartes du Parcours, juste sous le profil, et se voit dès l'ouverture de l'accueil. Il suit toujours la souris du regard. La plaque à son nom est retirée (le profil est déjà dans l'en-tête).
+- **Plus de texte qui déborde** : les 6 cartes du bas gardent la même taille, un peu plus hautes, avec une icône plus petite, pour que tout le texte tienne dedans.
+
 ## 4.19.0
 
 Ton personnage s'invite à l'accueil, et les cours n'ont plus qu'un seul format.

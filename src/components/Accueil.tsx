@@ -416,14 +416,16 @@ export function Accueil() {
         </section>
 
         <Cat kicker="Apprendre et s'entraîner" title="Parcours">
-          <TileGrid tiles={parcours} cols={big} label="Parcours" />
+          <div className="acc-perso-anchor">
+            {wide === "xl" && <Personnage />}
+            <TileGrid tiles={parcours} cols={big} label="Parcours" />
+          </div>
         </Cat>
 
         <div className="acc-trio">
           <Cat kicker="Une fois par jour" title="Au quotidien"><TileGrid tiles={quotidien} cols={small} label="Au quotidien" /></Cat>
           <Cat kicker="Affronter" title="Versus"><TileGrid tiles={versus} cols={small} label="Versus" /></Cat>
           <Cat kicker="À ton image" title="Personnalisation"><TileGrid tiles={perso} cols={small} label="Personnalisation" /></Cat>
-          {wide === "xl" && <Personnage />}
         </div>
       </div>
     </main>
