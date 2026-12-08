@@ -14,10 +14,10 @@ const everything = {
   quiz: Object.fromEntries(QUIZ.map((q, i) => [i, q.answer])),
   quizPassed: COURS[1].chapitres.map((_, c) => c + 1),
   badges: ["lumiere"],
-  missions: Object.fromEntries(CONCEPTIONS.filter((m) => m.difficulty !== "difficile" || ["circuit-accorde", "detecteur-am", "radio-complete", "sch-plan-club", "pont-mesure", "niveau-ligne", "minuterie", "rl-tau", "pont-graetz", "rejecteur", "selectivite", "trois-postes"].includes(m.id)).map((m) => [m.id, m.id === "escalier" ? 3 : 2])),
+  missions: Object.fromEntries(CONCEPTIONS.filter((m) => m.difficulty !== "difficile" || ["circuit-accorde", "detecteur-am", "radio-complete", "sch-plan-club", "pont-mesure", "niveau-ligne", "minuterie", "rl-tau", "pont-graetz", "rejecteur", "selectivite", "trois-postes"].includes(m.id)).map((m) => [m.id, 2])),
   montages: Object.fromEntries(MONTAGES.filter((m) => m.difficulty !== "difficile" || m.id === "panne").map((m) => [m.id, 2])),
   bosses: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`1.${i + 1}`, { date: "2026-12-08", best: 3, lives: 3, wins: 1 }])),
-  defiRecords: { courant: 7, tension: 8, led: 7, assoc: 9, diviseur: 7, autonomie: 10, puissance: 7, rc: 7, eclair: 6, signaux: 7, alim: 7, filtres: 7, depannage: 7, radio: 7, bobines: 7, passifs: 7, couleurs: 7, resistance: 7 },
+  defiRecords: { ohm: 7, unites: 7, schemas: 7, magnetisme: 7, decibels: 7, condos: 7, impedance: 7, accord: 7, courant: 7, tension: 8, led: 7, assoc: 9, diviseur: 7, autonomie: 10, puissance: 7, rc: 7, eclair: 6, signaux: 7, alim: 7, filtres: 7, depannage: 7, radio: 7, bobines: 7, passifs: 7, couleurs: 7, resistance: 7 },
 };
 
 describe("fil conducteur", () => {
@@ -34,15 +34,15 @@ describe("fil conducteur", () => {
   it("verrouille ce qui n'est pas atteint et dit ce qui le débloque", () => {
     const a = access(EMPTY_PROGRESS, "mission", "veilleuse");
     expect(a.open).toBe(false);
-    if (!a.open) expect(a.after.id).toBe("defi-courant");
+    if (!a.open) expect(a.after.id).toBe("defi-ohm");
     expect(access(EMPTY_PROGRESS, "cours", "1").open).toBe(true);
     expect(access(EMPTY_PROGRESS, "cours", "2").open).toBe(false);
     expect(access(EMPTY_PROGRESS, "defi", "expert").open).toBe(false);
   });
   it("une étape déjà réussie reste ouverte même plus loin dans le fil", () => {
-    const p = { ...EMPTY_PROGRESS, missions: { escalier: 3 } };
-    expect(access(p, "mission", "escalier").open).toBe(true);
-    expect(pathState(p).find((s) => s.node.id === "mission-escalier")!.status).toBe("done");
+    const p = { ...EMPTY_PROGRESS, missions: { "alarme-portiere": 3 } };
+    expect(access(p, "mission", "alarme-portiere").open).toBe(true);
+    expect(pathState(p).find((s) => s.node.id === "mission-alarme-portiere")!.status).toBe("done");
   });
   it("tout valider mène à la certification", () => {
     expect(currentIndex(everything)).toBe(levelNodes(1).length - 1);
@@ -56,19 +56,20 @@ describe("arbre", () => {
   const ch = (k: number) => FICHES.flatMap((f, i) => (f.chapitre <= k ? [i] : []));
   const upTo = (k: number) => ({ ...EMPTY_PROGRESS, read: ch(k), quizPassed: Array.from({ length: k }, (_, i) => i + 1) });
   it("plusieurs étapes s'ouvrent en même temps, dans plusieurs branches", () => {
-    const open = openNodes(upTo(2));
+    const open = openNodes({ ...upTo(2), defiRecords: { unites: 7, schemas: 7 } });
     expect(open.length).toBeGreaterThanOrEqual(4);
     expect(new Set(open.map((n) => n.branch)).size).toBeGreaterThanOrEqual(3);
-    expect(unlockedBy(upTo(1), "cours-1").map((n) => n.id)).toEqual(expect.arrayContaining(["mission-sch-torche", "mission-cabane", "mission-ventilo", "cours-2"]));
-    expect(unlockedBy(upTo(2), "cours-2").map((n) => n.id)).toEqual(expect.arrayContaining(["defi-resistance", "defi-courant", "cours-3"]));
+    expect(unlockedBy(upTo(1), "cours-1").map((n) => n.id)).toEqual(expect.arrayContaining(["defi-unites", "cours-2"]));
+    expect(unlockedBy(upTo(2), "cours-2").map((n) => n.id)).toEqual(expect.arrayContaining(["defi-ohm", "defi-assoc", "cours-3"]));
   });
   it("un palier moyen demande quelques réussites du palier facile", () => {
-    const p = { ...upTo(4), defiRecords: { courant: 9 } };
-    const a = access(p, "mission", "sch-reference");
+    const d2 = { ohm: 9, assoc: 9, diviseur: 9, puissance: 9 };
+    const p = { ...upTo(4), defiRecords: d2 };
+    const a = access(p, "mission", "diviseur-charge");
     expect(a.open).toBe(false);
-    if (!a.open) expect(a.reason).toMatch(/Encore 2 étapes faciles/);
-    const q = { ...p, defiRecords: { courant: 9 }, missions: { veilleuse: 2, temoin: 3 } };
-    expect(access(q, "mission", "sch-reference").open).toBe(true);
+    if (!a.open) expect(a.reason).toMatch(/Encore 1 étape facile/);
+    const q = { ...p, missions: { veilleuse: 2 } };
+    expect(access(q, "mission", "diviseur-charge").open).toBe(true);
     expect(access(q, "mission", "pont-mesure").open).toBe(false);
   });
   it("chaque section a sa leçon, puis ses épreuves ; la radio complète ferme le niveau", () => {
@@ -85,7 +86,8 @@ describe("arbre", () => {
     expect(req).not.toContain("mission-va-et-vient");
     expect(req).not.toContain("montage-trois-led");
     expect(req).toContain("montage-panne");
-    expect(req).toContain("mission-escalier");
+    expect(req).toContain("mission-trois-postes");
+    expect(req).not.toContain("mission-integrateur");
   });
 });
 

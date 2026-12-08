@@ -560,6 +560,182 @@ export const AVANCEES: ConceptionMission[] = [
     },
     xpPerStar: XP.difficile,
   },
+  // ——— v4.5 : sections équilibrées, chaque élément du cours pratiqué ———
+  {
+    id: "cable-accord", title: "Le câble qui désaccorde", client: "Radio-club", difficulty: "moyen", chapitre: 8,
+    brief: (v) => `Ton circuit d'accord est relié à l'antenne par ${v.p!.m} m de câble coaxial à 100 pF par mètre : ce câble est un condensateur de ${formatFarads(v.p!.m * 1e-10)} branché en parallèle, déjà dessiné. La bobine de 10 mH est imposée. Ajoute le condensateur qui ramène l'accord sur ${formatHz(v.p!.f0)}.`,
+    specs: (v) => [`Résonance de l'ensemble (câble compris) sur ${formatHz(v.p!.f0)}, à 4 % près.`, "La bobine de 10 mH et le câble restent en place.", "Tous les condensateurs en parallèle sur la bobine s'additionnent."],
+    palette: { bobine: 1, condensateur: 2, resistances: 0 }, need: { pile: 0, bobine: 1, condensateur: 2 }, logics: [() => ({})],
+    variants: [{ volts: 0, min: 0, max: 0, p: { m: 22, f0: 19160 } }, { volts: 0, min: 0, max: 0, p: { m: 22, f0: 14410 } }, { volts: 0, min: 0, max: 0, p: { m: 47, f0: 13130 } }],
+    start: (v) => [{ kind: "bobine", henries: 0.01, a: [4, 0], b: [4, 8] }, fil([4, 0], [6, 0]), { kind: "condensateur", farads: v.p!.m * 1e-10, a: [6, 0], b: [6, 8] }, fil([4, 8], [6, 8])],
+    extra: (c) => {
+      const l = c.of("bobine")[0];
+      const ends = [c.node(l.a), c.node(l.b)].sort().join();
+      const par = c.of("condensateur").filter((k) => [c.node(k.a), c.node(k.b)].sort().join() === ends);
+      const cable = c.v.p!.m * 1e-10;
+      const tot = par.reduce((x, k) => x + (k.farads ?? 0), 0);
+      const f0 = 1 / (2 * Math.PI * Math.sqrt((l.henries ?? 0) * tot));
+      return [
+        chk(near(l.henries ?? 0, 0.01, 0.01), "La bobine de 10 mH est en place.", "La bobine est imposée : 10 mH."),
+        chk(par.some((k) => near(k.farads ?? 0, cable, 0.01)), "Le câble est toujours là.", `Le câble (${formatFarads(cable)}) ne disparaît pas parce qu'on l'oublie : il reste en parallèle sur la bobine.`),
+        chk(par.length >= 2 && near(f0, c.v.p!.f0, 0.04), `L'ensemble résonne à ${formatHz(f0)} (${formatFarads(tot)} en tout).`, par.length < 2 ? "Ajoute un condensateur en parallèle sur la bobine." : `L'ensemble résonne à ${formatHz(f0)} au lieu de ${formatHz(c.v.p!.f0)} : compte le câble dans la capacité totale.`),
+      ];
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "seuil-logique", title: "Du 5 V vers une entrée 3,3 V", client: "Radio-club", difficulty: "moyen", chapitre: 3,
+    brief: (v) => `Le module d'affichage de la radio sort un HAUT de ${v.volts} V, mais l'entrée du microcontrôleur n'accepte que ${fV(v.target!, 1)} au plus. Ramène le niveau HAUT à ${fV(v.target!, 1)} avec deux résistances et prouve-le au voltmètre, sans tirer plus de ${v.total} mA.`,
+    specs: (v) => [`Le voltmètre lit ${fV(v.target!, 1)} à 5 % près : un HAUT franc, sans dépasser le maximum de l'entrée.`, `Courant tiré sur la sortie : ${v.total} mA au plus.`, "Le voltmètre remplace l'entrée : entre le point milieu et le −."],
+    palette: { voltmetre: true, resistances: 2 }, need: { voltmetre: 1 }, minR: 2, volt: true, total: true, logics: [() => ({})],
+    variants: [{ volts: 5, min: 0, max: 0, total: 1, target: 3.3 }, { volts: 12, min: 0, max: 0, total: 1, target: 5 }, { volts: 5, min: 0, max: 0, total: 0.5, target: 2.5 }],
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "derivateur", title: "Le dérivateur RC", client: "Radio-club", difficulty: "moyen", chapitre: 4,
+    brief: (v) => `Un créneau de 0 à 10 V à ${formatHz(v.p!.f)} doit devenir une suite de pics, un par front : c'est le dérivateur. Le condensateur en série, la résistance vers la masse.`,
+    specs: (v) => ["Juste après chaque front, le pic atteint au moins 8 V.", `Avant le front suivant, la sortie est retombée sous 1 V : τ = RC bien plus court que ${fs(0.5 / v.p!.f)}.`, "Voie 1 aux bornes de la résistance."],
+    palette: { secteur: (v) => ({ label: "GBF carré", wave: { shape: "square", peak: 5, offset: 5, freq: v.p!.f } }), condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, condensateur: 1, oscillo: 1 }, minR: 1,
+    time: (v) => ({ tEnd: 3 / v.p!.f, dt: 1 / v.p!.f / 2000 }),
+    variants: [{ volts: 0, min: 0, max: 0, p: { f: 1000 } }, { volts: 0, min: 0, max: 0, p: { f: 200 } }],
+    extra: (c) => {
+      const out: Check[] = [needScope(c, 1, "resistance", "aux bornes de la résistance")];
+      if (!out[0].ok) return out;
+      const sim = c.time(), s = sim.scopes[0], f = c.v.p!.f, t0 = 2 / f;
+      const win = sim.t.map((t, k) => [t, s.v[k]] as const).filter(([t]) => t >= t0 && t < t0 + 0.5 / f);
+      const pic = Math.max(...win.map(([, x]) => x)), fin = Math.abs(win[win.length - 1]?.[1] ?? 0);
+      out.push(chk(pic >= 8, `Pic de ${fV(pic, 1)} au front.`, `Le pic n'atteint que ${fV(pic, 1)} : τ est trop court pour la résolution, ou le montage n'est pas un dérivateur.`));
+      out.push(chk(fin <= 1, "La sortie retombe à zéro avant le front suivant.", `La sortie vaut encore ${fV(fin, 1)} avant le front suivant : τ = RC est trop long.`));
+      return out;
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "integrateur", title: "L'intégrateur RC", client: "Radio-club", difficulty: "difficile", chapitre: 4,
+    brief: (v) => `Un créneau de ± 5 V à ${formatHz(v.p!.f)} doit devenir un triangle : c'est l'intégrateur. La résistance en série, le condensateur vers la masse. Pour que la charge reste presque linéaire, τ = RC doit être bien plus long que la période, mais le triangle doit rester lisible.`,
+    specs: () => ["Triangle entre 0,3 et 2 V crête à crête.", "Centré sur 0 V (moyenne sous 0,2 V).", "Voie 1 aux bornes du condensateur."],
+    palette: { secteur: (v) => ({ label: "GBF carré ± 5 V", wave: { shape: "square", peak: 5, freq: v.p!.f } }), condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, condensateur: 1, oscillo: 1 }, minR: 1,
+    time: (v) => ({ tEnd: 40 / v.p!.f, dt: 1 / v.p!.f / 200 }),
+    variants: [{ volts: 0, min: 0, max: 0, p: { f: 1000 } }, { volts: 0, min: 0, max: 0, p: { f: 500 } }],
+    extra: (c) => {
+      const out: Check[] = [needScope(c, 1, "condensateur", "aux bornes du condensateur")];
+      const sc = scope(c, 1);
+      if (!sc || !out[0].ok) return out;
+      const m = measureSignal(tail(sc.t, 0.3), tail(sc.v, 0.3));
+      out.push(chk(m.pp >= 0.3 && m.pp <= 2, `Triangle de ${fV(m.pp, 2)} crête à crête.`, `Le triangle fait ${fV(m.pp, 2)} crête à crête : ${m.pp > 2 ? "τ trop court, la charge s'arrondit" : "τ trop long, il ne reste presque rien"}.`));
+      out.push(chk(Math.abs(m.mean) < 0.2, "Il est centré sur 0 V.", `Il n'est pas encore centré (moyenne ${fV(m.mean, 2)}) : τ si long que le condensateur n'a pas fini de s'installer.`));
+      return out;
+    },
+    xpPerStar: XP.difficile,
+  },
+  {
+    id: "retard-logique", title: "Retarder un signal logique", client: "Radio-club", difficulty: "moyen", chapitre: 4,
+    brief: (v) => `Le signal de mise en marche (0 à 5 V) doit arriver ${fs(v.p!.d)} plus tard au module suivant, qui bascule à 2,5 V. Un réseau RC retarde le front : la sortie franchit 2,5 V au bout de 0,7 RC.`,
+    specs: (v) => [`La sortie franchit 2,5 V ${fs(v.p!.d)} après le front, à 10 % près.`, "La résistance en série, le condensateur vers la masse.", "Voie 1 aux bornes du condensateur."],
+    palette: { secteur: (v) => ({ label: "Signal logique", wave: { shape: "square", peak: 2.5, offset: 2.5, freq: 1 / (20 * v.p!.d) } }), condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, condensateur: 1, oscillo: 1 }, minR: 1,
+    time: (v) => ({ tEnd: 2.5 * 20 * v.p!.d, dt: v.p!.d / 200 }),
+    variants: [{ volts: 0, min: 0, max: 0, p: { d: 1e-3 } }, { volts: 0, min: 0, max: 0, p: { d: 0.2e-3 } }, { volts: 0, min: 0, max: 0, p: { d: 5e-3 } }],
+    extra: (c) => {
+      const out: Check[] = [needScope(c, 1, "condensateur", "aux bornes du condensateur")];
+      if (!out[0].ok) return out;
+      const sim = c.time(), s = sim.scopes[0], d = c.v.p!.d, t0 = 20 * d;
+      const k = sim.t.findIndex((t, i) => t >= t0 && s.v[i] >= 2.5);
+      const r = k >= 0 ? sim.t[k] - t0 : Infinity;
+      out.push(chk(near(r, d, 0.1), `La sortie franchit 2,5 V après ${fs(r)}.`, Number.isFinite(r) ? `La sortie franchit 2,5 V après ${fs(r)} au lieu de ${fs(d)} : retard = 0,7 × R × C.` : "La sortie ne franchit jamais 2,5 V : vérifie le montage."));
+      return out;
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "rl-passe-bas", title: "La bobine qui coupe les aigus", client: "Radio-club", difficulty: "moyen", chapitre: 5,
+    brief: (v) => `Une bobine en série, une résistance vers la masse : la bobine laisse passer les basses et freine les aigus. Garde le son à ${formatHz(v.p!.f1)}, coupe le sifflement à ${formatHz(v.p!.f2)}.`,
+    specs: (v) => [`À ${formatHz(v.p!.f1)} : au moins 80 % passe.`, `À ${formatHz(v.p!.f2)} : au plus 30 %.`, "fc = R(total) / (2π L), avec le fil de la bobine dans R(total). Voie 1 sur la résistance."],
+    palette: { secteur: (v) => ({ label: "Source audio", wave: { shape: "sine", peak: 1, freq: v.p!.f1 } }), bobine: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, bobine: 1, oscillo: 1 }, minR: 1,
+    time: (v) => ({ tEnd: 8 / v.p!.f1, dt: 1 / v.p!.f1 / 100 }),
+    variants: [{ volts: 0, min: 0, max: 0, p: { f1: 300, f2: 10000 } }, { volts: 0, min: 0, max: 0, p: { f1: 1000, f2: 20000 } }],
+    extra: (c) => gainChecks(c, [[c.v.p!.f1, 0.8, "min"], [c.v.p!.f2, 0.3, "max"]], "resistance"),
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "restauration-continu", title: "Remonter le signal", client: "Radio-club", difficulty: "moyen", chapitre: 6,
+    brief: (v) => `Un sinus de ${fV(v.p!.a, 0)} crête oscille autour de 0 V, mais le module suivant ne supporte pas les tensions négatives. Un condensateur en série et une diode vers la masse remontent tout le signal au-dessus de 0 : c'est la restauration du continu.`,
+    specs: (v) => ["La sortie ne descend pas sous −1 V.", `Sa moyenne dépasse ${fV(0.6 * v.p!.a, 1)}.`, "Une résistance de charge (100 kΩ par exemple) entre la sortie et la masse. Voie 1 sur la sortie."],
+    palette: { secteur: (v) => ({ label: "Signal", wave: { shape: "sine", peak: v.p!.a, freq: 1000 } }), condensateur: 1, diode: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, condensateur: 1, diode: 1, oscillo: 1 }, minR: 1,
+    time: () => ({ tEnd: 0.03, dt: 1e-5 }),
+    variants: [{ volts: 0, min: 0, max: 0, p: { a: 3 } }, { volts: 0, min: 0, max: 0, p: { a: 5 } }],
+    extra: (c) => {
+      const out: Check[] = [needScope(c, 1, "diode", "aux bornes de la diode (la sortie)")];
+      const sc = scope(c, 1);
+      if (!sc || !out[0].ok) return out;
+      const m = measureSignal(tail(sc.t, 0.3), tail(sc.v, 0.3));
+      out.push(chk(m.min >= -1, "La sortie reste au-dessus de −1 V.", `La sortie descend à ${fV(m.min, 1)} : la diode est-elle dans le bon sens (anode à la masse) ?`));
+      out.push(chk(m.mean >= 0.6 * c.v.p!.a, `Moyenne de ${fV(m.mean, 1)} : le signal est remonté.`, `Moyenne de ${fV(m.mean, 1)} seulement : la charge vide le condensateur trop vite (RC trop court).`));
+      return out;
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "doubleur", title: "Le doubleur de tension", client: "Radio-club", difficulty: "difficile", chapitre: 6,
+    brief: (v) => `Le transformateur ne donne que ${fV(v.p!.a, 0)} crête, il en faudrait presque le double. Deux diodes, deux condensateurs : le doubleur (montage de Greinacher). Le premier condensateur et la première diode remontent le signal, la seconde diode charge le second condensateur sur la crête.`,
+    specs: (v) => [`Tension continue de sortie d'au moins ${fV(1.6 * v.p!.a, 1)} (presque 2 × crête − 2 seuils de diode).`, "Ondulation sous 10 % de la sortie.", "Voie 1 aux bornes du condensateur de sortie."],
+    palette: { secteur: (v) => ({ label: "Secondaire du transformateur", wave: { shape: "sine", peak: v.p!.a, freq: 1000 } }), condensateur: 2, diode: 2, oscillo: 1, resistances: 1 }, need: { gbf: 1, condensateur: 2, diode: 2, oscillo: 1 },
+    time: () => ({ tEnd: 0.05, dt: 1e-5 }),
+    variants: [{ volts: 0, min: 0, max: 0, p: { a: 6 } }, { volts: 0, min: 0, max: 0, p: { a: 9 } }],
+    extra: (c) => {
+      const out: Check[] = [needScope(c, 1, "condensateur", "aux bornes du condensateur de sortie")];
+      const sc = scope(c, 1);
+      if (!sc || !out[0].ok) return out;
+      const m = measureSignal(tail(sc.t, 0.3), tail(sc.v, 0.3));
+      out.push(chk(m.mean >= 1.6 * c.v.p!.a, `Sortie de ${fV(m.mean, 1)}.`, `Sortie de ${fV(m.mean, 1)} seulement : vérifie le sens des diodes et où se branche la voie 1.`));
+      out.push(chk(m.pp <= 0.1 * Math.max(m.mean, 0.1), "L'ondulation est faible.", `Ondulation de ${fV(m.pp, 1)} : des condensateurs plus gros, ou moins de charge.`));
+      return out;
+    },
+    xpPerStar: XP.difficile,
+  },
+  {
+    id: "anti-ronflement", title: "Le filtre anti-ronflement", client: "Radio-club", difficulty: "moyen", chapitre: 10,
+    brief: () => "Exercice 1.39 du chapitre : un filtre « anti-rumble » pour l'audio de ta radio. Il coupe les grondements très graves et laisse tout passer au-dessus de 20 Hz : un passe-haut RC dont le point à −3 dB tombe sur 10 Hz. La charge qui suit fait au moins 10 kΩ : pour qu'elle ne perturbe pas le filtre, R reste sous 1 kΩ.",
+    specs: () => ["À 10 Hz : entre 60 et 80 % passe (−3 dB).", "À 100 Hz : au moins 95 %.", "R de 1 kΩ au plus. Voie 1 sur la résistance."],
+    palette: { secteur: () => ({ label: "Audio", wave: { shape: "sine", peak: 1, freq: 100 } }), condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, condensateur: 1, oscillo: 1 }, minR: 1,
+    time: () => ({ tEnd: 0.08, dt: 1e-4 }),
+    variants: [{ volts: 0, min: 0, max: 0 }],
+    extra: (c) => {
+      const r = c.of("resistance")[0];
+      const out = gainChecks(c, [[10, 0.6, "min"], [10, 0.8, "max"], [100, 0.95, "min"]], "resistance");
+      out.push(chk(!!r && (r.ohms ?? 0) <= 1000, "R reste sous 1 kΩ : la charge ne gêne pas.", "R dépasse 1 kΩ : la charge de 10 kΩ fausserait le filtre."));
+      return out;
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "passe-bande-rc", title: "Le passe-bande RC à deux étages", client: "Radio-club", difficulty: "difficile", chapitre: 10,
+    brief: () => "Exercices 1.24 et 1.42 : un passe-bande de 100 Hz à 10 kHz pour l'audio de ta radio. Un passe-haut (coude à 100 Hz) suivi d'un passe-bas (coude à 10 kHz), et le second étage doit être 10 fois plus « léger » que le premier pour ne pas le charger.",
+    specs: () => ["À 1 kHz : au moins 85 % passe.", "À 10 Hz et à 100 kHz : au plus 15 %.", "Voie 1 aux bornes du condensateur de sortie (le second, vers la masse)."],
+    palette: { secteur: () => ({ label: "Audio", wave: { shape: "sine", peak: 1, freq: 1000 } }), condensateur: 2, oscillo: 1, resistances: 2 }, need: { gbf: 1, condensateur: 2, oscillo: 1 }, minR: 2,
+    time: () => ({ tEnd: 0.008, dt: 1e-5 }),
+    variants: [{ volts: 0, min: 0, max: 0 }],
+    extra: (c) => gainChecks(c, [[1000, 0.85, "min"], [10, 0.15, "max"], [100000, 0.15, "max"]], "condensateur"),
+    xpPerStar: XP.difficile,
+  },
+  {
+    id: "marquages-filtre", title: "Le filtre du schéma d'usine", client: "Radio-club", difficulty: "moyen", chapitre: 10,
+    brief: (v) => `Le schéma d'usine de ta radio ne donne pas les valeurs, seulement les marquages lus sur la carte : la résistance porte les anneaux « ${v.p!.rc === 1 ? "jaune, violet, rouge" : v.p!.rc === 2 ? "marron, noir, rouge" : "rouge, rouge, rouge"} » et le condensateur céramique est marqué « ${v.p!.cc === 1 ? "103" : v.p!.cc === 2 ? "473" : "223"} ». Décode-les et remonte le passe-bas du schéma.`,
+    specs: () => ["La résistance et le condensateur ont exactement les valeurs des marquages.", "Passe-bas : R en série, C vers la masse. Au-dessus de la coupure, le signal s'effondre.", "Voie 1 aux bornes du condensateur."],
+    palette: { secteur: () => ({ label: "Audio", wave: { shape: "sine", peak: 1, freq: 300 } }), condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, condensateur: 1, oscillo: 1 }, minR: 1,
+    time: () => ({ tEnd: 0.03, dt: 3e-5 }),
+    variants: [{ volts: 0, min: 0, max: 0, p: { rc: 1, cc: 1 } }, { volts: 0, min: 0, max: 0, p: { rc: 2, cc: 2 } }, { volts: 0, min: 0, max: 0, p: { rc: 3, cc: 3 } }],
+    extra: (c) => {
+      const R = c.v.p!.rc === 1 ? 4700 : c.v.p!.rc === 2 ? 1000 : 2200, Cf = c.v.p!.cc === 1 ? 1e-8 : c.v.p!.cc === 2 ? 4.7e-8 : 2.2e-8;
+      const r = c.of("resistance")[0], k = c.of("condensateur")[0];
+      const fc = 1 / (2 * Math.PI * R * Cf);
+      const out: Check[] = [
+        chk(!!r && Math.abs((r.ohms ?? 0) - R) < 1, `R = ${R.toLocaleString("fr-FR")} Ω : marquage bien lu.`, "La résistance n'a pas la valeur de ses anneaux : 1er chiffre, 2e chiffre, puis le multiplicateur."),
+        chk(!!k && Math.abs((k.farads ?? 0) - Cf) < Cf * 0.01, `C = ${formatFarads(Cf)} : marquage bien lu.`, "Le condensateur n'a pas la valeur de son code : deux chiffres, puis le nombre de zéros, en picofarads."),
+      ];
+      return [...out, ...gainChecks(c, [[300, 0.9, "min"], [10 * fc, 0.15, "max"]], "condensateur")];
+    },
+    xpPerStar: XP.moyen,
+  },
   // ——— Chapitres 13 et 14 : circuit accordé, radio AM ———
   {
     id: "circuit-accorde", title: "Accorder la radio", client: "Club de radioamateurs", difficulty: "difficile", chapitre: 8,

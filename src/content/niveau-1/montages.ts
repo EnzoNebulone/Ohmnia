@@ -7,7 +7,7 @@ import { LiveBench } from "@/engine/live";
 import type { LedColor } from "@/engine/leds";
 import type { LiveEvents, ScopeStats } from "@/engine/live";
 import { MONTAGES_BJT } from "../niveau-2/montages";
-import { MONTAGES_RADIO } from "./fil-rouge";
+import { MONTAGES_RADIO, RETIRES } from "./fil-rouge";
 import { MONTAGES_FET } from "../niveau-3/montages";
 import { MONTAGES_AOP } from "../niveau-4/montages";
 
@@ -42,7 +42,7 @@ export interface Montage {
   /** Conseils de méthode, affichés repliés. */
   tips: string[];
   start: Part[];
-  tray: { resistors: number[] | "E12"; leds: LedColor[]; caps?: number[]; /** Bobines, en henrys. */ inductors?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; /** AOP en boîtier DIP-8. */ opamps?: Q8[] };
+  tray: { resistors: number[] | "E12"; leds: LedColor[]; caps?: number[]; /** Bobines, en henrys. */ inductors?: number[]; /** Diodes zener, par tension. */ zeners?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; /** AOP en boîtier DIP-8. */ opamps?: Q8[] };
   /** Générateur à la place de la pile 9 V. */
   gen?: Generator;
   /** Un oscilloscope est posé sur la table. */
@@ -103,7 +103,7 @@ export const MONTAGES: Montage[] = [
       "Une résistance posée dans une seule demi-colonne est court-circuitée : ses deux pattes sont reliées.",
     ],
     start: [],
-    tray: { resistors: [100, 220, 470, 1000], leds: ["rouge"] },
+    tray: { resistors: [47, 100, 220, 470, 1000, 4700], leds: ["rouge", "vert"] },
     checks: (c) => {
       const lit = litLeds(c)[0];
       const i = lit ? ma(c, lit.id) : 0;
@@ -330,7 +330,7 @@ export const MONTAGES: Montage[] = [
       "Rouge : (9 − 2) / 0,012 ≈ 580 Ω, jaune : (9 − 2,1) / 0,012 ≈ 575 Ω.",
     ],
     start: [],
-    tray: { resistors: [220, 470, 680, 1000], leds: ["rouge", "jaune"] },
+    tray: { resistors: [100, 220, 330, 470, 680, 1000, 2200], leds: ["rouge", "jaune", "vert"] },
     checks: (c) => {
       const r = litLeds(c).find((p) => p.color === "rouge"), y = litLeds(c).find((p) => p.color === "jaune");
       const ok = (p?: Part) => !!p && ma(c, p.id) >= 8 && ma(c, p.id) <= 20;
@@ -490,7 +490,7 @@ export const MONTAGES: Montage[] = [
       "Vérifie le total avec la fiche : elle affiche ce que débite la pile.",
     ],
     start: [],
-    tray: { resistors: [330, 470, 1000, 2200], leds: ["rouge", "jaune", "vert"] },
+    tray: { resistors: [220, 330, 470, 680, 1000, 1500, 2200, 4700], leds: ["rouge", "jaune", "vert", "blanc"] },
     checks: (c) => {
       const lit = litLeds(c);
       const colors = new Set(lit.map((p) => p.color));
@@ -565,7 +565,7 @@ export const MONTAGES: Montage[] = [
       "Une LED est une diode : la patte longue (anode) vers le +.",
     ],
     start: [],
-    tray: { resistors: [470, 1000, 1500, 4700], leds: ["rouge"] },
+    tray: { resistors: [220, 470, 680, 1000, 1500, 2200, 4700], leds: ["rouge", "vert"] },
     checks: (c) => {
       const lit = litLeds(c);
       return [
@@ -589,7 +589,7 @@ export const MONTAGES: Montage[] = [
       "Le GBF a une résistance interne de 50 Ω : sous 1 kΩ, il perd un peu de tension.",
     ],
     start: [],
-    tray: { resistors: [1000, 2200, 4700], leds: [] },
+    tray: { resistors: [100, 470, 1000, 2200, 4700], leds: [] },
     gen: GBF("sine", 5, 1000, "GBF ∿ 1 kHz · 5 V"),
     scope: true,
     checks: (c) => {
@@ -617,7 +617,7 @@ export const MONTAGES: Montage[] = [
       "Laisse tourner : la fiche compte les allumages.",
     ],
     start: [],
-    tray: { resistors: [100, 220, 470, 1000], leds: ["rouge"] },
+    tray: { resistors: [47, 100, 220, 470, 1000, 4700], leds: ["rouge", "jaune"] },
     gen: GBF("square", 4.5, 2, "GBF ⊓ 2 Hz · 0–9 V", 4.5),
     checks: (c) => {
       const high = simulate({ ...c.board, gen: undefined, volts: 9, power: true });
@@ -644,7 +644,7 @@ export const MONTAGES: Montage[] = [
       "Pose-le, mets sous tension, puis coupe et regarde la LED.",
     ],
     start: [],
-    tray: { resistors: [470, 1000, 2200], leds: ["rouge"], caps: [100e-6, 1000e-6] },
+    tray: { resistors: [470, 1000, 2200], leds: ["rouge"], caps: [100e-9, 10e-6, 100e-6, 1000e-6] },
     checks: (c) => {
       const net = nets(c.board);
       const good = ofKind(c, "capacitor").some((p) => (p.farads ?? 0) >= 1e-6 && net(p.a) === net("T+") && net(p.b) === net("T-"));
@@ -670,7 +670,7 @@ export const MONTAGES: Montage[] = [
       "Pour recommencer, retire le condensateur à la pince et pose-en un autre : il arrive déchargé.",
     ],
     start: [],
-    tray: { resistors: [1000, 4700, 10000, 22000], leds: [], caps: [10e-6, 100e-6] },
+    tray: { resistors: [470, 1000, 4700, 10000, 22000, 100000], leds: [], caps: [100e-9, 1e-6, 10e-6, 100e-6] },
     scope: true,
     checks: (c) => {
       const t = tau(c);
@@ -696,7 +696,7 @@ export const MONTAGES: Montage[] = [
       "Masse de l'oscilloscope sur T−, sonde sur la sortie.",
     ],
     start: [],
-    tray: { resistors: [1000, 2200], leds: [], caps: [100e-6, 1000e-6], diodes: true },
+    tray: { resistors: [470, 1000, 2200], leds: [], caps: [10e-6, 100e-6, 470e-6, 1000e-6], diodes: true },
     gen: GBF("sine", 12, 50, "Transfo ∿ 50 Hz · 12 V crête", 0, 0.5),
     scope: true,
     checks: (c) => {
@@ -727,7 +727,7 @@ export const MONTAGES: Montage[] = [
       "Trop de filtrage écrase tout : sous 0,3 V, on ne voit plus le signal.",
     ],
     start: [],
-    tray: { resistors: [1000, 4700, 10000], leds: [], caps: [10e-9, 100e-9, 470e-9] },
+    tray: { resistors: [100, 1000, 4700, 10000, 47000], leds: [], caps: [1e-9, 10e-9, 100e-9, 470e-9, 1e-6] },
     gen: GBF("square", 5, 1000, "GBF ⊓ 1 kHz · 0–10 V", 5),
     scope: true,
     checks: (c) => {
@@ -807,6 +807,202 @@ export const MONTAGES: Montage[] = [
     },
     xpPerStar: 100,
   },
+  // ——— v4.5 : montages qui équilibrent les sections ———
+  {
+    id: "attenuateur-oscillo", difficulty: "moyen", chapitre: 3,
+    title: "Atténuer de 14 dB", client: "Radio-club",
+    brief: "Le GBF sort un sinus de 10 V crête à crête à 1 kHz. Avec deux résistances, divise-le par 5 (−14 dB) : à l'oscilloscope, entre 1,9 et 2,2 V crête à crête. Le GBF ne doit pas débiter plus de 1 mA crête : la somme des deux résistances dépasse 5 kΩ.",
+    tips: ["Vs / Ve = R2 / (R1 + R2) = 1/5 : R1 vaut quatre fois R2.", "−14 dB, c'est 20 × log(1/5).", "La sonde va sur le point milieu, la pince de masse sur T−."],
+    start: [],
+    tray: { resistors: [1000, 2200, 3300, 4700, 8200, 10000], leds: [] },
+    gen: GBF("sine", 5, 1000, "GBF ∿ 1 kHz · 10 V cc"),
+    scope: true,
+    checks: (c) => {
+      const st = c.scope?.stats;
+      const net = nets(c.board);
+      const onMid = scopeOn(c, (tip) => tip !== net("T+") && ofKind(c, "resistor").filter((r) => [net(r.a), net(r.b)].includes(tip)).length >= 2);
+      const total = ofKind(c, "resistor").reduce((a, r) => a + (r.ohms ?? 0), 0);
+      return [
+        { label: "Sonde sur le point milieu du diviseur, masse sur T−", ok: onMid },
+        { label: "Entre 1,9 et 2,2 V crête à crête (−14 dB)", ok: onMid && !!st && st.pp >= 1.9 && st.pp <= 2.2 },
+        { label: "Le GBF débite 1 mA crête au plus (plus de 5 kΩ en tout)", ok: onMid && total >= 5000 },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "derivateur-oscillo", difficulty: "moyen", chapitre: 4,
+    title: "Des créneaux aux pics", client: "Radio-club",
+    brief: "Le GBF sort des créneaux de 0 à 10 V à 500 Hz. Monte un dérivateur RC : le condensateur en série depuis T+, la résistance vers T−. Sur la résistance, l'écran doit montrer un pic à chaque front, avec τ = RC entre 0,05 et 0,2 ms.",
+    tips: ["Un dérivateur ne laisse passer que les variations : un pic positif au front montant, négatif au front descendant.", "τ doit être bien plus court que la demi-période (1 ms), sinon on revoit le créneau.", "Trop court, le pic devient trop fin pour l'écran."],
+    start: [],
+    tray: { resistors: [1000, 10000, 100000], leds: [], caps: [10e-9, 100e-9, 1e-6] },
+    gen: GBF("square", 5, 500, "GBF ⊓ 500 Hz · 0–10 V", 5),
+    scope: true,
+    checks: (c) => {
+      const st = c.scope?.stats;
+      const net = nets(c.board);
+      const t = Math.max(0, ...ofKind(c, "capacitor").flatMap((k) => ofKind(c, "resistor").filter((r) => [net(k.a), net(k.b)].some((x) => x !== net("T+") && x !== net("T-") && [net(r.a), net(r.b)].includes(x))).map((r) => (r.ohms ?? 0) * (k.farads ?? 0))));
+      const onR = scopeOn(c, (tip) => tip !== net("T+") && ofKind(c, "capacitor").some((k) => [net(k.a), net(k.b)].includes(tip)) && ofKind(c, "resistor").some((r) => [net(r.a), net(r.b)].includes(tip) && [net(r.a), net(r.b)].includes(net("T-"))));
+      return [
+        { label: "Sonde entre le condensateur et la résistance, masse sur T−", ok: onR },
+        { label: `τ = RC entre 0,05 et 0,2 ms${t ? ` (${(t * 1000).toLocaleString("fr-FR", { maximumFractionDigits: 3 })} ms)` : ""}`, ok: t >= 0.05e-3 && t <= 0.2e-3 },
+        { label: "Des pics dans les deux sens (12 V crête à crête ou plus, centrés sur 0)", ok: onR && !!st && st.pp >= 12 && Math.abs(st.mean) < 1 },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "bobine-continu", difficulty: "facile", chapitre: 5,
+    title: "Une bobine en continu", client: "Radio-club",
+    brief: "En continu, une bobine n'est qu'un long fil. Mesure d'abord la résistance de la bobine de 100 mH à l'ohmmètre, hors tension. Puis monte-la en série avec une LED rouge et une résistance sur la pile 9 V : la LED doit passer entre 8 et 15 mA, en comptant le fil de la bobine.",
+    tips: ["Le fil de la bobine fait environ 200 Ω : il compte dans la loi d'Ohm.", "I = (9 − 2) / (R + 200).", "Mesure la bobine seule, avant de la brancher, ou hors tension."],
+    start: [],
+    tray: { resistors: [100, 220, 470, 1000], leds: ["rouge", "vert"], inductors: [0.01, 0.1] },
+    checks: (c) => {
+      const net = nets(c.board);
+      const lit = litLeds(c).find((p) => p.color === "rouge");
+      const i = lit ? ma(c, lit.id) : 0;
+      const l = ofKind(c, "inductor")[0];
+      const mes = !!l && c.log.some((m) => m.mode === "ohm" && !m.power && m.value >= 150 && m.value <= 250 && [net(m.red), net(m.black)].sort().join() === [net(l.a), net(l.b)].sort().join());
+      return [
+        { label: "Résistance de la bobine mesurée à l'ohmmètre (150 à 250 Ω)", ok: mes },
+        { label: "La LED rouge s'allume à travers la bobine", ok: !!lit && !!l && Math.abs(c.sim.parts[l.id]?.current ?? 0) > 0.001 },
+        { label: "Courant entre 8 et 15 mA", ok: i >= 8 && i <= 15 },
+      ];
+    },
+    xpPerStar: 40,
+  },
+  {
+    id: "bobine-filtre", difficulty: "difficile", chapitre: 5,
+    title: "La bobine qui lisse", client: "Radio-club",
+    brief: "Le GBF sort des créneaux de 0 à 10 V à 5 kHz. Bobine de 100 mH en série depuis T+, résistance vers T− : la bobine freine les variations et lisse le courant. Sur la résistance, l'ondulation doit tomber à 2 V crête à crête au plus, avec une moyenne d'au moins 2 V.",
+    tips: ["τ = L / R(total) : plus τ est longue devant la demi-période (0,1 ms), plus c'est lisse.", "Mais la moyenne vaut 5 V × R / (R + 250 Ω) : une résistance trop faible ne laisse presque rien.", "Cherche le compromis."],
+    start: [],
+    tray: { resistors: [100, 220, 330, 470, 1000], leds: [], inductors: [0.1] },
+    gen: GBF("square", 5, 5000, "GBF ⊓ 5 kHz · 0–10 V", 5),
+    scope: true,
+    checks: (c) => {
+      const st = c.scope?.stats;
+      const net = nets(c.board);
+      const l = ofKind(c, "inductor")[0];
+      const serie = !!l && [net(l.a), net(l.b)].includes(net("T+"));
+      const onR = serie && scopeOn(c, (tip) => tip !== net("T+") && [net(l.a), net(l.b)].includes(tip) && ofKind(c, "resistor").some((r) => [net(r.a), net(r.b)].includes(tip) && [net(r.a), net(r.b)].includes(net("T-"))));
+      return [
+        { label: "Bobine depuis T+, résistance vers T−, sonde entre les deux", ok: onR },
+        { label: "Ondulation de 2 V crête à crête au plus", ok: onR && !!st && st.pp <= 2 },
+        { label: "Moyenne d'au moins 2 V", ok: onR && !!st && st.mean >= 2 },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "zener-etabli", difficulty: "moyen", chapitre: 6,
+    title: "Le 5 V stabilisé", client: "Radio-club",
+    brief: "Le préampli de ta radio veut 5 V stables, tirés de la pile 9 V. Monte une résistance et la bonne zener : cathode côté +, elle travaille en inverse. Le courant dans la zener doit rester entre 5 et 20 mA, et le voltmètre doit lire entre 4,8 et 5,4 V à ses bornes. Attention, le bac contient plusieurs zeners et une diode ordinaire.",
+    tips: ["Une zener se branche à l'envers : la bague noire (cathode) vers le +.", "I = (9 − 5,1) / R.", "Une diode ordinaire à l'envers ne laisse rien passer, et une zener à l'endroit fait une simple diode (0,7 V)."],
+    start: [],
+    tray: { resistors: [100, 220, 330, 1000, 4700], leds: [], zeners: [3.3, 5.1, 6.8], diodes: true },
+    checks: (c) => {
+      const net = nets(c.board);
+      const z = ofKind(c, "diode").find((d) => d.zener && -(c.sim.parts[d.id]?.current ?? 0) * 1000 >= 5 && -(c.sim.parts[d.id]?.current ?? 0) * 1000 <= 20);
+      return [
+        { label: "Une zener en inverse, traversée par 5 à 20 mA", ok: !!z && c.board.power },
+        { label: "Voltmètre aux bornes de la zener : 4,8 à 5,4 V, sous tension", ok: !!z && c.log.some((m) => m.mode === "V" && m.power && Math.abs(m.value) >= 4.8 && Math.abs(m.value) <= 5.4 && [net(m.red), net(m.black)].sort().join() === [net(z.a), net(z.b)].sort().join()) },
+        { label: "Aucune résistance surchargée", ok: noOverload(c) && noDead(c) },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "ecreteur-etabli", difficulty: "difficile", chapitre: 6,
+    title: "L'écrêteur à diodes", client: "Radio-club",
+    brief: "Le GBF sort un sinus de 10 V crête à crête à 1 kHz : trop fort pour l'entrée de la radio. Écrête-le symétriquement à environ ± 0,7 V avec une résistance série et deux diodes tête-bêche vers T−. À l'écran, entre 1,1 et 1,8 V crête à crête, centré sur 0, sans griller de diode (30 mA au plus).",
+    tips: ["Chaque diode conduit dans un sens au-delà de 0,7 V : deux diodes tête-bêche limitent les deux alternances.", "La résistance série limite le courant dans les diodes : (5 − 0,7) / R.", "Sonde sur le point commun résistance-diodes."],
+    start: [],
+    tray: { resistors: [47, 470, 1000, 10000], leds: [], zeners: [3.3, 5.1], diodes: true },
+    gen: GBF("sine", 5, 1000, "GBF ∿ 1 kHz · 10 V cc"),
+    scope: true,
+    checks: (c) => {
+      const st = c.scope?.stats;
+      const net = nets(c.board);
+      const ds = ofKind(c, "diode").filter((d) => !d.zener);
+      const tete = ds.some((d) => ds.some((e) => e !== d && net(d.a) === net(e.b) && net(d.b) === net(e.a)));
+      const on = tete && scopeOn(c, (tip) => tip !== net("T+") && ds.some((d) => [net(d.a), net(d.b)].includes(tip)));
+      return [
+        { label: "Deux diodes tête-bêche", ok: tete },
+        { label: "Sonde sur les diodes, masse sur T−", ok: on },
+        { label: "Entre 1,1 et 1,8 V crête à crête, centré sur 0", ok: on && !!st && st.pp >= 1.1 && st.pp <= 1.8 && Math.abs(st.mean) < 0.2 },
+        { label: "Aucune diode grillée", ok: noDead(c) && ds.length >= 2 },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "passe-haut-oscillo", difficulty: "moyen", chapitre: 7,
+    title: "Le condensateur de liaison", client: "Radio-club",
+    brief: "Le préampli sort un sinus de 4 V crête à crête à 1 kHz, posé sur 5 V de continu. Le haut-parleur ne veut que l'alternatif. Un condensateur en série depuis T+, une résistance vers T− : à l'écran, la moyenne doit tomber sous 0,3 V et au moins 3,6 V crête à crête doivent passer.",
+    tips: ["Le condensateur bloque le continu et laisse passer l'alternatif au-dessus de fc = 1 / (2π R C).", "Pour garder 90 % à 1 kHz, place fc vers 500 Hz ou plus bas.", "Un électrolytique se pose + côté T+ (c'est là que le continu est le plus haut)."],
+    start: [],
+    tray: { resistors: [1000, 10000, 100000], leds: [], caps: [1e-9, 10e-9, 100e-9, 1e-6] },
+    gen: GBF("sine", 2, 1000, "Préampli · 1 kHz + 5 V continu", 5),
+    scope: true,
+    checks: (c) => {
+      const st = c.scope?.stats;
+      const net = nets(c.board);
+      const on = scopeOn(c, (tip) => tip !== net("T+") && ofKind(c, "capacitor").some((k) => [net(k.a), net(k.b)].includes(tip)) && ofKind(c, "capacitor").some((k) => [net(k.a), net(k.b)].includes(net("T+"))));
+      return [
+        { label: "Condensateur en série depuis T+, sonde après lui, masse sur T−", ok: on },
+        { label: "Moyenne sous 0,3 V (le continu est bloqué)", ok: on && !!st && Math.abs(st.mean) < 0.3 },
+        { label: "Au moins 3,6 V crête à crête (90 % du signal)", ok: on && !!st && st.pp >= 3.6 },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "coude-3db", difficulty: "difficile", chapitre: 7,
+    title: "Trouver −3 dB", client: "Radio-club",
+    brief: "Le GBF sort un sinus de 10 V crête à crête à 1 kHz. Monte un passe-bas RC dont la fréquence de coupure tombe sur 1 kHz : à l'écran, sur le condensateur, le signal doit valoir 70 % de l'entrée, entre 6,6 et 7,6 V crête à crête.",
+    tips: ["À la coupure, il reste 1/√2 ≈ 0,707 de l'amplitude : −3 dB.", "fc = 1 / (2π R C) = 1 kHz, donc R C ≈ 0,16 ms.", "Plusieurs couples du bac conviennent, à toi d'en trouver un."],
+    start: [],
+    tray: { resistors: [1000, 1500, 2200, 3300, 4700], leds: [], caps: [22e-9, 47e-9, 68e-9, 100e-9, 150e-9] },
+    gen: GBF("sine", 5, 1000, "GBF ∿ 1 kHz · 10 V cc"),
+    scope: true,
+    checks: (c) => {
+      const st = c.scope?.stats;
+      const net = nets(c.board);
+      const on = scopeOn(c, (tip) => tip !== net("T+") && ofKind(c, "capacitor").some((k) => [net(k.a), net(k.b)].includes(tip) && [net(k.a), net(k.b)].includes(net("T-"))));
+      return [
+        { label: "Sonde sur le condensateur, masse sur T−", ok: on },
+        { label: "Entre 6,6 et 7,6 V crête à crête (−3 dB)", ok: on && !!st && st.pp >= 6.6 && st.pp <= 7.6 },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "detecteur-etabli", difficulty: "difficile", chapitre: 8,
+    title: "Le détecteur sur l'établi", client: "Radio-club",
+    brief: "Le GBF joue une station déjà accordée : une porteuse à 5 kHz modulée par un son à 100 Hz. Monte le détecteur : la diode depuis T+, puis R et C en parallèle vers T−. Il doit suivre l'enveloppe sans garder la porteuse : τ = RC entre 0,4 et 2 ms, et une sortie d'au moins 1,5 V en moyenne.",
+    tips: ["La diode garde les crêtes positives, le condensateur les retient, la résistance le vide.", "τ ≫ une période de porteuse (0,2 ms), τ ≪ une période du son (10 ms).", "Sonde sur la cathode de la diode."],
+    start: [],
+    tray: { resistors: [1000, 10000, 100000], leds: [], caps: [10e-9, 100e-9, 1e-6], diodes: true },
+    gen: { wave: { shape: "sine", peak: 4, freq: 5000, am: { freq: 100, depth: 0.5 } }, ohms: 50, label: "Station accordée · 5 kHz modulée à 100 Hz" },
+    scope: true,
+    checks: (c) => {
+      const st = c.scope?.stats;
+      const net = nets(c.board);
+      const d = ofKind(c, "diode").find((x) => !x.zener && net(x.a) === net("T+"));
+      const t = tau(c);
+      const on = !!d && scopeOn(c, (tip) => tip === net(d.b));
+      return [
+        { label: "Diode depuis T+ (anode côté T+)", ok: !!d },
+        { label: `τ = RC entre 0,4 et 2 ms${t ? ` (${(t * 1000).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ms)` : ""}`, ok: t >= 0.4e-3 && t <= 2e-3 },
+        { label: "Sonde sur la sortie du détecteur, masse sur T−", ok: on },
+        { label: "Sortie d'au moins 1,5 V en moyenne", ok: on && !!st && st.mean >= 1.5 },
+      ];
+    },
+    xpPerStar: 100,
+  },
 ];
 
 /** Accord sur l'établi : on fait jouer chaque station seule et on compare ce que voit l'oscilloscope. */
@@ -831,6 +1027,8 @@ function selectivite(board: Board, tip: HoleId, gnd: HoleId) {
 
 // Le fil rouge du niveau 1 : chaque montage sert la radio, son titre et son client le disent.
 for (const m of MONTAGES) { const f = MONTAGES_RADIO[m.id]; if (f) Object.assign(m, f); }
+// Épreuves retirées en v4.5 : on les enlève de la liste.
+for (const id of RETIRES.montages) { const i = MONTAGES.findIndex((m) => m.id === id); if (i >= 0) MONTAGES.splice(i, 1); }
 MONTAGES.push(...MONTAGES_BJT, ...MONTAGES_FET, ...MONTAGES_AOP);
 
 /** Ordre d'affichage et du parcours : par difficulté. */

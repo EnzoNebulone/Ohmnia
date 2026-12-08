@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 4.5.0
+
+Le niveau 1 harmonisé : des sections de même poids, plus de liberté sur l'établi, et chaque élément du cours pratiqué quelque part.
+
+- **Sections équilibrées** : chaque section a maintenant 2 à 3 défis, 3 à 5 missions et 2 à 4 montages 3D (avant : de 1 à 10 missions selon la section). Les défis passent en tête de section, juste après la leçon.
+- **Allègement** : 17 missions et 3 montages retirés parce qu'ils faisaient doublon (cabane, voyant de tableau, référence, piles série et parallèle, anti-inversion, lampe USB, escalier, deux mains, sonnette, moteur témoin, marche-arrêt, feu bicolore, banc prêt, voyant 24 V ; rails du bas, deux LED en série, LED blanches en série). Les défis Courant, Résistance, Tension et Puissance sont fusionnés en « Loi d'Ohm et puissance ».
+- **Nouvelles missions de schéma (11)** : seuil logique, dérivateur, intégrateur, retard logique, passe-bas RL, restauration du continu, doubleur de tension, câble qui désaccorde, anti-ronflement, passe-bande RC, filtre à composants marqués.
+- **Nouveaux montages 3D (9)** : atténuateur à l'oscilloscope, dérivateur, bobine en continu, bobine qui lisse, zener (nouvelle pièce dans le bac), écrêteur à deux diodes, passe-haut, coude à −3 dB, détecteur AM sur la plaque.
+- **Nouveaux défis (8)** : Lire un schéma, Unités et notations, Décibels et amplitudes, Condensateurs, Impédance et réactance, Accord et sélectivité, Énergie magnétique, Loi d'Ohm et puissance.
+- **Plus de choix dans les bacs** : valeurs voisines, LED et condensateurs leurres, deux bobines, zeners parmi les diodes. Il faut choisir, plus seulement poser.
+- **Couverture du cours** : chaque sous-section des leçons 1.1 à 1.10 est pratiquée dans un défi, une mission, un montage, un boss ou la certification. 20 questions de boss ajoutées pour la théorie pure (thermistance, Norton, sources de courant, niveaux logiques, temps de montée, snubber, OU à diodes, puissance réactive, découplage, pôles, câble d'antenne, connecteurs, sonde ×10, code date).
+
 ## 4.4.0
 
 Plus de challenge au niveau 1, et une radio qui grandit vraiment d'une épreuve à l'autre.

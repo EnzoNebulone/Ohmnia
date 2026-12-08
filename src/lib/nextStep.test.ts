@@ -16,16 +16,17 @@ describe("prochaine étape", () => {
     expect(nextStep({ ...EMPTY_PROGRESS, read: [ORDER[0]] }).href).toBe(`/niveau/1/cours?f=${ORDER[1] + 1}`);
   });
   it("enchaîne les premiers schémas, puis la section suivante et ses défis", () => {
-    expect(nextStep(ch1).href).toBe("/niveau/1/missions?m=sch-torche");
-    const ch2 = { ...ch1, read: upTo(2), quizPassed: [1, 2], missions: { "sch-torche": 2, cabane: 2, ventilo: 2, "mesure-courant": 2, "sch-plan-club": 2 }, montages: { "mesure-pile": 1, ohmmetre: 1, courant: 1 } };
-    expect(nextStep(ch2).href).toBe("/niveau/1/defi?d=courant");
+    expect(nextStep(ch1).href).toBe("/niveau/1/defi?d=unites");
+    expect(nextStep({ ...ch1, defiRecords: { unites: 7, schemas: 7 } }).href).toBe("/niveau/1/missions?m=sch-torche");
+    const ch2 = { ...ch1, read: upTo(2), quizPassed: [1, 2], defiRecords: { unites: 7, schemas: 7 }, missions: { "sch-torche": 2, ventilo: 2, "mesure-courant": 2, "deux-lampes": 2, "sch-plan-club": 2 }, montages: { "mesure-pile": 1, ohmmetre: 1, courant: 1, "premiere-led": 1 } };
+    expect(nextStep(ch2).href).toBe("/niveau/1/defi?d=ohm");
   });
   it("garde les sections fermées tant qu'on ne les a pas atteintes", () => {
     expect(sectionOpen(EMPTY_PROGRESS, "cours")).toBe(true);
     expect(sectionOpen(EMPTY_PROGRESS, "missions")).toBe(false);
-    expect(sectionOpen(ch1, "missions")).toBe(true);
-    expect(sectionOpen(ch1, "defi")).toBe(false);
-    expect(sectionOpen({ ...ch1, read: upTo(2), quizPassed: [1, 2] }, "defi")).toBe(true);
+    expect(sectionOpen(ch1, "defi")).toBe(true);
+    expect(sectionOpen(ch1, "missions")).toBe(false);
+    expect(sectionOpen({ ...ch1, defiRecords: { unites: 7, schemas: 7 } }, "missions")).toBe(true);
     expect(FICHES.length + QUIZ.length).toBeGreaterThan(40);
   });
 });

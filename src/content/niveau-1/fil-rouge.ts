@@ -68,6 +68,18 @@ export const MISSIONS_RADIO: Record<string, FilRouge> = {
   "passe-bande": { title: "Le passe-bande RLC", client: "Ta radio · filtres", radio: "Un RLC série ne laisse passer qu'une bande autour de sa résonance : le principe même de l'accord." },
   rejecteur: { title: "Le piège à sifflement", client: "Épreuve du module · Accord et filtres", radio: "Un LC série vers la masse avale une seule fréquence : le piège qui chasse un sifflement de la radio." },
   selectivite: { title: "Une seule station à la fois", client: "Épreuve du module · Récepteur", radio: "Ton circuit d'accord reçoit l'antenne : la résistance d'antenne règle la finesse du pic. Une station, pas deux." },
+  // v4.5 · sections équilibrées
+  "seuil-logique": { title: "Le seuil du voyant d'émission", client: "Ta radio · façade", radio: "Une entrée logique lit « 1 » au-dessus d'un seuil : un diviseur place le signal du bon côté." },
+  derivateur: { title: "Le détecteur de fronts", client: "Radio-club · banc d'essai", radio: "Un CR qui ne garde que les fronts : chaque top d'horloge devient une impulsion brève." },
+  integrateur: { title: "Le moyenneur", client: "Ta radio · audio", radio: "Un RC très lent qui ne garde que la moyenne des créneaux : un intégrateur, cousin du filtre du détecteur." },
+  "retard-logique": { title: "Le retard de mise en route", client: "Ta radio · alimentation", radio: "Le module audio démarre après l'alimentation : un RC retarde le passage du seuil." },
+  "rl-passe-bas": { title: "Le filtre à bobine", client: "Ta radio · alimentation", radio: "Une bobine en série laisse passer le continu et freine les parasites : un passe-bas RL." },
+  "restauration-continu": { title: "Recentrer le signal", client: "Ta radio · entrée", radio: "Un condensateur et une diode remontent un signal alternatif au-dessus de zéro : la restauration du continu." },
+  doubleur: { title: "Le doubleur de tension", client: "Radio-club · banc d'essai", radio: "Deux diodes et deux condensateurs tirent du transformateur près du double de sa crête." },
+  "anti-ronflement": { title: "Chasser le ronflement", client: "Ta radio · contrôle", radio: "Le secteur fait ronfler la radio : un filtre choisi avec des composants lus sur leur marquage." },
+  "passe-bande-rc": { title: "La bande audio", client: "Ta radio · audio", radio: "Un passe-haut puis un passe-bas RC : ne garder que la voix, ni le grave du secteur ni le sifflement." },
+  "cable-accord": { title: "Le câble qui désaccorde", client: "Ta radio · antenne", radio: "Le câble d'antenne est un condensateur caché : compte-le, ou la radio ne tombe plus sur la station." },
+  "marquages-filtre": { title: "Le filtre du kit muet", client: "Ta radio · kit", radio: "Les composants du filtre ne sont repérés que par leurs anneaux et leurs codes : lis-les, puis câble." },
   // Certification
   "radio-complete": { title: "Assemble ta radio AM", client: "Certification · Fondements", radio: "Tous les modules réunis : accord, détecteur, voyant. La radio doit capter la bonne station : c'est ta certification." },
 };
@@ -100,5 +112,26 @@ export const MONTAGES_RADIO: Record<string, FilRouge> = {
   "led-inversee": { title: "Dépannage : le voyant muet", client: "Ta radio · dépannage", radio: "Un voyant de la radio reste éteint : trouve pourquoi." },
   "code-couleur": { title: "Lire le code couleur", client: "Ta radio · kit", radio: "Les sachets du kit ont perdu leurs étiquettes : seul le code couleur dit la valeur." },
   panne: { title: "Dépannage : une LED reste éteinte", client: "Épreuve du module · Sonde ×10, contrôle", radio: "Une radio qui ne marche pas du premier coup, c'est normal : méthode de recherche de panne." },
+  // v4.5 · sections équilibrées
+  "attenuateur-oscillo": { title: "Atténuer avant l'entrée", client: "Ta radio · entrée", radio: "Le générateur sort trop fort pour l'entrée de la radio : un diviseur par cinq, vérifié à l'oscilloscope." },
+  "derivateur-oscillo": { title: "Les fronts à l'oscilloscope", client: "Radio-club · banc d'essai", radio: "Un CR rapide transforme des créneaux en pointes : choisis R et C dans le bac pour la bonne constante de temps." },
+  "bobine-continu": { title: "La bobine en continu", client: "Ta radio · bobine d'antenne", radio: "En continu, une bobine n'est qu'un fil résistant : mesure-la, puis fais passer le courant d'un voyant." },
+  "bobine-filtre": { title: "La bobine qui lisse", client: "Ta radio · alimentation", radio: "Une bobine en série et un condensateur arrêtent l'ondulation rapide : il ne reste que le continu." },
+  "zener-etabli": { title: "La tension de référence", client: "Ta radio · alimentation", radio: "Une zener garde 5 V quoi que fasse la pile : trouve la bonne dans le bac, et la bonne résistance." },
+  "ecreteur-etabli": { title: "Protéger l'entrée", client: "Ta radio · entrée", radio: "Deux diodes tête-bêche coupent tout ce qui dépasse 0,6 V : l'entrée de la radio ne craint plus rien." },
+  "passe-haut-oscillo": { title: "Bloquer le continu", client: "Ta radio · audio", radio: "Un condensateur de liaison ne laisse passer que l'alternatif : le signal repart centré sur zéro." },
+  "coude-3db": { title: "Trouver le coude à −3 dB", client: "Ta radio · filtres", radio: "Règle le filtre pour que le signal tombe juste à 70 % : la fréquence de coupure, mesurée pour de vrai." },
+  "detecteur-etabli": { title: "Le détecteur AM sur la plaque", client: "Ta radio · détecteur", radio: "Diode, condensateur et résistance : la porteuse s'efface, le son reste. Le cœur de ta radio, monté pour de vrai." },
   "resistance-court": { title: "Contrôle avant mise sous tension", client: "Ta radio · dépannage", radio: "Avant d'alimenter la radio terminée, on cherche les courts-circuits à l'ohmmètre." },
+};
+
+/**
+ * v4.5 : épreuves retirées du niveau 1 pour équilibrer les sections (doublons, ou fondues dans d'autres).
+ * Elles ne sont plus proposées ; leur contenu est repris ailleurs.
+ */
+export const RETIRES = {
+  missions: ["cabane", "temoin", "sch-reference", "resistance-puissance", "piles-serie", "piles-parallele", "anti-inversion", "usb", "escalier", "sch-deux-mains", "sch-sonnette", "deux-commandes", "moteur-temoin", "marche-arret", "feu-bicolore", "presse-pret", "led-24v"],
+  montages: ["rails-bas", "deux-serie", "blanches-serie"],
+  /** Fondus dans « La loi d'Ohm dans tous les sens ». */
+  defis: ["courant", "resistance", "tension", "puissance"],
 };

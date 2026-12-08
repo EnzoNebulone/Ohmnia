@@ -3,7 +3,7 @@
  * Chaque mission se décrit par ce qu'il faut poser et ce que le montage doit faire
  * pour chaque position des interrupteurs ; la correction est commune à toutes.
  */
-import { MISSIONS_RADIO } from "@/content/niveau-1/fil-rouge";
+import { MISSIONS_RADIO, RETIRES } from "@/content/niveau-1/fil-rouge";
 import { LEDS, type LedColor } from "./leds";
 import { labels, nodesOf, simulate, simulateTime, type SKind, type SPart, type Sheet, type SimOpts, type SimState, type TimeSim } from "./schema";
 import type { OpModel, Wave } from "./circuit";
@@ -584,7 +584,9 @@ const BASE: ConceptionMission[] = [
 
 /** Le fil rouge du niveau 1 : chaque mission sert la radio, son titre et son client le disent. */
 const radio = (m: ConceptionMission): ConceptionMission => ((m.level ?? 1) === 1 && MISSIONS_RADIO[m.id] ? { ...m, ...MISSIONS_RADIO[m.id] } : m);
-export const CONCEPTIONS: ConceptionMission[] = [...BASE, ...AVANCEES, ...BJT_CONCEPTIONS, ...FET_CONCEPTIONS, ...AOP_CONCEPTIONS].map(radio);
+/** Toutes les missions, y compris celles retirées du jeu (gardées pour les tests de non-régression du moteur). */
+export const ALL_CONCEPTIONS: ConceptionMission[] = [...BASE, ...AVANCEES, ...BJT_CONCEPTIONS, ...FET_CONCEPTIONS, ...AOP_CONCEPTIONS].map(radio);
+export const CONCEPTIONS: ConceptionMission[] = ALL_CONCEPTIONS.filter((m) => !RETIRES.missions.includes(m.id));
 
 /** Les missions d'une difficulté, dans l'ordre. */
 export const conceptionsOf = (d: Difficulte) => CONCEPTIONS.filter((m) => m.difficulty === d);

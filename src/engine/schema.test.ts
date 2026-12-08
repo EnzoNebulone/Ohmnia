@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canPlace, danglingEnds, junctions, sheetOf, simulate, thirdPoint, type Pt, type SKind, type SPart } from "./schema";
-import { CONCEPTIONS, DIFFICULTES, gradeConception, type ConceptionMission, type Variant } from "./conceptions";
+import { ALL_CONCEPTIONS as CONCEPTIONS, DIFFICULTES, gradeConception, type ConceptionMission, type Variant } from "./conceptions";
 import { E12 } from "./e12";
 import { LEDS, type LedColor } from "./leds";
 

@@ -86,6 +86,9 @@ export const BOSS_1: BossContent[] = [
   {
     level: 1, chapter: 2, name: "Le Diviseur", pitch: "Il découpe les tensions au dixième de volt et ne pardonne pas une pile qui débite pour rien.",
     quiz: [
+      { question: "Une thermistance CTN (10 kΩ à 25 °C) en haut d'un pont, 10 kΩ fixe en bas, sur 5 V. La pièce se réchauffe. La tension de sortie :", options: ["Monte : la CTN perd de la résistance", "Baisse : la CTN gagne de la résistance", "Ne bouge pas : le pont est équilibré", "S'inverse"], answer: 0, explain: "CTN = coefficient de température négatif : plus chaud, moins de résistance en haut, donc plus de tension sur la résistance du bas. C'est le cœur de l'alarme « Il fait trop chaud »." },
+      { question: "Une source de courant parfaite de 2 mA alimente 1 kΩ, puis on remplace par 3 kΩ. La tension à ses bornes :", options: ["2 V puis 6 V", "2 V puis 2 V", "6 V puis 2 V", "Elle reste à la tension de la pile"], answer: 0, explain: "Une source de courant impose I, la tension s'adapte : U = R × I = 2 V, puis 6 V (tant qu'elle a la tension de réserve pour le faire)." },
+      { question: "Le modèle de Thévenin d'un montage est 10 V en série avec 1 kΩ. Son équivalent de Norton :", options: ["10 mA en parallèle avec 1 kΩ", "10 mA en série avec 1 kΩ", "1 mA en parallèle avec 10 kΩ", "10 V en parallèle avec 1 kΩ"], answer: 0, explain: "Norton = courant de court-circuit (10 V / 1 kΩ = 10 mA) en parallèle avec la même résistance interne." },
       { question: "Trois résistances de 6 kΩ en parallèle, en série avec 1 kΩ. Résistance équivalente ?", options: ["3 kΩ", "19 kΩ", "7 kΩ", "2 kΩ"], answer: 0, explain: "6 kΩ ∥ 6 kΩ ∥ 6 kΩ = 2 kΩ, plus 1 kΩ en série : 3 kΩ." },
       { question: "Un pont 10 kΩ / 10 kΩ sur 12 V alimente une charge de 10 kΩ sur la résistance du bas. Tension de la charge ?", options: ["4 V", "6 V", "3 V", "8 V"], answer: 0, explain: "10 kΩ ∥ 10 kΩ = 5 kΩ. 12 × 5 / 15 = 4 V : la charge fait chuter le pont." },
       { question: "Le modèle de Thévenin du pont 10 kΩ / 10 kΩ sur 12 V vaut :", options: ["6 V en série avec 5 kΩ", "12 V en série avec 20 kΩ", "6 V en série avec 10 kΩ", "12 V en série avec 5 kΩ"], answer: 0, explain: "Uth = 12 × 10/20 = 6 V ; Rth = 10 kΩ ∥ 10 kΩ = 5 kΩ." },
@@ -137,6 +140,9 @@ export const BOSS_1: BossContent[] = [
   {
     level: 1, chapter: 3, name: "L'Oscillateur fou", pitch: "Crête, efficace, décibels, décalage : il change de forme à chaque seconde et attend qu'on le dompte.",
     quiz: [
+      { question: "Une impulsion de 2 µs revient toutes les 100 µs. Rapport cyclique ?", options: ["2 %", "20 %", "50 %", "0,2 %"], answer: 0, explain: "Rapport cyclique = durée haute / période = 2 / 100 = 2 %." },
+      { question: "Une sortie logique 3,3 V attaque une entrée alimentée en 5 V qui exige au moins 3,5 V pour lire un « 1 ». Résultat ?", options: ["Le « 1 » n'est pas garanti : il faut adapter les niveaux", "Tout va bien, 3,3 V est un « 1 » partout", "L'entrée lit un « 0 » franc", "La sortie 3,3 V est détruite"], answer: 0, explain: "3,3 V reste sous le seuil haut garanti de 3,5 V : zone indéterminée. On passe par un adaptateur de niveaux." },
+      { question: "Un front met 35 ns pour passer de 10 % à 90 %. Bande passante approximative du système ?", options: ["10 MHz", "35 MHz", "1 MHz", "100 MHz"], answer: 0, explain: "Règle pratique : bande passante ≈ 0,35 / temps de montée = 0,35 / 35 ns = 10 MHz." },
       { question: "Un sinus a 12 V crête à crête. Sa valeur efficace ?", options: ["4,24 V", "8,49 V", "6 V", "17 V"], answer: 0, explain: "Crête = 6 V ; efficace = 6 / √2 ≈ 4,24 V." },
       { question: "Un carré symétrique de ±5 V. Sa valeur efficace ?", options: ["5 V", "3,54 V", "2,5 V", "7,07 V"], answer: 0, explain: "Le carré vaut toujours ±5 V : son carré vaut 25 en permanence, l'efficace est 5 V." },
       { question: "Un triangle de 3 V crête, centré sur 0. Sa valeur efficace ?", options: ["1,73 V", "2,12 V", "3 V", "1,5 V"], answer: 0, explain: "Pour un triangle, Ueff = crête / √3 = 3 / 1,732 ≈ 1,73 V." },
@@ -198,6 +204,8 @@ export const BOSS_1: BossContent[] = [
   {
     level: 1, chapter: 4, name: "La Charge lente", pitch: "Elle compte en constantes de temps et en logarithmes. Une milliseconde de trop et elle te rattrape.",
     quiz: [
+      { question: "Un courant constant de 1 mA charge un condensateur de 1 µF. Pente de la rampe ?", options: ["1 V par milliseconde", "1 V par seconde", "1 mV par milliseconde", "1 000 V par milliseconde"], answer: 0, explain: "dV/dt = I / C = 0,001 / 0,000001 = 1 000 V/s, soit 1 V/ms. Une source de courant fait une rampe bien droite." },
+      { question: "Pourquoi ajoute-t-on un 100 nF céramique à côté d'un gros électrolytique de 1 000 µF ?", options: ["L'électrolytique a trop d'inductance et de résistance série aux hautes fréquences", "Pour augmenter la capacité totale", "Pour protéger l'électrolytique d'une inversion", "Pour qu'il se décharge plus vite"], answer: 0, explain: "Un condensateur réel a une résistance (ESR) et une inductance (ESL) série. Le petit céramique reste efficace là où le gros chimique ne l'est plus." },
       { question: "Un condensateur de 10 µF chargé sous 9 V stocke une énergie de :", options: ["405 µJ", "90 µJ", "810 µJ", "45 µJ"], answer: 0, explain: "E = ½ C U² = 0,5 × 10⁻⁵ × 81 = 4,05 × 10⁻⁴ J." },
       { question: "RC = 1 s, charge sous 10 V depuis 0. Tension après 2 s ?", options: ["8,65 V", "6,32 V", "9,5 V", "7,5 V"], answer: 0, explain: "U = 10 × (1 − e⁻²) = 10 × 0,865 = 8,65 V." },
       { question: "Combien de temps pour charger à 50 % ?", options: ["0,69 RC", "0,5 RC", "RC", "1,39 RC"], answer: 0, explain: "1 − e^(−t/RC) = 0,5 donne t = RC × ln 2 ≈ 0,69 RC." },
@@ -259,6 +267,7 @@ export const BOSS_1: BossContent[] = [
   {
     level: 1, chapter: 5, name: "Le Bobineur", pitch: "Il stocke l'énergie dans un champ et la recrache à la coupure. Sa constante, c'est L sur R.",
     quiz: [
+      { question: "On veut voir un haut-parleur de 8 Ω comme une charge de 800 Ω. Rapport de spires du transformateur ?", options: ["10:1", "100:1", "3,16:1", "8:1"], answer: 0, explain: "L'impédance se transforme comme n² : 800 / 8 = 100, donc n = √100 = 10." },
       { question: "Une bobine de 100 mH et une résistance totale de 100 Ω. Constante de temps ?", options: ["1 ms", "10 s", "0,1 ms", "10 ms"], answer: 0, explain: "τ = L / R = 0,1 / 100 = 1 ms." },
       { question: "Une bobine de 10 mH voit son courant chuter de 100 mA en 1 µs. Tension induite ?", options: ["1 000 V", "1 V", "10 V", "100 V"], answer: 0, explain: "U = L × di/dt = 0,01 × 0,1 / 10⁻⁶ = 1 000 V : la surtension de coupure." },
       { question: "Un transformateur 230 V / 12 V, rapport de spires primaire/secondaire ≈ :", options: ["19", "12", "230", "0,05"], answer: 0, explain: "N1/N2 = U1/U2 = 230/12 ≈ 19." },
@@ -321,6 +330,8 @@ export const BOSS_1: BossContent[] = [
   {
     level: 1, chapter: 6, name: "Le Clapet", pitch: "Un sens pour passer, l'autre pour bloquer. Il écrête, il redresse, et il double les tensions quand on le croit perdu.",
     quiz: [
+      { question: "À quoi sert un réseau RC « snubber » aux bornes d'un contact qui coupe une bobine ?", options: ["Absorber la surtension et limiter l'arc du contact", "Accélérer la coupure du courant", "Filtrer le 50 Hz du secteur", "Mesurer le courant de la bobine"], answer: 0, explain: "À l'ouverture, la bobine veut garder son courant : le RC lui offre un chemin, la surtension reste raisonnable et le contact ne crame pas." },
+      { question: "Une pile de 9 V et un bloc de 12 V alimentent la même charge, chacun par sa propre diode (OU à diodes). Qui débite ?", options: ["Le bloc 12 V seul : la diode de la pile est bloquée", "Les deux, à parts égales", "La pile seule", "Aucun : les diodes s'opposent"], answer: 0, explain: "La charge monte à 12 − 0,6 ≈ 11,4 V : la cathode de la diode de la pile est plus haute que son anode, elle est bloquée. Débranche le bloc, la pile prend le relais sans coupure." },
       { question: "Redressement double alternance d'un 12 V~ par pont de diodes (2 × 0,7 V). Crête en sortie ?", options: ["15,6 V", "17 V", "16,3 V", "12 V"], answer: 0, explain: "17 V crête moins deux chutes de diode : 17 − 1,4 = 15,6 V." },
       { question: "Ondulation d'un redresseur double alternance (50 Hz), 100 mA, 2 200 µF ?", options: ["≈ 0,45 V", "≈ 0,9 V", "≈ 4,5 V", "≈ 45 mV"], answer: 0, explain: "ΔU ≈ I / (f_ond × C) = 0,1 / (100 × 0,0022) ≈ 0,45 V (f_ond = 100 Hz)." },
       { question: "Le même redresseur en simple alternance : l'ondulation devient :", options: ["Deux fois plus grande", "Deux fois plus petite", "Identique", "Nulle"], answer: 0, explain: "Le condensateur n'est rechargé que 50 fois par seconde : il se vide deux fois plus longtemps." },
@@ -385,6 +396,10 @@ export const BOSS_1: BossContent[] = [
   {
     level: 1, chapter: 7, name: "La Réactance", pitch: "Sa résistance change avec la fréquence. Elle ne laisse passer qu'une bande étroite, et seulement à ceux qui calculent.",
     quiz: [
+      { question: "Un condensateur parfait sous tension sinusoïdale consomme, en moyenne :", options: ["0 W : il rend à chaque demi-période ce qu'il a pris", "U × I", "U² / Xc", "La moitié de U × I"], answer: 0, explain: "Courant et tension sont déphasés de 90° : la puissance active vaut U × I × cos 90° = 0. On parle de puissance réactive." },
+      { question: "Charge sur 230 V qui tire 2 A, avec un déphasage de 60°. Puissance réellement consommée ?", options: ["230 W", "460 W", "398 W", "0 W"], answer: 0, explain: "P = U × I × cos φ = 230 × 2 × 0,5 = 230 W. Les 460 VA restants ne sont qu'apparents." },
+      { question: "Où place-t-on le condensateur de découplage de 100 nF d'un circuit intégré ?", options: ["Au plus près de ses broches d'alimentation", "Près de la pile", "N'importe où sur le rail", "En série dans le fil d'alimentation"], answer: 0, explain: "Le découplage fournit les pointes de courant sur place : le moindre centimètre de piste ajoute de l'inductance et annule son effet." },
+      { question: "Deux filtres passe-bas RC identiques en cascade, séparés par un tampon. Pente loin au-dessus de la coupure ?", options: ["−40 dB par décade", "−20 dB par décade", "−6 dB par décade", "−3 dB par décade"], answer: 0, explain: "Chaque pôle apporte −20 dB par décade : deux pôles, −40 dB par décade (−12 dB par octave)." },
       { question: "Réactance d'un condensateur de 100 nF à 1 kHz ?", options: ["1,59 kΩ", "159 Ω", "15,9 kΩ", "628 Ω"], answer: 0, explain: "Xc = 1 / (2π f C) = 1 / (6,283 × 1 000 × 10⁻⁷) ≈ 1 592 Ω." },
       { question: "Réactance d'une bobine de 10 mH à 10 kHz ?", options: ["628 Ω", "62,8 Ω", "100 Ω", "6,28 kΩ"], answer: 0, explain: "XL = 2π f L = 6,283 × 10⁴ × 0,01 ≈ 628 Ω." },
       { question: "Un passe-bas RC (1 kΩ, 1 µF). Fréquence de coupure ?", options: ["159 Hz", "1 kHz", "1,59 kHz", "15,9 Hz"], answer: 0, explain: "fc = 1 / (2π R C) = 1 / (6,283 × 10⁻³) ≈ 159 Hz." },
@@ -446,6 +461,7 @@ export const BOSS_1: BossContent[] = [
   {
     level: 1, chapter: 8, name: "La Porteuse", pitch: "Elle cache une voix dans 20 000 oscillations par seconde. Pour l'entendre, il faut l'éplucher sans l'abîmer.",
     quiz: [
+      { question: "Un câble coaxial ajoute 100 pF au condensateur d'accord de 100 pF. La fréquence d'accord :", options: ["Baisse d'environ 30 %", "Double", "Ne change pas", "Monte d'environ 30 %"], answer: 0, explain: "f = 1 / (2π √(LC)) : C double, f est divisée par √2 ≈ 1,41, soit environ 30 % de moins. Le câble « traduit » : il fait partie du circuit." },
       { question: "Une porteuse de 1 MHz modulée par un son de 5 kHz occupe une bande de :", options: ["10 kHz", "5 kHz", "1 MHz", "2 MHz"], answer: 0, explain: "Deux bandes latérales, de 995 à 1 005 kHz : 10 kHz de large." },
       { question: "Une porteuse de 2 V crête modulée à 50 % varie entre :", options: ["1 et 3 V crête", "0 et 4 V", "1,5 et 2,5 V", "0 et 2 V"], answer: 0, explain: "2 × (1 ± 0,5) : de 1 à 3 V crête." },
       { question: "Au-delà de 100 % de modulation, on obtient :", options: ["Une surmodulation : l'enveloppe est déformée", "Plus de volume sans défaut", "Une modulation de fréquence", "Rien de plus"], answer: 0, explain: "L'enveloppe passe par zéro et se replie : le son détecté est distordu." },
@@ -511,6 +527,8 @@ export const BOSS_1: BossContent[] = [
   {
     level: 1, chapter: 9, name: "Le Commutateur", pitch: "Il garde la façade de ta radio : contacts, relais, voyants et réglages. Une erreur de logique, et la radio reste muette.",
     quiz: [
+      { question: "Pourquoi les connecteurs d'alimentation sont-ils détrompés ?", options: ["Pour qu'on ne puisse pas les brancher à l'envers", "Pour tenir plus de courant", "Pour réduire les parasites", "Pour être moins chers"], answer: 0, explain: "Un détrompeur rend l'inversion de polarité mécaniquement impossible : c'est la protection la moins chère qui soit." },
+      { question: "Un potentiomètre monté en résistance variable limite une LED. Curseur en butée, il tombe à 0 Ω. Que faut-il prévoir ?", options: ["Une résistance fixe en série, qui limite le courant même à 0 Ω", "Rien, un potentiomètre ne descend jamais à 0 Ω", "Une diode en parallèle", "Un condensateur sur le curseur"], answer: 0, explain: "En butée, il ne reste que la LED sur la pile : elle grille. Une résistance fixe en série garde un minimum de protection." },
       { question: "Un interrupteur « DPDT » commande :", options: ["Deux circuits, chacun vers deux positions", "Un circuit, deux positions", "Deux circuits, une position", "Un seul contact momentané"], answer: 0, explain: "Double Pole (deux circuits commandés ensemble), Double Throw (deux positions chacun)." },
       { question: "Un poussoir « NC » est :", options: ["Fermé au repos, ouvert quand on appuie", "Ouvert au repos, fermé quand on appuie", "Toujours fermé", "Un inverseur"], answer: 0, explain: "NC = normalement fermé : l'appui ouvre le contact." },
       { question: "Lampe commandée depuis quatre endroits. Il faut :", options: ["Deux inverseurs et deux permutateurs (DPDT croisés)", "Quatre inverseurs", "Quatre interrupteurs en parallèle", "Deux relais"], answer: 0, explain: "Exercice 1.36 : deux SPDT aux extrémités et N − 2 DPDT câblés en croisement entre les navettes." },
@@ -557,6 +575,8 @@ export const BOSS_1: BossContent[] = [
   {
     level: 1, chapter: 10, name: "Le Faussaire", pitch: "Ses composants n'ont plus d'étiquette, seulement des anneaux et des codes. Lis-les ou perds une vie.",
     quiz: [
+      { question: "Une sonde ×10 branchée sur un oscilloscope d'entrée 1 MΩ. Quelle résistance voit le circuit mesuré ?", options: ["10 MΩ", "1 MΩ", "100 kΩ", "10 kΩ"], answer: 0, explain: "La sonde ajoute 9 MΩ en série : 10 MΩ en tout. Elle dérange dix fois moins le circuit, mais divise le signal par dix." },
+      { question: "Sous la référence d'un circuit intégré, on lit « 2318 ». C'est le plus souvent :", options: ["Le code date : 18e semaine de 2023", "La tension maximale, 23,18 V", "Le nombre de transistors", "Une deuxième référence équivalente"], answer: 0, explain: "Les fabricants marquent souvent l'année puis la semaine de fabrication (AASS). Rien à voir avec la fonction de la puce." },
       { question: "Une résistance CMS marquée « 472 » vaut :", options: ["4,7 kΩ", "472 Ω", "47 Ω", "47 kΩ"], answer: 0, explain: "47 suivi de 2 zéros : 4 700 Ω." },
       { question: "Une CMS marquée « 4R7 » vaut :", options: ["4,7 Ω", "47 Ω", "4,7 kΩ", "470 Ω"], answer: 0, explain: "Le R tient lieu de virgule : 4,7 Ω." },
       { question: "Un condensateur marqué « 224 » vaut :", options: ["220 nF", "22 nF", "224 pF", "2,2 µF"], answer: 0, explain: "22 suivi de 4 zéros en picofarads : 220 000 pF = 220 nF." },

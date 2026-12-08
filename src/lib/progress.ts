@@ -356,7 +356,7 @@ export function skills(p: Progress): Skill[] {
     { name: "Loi d'Ohm", level: 1, value: pct(0.2 * read("1.2.1") + 0.2 * read("1.2.2") + 0.2 * quiz(2) + 0.4 * defi), detail: "Section 1.2, quiz, défi" },
     { name: "Puissance et échauffement", level: 1, value: pct(0.4 * read("1.2.2") + 0.3 * defi + 0.3 * allStars), detail: "Leçon 1.2.2, défi, missions" },
     { name: "LED et résistance de limitation", level: 1, value: pct(0.2 * read("1.2.7") + 0.3 * quiz(2) + 0.5 * allStars), detail: "Section 1.2, quiz, missions" },
-    { name: "Montage en série", level: 1, value: pct((stars("escalier") + stars("sch-deux-mains") + stars("sch-guirlande")) / 3), detail: "Missions escalier, deux mains, guirlande" },
+    { name: "Montages série et parallèle", level: 1, value: pct((stars("deux-lampes") + stars("sch-deux-voyants") + stars("sch-guirlande")) / 3), detail: "Missions deux lampes, deux voyants, guirlande" },
     { name: "Lecture et conception de schémas", level: 1, value: pct(allStars), detail: `${level1.length} missions de conception` },
     { name: "Transistor en commutation", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && (["2.1", "b-inter"].includes(n.ref) || n.ref.includes("inter") || n.ref.includes("relais")))), detail: "Section 2.1, défi Interrupteur, missions de commutation" },
     { name: "Amplificateurs à transistors", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && ["2.2", "2.3", "2.4", "b-suiveur", "b-ec", "b-em"].includes(n.ref))), detail: "Sections 2.2 à 2.4, défis" },

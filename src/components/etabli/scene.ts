@@ -40,7 +40,7 @@ export interface SceneInput {
   /** Action de l'outil en main, pour le mettre en évidence. */
   tool: string;
   fuse: boolean;
-  tray: { resistors: number[]; leds: LedColor[]; caps?: number[]; inductors?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; opamps?: Q8[] };
+  tray: { resistors: number[]; leds: LedColor[]; caps?: number[]; inductors?: number[]; zeners?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; opamps?: Q8[] };
   /** Générateur à la place de la pile (son affichage), ou null pour la pile 9 V. */
   gen?: string | null;
   /** Oscilloscope sur la table : où sont la pointe et la pince de masse. */
@@ -556,12 +556,13 @@ export class EtabliScene {
         const eb = mid.clone().addScaledVector(dir, bodyLen / 2).setY(y);
         g.add(this.leg(a, ea), this.leg(b, eb));
         const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, bodyLen - 0.35, 6, 12), new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.4 }));
+        // Zener : verre orangé, bague noire ; diode de redressement : noire, bague grise.
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, bodyLen - 0.35, 6, 12), p.zener ? new THREE.MeshStandardMaterial({ color: 0xd9822b, roughness: 0.2, transparent: true, opacity: 0.85 }) : new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.4 }));
         body.position.copy(mid).setY(y);
         body.quaternion.copy(q);
         body.castShadow = true;
-        // Bague grise : la cathode.
-        const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 14), new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.5 }));
+        // La bague : la cathode.
+        const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 14), new THREE.MeshStandardMaterial({ color: p.zener ? 0x111111 : 0xc8ccd2, metalness: 0.5 }));
         ring.position.copy(mid).setY(y).addScaledVector(dir, bodyLen / 2 - 0.3);
         ring.quaternion.copy(q);
         g.add(body, ring);
@@ -1111,7 +1112,7 @@ export class EtabliScene {
     base.receiveShadow = true;
     this.trayGroup.add(base);
     const y0 = FRONT_Y + 0.8;
-    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0);
+    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0);
     const rowX = (i: number) => (items <= 5 ? 4 + i * 2.4 : -2 + i * Math.min(2.4, 18 / items));
     // Bobines de fil.
     WIRE_COLORS.forEach(([c, name], i) => {
@@ -1186,6 +1187,22 @@ export class EtabliScene {
       this.trayGroup.add(tag);
       this.trayGroup.add(this.tool(g, `tool:inductor:${h}`, `Bobine ${formatHenries(h)} : clique-la, puis deux trous (pas de sens)`));
     });
+    (tray.zeners ?? []).forEach((vz, i) => {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.9, 6, 12), new THREE.MeshStandardMaterial({ color: 0xd9822b, roughness: 0.2, transparent: true, opacity: 0.85 }));
+      body.rotation.z = Math.PI / 2;
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 14), new THREE.MeshStandardMaterial({ color: 0x111111 }));
+      ring.rotation.z = Math.PI / 2;
+      ring.position.x = 0.45;
+      g.add(body, ring);
+      g.rotation.y = Math.PI / 2;
+      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + i);
+      g.position.set(x, y0 + 0.4, 14.6);
+      const tag = this.label(`Z${String(vz).replace(".", ",")}V`, x, 16.4, 2.2, "#f2f2f2");
+      tag.position.y = y0 + 0.02;
+      this.trayGroup.add(tag);
+      this.trayGroup.add(this.tool(g, `tool:zener:${vz}`, `Zener ${String(vz).replace(".", ",")} V : clique l'anode, puis la cathode (bague noire)`));
+    });
     if (tray.diodes) {
       const g = new THREE.Group();
       const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.9, 6, 12), new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.4 }));
@@ -1197,7 +1214,7 @@ export class EtabliScene {
       lead.rotation.z = Math.PI / 2;
       g.add(body, ring, lead);
       g.rotation.y = Math.PI / 2;
-      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0));
+      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0));
       g.position.set(x, y0 + 0.4, 14.6);
       const tag = this.label("1N4007", x, 16.4, 2.2, "#f2f2f2");
       tag.position.y = y0 + 0.02;
@@ -1216,7 +1233,7 @@ export class EtabliScene {
         lead.position.set(dx, 0.3, 0);
         g.add(lead);
       }
-      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.diodes ? 1 : 0) + i);
+      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + i);
       g.position.set(x, y0, 14.6);
       const tag = this.label(Q3_TAG[t], x, 16.4, 2.2, "#f2f2f2");
       tag.position.y = y0 + 0.02;
@@ -1236,7 +1253,7 @@ export class EtabliScene {
         lead.position.set(dx, 0.3, dz);
         g.add(lead);
       }
-      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + i);
+      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + i);
       g.position.set(x, y0, 14.6);
       const info = Q8_INFO[t];
       const tag = this.label(info.ref, x, 16.4, 2.2, info.vmax < 9 ? "#ff8a6a" : "#f2f2f2");
@@ -1330,7 +1347,7 @@ export class EtabliScene {
     }
     if (!inp?.pending || !this.hovered || this.hovered === inp.pending) return;
     const [, kind, value] = inp.tool.split(":");
-    if (!["wire", "resistor", "led", "capacitor", "inductor", "diode", "transistor"].includes(kind)) return;
+    if (!["wire", "resistor", "led", "capacitor", "inductor", "diode", "zener", "transistor"].includes(kind)) return;
     const a = holePos(inp.pending);
     const b = holePos(this.hovered);
     const same = kind !== "wire" && stripOf(inp.pending) === stripOf(this.hovered);
