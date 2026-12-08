@@ -79,8 +79,8 @@ export function Personnage() {
       const time = (performance.now() - t0) / 1000;
       animate(c, still ? 0 : time, "idle", null);
       // animate() vise le joueur ; on corrige vers la souris.
-      c.head.rotation.y += (-mouse.x * 0.55 - c.head.rotation.y) * 0.12;
-      c.head.rotation.x += (mouse.y * 0.28 - c.head.rotation.x) * 0.12;
+      c.head.rotation.y += (mouse.x * 0.55 - c.head.rotation.y) * 0.12; // il te fait face : ta droite est sa gauche
+      c.head.rotation.x += (-mouse.y * 0.28 - c.head.rotation.x) * 0.12;
       c.root.rotation.y = 0.12 + Math.sin(time * 0.4) * 0.03;
       renderer.render(scene, cam);
       raf = requestAnimationFrame(loop);

@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 4.21.0
+
+- **Regard du personnage corrigé** : à l'accueil, il tourne maintenant la tête du côté de la souris (il était inversé).
+- **Ton poste dans l'établi 3D** : un bouton « Mon poste » montre ton personnage assis à ton établi, avec sa tenue, ta table, ton tapis, ta plaque et ton décor de fond. La caméra se place de trois quarts face et le décor passe derrière toi. Avec un outil en main, ta main suit le trou survolé. « Ma plaque » ramène à la vue de travail, où le personnage est masqué pour ne pas cacher la plaque. Un lien mène à la boutique.
+
 ## 4.20.0
 
 - **Personnage en haut à droite** : il passe la tête et les épaules derrière le coin des cartes du Parcours, juste sous le profil, et se voit dès l'ouverture de l'accueil. Il suit toujours la souris du regard. La plaque à son nom est retirée (le profil est déjà dans l'en-tête).

@@ -16,6 +16,9 @@ import { formatFarads, formatHenries } from "@/engine/schema";
 import { Fx } from "./fx";
 import { animate, buildCharacter, type Character, type Mood } from "./opponent";
 import type { Look, Setup } from "@/content/boutique";
+
+/** Les vues de l'établi : la plaque, la fiche de contrôle, l'adversaire, ou tout ton poste. */
+export type View = "board" | "sheet" | "opp" | "poste";
 import { buildDecor, buildPoste, decorBg, plaqueLook, tableMaterial, tapisGrid, tapisGridColor, tapisMaterial } from "./poste";
 
 /** L'adversaire du mode versus : sa plaque, son humeur, ce qu'il s'apprête à poser. */
@@ -119,7 +122,7 @@ export class EtabliScene {
   private tools: THREE.Object3D[] = [];
   private partHits: THREE.Object3D[] = [];
   private trayKey = "";
-  private current: "board" | "sheet" | "opp" = "board";
+  private current: View = "board";
   private probeRest = new THREE.Vector3(19, 0, 13);
   private fx: Fx;
   /** LED déjà grillées : l'explosion ne se joue qu'une fois, au moment où ça arrive. */
@@ -136,6 +139,8 @@ export class EtabliScene {
   private genKey = "";
   private oppCam = new THREE.PerspectiveCamera(36, 1.6, 1, 600);
   private opp: { root: THREE.Group; parts: THREE.Group; char: Character; key: string; input: OppInput } | null = null;
+  /** Le personnage du joueur, assis à son poste avec la tenue choisie en boutique. */
+  private me: { char: Character; key: string } | null = null;
   /** Le poste du joueur, personnalisé en boutique. */
   private deco!: { wood: THREE.Mesh; mat: THREE.Mesh; grid: THREE.GridHelper; wall: THREE.Group | null; body: THREE.Mesh; groove: THREE.Mesh; key: string };
   private holeBase = new THREE.Color(0x1b1b1e);
@@ -231,8 +236,16 @@ export class EtabliScene {
   }
 
   /** Vue d'ensemble, ou fiche de contrôle de près. */
-  view(name: "board" | "sheet" | "opp") {
+  view(name: View) {
     this.current = name;
+    // Le personnage n'apparaît qu'en vue « Mon poste » : en vue plaque, il cacherait le travail.
+    if (this.me) this.me.char.root.visible = name === "poste";
+    if (name === "poste") {
+      // De trois quarts face : le joueur assis à son établi, sa plaque et le décor du fond.
+      this.camGoal = { pos: new THREE.Vector3(-70, 46, -60), target: new THREE.Vector3(0, 14, 10) };
+    }
+    this.placeWall();
+    if (name === "poste") return;
     if (name === "opp") {
       this.camGoal = { pos: new THREE.Vector3(0, 34, OPP_Z + 72), target: new THREE.Vector3(0, 13, OPP_Z - 10) };
       return;
@@ -295,6 +308,11 @@ export class EtabliScene {
     for (const h of this.hot) {
       (h.mesh.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.6 + Math.sin(t * 6) * 0.3;
       this.fx.heat(h.pos);
+    }
+    if (this.me) {
+      // Outil en main : sa main va vers le trou survolé. Sinon, il attend, les mains posées.
+      const busy = !!this.input?.tool && !!this.hovered;
+      animate(this.me.char, t, busy ? "work" : "idle", busy ? holePos(this.hovered!).multiplyScalar(1 / CHAR_SCALE) : null);
     }
     if (this.opp) {
       const n = this.opp.input.next;
@@ -1549,6 +1567,30 @@ export class EtabliScene {
     }
   }
 
+  /** Le décor du fond : derrière la plaque en temps normal, derrière le joueur en vue « Mon poste » (la caméra lui fait face). */
+  private placeWall() {
+    const w = this.deco?.wall;
+    if (!w) return;
+    const poste = this.current === "poste";
+    w.position.set(0, -2, poste ? 78 : -78);
+    w.rotation.y = poste ? Math.PI : 0;
+    if (!this.opp) this.scene.fog = new THREE.Fog(this.bg, poste ? 150 : 110, poste ? 300 : 200);
+  }
+
+  /** Assoit le personnage du joueur à son poste, habillé comme en boutique. */
+  setLook(look: Look) {
+    const key = JSON.stringify(look);
+    if (this.me?.key === key) return;
+    if (this.me) this.scene.remove(this.me.char.root);
+    const char = buildCharacter(look, "", "");
+    char.tag.visible = false;
+    char.root.scale.setScalar(CHAR_SCALE);
+    char.root.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
+    char.root.visible = this.current === "poste";
+    this.scene.add(char.root);
+    this.me = { char, key };
+  }
+
   /** Habille le poste du joueur : table, tapis, breadboard et décor du fond. */
   setSetup(setup: Setup) {
     const key = JSON.stringify(setup);
@@ -1568,12 +1610,12 @@ export class EtabliScene {
     this.paintHoles();
     if (d.wall) this.scene.remove(d.wall);
     d.wall = buildDecor(setup.decor);
-    d.wall.position.set(0, -2, -78);
     d.wall.visible = !this.opp;
     this.scene.add(d.wall);
     this.bg = decorBg(setup.decor);
     this.scene.background = new THREE.Color(this.bg);
     this.scene.fog = this.opp ? new THREE.Fog(this.bg, 190, 380) : new THREE.Fog(this.bg, 110, 200);
+    this.placeWall();
   }
 
   update(input: SceneInput) {
