@@ -301,12 +301,47 @@ export type NodeStatus = "done" | "current" | "locked";
 const BY_ID = new Map(PARCOURS.map((n) => [n.id, n]));
 export const nodeById = (id: string) => BY_ID.get(id);
 
-/** Une étape compte comme franchie si elle est validée, ou si son niveau est déjà certifié (contenu ajouté depuis). */
-const passed = (p: Progress, n: PathNode) => nodeDone(p, n) || !!p.certificates[`niveau${n.level}`];
+const REACHED = new WeakMap<Progress, Set<string>>();
 
-/** Le premier prérequis qui manque, ou null si l'étape est ouverte. */
-export function blocker(p: Progress, n: PathNode): PathNode | null {
-  if (p.sandbox || passed(p, n)) return null;
+/**
+ * Les étapes franchies, dans l'ordre du fil : une étape réussie ne compte que si ses prérequis
+ * sont eux-mêmes franchis. Une mission réussie dans une ancienne version, avant le cours qui
+ * l'ouvre, ne s'allume donc pas en vert au milieu d'un chemin encore gris.
+ * Un niveau certifié reste acquis en entier (contenu ajouté depuis compris).
+ */
+function reached(p: Progress): Set<string> {
+  const hit = REACHED.get(p);
+  if (hit) return hit;
+  const s = new Set<string>();
+  const done = PARCOURS.filter((n) => p.certificates[`niveau${n.level}`] || nodeDone(p, n));
+  for (const n of done) if (p.certificates[`niveau${n.level}`]) s.add(n.id);
+  // Le fil n'est pas rangé dans l'ordre des prérequis partout : on itère jusqu'à stabilité.
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const n of done) {
+      if (s.has(n.id) || !n.after.every((id) => s.has(id))) continue;
+      if (n.need && n.need.of.filter((id) => s.has(id)).length < n.need.count) continue;
+      if (n.level === 1 && n.ref === RADIO_FINALE && SECTIONS_1.some((x) => !p.bosses?.[`1.${x.ch}`])) continue;
+      s.add(n.id);
+      changed = true;
+    }
+  }
+  REACHED.set(p, s);
+  return s;
+}
+
+/** Une étape compte comme franchie si elle est validée et atteinte par le fil, ou si son niveau est certifié. */
+const passed = (p: Progress, n: PathNode) => reached(p).has(n.id);
+
+/** Une étape franchie, dans l'ordre du fil (celle que le chemin montre en vert). */
+export const nodePassed = passed;
+
+/**
+ * Le premier prérequis qui manque, ou null si l'étape est ouverte.
+ * Une étape déjà réussie reste rejouable (`replay`), même si le fil ne l'a pas encore atteinte.
+ */
+export function blocker(p: Progress, n: PathNode, replay = true): PathNode | null {
+  if (p.sandbox || passed(p, n) || (replay && nodeDone(p, n))) return null;
   for (const id of n.after) {
     const m = BY_ID.get(id)!;
     if (!passed(p, m)) return m;
@@ -323,6 +358,8 @@ export function blocker(p: Progress, n: PathNode): PathNode | null {
 }
 
 export const isOpen = (p: Progress, n: PathNode) => blocker(p, n) === null;
+/** Ouverte par le fil lui-même : ses prérequis sont franchis (un ancien succès ne suffit pas). */
+const onPath = (p: Progress, n: PathNode) => blocker(p, n, false) === null;
 
 /** Ce qui manque pour ouvrir une étape, en clair. */
 export function lockReason(p: Progress, n: PathNode): string {
@@ -342,7 +379,7 @@ export function lockReason(p: Progress, n: PathNode): string {
  * les sommets facultatifs en dernier.
  */
 export function currentIndex(p: Progress): number {
-  const open = (n: PathNode) => !passed(p, n) && isOpen(p, n);
+  const open = (n: PathNode) => !passed(p, n) && onPath(p, n);
   let i = PARCOURS.findIndex((n) => !n.optional && open(n));
   if (i < 0) i = PARCOURS.findIndex(open);
   return i < 0 ? PARCOURS.length : i;
@@ -350,17 +387,17 @@ export function currentIndex(p: Progress): number {
 
 export function pathState(p: Progress): { node: PathNode; status: NodeStatus; ratio: number }[] {
   return PARCOURS.map((node) => {
-    const status: NodeStatus = passed(p, node) ? "done" : isOpen(p, node) ? "current" : "locked";
+    const status: NodeStatus = passed(p, node) ? "done" : onPath(p, node) ? "current" : "locked";
     return { node, status, ratio: nodeRatio(p, node) };
   });
 }
 
 /** Les étapes ouvertes et pas encore validées : les défis disponibles maintenant. */
-export const openNodes = (p: Progress) => PARCOURS.filter((n) => !passed(p, n) && isOpen(p, n));
+export const openNodes = (p: Progress) => PARCOURS.filter((n) => !passed(p, n) && onPath(p, n));
 
 /** Les étapes qu'une étape validée vient d'ouvrir. */
 export const unlockedBy = (p: Progress, id: string) =>
-  PARCOURS.filter((n) => (n.after.includes(id) || n.need?.of.includes(id)) && !passed(p, n) && isOpen(p, n));
+  PARCOURS.filter((n) => (n.after.includes(id) || n.need?.of.includes(id)) && !passed(p, n) && onPath(p, n));
 
 export const doneCount = (p: Progress) => PARCOURS.filter((n) => passed(p, n)).length;
 

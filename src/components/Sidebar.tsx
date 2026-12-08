@@ -7,6 +7,7 @@ import { LEVELS, levelProgress } from "@/lib/progress";
 import { levelOpen, nextStep, sectionOpen, sectionStatus, sectionsOf } from "@/lib/nextStep";
 import { LAST_LEVEL, currentLevel } from "@/lib/parcours";
 import { Lock } from "./Locked";
+import { bossCount } from "@/lib/boss";
 
 /** Menu latéral : le fil rouge du parcours, chaque section à un clic. */
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -81,6 +82,19 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                       </li>
                     );
                   })}
+                  <li>
+                    {(() => {
+                      const bc = bossCount(progress, level);
+                      const on = path === `${base}/boss`;
+                      return (
+                        <Link href={`${base}/boss`} className={`nav-item sub boss${on ? " on" : ""}`} aria-current={on ? "page" : undefined} onClick={onNavigate}>
+                          <span className={`dot${bc.beaten >= bc.total ? " full" : bc.beaten > 0 ? " half" : ""}`} aria-hidden="true" />
+                          <span className="lname">Boss</span>
+                          <span className="lpct">{bc.beaten}/{bc.total}</span>
+                        </Link>
+                      );
+                    })()}
+                  </li>
                 </ul>
               )}
             </li>
