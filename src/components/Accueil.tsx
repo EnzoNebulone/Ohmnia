@@ -398,7 +398,7 @@ export function Accueil() {
   ];
   const perso: TileProps[] = [
     { href: "/collection", kicker: "Cartes et radio", title: "Collection", stat: <>{cartes}<em>/{COMPOSANTS.length}</em></>, line: "Tes cartes de composants et ta radio AM.", icon: <IcoCollection /> },
-    { href: "/boutique", kicker: `Bourse : ${fmtCr(solde(progress))}`, title: "Boutique", stat: <>{achats}<em> achat{achats > 1 ? "s" : ""}</em></>, line: "Tenues, coiffures, breadboards et décors.", icon: <IcoBoutique /> },
+    { href: "/boutique", kicker: `Bourse : ${fmtCr(solde(progress))}`, title: "Boutique", stat: <>{achats}<em> achat{achats > 1 ? "s" : ""}</em></>, line: "Tenues, coiffures, tables et breadboards.", icon: <IcoBoutique /> },
   ];
 
   const big = wide === "xl" ? 4 : 2;

@@ -122,7 +122,6 @@ function Swatch({ x }: { x: Item }) {
   const bg = x.style === "rayures" ? `repeating-linear-gradient(45deg, ${c1} 0 8px, ${c2} 8px 16px)`
     : x.style === "damier" ? `conic-gradient(${c1} 25%, ${c2} 0 50%, ${c1} 0 75%, ${c2} 0) 0 0/20px 20px`
     : x.slot === "plaque" ? `radial-gradient(${c2} 22%, transparent 24%) 0 0/9px 9px, ${c1}`
-    : x.slot === "decor" ? `linear-gradient(180deg, ${c1} 70%, #ffc700 70% 76%, #1a1a1c 76%)`
     : x.style === "metal" ? `linear-gradient(135deg, ${c1}, ${c2}, ${c1})` : c1;
   return <span className="bq-pic bq-swatch" style={{ background: bg }} />;
 }

@@ -70,7 +70,7 @@ export function VersusLobby() {
                       <small>{b.titre}</small>
                       <b>{b.nom}</b>
                       <span className="muted small">{b.desc}</span>
-                      <span className="muted small">Son poste : plaque {ITEM[b.setup.plaque]?.nom.toLowerCase()}, tapis {ITEM[b.setup.tapis]?.nom.toLowerCase()}. Le décor de la salle, c&apos;est le tien.</span>
+                      <span className="muted small">Son poste : plaque {ITEM[b.setup.plaque]?.nom.toLowerCase()}, tapis {ITEM[b.setup.tapis]?.nom.toLowerCase()}.</span>
                       <span className="vs-meta">Prime de base <b>{fmtCr(b.prime)}</b>{r ? ` · ${r.gagnes}/${r.joues} gagnés${r.best ? ` · record ${fmtClock(r.best)}` : ""}` : ""}</span>
                     </span>
                     <span className="vs-go">Défier →</span>

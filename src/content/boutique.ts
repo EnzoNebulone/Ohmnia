@@ -6,7 +6,7 @@
  */
 
 export type SlotPerso = "peau" | "cheveux" | "coupe" | "haut" | "tete" | "yeux" | "visage" | "cou" | "pantalon" | "ceinture" | "chaussures";
-export type SlotPoste = "plaque" | "tapis" | "table" | "decor";
+export type SlotPoste = "plaque" | "tapis" | "table";
 export type Slot = SlotPerso | SlotPoste;
 export type Rarete = "commun" | "rare" | "epique" | "legendaire";
 
@@ -26,7 +26,7 @@ export interface Item {
 }
 
 export interface Look { peau: string; cheveux: string; coupe: string; haut: string; tete: string; yeux: string; visage: string; cou: string; pantalon: string; ceinture: string; chaussures: string }
-export interface Setup { plaque: string; tapis: string; table: string; decor: string }
+export interface Setup { plaque: string; tapis: string; table: string }
 
 export const SLOTS_PERSO: { slot: SlotPerso; nom: string }[] = [
   { slot: "coupe", nom: "Coupe" },
@@ -45,7 +45,6 @@ export const SLOTS_POSTE: { slot: SlotPoste; nom: string }[] = [
   { slot: "plaque", nom: "Breadboard" },
   { slot: "tapis", nom: "Tapis" },
   { slot: "table", nom: "Table" },
-  { slot: "decor", nom: "Décor" },
 ];
 
 export const RARETES: Record<Rarete, string> = { commun: "Commun", rare: "Rare", epique: "Épique", legendaire: "Légendaire" };
@@ -232,20 +231,13 @@ export const ITEMS: Item[] = [
   it("table", "jaune", "Établi jaune", 300, "epique", { color: "#d9a800", style: "laque" }),
 
   // Décors : le mur derrière le poste.
-  it("decor", "atelier", "Atelier sombre", 0, "commun", { color: "#1c1c1f", style: "atelier" }),
-  it("decor", "garage", "Garage", 250, "rare", { color: "#2a241c", style: "garage" }),
-  it("decor", "labo", "Laboratoire", 300, "rare", { color: "#cfcfc8", style: "labo" }),
-  it("decor", "chantier", "Chantier", 300, "rare", { color: "#55534e", style: "chantier" }),
-  it("decor", "studio", "Studio radio", 400, "epique", { color: "#1e1e21", style: "studio" }),
-  it("decor", "neon", "Néons", 500, "epique", { color: "#0c0c0e", style: "neon" }),
-  it("decor", "centrale", "Centrale électrique", 900, "legendaire", { color: "#16161a", style: "centrale", desc: "Arcs électriques et transformateurs." }),
 ];
 
 export const ITEM: Record<string, Item> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export const itemsOf = (slot: Slot) => ITEMS.filter((i) => i.slot === slot);
 
 export const LOOK_DEFAUT: Look = { peau: "peau-2", cheveux: "cheveux-chatain", coupe: "coupe-courte", haut: "haut-tshirt-noir", tete: "tete-aucun", yeux: "yeux-aucun", visage: "visage-aucun", cou: "cou-aucun", pantalon: "pantalon-noir", ceinture: "ceinture-noire", chaussures: "chaussures-basket-noire" };
-export const SETUP_DEFAUT: Setup = { plaque: "plaque-blanche", tapis: "tapis-gris", table: "table-chene", decor: "decor-atelier" };
+export const SETUP_DEFAUT: Setup = { plaque: "plaque-blanche", tapis: "tapis-gris", table: "table-chene" };
 
 /** Un article d'un emplacement, ou celui par défaut si l'id est inconnu (sauvegarde ancienne). */
 export function itemFor(slot: Slot, id: string | undefined): Item {
