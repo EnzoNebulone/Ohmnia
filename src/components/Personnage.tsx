@@ -43,14 +43,13 @@ export function Personnage() {
     scene.add(rim);
 
     const c = buildCharacter(JSON.parse(look), "", "");
-    c.root.children[0].visible = false; // le tabouret : il est accoudé, pas assis à l'établi
     c.tag.visible = false;
     scene.add(c.root);
 
     // En buste, face au personnage (il regarde −z) : la tête et les épaules, le reste est caché par la carte.
     const cam = new THREE.PerspectiveCamera(24, 1, 1, 900);
-    cam.position.set(-14, 38, -118);
-    cam.lookAt(0, 30, 44);
+    cam.position.set(-14, 54, -76);
+    cam.lookAt(0, 46, 86);
 
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight;

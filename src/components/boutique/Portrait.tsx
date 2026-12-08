@@ -28,8 +28,8 @@ function render(look: Look): string {
   c.arms.forEach((a) => { a.upper.visible = a.fore.visible = a.hand.visible = false; });
   // Face au personnage (il regarde −z).
   const cam = new THREE.PerspectiveCamera(30, 1, 1, 400);
-  cam.position.set(14, 44, 44 - 62);
-  cam.lookAt(0, 39, 44);
+  cam.position.set(14, 60, 86 - 62);
+  cam.lookAt(0, 55, 86);
   renderer.render(scene, cam);
   const url = renderer.domElement.toDataURL("image/png");
   scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); } });

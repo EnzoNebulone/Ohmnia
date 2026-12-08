@@ -11,8 +11,8 @@ import { setupOf, type Look, type Setup } from "@/content/boutique";
 const CHAR_SCALE = 0.62;
 type Cadre = "perso" | "poste";
 const CADRES: Record<Cadre, { pos: [number, number, number]; target: [number, number, number] }> = {
-  perso: { pos: [16, 38, -30], target: [0, 22, 28] },
-  poste: { pos: [0, 62, -92], target: [0, 10, 20] },
+  perso: { pos: [22, 30, -42], target: [0, 10, 53] },
+  poste: { pos: [0, 72, -112], target: [0, 16, 30] },
 };
 
 export function Apercu({ look, setup, name, cadre }: { look: Look; setup: Setup; name: string; cadre: Cadre }) {

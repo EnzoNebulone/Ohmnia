@@ -7,6 +7,10 @@ import * as THREE from "three";
 export interface Trophees {
   certs: { n: number; nom: string; date: string }[];
   badges: { nom: string; ok: boolean }[];
+  /** Étoiles gagnées en tout. */
+  etoiles: number;
+  /** Le nom affiché en haut du panneau (« Michel », « Lucas »…). */
+  nom?: string;
 }
 
 /** Largeur et hauteur du panneau, en unités de la scène. */
@@ -37,6 +41,13 @@ export function buildTrophees(t: Trophees): THREE.Group {
   c.fillStyle = "#151517"; c.fillRect(0, 0, W, H);
   c.fillStyle = "#ffc700"; c.fillRect(0, 0, W, 14);
   for (let x = -40; x < W; x += 56) { c.fillStyle = "#0f0f10"; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 28, 0); c.lineTo(x + 14, 14); c.lineTo(x - 14, 14); c.fill(); }
+
+  // En haut à droite : le nom et le total d'étoiles.
+  c.textBaseline = "top"; c.textAlign = "right";
+  c.fillStyle = "#ffc700"; c.font = font(64);
+  c.fillText(`★ ${t.etoiles.toLocaleString("fr-FR")} étoiles`, W - 40, 34);
+  if (t.nom) { c.fillStyle = "#e8e8ea"; c.font = font(40, 600); c.fillText(`Le mur de ${t.nom}`, W - 40, 108); }
+  c.textAlign = "left";
 
   // Certificats : un cadre par niveau certifié.
   c.fillStyle = "#ffc700"; c.font = font(54); c.textBaseline = "top";

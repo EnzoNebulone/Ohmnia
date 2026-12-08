@@ -16,6 +16,17 @@ export interface Character {
 
 const std = (color: THREE.ColorRepresentation, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
 
+/**
+ * Repères du personnage, dans son repère local (échelle CHAR_SCALE dans la scène) : la plaque est vers −z,
+ * la table s'arrête à TABLE_EDGE, le sol est à FLOOR. Il se tient debout derrière la table.
+ */
+export const FLOOR = -95;
+export const HIP = 4;
+export const BODY_Z = 86;
+export const TABLE_EDGE = 72;
+/** Mains au repos : posées sur le bord de la table, devant lui. */
+const restHand = (side: number) => new THREE.Vector3(side * 13, 1.2, TABLE_EDGE - 8);
+
 /** Une étiquette au-dessus de la tête : nom et titre. */
 export function nameTag(name: string, sub: string): THREE.Sprite {
   const cv = document.createElement("canvas");
@@ -48,22 +59,38 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
   const hairM = std(I("cheveux").color!, { roughness: 0.9 });
   const longSleeves = haut.style !== "tshirt" && haut.style !== "gilet";
 
-  // Le tabouret.
-  const stool = new THREE.Group();
-  const seat = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 3, 28), std("#2a2a2e"));
-  seat.position.y = -14;
-  stool.add(seat);
-  for (const a of [0, 1, 2, 3]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 40, 8), std("#5b5b63", { metalness: 0.7, roughness: 0.3 }));
-    leg.position.set(Math.cos(a * Math.PI / 2 + 0.78) * 9, -34, Math.sin(a * Math.PI / 2 + 0.78) * 9);
-    stool.add(leg);
+  // Debout derrière la table : les jambes, du bassin (y = HIP) jusqu'au sol (y = FLOOR).
+  const pants = std(haut.style === "combinaison" ? haut.color! : "#2b2b30", { roughness: 0.85 });
+  const shoe = std("#141416", { roughness: 0.5 });
+  const sole = std("#3a3a40", { roughness: 0.9 });
+  const pelvis = new THREE.Mesh(new THREE.CapsuleGeometry(11, 6, 6, 18), pants);
+  pelvis.scale.set(1.3, 1, 0.8);
+  pelvis.position.set(0, HIP, BODY_Z);
+  pelvis.castShadow = true;
+  root.add(pelvis);
+  const KNEE = (HIP + FLOOR) / 2 + 2;
+  for (const side of [-1, 1]) {
+    const x = side * 7.5;
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 4.6, HIP - KNEE, 14), pants);
+    thigh.position.set(x, (HIP + KNEE) / 2, BODY_Z);
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(4.7, 12, 10), pants);
+    knee.position.set(x, KNEE, BODY_Z);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 3.8, KNEE - FLOOR - 6, 14), pants);
+    shin.position.set(x, (KNEE + FLOOR + 6) / 2, BODY_Z);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(8, 5, 15), shoe);
+    foot.position.set(x, FLOOR + 3.6, BODY_Z - 3);
+    const toe = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), shoe);
+    toe.scale.set(1, 0.9, 1.1);
+    toe.position.set(x, FLOOR + 1.2, BODY_Z - 10);
+    const sol = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.4, 19), sole);
+    sol.position.set(x, FLOOR + 0.7, BODY_Z - 4.5);
+    for (const m of [thigh, knee, shin, foot, toe]) m.castShadow = true;
+    root.add(thigh, knee, shin, foot, toe, sol);
   }
-  stool.position.z = 44;
-  root.add(stool);
 
   // Le buste : il se penche vers la plaque. Le devant regarde −z.
   const torso = new THREE.Group();
-  torso.position.set(0, -12, 44);
+  torso.position.set(0, HIP, BODY_Z);
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(13, 22, 8, 20), shirt);
   body.scale.set(1.25, 1, 0.8);
   body.position.y = 22;
@@ -399,12 +426,12 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
     const hand = new THREE.Mesh(new THREE.SphereGeometry(3.4, 14, 10), skin);
     upper.castShadow = fore.castShadow = hand.castShadow = true;
     root.add(upper, fore, hand);
-    const rest = new THREE.Vector3(side * 12, 2, 12);
-    arms.push({ shoulder: new THREE.Vector3(side * 17, 27, 44), upper, fore, hand, elbowOut: side, target: rest.clone(), cur: rest.clone() });
+    const rest = restHand(side);
+    arms.push({ shoulder: new THREE.Vector3(side * 17, HIP + 39, BODY_Z), upper, fore, hand, elbowOut: side, target: rest.clone(), cur: rest.clone() });
   }
 
   const tag = nameTag(name, sub);
-  tag.position.set(0, 78, 44);
+  tag.position.set(0, HIP + 92, BODY_Z);
   tag.visible = !!name;
   root.add(tag);
   return { root, torso, head, arms, tag };
@@ -427,12 +454,13 @@ export type Mood = "work" | "think" | "won" | "lost" | "idle";
 /** Anime le personnage : respiration, regard vers la main, bras qui vont chercher la cible. */
 export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3 | null) {
   const breathe = Math.sin(t * 1.6) * 0.6;
-  const lean = mood === "work" ? 0.18 : mood === "lost" ? 0.35 : mood === "won" ? -0.15 : 0.05;
+  // Debout : il se penche franchement pour atteindre la plaque.
+  const lean = mood === "work" ? 0.42 : mood === "think" ? 0.22 : mood === "lost" ? 0.4 : mood === "won" ? -0.12 : 0.12;
   c.torso.rotation.x += (-lean - c.torso.rotation.x) * 0.08;
-  c.torso.position.y = -12 + breathe * 0.4 + (mood === "won" ? Math.abs(Math.sin(t * 6)) * 2.5 : 0);
+  c.torso.position.y = HIP + breathe * 0.4 + (mood === "won" ? Math.abs(Math.sin(t * 6)) * 2.5 : 0);
   // Les épaules suivent le buste (pivot à sa base).
   const shoulderOf = (base: THREE.Vector3) => {
-    const p = base.clone().sub(new THREE.Vector3(0, -12, 44));
+    const p = base.clone().sub(new THREE.Vector3(0, HIP, BODY_Z));
     p.applyAxisAngle(new THREE.Vector3(1, 0, 0), c.torso.rotation.x);
     return p.add(c.torso.position);
   };
@@ -441,10 +469,10 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
   c.arms.forEach((a, i) => {
     const sh = shoulderOf(a.shoulder);
     let goal: THREE.Vector3;
-    if (mood === "won") goal = new THREE.Vector3(a.elbowOut * 22, 62 + Math.sin(t * 6 + i) * 3, 40);
-    else if (mood === "lost") goal = new THREE.Vector3(a.elbowOut * 10, 2, 16);
+    if (mood === "won") goal = new THREE.Vector3(a.elbowOut * 24, HIP + 74 + Math.sin(t * 6 + i) * 3, BODY_Z - 6);
+    else if (mood === "lost") goal = new THREE.Vector3(a.elbowOut * 10, 1.5, TABLE_EDGE - 6);
     else if (i === worker && work) goal = work.clone().add(new THREE.Vector3(Math.sin(t * 5) * 0.8, 2.5 + Math.abs(Math.sin(t * 4)) * 2.5, Math.cos(t * 3) * 0.8));
-    else goal = new THREE.Vector3(a.elbowOut * 14 + Math.sin(t * 0.7 + i) * 1.5, 2.5, 14);
+    else goal = restHand(a.elbowOut).add(new THREE.Vector3(Math.sin(t * 0.7 + i) * 1.5, 0, 0));
     a.cur.lerp(goal, mood === "work" ? 0.07 : 0.05);
     // Coude : au milieu, poussé vers l'extérieur et vers le bas.
     const mid = sh.clone().lerp(a.cur, 0.5).add(new THREE.Vector3(a.elbowOut * 7, -6, 4));
