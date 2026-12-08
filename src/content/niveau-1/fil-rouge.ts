@@ -11,9 +11,10 @@ export const MISSIONS_RADIO: Record<string, FilRouge> = {
   "sch-torche": { title: "La lampe frontale du club", client: "Radio-club · installation", radio: "Ton premier circuit complet : une source, un interrupteur, une charge. Toute la radio est faite de boucles comme celle-ci." },
   cabane: { title: "Éclairer le local radio", client: "Radio-club · installation", radio: "Le local où tu monteras ta radio n'a pas d'éclairage : une batterie, une lampe, un interrupteur." },
   ventilo: { title: "Ventiler la baie de montage", client: "Radio-club · installation", radio: "Le fer à souder chauffe la petite pièce : un moteur, une source, une commande." },
+  "sch-plan-club": { title: "Le schéma faux du club", client: "Épreuve du module · Plan de la radio", radio: "Le plan d'un ancien est faux : quatre erreurs à trouver. Sans plan juste, pas de radio." },
   "mesure-courant": { title: "Mesurer la consommation", client: "Radio-club · contrôle", radio: "Avant d'alimenter quoi que ce soit, on apprend à prouver un courant à l'ampèremètre : tu le feras sur chaque module." },
   // 1.2 · Alimentation, voyants, volume
-  veilleuse: { title: "Le voyant de veille", client: "Ta radio · alimentation", radio: "Une LED douce qui reste allumée : la loi d'Ohm fixe son courant, comme pour tous les voyants de la radio." },
+  veilleuse: { title: "Dépanne le voyant de veille", client: "Ta radio · dépannage", radio: "Le voyant de veille câblé par un débutant reste noir : trouve les deux erreurs, puis la loi d'Ohm fixe son courant." },
   temoin: { title: "Le témoin d'alimentation", client: "Ta radio · alimentation", radio: "Le témoin qui prouve que la pile alimente bien la radio." },
   "piles-serie": { title: "Trois piles pour la radio", client: "Ta radio · alimentation", radio: "La radio veut plus de tension qu'une pile : on les associe en série." },
   "deux-lampes": { title: "L'éclairage de l'établi", client: "Radio-club · installation", radio: "Deux charges sur la même source, chacune à pleine tension : le parallèle." },
@@ -22,7 +23,7 @@ export const MISSIONS_RADIO: Record<string, FilRouge> = {
   "diviseur-charge": { title: "Le diviseur sous charge", client: "Ta radio · préampli", radio: "Le préampli charge le pont et fait chuter sa tension : il faut en tenir compte, comme en 1.2.5." },
   "piles-parallele": { title: "Écouter toute la nuit", client: "Ta radio · alimentation", radio: "Même tension, deux fois plus d'autonomie : les piles en parallèle." },
   "resistance-puissance": { title: "La charge de test", client: "Radio-club · banc d'essai", radio: "Pour tester l'alimentation de la radio, une résistance qui dissipe sans brûler : la puissance compte autant que la valeur." },
-  "pont-mesure": { title: "La référence contrôlée", client: "Ta radio · préampli", radio: "Le diviseur du préampli, mesuré au voltmètre et à l'ampèremètre : tu prouves qu'il fait ce que tu as calculé." },
+  "pont-mesure": { title: "La référence contrôlée", client: "Épreuve du module · Volume, voyant, alarme", radio: "Le diviseur du préampli, mesuré au voltmètre et à l'ampèremètre : tu prouves qu'il fait ce que tu as calculé." },
   "sch-guirlande": { title: "La barre de niveau", client: "Ta radio · façade", radio: "Trois LED pour un indicateur de signal, avec un budget de courant serré." },
   // 1.3 · Signaux
   "gbf-efficace": { title: "Le signal de test audio", client: "Radio-club · banc d'essai", radio: "Pour régler la partie audio, un signal connu : crête, efficace, fréquence." },
@@ -30,7 +31,7 @@ export const MISSIONS_RADIO: Record<string, FilRouge> = {
   "oscillo-deux-voies": { title: "L'atténuateur d'entrée", client: "Ta radio · entrée", radio: "Un signal trop fort sature : un atténuateur, vérifié en entrée et en sortie à l'oscilloscope." },
   // 1.4 · Condensateurs
   "rc-tau": { title: "La mise sous tension en douceur", client: "Ta radio · alimentation", radio: "Une constante de temps RC évite le « ploc » dans le haut-parleur à l'allumage." },
-  minuterie: { title: "L'arrêt automatique", client: "Ta radio · alimentation", radio: "La radio s'éteint seule après un délai : un condensateur sert de réservoir de temps." },
+  minuterie: { title: "L'arrêt automatique", client: "Épreuve du module · Liaison RC", radio: "La radio s'éteint seule après un délai : un condensateur sert de réservoir de temps." },
   // 1.5 · Bobines
   "transfo-lampe": { title: "Le transformateur secteur", client: "Ta radio · alimentation secteur", radio: "Pour brancher la radio au secteur, un transformateur abaisse le 230 V." },
   "roue-libre": { title: "Le relais de mise en marche", client: "Ta radio · alimentation secteur", radio: "Le relais qui allume la radio claque son contact à chaque coupure : une diode de roue libre le protège." },
@@ -38,16 +39,16 @@ export const MISSIONS_RADIO: Record<string, FilRouge> = {
   "anti-inversion": { title: "La diode détrompeuse", client: "Ta radio · alimentation", radio: "Une pile montée à l'envers ne doit rien détruire : une diode bloque la tension inverse." },
   "zener-5v": { title: "Le 5 V stabilisé du préampli", client: "Ta radio · préampli", radio: "Le préampli veut une tension stable même quand la pile s'use : une zener." },
   redresseur: { title: "Du transfo au continu", client: "Ta radio · alimentation secteur", radio: "Après le transformateur : redresser et lisser pour obtenir le continu de la radio." },
-  "pont-graetz": { title: "Le pont de diodes", client: "Ta radio · alimentation secteur", radio: "Les deux alternances redressées : moins d'ondulation, moins de ronflement à 100 Hz dans le son." },
+  "pont-graetz": { title: "Le pont de diodes", client: "Épreuve du module · Alimentation, détecteur", radio: "Les deux alternances redressées : moins d'ondulation, moins de ronflement à 100 Hz dans le son." },
   // 1.7 · Filtres
   "passe-bas": { title: "Chasser le sifflement", client: "Ta radio · audio", radio: "Un passe-bas après le détecteur retire les restes de porteuse et les sifflements aigus." },
   "passe-haut": { title: "Le condensateur de liaison", client: "Ta radio · audio", radio: "Entre le détecteur et l'ampli, on garde le son et on bloque le continu." },
   // 1.8 · La radio AM
-  "circuit-accorde": { title: "Le circuit d'accord", client: "Ta radio · accord", radio: "Le cœur de la radio : un LC qui résonne sur la station et ignore les autres." },
+  "circuit-accorde": { title: "Le circuit d'accord", client: "Ta radio · accord", radio: "Le cœur de la radio : un LC qui résonne sur la station. Garde ce schéma : la mission « Une seule station à la fois » repart de lui." },
   "detecteur-am": { title: "Le détecteur d'enveloppe", client: "Ta radio · détecteur", radio: "La diode et le RC qui extraient le son de la porteuse modulée." },
   // 1.9 · Façade : interrupteurs, relais, voyants
   "voyant-radio": { title: "Le voyant de marche", client: "Ta radio · façade", radio: "Le voyant de la façade : un interrupteur, une résistance bien calculée, une LED rouge." },
-  usb: { title: "La lampe de cadran", client: "Ta radio · façade", radio: "Une LED bleue éclaire le cadran d'accord : attention, elle demande plus de tension qu'une rouge." },
+  usb: { title: "La lampe de cadran", client: "Ta radio · façade", radio: "Deux LED, bleue et blanche, éclairent le cadran de façon égale : deux branches, deux calculs, peu de marge." },
   "alarme-portiere": { title: "L'alarme de portière", client: "Exemple du livre · logique de contacts", radio: "Série = ET, parallèle = OU : la logique des contacts, avant de commander la radio par plusieurs boutons." },
   escalier: { title: "L'aiguille lumineuse", client: "Ta radio · façade", radio: "Trois LED en série éclairent l'aiguille du cadran : une seule résistance pour les trois." },
   "sch-deux-mains": { title: "La sécurité du banc", client: "Radio-club · banc d'essai", radio: "Le banc haute tension ne s'allume qu'avec deux boutons appuyés : un ET de contacts." },
@@ -59,8 +60,14 @@ export const MISSIONS_RADIO: Record<string, FilRouge> = {
   "couloir-temoin": { title: "Va-et-vient avec témoin", client: "Radio-club · installation", radio: "Le va-et-vient du local, plus un témoin de présence secteur toujours allumé." },
   "feu-bicolore": { title: "Le voyant d'antenne", client: "Ta radio · façade", radio: "En service, un voyant rouge ou vert selon l'antenne choisie : un interrupteur et un inverseur." },
   "presse-pret": { title: "Le banc prêt et marche", client: "Radio-club · banc d'essai", radio: "Un voyant « sous tension » permanent et un voyant « marche » à deux boutons." },
-  "trois-postes": { title: "Trois postes d'écoute", client: "Radio-club · installation", radio: "Trois voyants indépendants sur une alimentation au budget limité." },
+  "trois-postes": { title: "Trois postes d'écoute", client: "Épreuve du module · Façade", radio: "Trois voyants indépendants sur une alimentation au budget limité." },
   "led-24v": { title: "Le voyant du banc 24 V", client: "Radio-club · banc d'essai", radio: "Sur 24 V, une seule résistance chaufferait : il faut répartir la puissance." },
+  // v4.4 · épreuves de module et missions qui prolongent la radio
+  "niveau-ligne": { title: "L'atténuateur d'entrée", client: "Épreuve du module · Signal AM", radio: "L'entrée de la radio veut un niveau précis en décibels : un diviseur calculé, mesuré à l'oscilloscope." },
+  "rl-tau": { title: "Le temps de réponse de la bobine", client: "Épreuve du module · Bobine d'antenne", radio: "La bobine de l'antenne freine le courant : règle sa constante de temps, mesurée à l'oscilloscope." },
+  "passe-bande": { title: "Le passe-bande RLC", client: "Ta radio · filtres", radio: "Un RLC série ne laisse passer qu'une bande autour de sa résonance : le principe même de l'accord." },
+  rejecteur: { title: "Le piège à sifflement", client: "Épreuve du module · Accord et filtres", radio: "Un LC série vers la masse avale une seule fréquence : le piège qui chasse un sifflement de la radio." },
+  selectivite: { title: "Une seule station à la fois", client: "Épreuve du module · Récepteur", radio: "Ton circuit d'accord reçoit l'antenne : la résistance d'antenne règle la finesse du pic. Une station, pas deux." },
   // Certification
   "radio-complete": { title: "Assemble ta radio AM", client: "Certification · Fondements", radio: "Tous les modules réunis : accord, détecteur, voyant. La radio doit capter la bonne station : c'est ta certification." },
 };
@@ -84,12 +91,14 @@ export const MONTAGES_RADIO: Record<string, FilRouge> = {
   "redresseur-oscillo": { title: "Redresser et lisser", client: "Ta radio · alimentation secteur", radio: "L'alimentation secteur de la radio : redressement et condensateur de lissage." },
   "passe-bas-oscillo": { title: "Adoucir des créneaux", client: "Ta radio · audio", radio: "Le passe-bas après le détecteur, observé à l'oscilloscope." },
   "voyant-radio": { title: "Le voyant de ta radio", client: "Ta radio · façade", radio: "Le voyant de marche monté pour de vrai, au courant juste pour ménager la pile." },
-  "led-verte": { title: "Le voyant vert « accord »", client: "Ta radio · façade", radio: "Un voyant vert à 10 mA pour signaler la station accrochée." },
-  "led-bleue": { title: "L'éclairage du cadran", client: "Ta radio · façade", radio: "Une LED bleue bien vive derrière le cadran." },
+  "led-verte": { title: "Le voyant vert « accord »", client: "Ta radio · façade", radio: "Un voyant vert à 10 mA, avec des résistances sans étiquette : lis les anneaux, puis prouve le courant." },
+  "led-bleue": { title: "L'éclairage du cadran", client: "Ta radio · façade", radio: "Une LED bleue bien vive derrière le cadran : aucune valeur du bac ne tombe juste, associe-les." },
+  "bobine-oscillo": { title: "La bobine freine le courant", client: "Ta radio · bobine d'antenne", radio: "Première bobine sur l'établi : le courant monte en douceur, τ = L / R à l'oscilloscope." },
+  "accord-etabli": { title: "Accorder la radio sur l'établi", client: "Ta radio · accord", radio: "Bobine, condensateur et résistance d'antenne sur la plaque : une station sort, l'autre s'efface." },
   "trois-led": { title: "L'indicateur de signal", client: "Ta radio · façade", radio: "Trois voyants rouge, jaune, vert pour indiquer la force du signal." },
   "blanches-serie": { title: "Deux LED blanches sur 9 V", client: "Ta radio · façade", radio: "L'éclairage du cadran en série sur la pile : le calcul doit être juste." },
   "led-inversee": { title: "Dépannage : le voyant muet", client: "Ta radio · dépannage", radio: "Un voyant de la radio reste éteint : trouve pourquoi." },
   "code-couleur": { title: "Lire le code couleur", client: "Ta radio · kit", radio: "Les sachets du kit ont perdu leurs étiquettes : seul le code couleur dit la valeur." },
-  panne: { title: "Dépannage : une LED reste éteinte", client: "Ta radio · dépannage", radio: "Une radio qui ne marche pas du premier coup, c'est normal : méthode de recherche de panne." },
+  panne: { title: "Dépannage : une LED reste éteinte", client: "Épreuve du module · Sonde ×10, contrôle", radio: "Une radio qui ne marche pas du premier coup, c'est normal : méthode de recherche de panne." },
   "resistance-court": { title: "Contrôle avant mise sous tension", client: "Ta radio · dépannage", radio: "Avant d'alimenter la radio terminée, on cherche les courts-circuits à l'ohmmètre." },
 };

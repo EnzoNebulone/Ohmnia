@@ -5,7 +5,7 @@
  */
 import { MISSIONS_RADIO } from "@/content/niveau-1/fil-rouge";
 import { LEDS, type LedColor } from "./leds";
-import { labels, nodesOf, simulate, simulateTime, type SKind, type Sheet, type SimOpts, type SimState, type TimeSim } from "./schema";
+import { labels, nodesOf, simulate, simulateTime, type SKind, type SPart, type Sheet, type SimOpts, type SimState, type TimeSim } from "./schema";
 import type { OpModel, Wave } from "./circuit";
 import { AVANCEES } from "./conceptions-avancees";
 import { BJT_CONCEPTIONS } from "./conceptions-bjt";
@@ -139,6 +139,10 @@ export interface ConceptionMission {
   extra?: (c: Ctx) => Check[];
   /** Chapitre du cours qui l'ouvre. */
   chapitre?: number;
+  /** Schéma de départ, s'il n'y a pas encore de brouillon (dépannage, suite d'une mission). */
+  start?: (v: Variant) => Omit<SPart, "id">[];
+  /** Mission « suite » : on repart du brouillon de cette mission-là, s'il existe. */
+  suite?: string;
   xpPerStar: number;
 }
 
@@ -357,10 +361,11 @@ const BASE: ConceptionMission[] = [
   // ——— Facile ———
   {
     id: "veilleuse", title: "Veilleuse de chambre", client: "Léa, maman d'un enfant de 4 ans", difficulty: "facile",
-    brief: (v) => `Une petite lumière rouge qui reste allumée toute la nuit sur une pile de ${v.volts} V. Elle doit rester douce.`,
+    brief: (v) => `Le voyant de veille, sur une pile de ${v.volts} V, ne s'allume pas. Celui qui l'a câblé a fait deux erreurs : trouve-les, puis règle le courant pour une lumière douce.`,
     specs: (v) => [`La LED rouge s'allume, ${plage(v)}.`, "Rien ne grille, rien ne chauffe."],
     palette: { led: ["rouge"], resistances: 2 }, need: { "led:rouge": 1 }, range: true,
     variants: [{ volts: 9, min: 5, max: 10 }, { volts: 5, min: 5, max: 10 }, { volts: 12, min: 6, max: 10 }, { volts: 9, min: 8, max: 12 }],
+    start: () => [{ kind: "pile", a: [0, 2], b: [0, 6] }, { kind: "fil", a: [0, 0], b: [0, 2] }, { kind: "fil", a: [0, 6], b: [0, 8] }, { kind: "resistance", ohms: 22, a: [0, 0], b: [4, 0] }, { kind: "led", color: "rouge", a: [4, 4], b: [4, 0] }, { kind: "fil", a: [4, 4], b: [4, 8] }, { kind: "fil", a: [0, 8], b: [4, 8] }],
     xpPerStar: xp("facile"),
   },
   {
@@ -372,12 +377,12 @@ const BASE: ConceptionMission[] = [
     xpPerStar: xp("facile"),
   },
   {
-    id: "usb", title: "Lampe de lecture USB", client: "Sami, étudiant", difficulty: "facile",
-    brief: (v) => `Une LED bleue branchée sur ${v.volts === 5 ? "un port USB 5 V" : `une alimentation ${v.volts} V`} pour lire le soir.`,
-    specs: (v) => [`La LED bleue s'allume, ${plage(v)}.`, "Attention, une LED bleue demande environ 3 V."],
-    palette: { led: ["bleu"], resistances: 2 }, need: { "led:bleu": 1 }, range: true,
-    variants: [{ volts: 5, min: 15, max: 20 }, { volts: 9, min: 15, max: 20 }, { volts: 12, min: 10, max: 15 }],
-    xpPerStar: xp("facile"),
+    id: "usb", title: "Lampe de lecture USB", client: "Sami, étudiant", difficulty: "moyen",
+    brief: (v) => `Une LED bleue et une LED blanche, branchées sur ${v.volts === 5 ? "un port USB 5 V" : `une alimentation ${v.volts} V`}, doivent briller exactement pareil. Si l'une grille, l'autre continue.`,
+    specs: (v) => [`La LED bleue et la LED blanche s'allument, chacune ${plage(v)}.`, "Si l'une est retirée, l'autre reste allumée.", "Une LED bleue ou blanche demande environ 3 V : avec 5 V, il reste peu de marge."],
+    palette: { led: ["bleu", "blanc"], resistances: 4 }, need: { "led:bleu": 1, "led:blanc": 1 }, range: true, independent: true,
+    variants: [{ volts: 5, min: 14, max: 18 }, { volts: 9, min: 15, max: 18 }, { volts: 12, min: 10, max: 13 }],
+    xpPerStar: xp("moyen"),
   },
   {
     id: "sch-torche", title: "Lampe de poche", client: "Nora, randonneuse", difficulty: "facile",
@@ -570,7 +575,7 @@ const BASE: ConceptionMission[] = [
     id: "couloir-temoin", title: "Va-et-vient avec témoin", client: "Maison Durand, couloir", difficulty: "difficile",
     brief: (v) => `Le va-et-vient du couloir (lampe ${v.volts} V, deux inverseurs), plus une LED verte « sous tension » toujours allumée près du tableau.`,
     specs: (v) => ["K1 ou K2 change toujours l'état de la lampe.", "La LED verte reste allumée quelle que soit la lampe.", `LED ${plage(v)}.`],
-    palette: { lampe: 1, led: ["vert"], inverseur: 2, resistances: 2 }, need: { lampe: 1, "led:vert": 1, inverseur: 2 }, range: true,
+    palette: { lampe: 1, led: ["vert"], inverseur: 2, resistances: 2 }, need: { lampe: 1, "led:vert": 1, inverseur: 2 }, range: true, suite: "va-et-vient",
     logics: [(_, k) => ({ lampe: k[0] === k[1], "led:vert": true }), (_, k) => ({ lampe: k[0] !== k[1], "led:vert": true })],
     variants: [{ volts: 12, min: 10, max: 18 }, { volts: 24, min: 10, max: 15 }, { volts: 9, min: 10, max: 15 }],
     xpPerStar: xp("difficile"),

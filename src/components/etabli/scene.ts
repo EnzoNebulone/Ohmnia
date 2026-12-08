@@ -12,7 +12,7 @@ const Q3_TAG: Record<Q3, string> = { npn: "NPN", pnp: "PNP", nmos: "MOS N", pmos
 const Q3_NAME: Record<Q3, string> = { npn: "Transistor NPN", pnp: "Transistor PNP", nmos: "MOSFET canal N", pmos: "MOSFET canal P", njfet: "JFET canal N" };
 import { colorBands, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
-import { formatFarads } from "@/engine/schema";
+import { formatFarads, formatHenries } from "@/engine/schema";
 import { Fx } from "./fx";
 
 const LED_RGB: Record<LedColor, number> = { rouge: 0xff2a1a, jaune: 0xffc400, vert: 0x22dd44, bleu: 0x2a6bff, blanc: 0xf4f4ff };
@@ -40,7 +40,7 @@ export interface SceneInput {
   /** Action de l'outil en main, pour le mettre en évidence. */
   tool: string;
   fuse: boolean;
-  tray: { resistors: number[]; leds: LedColor[]; caps?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; opamps?: Q8[] };
+  tray: { resistors: number[]; leds: LedColor[]; caps?: number[]; inductors?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; opamps?: Q8[] };
   /** Générateur à la place de la pile (son affichage), ou null pour la pile 9 V. */
   gen?: string | null;
   /** Oscilloscope sur la table : où sont la pointe et la pince de masse. */
@@ -527,6 +527,27 @@ export class EtabliScene {
         this.transistorMesh(g, p, a, b, mid);
       } else if (p.kind === "opamp") {
         this.opampMesh(g, p);
+      } else if (p.kind === "inductor") {
+        // Bobine sur noyau de ferrite : tambour gris, enroulement cuivre.
+        const y = 1.0;
+        const dir = b.clone().sub(a).normalize();
+        const bodyLen = Math.min(Math.max(len - 1, 0.8), 1.8);
+        const ea = mid.clone().addScaledVector(dir, -bodyLen / 2).setY(y);
+        const eb = mid.clone().addScaledVector(dir, bodyLen / 2).setY(y);
+        g.add(this.leg(a, ea), this.leg(b, eb));
+        const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, bodyLen, 20), new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.7 }));
+        core.position.copy(mid).setY(y);
+        core.quaternion.copy(q);
+        core.castShadow = true;
+        g.add(core);
+        const turns = 7;
+        for (let k = 0; k < turns; k++) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.09, 8, 20), new THREE.MeshStandardMaterial({ color: 0xc87533, metalness: 0.8, roughness: 0.3 }));
+          ring.position.copy(mid).setY(y).addScaledVector(dir, (-0.5 + (k + 0.5) / turns) * (bodyLen - 0.3));
+          ring.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2));
+          g.add(ring);
+        }
       } else if (p.kind === "diode") {
         const y = 0.8;
         const dir = b.clone().sub(a).normalize();
@@ -1090,7 +1111,7 @@ export class EtabliScene {
     base.receiveShadow = true;
     this.trayGroup.add(base);
     const y0 = FRONT_Y + 0.8;
-    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0);
+    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0);
     const rowX = (i: number) => (items <= 5 ? 4 + i * 2.4 : -2 + i * Math.min(2.4, 18 / items));
     // Bobines de fil.
     WIRE_COLORS.forEach(([c, name], i) => {
@@ -1146,6 +1167,25 @@ export class EtabliScene {
       this.trayGroup.add(tag);
       this.trayGroup.add(this.tool(g, `tool:capacitor:${f}`, `Condensateur ${formatFarads(f)}${f >= 1e-6 ? " électrolytique : borne + d'abord, puis la borne − (bande claire)" : " céramique : clique-le, puis deux trous"}`));
     });
+    (tray.inductors ?? []).forEach((h, i) => {
+      const g = new THREE.Group();
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.4, 20), new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.7 }));
+      core.position.y = 0.7;
+      g.add(core);
+      for (let k = 0; k < 5; k++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.1, 8, 20), new THREE.MeshStandardMaterial({ color: 0xc87533, metalness: 0.8, roughness: 0.3 }));
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.2 + k * 0.25;
+        g.add(ring);
+      }
+      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + i);
+      g.position.set(x, y0, 14.4);
+      g.children.forEach((m) => (m.castShadow = true));
+      const tag = this.label(formatHenries(h).replace(" ", ""), x, 16.4, 1.9, "#f2f2f2");
+      tag.position.y = y0 + 0.02;
+      this.trayGroup.add(tag);
+      this.trayGroup.add(this.tool(g, `tool:inductor:${h}`, `Bobine ${formatHenries(h)} : clique-la, puis deux trous (pas de sens)`));
+    });
     if (tray.diodes) {
       const g = new THREE.Group();
       const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.9, 6, 12), new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.4 }));
@@ -1157,7 +1197,7 @@ export class EtabliScene {
       lead.rotation.z = Math.PI / 2;
       g.add(body, ring, lead);
       g.rotation.y = Math.PI / 2;
-      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0));
+      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0));
       g.position.set(x, y0 + 0.4, 14.6);
       const tag = this.label("1N4007", x, 16.4, 2.2, "#f2f2f2");
       tag.position.y = y0 + 0.02;
@@ -1176,7 +1216,7 @@ export class EtabliScene {
         lead.position.set(dx, 0.3, 0);
         g.add(lead);
       }
-      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.diodes ? 1 : 0) + i);
+      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.diodes ? 1 : 0) + i);
       g.position.set(x, y0, 14.6);
       const tag = this.label(Q3_TAG[t], x, 16.4, 2.2, "#f2f2f2");
       tag.position.y = y0 + 0.02;
@@ -1196,7 +1236,7 @@ export class EtabliScene {
         lead.position.set(dx, 0.3, dz);
         g.add(lead);
       }
-      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + i);
+      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + i);
       g.position.set(x, y0, 14.6);
       const info = Q8_INFO[t];
       const tag = this.label(info.ref, x, 16.4, 2.2, info.vmax < 9 ? "#ff8a6a" : "#f2f2f2");
@@ -1290,7 +1330,7 @@ export class EtabliScene {
     }
     if (!inp?.pending || !this.hovered || this.hovered === inp.pending) return;
     const [, kind, value] = inp.tool.split(":");
-    if (!["wire", "resistor", "led", "capacitor", "diode", "transistor"].includes(kind)) return;
+    if (!["wire", "resistor", "led", "capacitor", "inductor", "diode", "transistor"].includes(kind)) return;
     const a = holePos(inp.pending);
     const b = holePos(this.hovered);
     const same = kind !== "wire" && stripOf(inp.pending) === stripOf(this.hovered);

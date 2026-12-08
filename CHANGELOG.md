@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 4.4.0
+
+Plus de challenge au niveau 1, et une radio qui grandit vraiment d'une épreuve à l'autre.
+
+- **Épreuve du module** : dans chaque section, une épreuve difficile est maintenant exigée avant le boss (hexagone marqué ⚙ sur le chemin). 1.1 Le schéma faux du club, 1.2 La référence contrôlée, 1.3 L'atténuateur d'entrée, 1.4 L'arrêt automatique, 1.5 Le temps de réponse de la bobine, 1.6 Le pont de diodes, 1.7 Le piège à sifflement, 1.8 Une seule station à la fois, 1.9 Trois postes d'écoute, 1.10 Dépannage : une LED reste éteinte.
+- **Bobines sur l'établi 3D** : nouvelle pièce dans le bac (noyau de ferrite et enroulement cuivre, 2 Ω de fil par millihenry), simulée dans le temps. Deux montages : « La bobine freine le courant » (τ = L / R à l'oscilloscope) et « Accorder la radio sur l'établi » (deux stations sur l'antenne, la fiche compare chacune seule).
+- **Sections 1.3, 1.5, 1.7 et 1.8 étoffées** : atténuateur en décibels, constante de temps RL mesurée, passe-bande RLC, réjecteur (piège LC série), sélectivité de l'accord (la résistance d'antenne règle la finesse du pic).
+- **Missions « suite »** : « Une seule station à la fois » repart de ton schéma du circuit d'accord, la radio finale repart de ta sélectivité, le va-et-vient avec témoin repart de ton va-et-vient. Sans brouillon, un schéma de départ est fourni.
+- **Dépannages** : « Le schéma faux du club » (quatre erreurs) et « Dépanne le voyant de veille » (deux erreurs) démarrent sur un schéma fautif. Bouton « Schéma de départ » pour recommencer.
+- **Missions LED durcies** : la lampe de cadran passe à deux LED (bleue et blanche) indépendantes et égales ; sur l'établi, la LED verte se monte avec des résistances sans étiquette et un courant prouvé à l'ampèremètre, la LED bleue demande d'associer deux résistances.
+
 ## 4.3.0
 
 Le niveau 1 devient une vraie histoire : tu rejoins le radio-club et chaque épreuve sert à construire ta radio AM. Sa mise en service est la certification du niveau.

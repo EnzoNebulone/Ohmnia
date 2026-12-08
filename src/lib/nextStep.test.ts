@@ -17,7 +17,7 @@ describe("prochaine étape", () => {
   });
   it("enchaîne les premiers schémas, puis la section suivante et ses défis", () => {
     expect(nextStep(ch1).href).toBe("/niveau/1/missions?m=sch-torche");
-    const ch2 = { ...ch1, read: upTo(2), quizPassed: [1, 2], missions: { "sch-torche": 2, cabane: 2, ventilo: 2, "mesure-courant": 2 }, montages: { "mesure-pile": 1, ohmmetre: 1, courant: 1 } };
+    const ch2 = { ...ch1, read: upTo(2), quizPassed: [1, 2], missions: { "sch-torche": 2, cabane: 2, ventilo: 2, "mesure-courant": 2, "sch-plan-club": 2 }, montages: { "mesure-pile": 1, ohmmetre: 1, courant: 1 } };
     expect(nextStep(ch2).href).toBe("/niveau/1/defi?d=courant");
   });
   it("garde les sections fermées tant qu'on ne les a pas atteintes", () => {

@@ -19,8 +19,10 @@ const del = (...ids: string[]) => (ps: Part[]) => ps.filter((p) => !ids.includes
 const SOLUTIONS: Record<string, Step[]> = {
   "premiere-led": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 470), L("d", "c7", "c11", "rouge"), W("w2", "d11", "T-:11")), power: true }, { m: ["V", "e7", "e11"] }],
   "mesure-pile": [{ power: true, m: ["V", "T+:2", "T-:2"] }, { m: ["V", "T-:3", "T+:3"] }],
-  "led-verte": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 680), L("d", "c7", "c11", "vert"), W("w2", "d11", "T-:11")), power: true }],
-  "led-bleue": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 330), L("d", "c7", "c11", "bleu"), W("w2", "d11", "T-:11")), power: true }],
+  "led-verte": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 680), L("d", "c7", "c11", "vert")), power: true, m: ["A", "d11", "T-:11"] }, { parts: add(W("w2", "d11", "T-:11")) }],
+  "led-bleue": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 220), R("r2", "c7", "c12", 100), L("d", "d12", "d16", "bleu"), W("w2", "e16", "T-:16")), power: true }],
+  "bobine-oscillo": [{ parts: add({ id: "l", kind: "inductor", a: "T+:3", b: "a8", henries: 0.1 }, R("r", "b8", "T-:9", 220)), scope: ["c8", "T-:20"], power: true, run: 0.12 }],
+  "accord-etabli": [{ parts: add(R("r", "T+:3", "a8", 10000), { id: "l", kind: "inductor", a: "b8", b: "b12", henries: 0.1 }, C("c", "c8", "c12", 68e-9), W("w", "d12", "T-:14")), scope: ["e8", "T-:20"], power: true, run: 0.12 }],
   ohmmetre: [{ m: ["ohm", "a4", "a9"] }, { m: ["ohm", "j14", "j20"] }],
   courant: [{ power: true, parts: del("s4") }, { m: ["A", "e12", "T-:14"] }],
   diviseur: [{ parts: add(W("w1", "T+:2", "a2"), R("r1", "b2", "b8", 2200), R("r2", "c8", "c14", 1000), W("w2", "d14", "T-:14")), power: true }, { m: ["V", "e8", "T-:15"] }],

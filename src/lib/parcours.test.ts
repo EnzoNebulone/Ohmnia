@@ -14,8 +14,9 @@ const everything = {
   quiz: Object.fromEntries(QUIZ.map((q, i) => [i, q.answer])),
   quizPassed: COURS[1].chapitres.map((_, c) => c + 1),
   badges: ["lumiere"],
-  missions: Object.fromEntries(CONCEPTIONS.filter((m) => m.difficulty !== "difficile" || ["circuit-accorde", "detecteur-am", "radio-complete"].includes(m.id)).map((m) => [m.id, m.id === "escalier" ? 3 : 2])),
-  montages: Object.fromEntries(MONTAGES.filter((m) => m.difficulty !== "difficile").map((m) => [m.id, 2])),
+  missions: Object.fromEntries(CONCEPTIONS.filter((m) => m.difficulty !== "difficile" || ["circuit-accorde", "detecteur-am", "radio-complete", "sch-plan-club", "pont-mesure", "niveau-ligne", "minuterie", "rl-tau", "pont-graetz", "rejecteur", "selectivite", "trois-postes"].includes(m.id)).map((m) => [m.id, m.id === "escalier" ? 3 : 2])),
+  montages: Object.fromEntries(MONTAGES.filter((m) => m.difficulty !== "difficile" || m.id === "panne").map((m) => [m.id, 2])),
+  bosses: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`1.${i + 1}`, { date: "2026-12-08", best: 3, lives: 3, wins: 1 }])),
   defiRecords: { courant: 7, tension: 8, led: 7, assoc: 9, diviseur: 7, autonomie: 10, puissance: 7, rc: 7, eclair: 6, signaux: 7, alim: 7, filtres: 7, depannage: 7, radio: 7, bobines: 7, passifs: 7, couleurs: 7, resistance: 7 },
 };
 
@@ -82,7 +83,8 @@ describe("arbre", () => {
   it("les sommets difficiles sont facultatifs pour la certification", () => {
     const req = PARCOURS.find((n) => n.id === "certif")!.after;
     expect(req).not.toContain("mission-va-et-vient");
-    expect(req).not.toContain("montage-panne");
+    expect(req).not.toContain("montage-trois-led");
+    expect(req).toContain("montage-panne");
     expect(req).toContain("mission-escalier");
   });
 });

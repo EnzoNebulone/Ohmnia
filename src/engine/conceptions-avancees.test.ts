@@ -133,6 +133,32 @@ const SOL: Record<string, (v: Variant) => P[]> = {
       place(S, [20, 0], [22, 0]), place(R(ledR(v)), [22, 0], [24, 0]), place({ kind: "led", color: "rouge" }, [24, 0], [24, 2]), wire([24, 2], [24, 8]), wire([20, 8], [24, 8]),
     ];
   },
+  "sch-plan-club": (v) => {
+    const r = best(E12, (x) => Math.abs((v.volts - LEDS.jaune.forwardVolts) / x * 1000 - (v.min + v.max) / 2));
+    return [...G, place(S, [0, 0], [2, 0]), { kind: "amperemetre", a: [2, 0], b: [4, 0] }, place(R(r), [4, 0], [6, 0]), { kind: "led", color: "jaune", a: [6, 0], b: [6, 2] }, wire([6, 2], [6, 8]), wire([0, 8], [6, 8]),
+      wire([6, 0], [8, 0]), { kind: "voltmetre", a: [8, 0], b: [8, 2] }, wire([8, 2], [6, 2])];
+  },
+  "niveau-ligne": (v) => {
+    const g = 10 ** (v.p!.db / 20);
+    const [r1, r2] = best(pairs(E12, E12).filter(([a, b]) => (v.p!.vin / (a + b)) * 1000 <= v.p!.imax * 0.9), ([a, b]) => Math.abs(Math.log10(b / (a + b) / g)));
+    return [...branches(GBF(preset("niveau-ligne", v)), [R(r1)], [[R(r2)]]), ...scopeOn(4)];
+  },
+  "rl-tau": (v) => {
+    const t = (v.p!.lo + v.p!.hi) / 2;
+    const r = best(E12, (x) => Math.abs(0.1 / (x + 100) - t));
+    return [...branches(GBF(preset("rl-tau", v)), [{ kind: "bobine", henries: 0.1, ohms: 50 }], [[R(r)]]), ...scopeOn(4)];
+  },
+  "passe-bande": (v) => {
+    const [l, c] = best(pairs(INDUCTANCES, CAPS).filter(([a, b]) => Math.sqrt(a / b) >= 500), ([a, b]) => Math.abs(Math.log(1 / (2 * Math.PI * Math.sqrt(a * b)) / v.p!.f0)));
+    const r = best(E12, (x) => Math.abs(x - Math.sqrt(l / c) / 1.2));
+    return [...branches(GBF(preset("passe-bande", v)), [{ kind: "bobine", henries: l, ohms: 50 }, C(c)], [[R(r)]]), ...scopeOn(6)];
+  },
+  rejecteur: (v) => {
+    const [l, c] = best(pairs(INDUCTANCES, CAPS).filter(([a, b]) => Math.sqrt(a / b) >= 500), ([a, b]) => Math.abs(Math.log(1 / (2 * Math.PI * Math.sqrt(a * b)) / v.p!.f)));
+    const r = best(E12, (x) => Math.abs(x - 2 * Math.sqrt(l / c)));
+    return [...branches(GBF(preset("rejecteur", v)), [R(r)], [[{ kind: "bobine", henries: l, ohms: 50 }, C(c)]]), wire([4, 0], [5, 0]), { kind: "oscillo", ch: 1, a: [5, 0], b: [5, 8] }, wire([5, 8], [4, 8])];
+  },
+  selectivite: (v) => [...branches(GBF(preset("selectivite", v)), [R(v.p!.cible === 1 ? 10000 : 47000)], [[{ kind: "bobine", henries: 0.01, ohms: 50 }], [C(v.p!.cible === 1 ? 2.2e-8 : 6.8e-9)]]), ...scopeOn(6)],
   "detecteur-am": (v) => [...branches([{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("detecteur-am", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8])], [D], [[C(47e-9)], [R(10000)]]), ...scopeOn(4)],
 };
 
@@ -198,3 +224,28 @@ describe("les erreurs typiques échouent", () => {
   });
 });
 
+describe("épreuves de module", () => {
+  it("sélectivité : une résistance d'antenne trop faible laisse passer l'autre station", () => {
+    const mi = m("selectivite"), v = mi.variants[0];
+    const bad = SOL.selectivite(v).map((p) => (p.kind === "resistance" ? { ...p, ohms: 1000 } : p));
+    expect(fails(mi, bad, v).some((t) => t.includes("autre station passe"))).toBe(true);
+  });
+  it("réjecteur désaccordé : le sifflement passe", () => {
+    const mi = m("rejecteur"), v = mi.variants[0];
+    const bad = SOL.rejecteur(v).map((p) => (p.kind === "condensateur" ? { ...p, farads: (p.farads ?? 0) * 2.2 } : p));
+    expect(fails(mi, bad, v).length).toBeGreaterThan(0);
+  });
+  it("bobine : trop peu de résistance, τ trop longue", () => {
+    const mi = m("rl-tau"), v = mi.variants[0];
+    const bad = SOL["rl-tau"](v).map((p) => (p.kind === "resistance" ? { ...p, ohms: 100 } : p));
+    expect(fails(mi, bad, v).some((t) => t.includes("τ mesurée"))).toBe(true);
+  });
+  it("le schéma faux du club échoue tel quel", () => {
+    const mi = m("sch-plan-club"), v = mi.variants[0];
+    expect(fails(mi, mi.start!(v), v).length).toBeGreaterThan(0);
+  });
+  it("le voyant de veille fautif échoue tel quel", () => {
+    const mi = m("veilleuse"), v = mi.variants[0];
+    expect(fails(mi, mi.start!(v), v).length).toBeGreaterThan(0);
+  });
+});

@@ -141,17 +141,17 @@ export function Chemin({ level }: { level: number }) {
 function Hex({ node, st, x, y, next, open, toggle, href, reason, sandbox }: {
   node: PathNode; st: St; x: number; y: number; next: boolean; open: boolean; toggle: () => void; href: string; reason: string; sandbox: boolean;
 }) {
-  const cls = `hex-wrap ${st.status}${next ? " hex-next" : ""}${node.optional ? " sommet" : ""}${open ? " sel" : ""}`;
+  const cls = `hex-wrap ${st.status}${next ? " hex-next" : ""}${node.optional ? " sommet" : ""}${node.module ? " module" : ""}${open ? " sel" : ""}`;
   const face = st.status === "done" ? "✓" : st.status === "locked" ? <Lock /> : KIND[node.kind][0];
   return (
     <div className={cls} id={`hex-${node.id}`} style={{ left: `${(x / W) * 100}%`, top: y }}>
       <button className="hex" onClick={toggle} aria-label={`${node.title} : ${st.status === "done" ? "fait" : st.status === "locked" ? "verrouillé" : "ouvert"}`}>
         <span className="hex-face">{face}</span>
       </button>
-      <span className="hex-label">{node.title}</span>
+      <span className="hex-label">{node.module ? `Module · ${node.title}` : node.title}</span>
       {open && (
         <div className="hex-pop" role="dialog">
-          <small>{KIND[node.kind][1]}{node.difficulty ? ` · ${DIFFICULTES[node.difficulty].label}` : ""}{node.optional ? " · facultatif" : ""}</small>
+          <small>{KIND[node.kind][1]}{node.difficulty ? ` · ${DIFFICULTES[node.difficulty].label}` : ""}{node.optional ? " · facultatif" : ""}{node.module ? " · épreuve du module, exigée avant le boss" : ""}</small>
           <b>{node.title}</b>
           <p>{st.status === "locked" ? reason : node.goal}</p>
           {st.status === "current" && st.ratio > 0 && <span className="meter thin"><i style={{ width: `${st.ratio * 100}%` }} /></span>}

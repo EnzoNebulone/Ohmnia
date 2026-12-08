@@ -667,6 +667,8 @@ a.tree-node:hover{border-color:var(--c3)}
 .hex-wrap.done .hex-face{font-size:30px}
 .hex-wrap.current{--hex:#ffc700;--hex-d:#b38b00;--hex-ink:#0f0f10}
 .hex-wrap.locked{--hex:#2a2a2f;--hex-d:#18181b;--hex-ink:#6d6d73}
+.hex-wrap.module .hex::after{content:"⚙";position:absolute;right:-6px;top:-4px;width:22px;height:22px;border-radius:50%;background:var(--c3);border:2px solid #0f0f10;color:#0f0f10;font-size:12px;display:grid;place-items:center}
+.hex-wrap.module .hex-label{color:var(--c3);font-weight:700}
 .hex-wrap.sommet .hex::after{content:"★";position:absolute;right:-6px;top:-4px;width:22px;height:22px;border-radius:50%;background:#0f0f10;border:2px solid var(--c3);color:var(--c3);font-size:12px;display:grid;place-items:center}
 .hex-wrap.hex-next .hex{animation:hexpulse 1.6s ease-in-out infinite}
 @keyframes hexpulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
