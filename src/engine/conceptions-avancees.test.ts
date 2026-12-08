@@ -123,6 +123,20 @@ const SOL: Record<string, (v: Variant) => P[]> = {
     const [c] = best(CAPS.map((x) => [x]), ([x]) => Math.abs(1 / (2 * Math.PI * Math.sqrt(0.01 * (x + cable))) - v.p!.f0));
     return [{ kind: "bobine", henries: 0.01, a: [4, 0], b: [4, 8] }, wire([4, 0], [6, 0]), { kind: "condensateur", farads: cable, a: [6, 0], b: [6, 8] }, wire([4, 8], [6, 8]), wire([6, 0], [8, 0]), { kind: "condensateur", farads: c, a: [8, 0], b: [8, 8] }, wire([6, 8], [8, 8])];
   },
+  "reglage-volume": (v) => {
+    const r = best(E12.filter((x) => x >= 1000), (x) => Math.abs((v.volts * 10000) / (x + 10000) - v.target!));
+    return [...G, wire([0, 0], [4, 0]), { kind: "resistance", ohms: r, a: [4, 0], b: [4, 2] }, wire([4, 2], [4, 4]), { kind: "pot", ohms: 10000, ratio: 0.5, a: [4, 6], b: [4, 4] }, wire([4, 6], [4, 8]), wire([0, 8], [6, 8]), wire([5, 5], [6, 5]), { kind: "voltmetre", a: [6, 5], b: [6, 7] }, wire([6, 7], [6, 8])];
+  },
+  "capteur-lumiere": () => [...G, wire([0, 0], [4, 0]), { kind: "resistance", ohms: 33000, a: [4, 0], b: [4, 4] }, { kind: "ldr", lux: 100, a: [4, 4], b: [4, 8] }, wire([0, 8], [6, 8]), wire([4, 4], [6, 4]), { kind: "voltmetre", a: [6, 4], b: [6, 6] }, wire([6, 6], [6, 8])],
+  "relais-moteur": (v) => [...G, wire([0, 0], [2, 0]), { kind: "inter", closed: false, a: [2, 0], b: [4, 0] }, wire([4, 0], [4, 2]), { kind: "relais", rating: v.volts, a: [4, 2], b: [4, 4] }, wire([4, 4], [4, 8]), wire([2, 0], [2, 2]), { kind: "moteur", a: [2, 4], b: [2, 6] }, wire([2, 6], [2, 8]), wire([0, 8], [4, 8]), wire([4, 2], [6, 2]), wire([4, 4], [6, 4]), { kind: "diode", a: [6, 4], b: [6, 2] }],
+  "secours-schottky": (v) => [...G, wire([0, 0], [2, 0]), { kind: "schottky", a: [2, 0], b: [4, 0] }, wire([4, 0], [6, 0]), { kind: "charge", ohms: v.load!, a: [6, 0], b: [6, 2] }, wire([6, 2], [6, 8]), wire([0, 8], [6, 8])],
+  "ecoute-casque": (v) => [...GBF(preset("ecoute-casque", v)), wire([0, 0], [2, 0]), place(D, [2, 0], [4, 0]), wire([4, 0], [8, 0]), { kind: "condensateur", farads: 100e-9, a: [6, 0], b: [6, 2] }, wire([6, 2], [6, 8]), { kind: "ecouteur", ohms: 2000, a: [8, 0], b: [8, 2] }, wire([8, 2], [8, 8]), wire([0, 8], [8, 8])],
+  "alarme-chaud": (v) => [...G, wire([0, 0], [2, 0]), { kind: "ctn", ohms: v.p!.ctn, temp: 25, a: [2, 0], b: [4, 0] }, wire([4, 0], [4, 2]), { kind: "relais", rating: v.volts, a: [4, 2], b: [4, 4] }, wire([4, 4], [4, 8]), wire([2, 0], [2, 2]), { kind: "buzzer", a: [2, 4], b: [2, 6] }, wire([2, 6], [2, 8]), wire([0, 8], [4, 8])],
+  "fusible-protection": (v) => {
+    const i = v.volts / v.load!;
+    const r = [0.05, 0.1, 0.25, 0.5, 1, 2].find((x) => x >= 1.5 * i && x <= 3 * i)!;
+    return [...G, wire([0, 0], [2, 0]), { kind: "fusible", rating: r, a: [2, 0], b: [4, 0] }, wire([4, 0], [6, 0]), { kind: "charge", ohms: v.load!, a: [6, 0], b: [6, 2] }, wire([6, 2], [6, 8]), wire([0, 8], [6, 8])];
+  },
   "circuit-accorde": (v) => {
     const [l, c] = best(pairs(INDUCTANCES, CAPS), ([a, b]) => Math.abs(1 / (2 * Math.PI * Math.sqrt(a * b)) - v.p!.f0));
     return [{ kind: "bobine", henries: l, a: [2, 2], b: [2, 4] }, { kind: "condensateur", farads: c, a: [4, 2], b: [4, 4] }, wire([2, 2], [4, 2]), wire([2, 4], [4, 4])];
@@ -212,6 +226,17 @@ describe("missions des chapitres 5 à 14", () => {
 
 describe("les erreurs typiques échouent", () => {
   const v0 = (id: string) => m(id).variants[0];
+  it("composants passifs : les pièges font échouer", () => {
+    const g = (id: string, parts: P[], v = m(id).variants[0]) => gradeConception(m(id), sheetOf(parts), v, 1).stars;
+    const sw = (id: string, f: (p: P) => P, v = m(id).variants[0]) => g(id, SOL[id](v).map(f), v);
+    expect(sw("secours-schottky", (p) => (p.kind === "schottky" ? { ...p, kind: "diode" } : p))).toBe(0);
+    expect(sw("capteur-lumiere", (p) => (p.kind === "resistance" ? { ...p, ohms: 4700 } : p))).toBe(0);
+    expect(sw("ecoute-casque", (p) => (p.kind === "ecouteur" ? { ...p, ohms: 32 } : p))).toBe(0);
+    expect(sw("fusible-protection", (p) => (p.kind === "fusible" ? { ...p, rating: 2 } : p))).toBeLessThan(2);
+    expect(sw("relais-moteur", (p) => (p.kind === "diode" ? { ...p, a: p.b, b: p.a } : p))).toBe(0);
+    expect(sw("alarme-chaud", (p) => (p.kind === "ctn" ? { ...p, ohms: 10000 } : p))).toBe(0);
+    expect(sw("reglage-volume", (p) => (p.kind === "resistance" ? { ...p, ohms: 1000 } : p))).toBe(0);
+  });
   it("radio : accordée sur la mauvaise station, l'autre passe", () => {
     const mi = m("radio-complete"), v = mi.variants[0];
     const bad = SOL["radio-complete"]({ ...v, p: { cible: 2 } });

@@ -42,7 +42,7 @@ export interface Montage {
   /** Conseils de méthode, affichés repliés. */
   tips: string[];
   start: Part[];
-  tray: { resistors: number[] | "E12"; leds: LedColor[]; caps?: number[]; /** Bobines, en henrys. */ inductors?: number[]; /** Diodes zener, par tension. */ zeners?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; /** AOP en boîtier DIP-8. */ opamps?: Q8[] };
+  tray: { resistors: number[] | "E12"; leds: LedColor[]; caps?: number[]; /** Bobines, en henrys. */ inductors?: number[]; /** Diodes zener, par tension. */ zeners?: number[]; /** Pièces spéciales : « pot:10000 », « ctn:10000 », « ldr », « fusible:0.1 », « buzzer », « ecouteur:32 », « schottky ». */ extras?: string[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; /** AOP en boîtier DIP-8. */ opamps?: Q8[] };
   /** Générateur à la place de la pile 9 V. */
   gen?: Generator;
   /** Un oscilloscope est posé sur la table. */
@@ -920,7 +920,7 @@ export const MONTAGES: Montage[] = [
     brief: "Le GBF sort un sinus de 10 V crête à crête à 1 kHz : trop fort pour l'entrée de la radio. Écrête-le symétriquement à environ ± 0,7 V avec une résistance série et deux diodes tête-bêche vers T−. À l'écran, entre 1,1 et 1,8 V crête à crête, centré sur 0, sans griller de diode (30 mA au plus).",
     tips: ["Chaque diode conduit dans un sens au-delà de 0,7 V : deux diodes tête-bêche limitent les deux alternances.", "La résistance série limite le courant dans les diodes : (5 − 0,7) / R.", "Sonde sur le point commun résistance-diodes."],
     start: [],
-    tray: { resistors: [47, 470, 1000, 10000], leds: [], zeners: [3.3, 5.1], diodes: true },
+    tray: { resistors: [47, 470, 1000, 10000], leds: [], zeners: [3.3, 5.1], extras: ["schottky"], diodes: true },
     gen: GBF("sine", 5, 1000, "GBF ∿ 1 kHz · 10 V cc"),
     scope: true,
     checks: (c) => {
@@ -985,7 +985,7 @@ export const MONTAGES: Montage[] = [
     brief: "Le GBF joue une station déjà accordée : une porteuse à 5 kHz modulée par un son à 100 Hz. Monte le détecteur : la diode depuis T+, puis R et C en parallèle vers T−. Il doit suivre l'enveloppe sans garder la porteuse : τ = RC entre 0,4 et 2 ms, et une sortie d'au moins 1,5 V en moyenne.",
     tips: ["La diode garde les crêtes positives, le condensateur les retient, la résistance le vide.", "τ ≫ une période de porteuse (0,2 ms), τ ≪ une période du son (10 ms).", "Sonde sur la cathode de la diode."],
     start: [],
-    tray: { resistors: [1000, 10000, 100000], leds: [], caps: [10e-9, 100e-9, 1e-6], diodes: true },
+    tray: { resistors: [1000, 10000, 100000], leds: [], caps: [10e-9, 100e-9, 1e-6], extras: ["ecouteur:2000", "ecouteur:32"], diodes: true },
     gen: { wave: { shape: "sine", peak: 4, freq: 5000, am: { freq: 100, depth: 0.5 } }, ohms: 50, label: "Station accordée · 5 kHz modulée à 100 Hz" },
     scope: true,
     checks: (c) => {
@@ -1002,6 +1002,93 @@ export const MONTAGES: Montage[] = [
       ];
     },
     xpPerStar: 100,
+  },
+  // ——— v4.6 : les composants passifs du cours sur l'établi ———
+  {
+    id: "ctn-etabli", difficulty: "moyen", chapitre: 2,
+    title: "Le thermomètre à CTN", client: "Radio-club",
+    brief: "Monte un pont avec la thermistance CTN (10 kΩ à 25 °C) et une résistance du bac, sur la pile 9 V. La sortie doit MONTER quand il fait chaud : au moins 1,5 V d'écart entre 25 °C et 60 °C. Mesure la sortie au voltmètre (masse sur T−) ; clique la CTN mains libres pour la chauffer.",
+    tips: ["Une CTN perd de la résistance quand elle chauffe : environ 2,5 kΩ à 60 °C.", "Pour que la sortie monte, la CTN va côté +, la résistance fixe côté −.", "Une résistance fixe proche de la CTN donne le plus grand écart."],
+    start: [],
+    tray: { resistors: [1000, 4700, 10000, 47000], leds: [], extras: ["ctn:10000"] },
+    checks: (c) => {
+      const ctn = c.board.parts.find((p) => p.role === "ctn");
+      const m = [...c.log].reverse().find((x) => x.mode === "V" && x.power && stripOf(x.black) === "T-");
+      const at = (temp: number) => { const st = simulate({ ...c.board, power: true, temp }); return m ? (st.volts[stripOf(m.red)] ?? 0) - (st.volts[stripOf(m.black)] ?? 0) : 0; };
+      const d = m && ctn ? at(60) - at(25) : 0;
+      return [
+        { label: "La thermistance est dans le pont", ok: !!ctn && Math.abs(c.sim.parts[ctn.id]?.current ?? 0) > 1e-5 },
+        { label: "Sortie mesurée au voltmètre, masse sur T−", ok: !!m },
+        { label: "La sortie monte d'au moins 1,5 V entre 25 et 60 °C", ok: d >= 1.5 },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "ldr-etabli", difficulty: "moyen", chapitre: 3,
+    title: "Le capteur de lumière", client: "Radio-club",
+    brief: "Une entrée logique veut un HAUT franc dans le noir (au moins 6 V) et un BAS franc à la lumière de l'atelier (3 V au plus). Monte un pont avec la photorésistance et une résistance du bac sur la pile 9 V, puis mesure la sortie (masse sur T−). Cache la LDR sous ta main pour essayer.",
+    tips: ["La LDR fait environ 10 kΩ à la lumière de l'atelier, 250 kΩ sous ta main.", "Dans le noir, la sortie doit monter : la LDR va côté −.", "Trop faible, la résistance fixe ne descend pas assez à la lumière ; trop forte, le noir ne monte pas assez."],
+    start: [],
+    tray: { resistors: [1000, 4700, 10000, 47000, 220000], leds: [], extras: ["ldr"] },
+    checks: (c) => {
+      const ldr = c.board.parts.find((p) => p.role === "ldr");
+      const m = [...c.log].reverse().find((x) => x.mode === "V" && x.power && stripOf(x.black) === "T-");
+      const at = (lux: number) => { const st = simulate({ ...c.board, power: true, lux }); return m ? (st.volts[stripOf(m.red)] ?? 0) - (st.volts[stripOf(m.black)] ?? 0) : 0; };
+      const dark = m && ldr ? at(1) : 0, light = m && ldr ? at(100) : 9;
+      return [
+        { label: "La photorésistance est dans le pont", ok: !!ldr && Math.abs(c.sim.parts[ldr.id]?.current ?? 0) > 1e-6 },
+        { label: "Sortie mesurée au voltmètre, masse sur T−", ok: !!m },
+        { label: "Dans le noir : au moins 6 V (HAUT)", ok: dark >= 6 },
+        { label: "À la lumière : 3 V au plus (BAS)", ok: !!m && light <= 3 },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "pot-etabli", difficulty: "moyen", chapitre: 9,
+    title: "Le variateur du voyant", client: "Radio-club",
+    brief: "La façade veut un voyant rouge réglable. Avec un potentiomètre monté en résistance variable (une extrémité et le curseur) et une résistance de butée : quel que soit l'axe, jamais plus de 20 mA, au moins 12 mA tout ouvert, et moins de 3 mA au plus bas. Clique le potentiomètre mains libres pour tourner l'axe.",
+    tips: ["En butée, le potentiomètre ne vaut plus rien : seule la résistance fixe protège la LED.", "Au plus bas, il faut au moins (9 − 2) / 0,003 ≈ 2,3 kΩ en tout : un 1 kΩ ne suffit pas.", "Butée : entre (9 − 2) / 0,020 = 350 Ω et (9 − 2) / 0,012 ≈ 580 Ω."],
+    start: [],
+    tray: { resistors: [100, 220, 470, 1000], leds: ["rouge"], extras: ["pot:1000", "pot:10000"] },
+    checks: (c) => {
+      const pot = c.board.parts.find((p) => p.role === "pot");
+      const led = leds(c).find((p) => !p.dead);
+      const run = (ratio: number) => { if (!pot || !led) return 0; const st = simulate({ ...c.board, power: true, parts: c.board.parts.map((p) => (p.id === pot.id ? { ...p, ratio } : p)) }); return (st.parts[led.id]?.current ?? 0) * 1000; };
+      const all = pot && led ? Array.from({ length: 11 }, (_, k) => run(k / 10)) : [0];
+      const hi = Math.max(...all), lo = Math.min(...all);
+      return [
+        { label: "Le voyant s'allume à travers le potentiomètre", ok: !!pot && !!led && hi > 1 },
+        { label: "Jamais plus de 20 mA, même en butée", ok: !!pot && hi > 1 && hi <= 20 },
+        { label: "Au moins 12 mA tout ouvert", ok: hi >= 12 },
+        { label: "Moins de 3 mA au plus bas", ok: !!pot && hi > 1 && lo < 3 },
+        { label: "Aucune LED grillée", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "fusible-etabli", difficulty: "moyen", chapitre: 10,
+    title: "Protéger l'alarme", client: "Radio-club",
+    brief: "L'alarme du local : un buzzer et un voyant rouge (avec sa résistance), en parallèle sur la pile 9 V. Tout le courant passe par un fusible. Choisis le calibre comme un pro : entre 1,5 et 3 fois le courant normal, pour tenir en marche et fondre au moindre court-circuit.",
+    tips: ["Le buzzer tire environ 30 mA, le voyant 7 à 15 mA.", "Le fusible se monte en série, juste après le + de la pile.", "Trop petit, il fond en marche normale ; trop gros, il laisse passer un défaut."],
+    start: [],
+    tray: { resistors: [470, 1000], leds: ["rouge"], extras: ["fusible:0.05", "fusible:0.1", "fusible:0.5", "fusible:2", "buzzer"] },
+    checks: (c) => {
+      const f = c.board.parts.find((p) => p.role === "fusible" && !p.dead);
+      const bz = c.board.parts.find((p) => p.role === "buzzer");
+      const total = Math.abs(c.sim.sourceCurrent), fi = f ? Math.abs(c.sim.parts[f.id]?.current ?? 0) : 0;
+      const rating = f?.rating ?? 0;
+      return [
+        { label: "Le buzzer sonne", ok: c.board.power && !!bz && (c.sim.parts[bz.id]?.voltage ?? 0) >= 3 },
+        { label: "Le voyant rouge est allumé", ok: litLeds(c).length > 0 },
+        { label: "Tout le courant passe par le fusible", ok: c.board.power && !!f && total > 0.01 && fi >= 0.95 * total },
+        { label: "Calibre entre 1,5 et 3 fois le courant normal", ok: !!f && total > 0.01 && rating >= 1.5 * total && rating <= 3 * total },
+        { label: "Aucun fusible fondu, aucune LED grillée", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 60,
   },
 ];
 

@@ -32,6 +32,8 @@ export interface SceneInput {
   parts: Part[];
   sim: BoardState;
   power: boolean;
+  /** Température et lumière ambiantes (thermistance, photorésistance). */
+  board?: { temp?: number; lux?: number };
   red: HoleId | null;
   black: HoleId | null;
   pending: HoleId | null;
@@ -40,7 +42,7 @@ export interface SceneInput {
   /** Action de l'outil en main, pour le mettre en évidence. */
   tool: string;
   fuse: boolean;
-  tray: { resistors: number[]; leds: LedColor[]; caps?: number[]; inductors?: number[]; zeners?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; opamps?: Q8[] };
+  tray: { resistors: number[]; leds: LedColor[]; caps?: number[]; inductors?: number[]; zeners?: number[]; /** Pièces spéciales : « pot:10000 », « ctn:10000 », « ldr », « fusible:0.1 », « buzzer », « ecouteur:32 », « schottky ». */ extras?: string[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; opamps?: Q8[] };
   /** Générateur à la place de la pile (son affichage), ou null pour la pile 9 V. */
   gen?: string | null;
   /** Oscilloscope sur la table : où sont la pointe et la pince de masse. */
@@ -494,6 +496,8 @@ export class EtabliScene {
         const h = Math.min(0.6 + len * 0.12, 2.4);
         const pts = [a.clone().setY(-0.3), a.clone().setY(0.3), a.clone().lerp(b, 0.25).setY(h), a.clone().lerp(b, 0.75).setY(h), b.clone().setY(0.3), b.clone().setY(-0.3)];
         g.add(this.tube(pts, 0.16, p.wire ?? "#2a5bd8", 0.6));
+      } else if (p.kind === "resistor" && p.role) {
+        this.specialMesh(g, p, a, b, mid, input);
       } else if (p.kind === "resistor") {
         const y = 0.9;
         const bodyLen = Math.min(Math.max(len - 0.8, 0.6), 2.6);
@@ -557,12 +561,12 @@ export class EtabliScene {
         g.add(this.leg(a, ea), this.leg(b, eb));
         const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
         // Zener : verre orangé, bague noire ; diode de redressement : noire, bague grise.
-        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, bodyLen - 0.35, 6, 12), p.zener ? new THREE.MeshStandardMaterial({ color: 0xd9822b, roughness: 0.2, transparent: true, opacity: 0.85 }) : new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.4 }));
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, bodyLen - 0.35, 6, 12), p.zener ? new THREE.MeshStandardMaterial({ color: 0xd9822b, roughness: 0.2, transparent: true, opacity: 0.85 }) : new THREE.MeshStandardMaterial({ color: p.schottky ? 0x23262e : 0x18181a, roughness: 0.4 }));
         body.position.copy(mid).setY(y);
         body.quaternion.copy(q);
         body.castShadow = true;
         // La bague : la cathode.
-        const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 14), new THREE.MeshStandardMaterial({ color: p.zener ? 0x111111 : 0xc8ccd2, metalness: 0.5 }));
+        const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 14), new THREE.MeshStandardMaterial({ color: p.zener ? 0x111111 : p.schottky ? 0xf2f2f2 : 0xc8ccd2, metalness: 0.5 }));
         ring.position.copy(mid).setY(y).addScaledVector(dir, bodyLen / 2 - 0.3);
         ring.quaternion.copy(q);
         g.add(body, ring);
@@ -616,6 +620,100 @@ export class EtabliScene {
     }
   }
 
+
+  /** Pièces spéciales du niveau 1 : potentiomètre, thermistance, photorésistance, fusible, buzzer, écouteur. */
+  private specialMesh(g: THREE.Group, p: Part, a: THREE.Vector3, b: THREE.Vector3, mid: THREE.Vector3, input: SceneInput) {
+    const std = (color: number, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, ...o });
+    const dir = b.clone().sub(a).normalize();
+    const st = input.sim.parts[p.id];
+    if (p.role === "pot") {
+      // Ajustable bleu à trois pattes, axe blanc qui montre la position du curseur.
+      const y = 0.9;
+      for (const q of [a, mid, b]) g.add(this.leg(q, q.clone().lerp(mid, 0.4).setY(y)));
+      const box = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.9, 1.6), std(0x2456a6));
+      box.position.copy(mid).setY(y + 0.45);
+      box.rotation.y = -Math.atan2(dir.z, dir.x);
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.3, 20), std(0xf2f2f2));
+      knob.position.copy(mid).setY(y + 1.05);
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.14), std(0x333333));
+      slot.position.copy(mid).setY(y + 1.22);
+      slot.rotation.y = -Math.atan2(dir.z, dir.x) + Math.PI * 0.75 - (p.ratio ?? 0.5) * Math.PI * 1.5;
+      box.castShadow = knob.castShadow = true;
+      g.add(box, knob, slot, this.label(`${Math.round((p.ratio ?? 0.5) * 100)} %`, mid.x, mid.z + 1.5, 1.2, "#ffc700"));
+      return;
+    }
+    const y = 0.9;
+    const bodyLen = Math.min(Math.max(a.distanceTo(b) - 0.8, 0.6), 2.2);
+    const ea = mid.clone().addScaledVector(dir, -bodyLen / 2).setY(y), eb = mid.clone().addScaledVector(dir, bodyLen / 2).setY(y);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    if (p.role === "fusible") {
+      g.add(this.leg(a, ea), this.leg(b, eb));
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, bodyLen - 0.4, 16), std(0xdfe8ee, { transparent: true, opacity: 0.35, roughness: 0.05 }));
+      glass.position.copy(mid).setY(y);
+      glass.quaternion.copy(q);
+      g.add(glass);
+      for (const sgn of [-1, 1]) {
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.3, 16), std(0xc8ccd2, { metalness: 0.9, roughness: 0.25 }));
+        cap.position.copy(mid).setY(y).addScaledVector(dir, sgn * (bodyLen / 2 - 0.15));
+        cap.quaternion.copy(q);
+        g.add(cap);
+      }
+      const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, p.dead ? (bodyLen - 0.6) / 3 : bodyLen - 0.6, 6), std(p.dead ? 0x222222 : 0xdddddd, { metalness: 0.8 }));
+      wire.position.copy(mid).setY(y).addScaledVector(dir, p.dead ? -(bodyLen - 0.6) / 3 : 0);
+      wire.quaternion.copy(q);
+      g.add(wire);
+      if (p.dead) (glass.material as THREE.MeshStandardMaterial).color.setHex(0x5a4a3a);
+      return;
+    }
+    if (p.role === "buzzer") {
+      for (const q2 of [a, b]) g.add(this.leg(q2, q2.clone().lerp(mid, 0.5).setY(y)));
+      const on = input.power && (st?.voltage ?? 0) >= 3;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.9, 24), std(0x121214, on ? { emissive: 0xffc700, emissiveIntensity: 0.25 } : {}));
+      body.position.copy(mid).setY(y + 0.45);
+      const hole = new THREE.Mesh(new THREE.CircleGeometry(0.18, 12), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+      hole.rotation.x = -Math.PI / 2;
+      hole.position.copy(mid).setY(y + 0.91);
+      body.castShadow = true;
+      g.add(body, hole, this.label("+", a.x + 0.45, a.z - 0.45, 0.8, "#ffc700"));
+      if (on) g.add(this.label("♪ bip", mid.x, mid.z - 1.4, 1.2, "#ffc700"));
+      return;
+    }
+    if (p.role === "ecouteur") {
+      for (const q2 of [a, b]) g.add(this.leg(q2, q2.clone().lerp(mid, 0.5).setY(y)));
+      const bud = new THREE.Mesh(new THREE.SphereGeometry(0.7, 20, 14), std(0x1c1c1f));
+      bud.position.copy(mid).setY(y + 0.6);
+      const grill = new THREE.Mesh(new THREE.CircleGeometry(0.45, 16), std(0x55555a, { metalness: 0.6 }));
+      grill.position.copy(mid).setY(y + 0.6).add(new THREE.Vector3(0, 0, 0.71));
+      bud.castShadow = true;
+      g.add(bud, grill);
+      return;
+    }
+    g.add(this.leg(a, ea), this.leg(b, eb));
+    if (p.role === "ctn") {
+      // Goutte d'époxy vert sombre, qui rougit quand on la chauffe.
+      const hot = (input.board?.temp ?? 25) > 40;
+      const drop = new THREE.Mesh(new THREE.SphereGeometry(0.45, 18, 12), std(hot ? 0x8a3a1a : 0x1f4a2c, hot ? { emissive: 0xff5a10, emissiveIntensity: 0.4 } : {}));
+      drop.scale.set(1, 1.2, 0.7);
+      drop.position.copy(mid).setY(y + 0.2);
+      drop.castShadow = true;
+      g.add(drop, this.label(hot ? "60 °C" : "25 °C", mid.x, mid.z + 1.2, 1, hot ? "#ff8a6a" : "#9a9aa0"));
+      return;
+    }
+    if (p.role === "ldr") {
+      const dark = (input.board?.lux ?? 100) < 10;
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.25, 24), std(0xf0e8d8));
+      disc.rotation.x = Math.PI / 2;
+      disc.position.copy(mid).setY(y + 0.35);
+      const track = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.04), std(0xc65a1a));
+      track.position.copy(mid).setY(y + 0.35).add(new THREE.Vector3(0, 0, 0.14));
+      g.add(disc, track);
+      if (dark) {
+        const hand = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.4, 2.2), std(0xc89a7a, { transparent: true, opacity: 0.85 }));
+        hand.position.copy(mid).setY(y + 1.6);
+        g.add(hand, this.label("main dessus", mid.x, mid.z + 1.6, 1, "#9a9aa0"));
+      }
+    }
+  }
 
   /** Transistor TO-92 : demi-cylindre noir debout, face plate vers l'avant, trois pattes (E, B, C). Noirci s'il a claqué. */
   private transistorMesh(g: THREE.Group, p: Part, a: THREE.Vector3, b: THREE.Vector3, mid: THREE.Vector3) {
@@ -1112,7 +1210,7 @@ export class EtabliScene {
     base.receiveShadow = true;
     this.trayGroup.add(base);
     const y0 = FRONT_Y + 0.8;
-    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0);
+    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0) + (tray.extras?.length ?? 0);
     const rowX = (i: number) => (items <= 5 ? 4 + i * 2.4 : -2 + i * Math.min(2.4, 18 / items));
     // Bobines de fil.
     WIRE_COLORS.forEach(([c, name], i) => {
@@ -1261,6 +1359,29 @@ export class EtabliScene {
       this.trayGroup.add(tag);
       this.trayGroup.add(this.tool(g, `tool:opamp:${t}`, `${info.ref}, ${info.name} : clique le trou de la broche 1 sur la rangée e.`));
     });
+    // Pièces spéciales, à la suite des AOP.
+    const extra0 = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0);
+    (tray.extras ?? []).forEach((spec, i) => {
+      const [kind, value] = spec.split(":");
+      const g = new THREE.Group();
+      const m = (geo: THREE.BufferGeometry, color: number, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => { const x = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.5, ...o })); x.castShadow = true; g.add(x); return x; };
+      let tag = "", tip = "";
+      const ohm = (v: string) => formatOhms(Number(v)).replace(" ", "");
+      const amp = (v: number) => (v >= 1 ? `${String(v).replace(".", ",")}A` : `${Math.round(v * 1000)}mA`);
+      if (kind === "pot") { m(new THREE.BoxGeometry(1.4, 0.7, 1.1), 0x2456a6).position.y = 0.35; m(new THREE.CylinderGeometry(0.4, 0.4, 0.25, 16), 0xf2f2f2).position.y = 0.8; tag = `P${ohm(value)}`; tip = `Potentiomètre ${formatOhms(Number(value))} : trois pattes sur une rangée ; clique la patte gauche, puis deux colonnes plus loin`; }
+      else if (kind === "ctn") { const d = m(new THREE.SphereGeometry(0.45, 16, 12), 0x1f4a2c); d.scale.set(1, 1.2, 0.7); d.position.y = 0.6; tag = `CTN${ohm(value)}`; tip = `Thermistance CTN ${formatOhms(Number(value))} à 25 °C : sa résistance baisse quand elle chauffe`; }
+      else if (kind === "ldr") { const d = m(new THREE.CylinderGeometry(0.55, 0.55, 0.25, 20), 0xf0e8d8); d.position.y = 0.4; m(new THREE.BoxGeometry(0.7, 0.04, 0.08), 0xc65a1a).position.y = 0.54; tag = "LDR"; tip = "Photorésistance : environ 10 kΩ à la lumière de l'atelier, presque 1 MΩ dans le noir"; }
+      else if (kind === "fusible") { const c = m(new THREE.CylinderGeometry(0.32, 0.32, 1.4, 14), 0xdfe8ee, { transparent: true, opacity: 0.4 }); c.rotation.z = Math.PI / 2; c.position.y = 0.4; tag = `F${amp(Number(value))}`; tip = `Fusible ${amp(Number(value))} : il fond si le courant dépasse son calibre`; }
+      else if (kind === "buzzer") { m(new THREE.CylinderGeometry(0.75, 0.75, 0.8, 20), 0x121214).position.y = 0.4; tag = "BUZZ"; tip = "Buzzer actif : patte longue au +, il sonne dès 3 V"; }
+      else if (kind === "ecouteur") { m(new THREE.SphereGeometry(0.6, 16, 12), 0x1c1c1f).position.y = 0.6; tag = `HP${ohm(value)}`; tip = `Écouteur ${formatOhms(Number(value))}`; }
+      else if (kind === "schottky") { const c = m(new THREE.CapsuleGeometry(0.3, 0.9, 6, 12), 0x23262e); c.rotation.z = Math.PI / 2; c.position.y = 0.4; const r = m(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 14), 0xf2f2f2); r.rotation.z = Math.PI / 2; r.position.set(0.45, 0.4, 0); tag = "1N5819"; tip = "Diode Schottky 1N5819 : seuil 0,3 V ; clique l'anode, puis la cathode (bague claire)"; }
+      const x = rowX(extra0 + i);
+      g.position.set(x, y0, 14.6);
+      const t = this.label(tag, x, 16.4, 2.2, "#f2f2f2");
+      t.position.y = y0 + 0.02;
+      this.trayGroup.add(t);
+      this.trayGroup.add(this.tool(g, `tool:${spec}`, tip));
+    });
     // Résistances, couchées, étiquetées.
     const n = tray.resistors.length;
     const step = Math.min(2.6, 31 / Math.max(n, 1));
@@ -1347,7 +1468,7 @@ export class EtabliScene {
     }
     if (!inp?.pending || !this.hovered || this.hovered === inp.pending) return;
     const [, kind, value] = inp.tool.split(":");
-    if (!["wire", "resistor", "led", "capacitor", "inductor", "diode", "zener", "transistor"].includes(kind)) return;
+    if (!["wire", "resistor", "led", "capacitor", "inductor", "diode", "zener", "transistor", "pot", "ctn", "ldr", "fusible", "buzzer", "ecouteur", "schottky"].includes(kind)) return;
     const a = holePos(inp.pending);
     const b = holePos(this.hovered);
     const same = kind !== "wire" && stripOf(inp.pending) === stripOf(this.hovered);

@@ -8,6 +8,7 @@
  */
 import { solve, type Component, type OpModel, type SimMemory, type SolveResult, type Wave } from "./circuit";
 import type { LedColor } from "./leds";
+import { BUZZER_OHMS, FUSE_OHMS, ctnOhms, ldrOhms } from "./passifs";
 
 export const COLS = 30;
 export const ROWS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"] as const;
@@ -96,6 +97,15 @@ export interface Part {
   fet?: "nmos" | "pmos" | "njfet";
   /** AOP en boîtier DIP-8 à cheval sur la tranchée : a = broche 1 (rangée e), b = broche 8 (rangée f, même colonne). */
   op?: Q8;
+  /**
+   * Résistance spéciale : thermistance CTN (ohms à 25 °C), photorésistance, fusible (rating en A), buzzer actif,
+   * écouteur (ohms), potentiomètre (trois pattes comme un transistor : a, curseur au milieu, b ; ratio de 0 à 1 depuis a).
+   */
+  role?: "ctn" | "ldr" | "fusible" | "buzzer" | "ecouteur" | "pot";
+  rating?: number;
+  ratio?: number;
+  /** Diode Schottky (1N5819) : seuil de 0,3 V. */
+  schottky?: boolean;
 }
 
 /** Les AOP en boîtier DIP-8 du tiroir. */
@@ -139,7 +149,7 @@ export function midHole(p: Pick<Part, "a" | "b">): HoleId {
 }
 
 /** Tous les trous qu'occupe une pièce. */
-export const holesOf = (p: Part): HoleId[] => (p.kind === "transistor" ? [p.a, midHole(p), p.b] : p.kind === "opamp" ? dipHoles(p) : [p.a, p.b]);
+export const holesOf = (p: Part): HoleId[] => (p.kind === "transistor" || p.role === "pot" ? [p.a, midHole(p), p.b] : p.kind === "opamp" ? dipHoles(p) : [p.a, p.b]);
 
 export interface Board {
   parts: Part[];
@@ -150,6 +160,9 @@ export interface Board {
   supply: boolean;
   /** Générateur de signaux à la place de la pile. */
   gen?: Generator;
+  /** Température vue par les thermistances (°C, 25 par défaut) et lumière vue par les photorésistances (lux, 100 par défaut). */
+  temp?: number;
+  lux?: number;
 }
 
 export interface Generator { wave: Wave; /** Résistance interne (50 Ω pour un GBF, presque rien pour un transformateur). */ ohms: number; label: string }
@@ -173,10 +186,22 @@ export function netlist(board: Board, opts: { withSource?: boolean } = {}): Comp
     const a = stripOf(p.a);
     const b = stripOf(p.b);
     if (p.kind === "wire") comps.push({ kind: "wire", id: p.id, a, b });
+    else if (p.kind === "resistor" && p.role) {
+      const r = p.ohms ?? 1000;
+      if (p.role === "pot") {
+        const w = stripOf(midHole(p)), k = Math.min(1, Math.max(0, p.ratio ?? 0.5));
+        comps.push({ kind: "resistor", id: `${p.id}:a`, a, b: w, ohms: Math.max(0.5, r * k), maxWatts: 0.25 });
+        comps.push({ kind: "resistor", id: `${p.id}:b`, a: w, b, ohms: Math.max(0.5, r * (1 - k)), maxWatts: 0.25 });
+      } else if (p.role === "fusible") { if (!p.dead) comps.push({ kind: "resistor", id: p.id, a, b, ohms: FUSE_OHMS, maxWatts: Infinity }); }
+      else {
+        const ohms = p.role === "ctn" ? ctnOhms(r, board.temp ?? 25) : p.role === "ldr" ? ldrOhms(board.lux ?? 100) : p.role === "buzzer" ? BUZZER_OHMS : r;
+        comps.push({ kind: "resistor", id: p.id, a, b, ohms, maxWatts: Infinity });
+      }
+    }
     else if (p.kind === "resistor") comps.push({ kind: "resistor", id: p.id, a, b, ohms: p.ohms ?? 1000, maxWatts: 0.25 });
     else if (p.kind === "capacitor") { if (!p.dead) comps.push({ kind: "capacitor", id: p.id, a, b, farads: p.farads ?? 1e-4, polarized: electro(p.farads ?? 1e-4), maxVolts: 25 }); }
     else if (p.kind === "inductor") comps.push({ kind: "inductor", id: p.id, a, b, henries: p.henries ?? 0.01, ohms: bobineOhms(p.henries ?? 0.01) });
-    else if (p.kind === "diode") comps.push({ kind: "diode", id: p.id, anode: a, cathode: b, vf: 0.7, rs: p.zener ? 2 : 0.5, imax: 30, ...(p.zener ? { zener: p.zener } : {}) });
+    else if (p.kind === "diode") comps.push({ kind: "diode", id: p.id, anode: a, cathode: b, vf: p.schottky ? 0.3 : 0.7, rs: p.zener ? 2 : p.schottky ? 0.3 : 0.5, imax: 30, ...(p.zener ? { zener: p.zener } : {}) });
     else if (p.kind === "transistor" && p.fet) {
       // Petits MOSFET TO-92 : 200 mA et 0,4 W au plus.
       if (!p.dead) comps.push({ kind: "fet", id: p.id, type: p.fet, s: a, g: stripOf(midHole(p)), d: b, ...(p.fet === "njfet" ? {} : { idMax: 0.2, pMax: 0.4 }) });

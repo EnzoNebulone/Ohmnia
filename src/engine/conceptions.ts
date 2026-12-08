@@ -74,6 +74,20 @@ export interface Palette {
   njfet?: number;
   /** Amplificateurs opérationnels fournis. */
   aop?: number;
+  /** Composants passifs du niveau 1 : potentiomètre (valeurs au choix), thermistance, photorésistance, relais, écouteur, fusible, Schottky, buzzer. */
+  pot?: number;
+  potValues?: number[];
+  ctn?: number;
+  ldr?: number;
+  relais?: number;
+  ecouteur?: number;
+  fusible?: number;
+  /** Calibres de fusible au choix, en ampères. */
+  fuseValues?: number[];
+  /** Impédances d'écouteur au choix, en ohms. */
+  ecouteurValues?: number[];
+  schottky?: number;
+  buzzer?: number;
   /** Modèles d'AOP au choix (TL071 seul par défaut). */
   aopModels?: OpModel[];
   /** Alimentation des AOP, non dessinée : symétrique (rails, ±12 V par défaut) ou unique, entre la masse et la pile. */
@@ -149,8 +163,8 @@ export interface ConceptionMission {
 const fmA = (x: number) => `${x.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mA`;
 const fV = (x: number) => `${x.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} V`;
 const ledName = (c: string) => `la LED ${LEDS[c as LedColor].name.toLowerCase()}`;
-const outName = (o: string) => (o.startsWith("led:") ? ledName(o.slice(4)) : o === "lampe" ? "la lampe" : "le moteur");
-const outVerb = (o: string, on: boolean) => (o === "moteur" ? (on ? "tourner" : "être à l'arrêt") : on ? "être allumée" : "être éteinte");
+const outName = (o: string) => (o.startsWith("led:") ? ledName(o.slice(4)) : o === "lampe" ? "la lampe" : o === "buzzer" ? "le buzzer" : "le moteur");
+const outVerb = (o: string, on: boolean) => (o === "moteur" ? (on ? "tourner" : "être à l'arrêt") : o === "buzzer" ? (on ? "sonner" : "se taire") : on ? "être allumée" : "être éteinte");
 
 function permutations<T>(xs: T[]): T[][] {
   if (xs.length <= 1) return [xs];
@@ -163,6 +177,10 @@ function observe(s: SimState, out: string): "on" | "off" | "dim" {
     const ls = s.leds.filter((l) => l.color === out.slice(4));
     if (!ls.length) return "off";
     return ls.every((l) => l.lit) ? "on" : ls.some((l) => l.lit) ? "dim" : "off";
+  }
+  if (out === "buzzer") {
+    const bz = Object.values(s.buzz);
+    return !bz.length ? "off" : bz.every(Boolean) ? "on" : bz.some(Boolean) ? "dim" : "off";
   }
   const ls = s.loads.filter((l) => l.kind === out);
   if (!ls.length) return "off";
@@ -185,6 +203,7 @@ const NEED_NAMES: Record<string, string> = {
   inter: "interrupteur", inverseur: "inverseur", lampe: "lampe", moteur: "moteur", voltmetre: "voltmètre", amperemetre: "ampèremètre",
   pile: "pile", condensateur: "condensateur", diode: "diode", zener: "diode zener", bobine: "bobine", gbf: "générateur", oscillo: "voie d'oscilloscope",
   transfo: "transformateur", charge: "charge", resistance: "résistance", npn: "transistor NPN", pnp: "transistor PNP", nmos: "MOSFET N", pmos: "MOSFET P", njfet: "JFET N", aop: "AOP",
+  pot: "potentiomètre", ctn: "thermistance CTN", ldr: "photorésistance", relais: "relais", ecouteur: "écouteur", fusible: "fusible", schottky: "diode Schottky", buzzer: "buzzer",
 };
 
 export interface ConceptionGrade { stars: 0 | 1 | 2 | 3; checks: Check[] }
