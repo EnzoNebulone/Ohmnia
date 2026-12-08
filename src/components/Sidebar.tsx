@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useProgress } from "./ProgressProvider";
-import { LEVELS, levelProgress } from "@/lib/progress";
+import { LEVELS, levelProgress, titleOf } from "@/lib/progress";
 import { levelOpen, sectionOpen, sectionStatus, sectionsOf } from "@/lib/nextStep";
 import { LAST_LEVEL, currentLevel } from "@/lib/parcours";
 import { Lock } from "./Locked";
-import { bossCount } from "@/lib/boss";
+import { challengeStars, starsOfLevel } from "@/lib/recompenses";
 
 /** Menu latéral : le fil rouge du parcours, chaque section à un clic. */
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -25,11 +25,24 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         Ohmnia
       </Link>
 
+      {(() => {
+        const t = titleOf(progress.xp);
+        return (
+          <Link href="/profil" className="side-title" onClick={onNavigate} title={t.next ? `${t.next.xp - progress.xp} XP avant « ${t.next.name} »` : t.motto}>
+            <small>Titre · {progress.xp.toLocaleString("fr-FR")} XP</small>
+            <b>{t.name}</b>
+            <span className="meter thin"><i style={{ width: `${t.ratio * 100}%` }} /></span>
+            {t.next && <em>Prochain : {t.next.name}</em>}
+          </Link>
+        );
+      })()}
+
       <Link href="/" className={`nav-item${path === "/" ? " on" : ""}`} aria-current={path === "/" ? "page" : undefined} onClick={onNavigate}>
         Tableau de bord
       </Link>
       <Link href="/challenges" className={`nav-item${path.startsWith("/challenges") ? " on" : ""}`} aria-current={path.startsWith("/challenges") ? "page" : undefined} onClick={onNavigate}>
-        Challenges
+        <span className="lname">Challenges</span>
+        <span className="lpct">{(({ stars, total }) => `${stars}/${total} ★`)(challengeStars(progress))}</span>
       </Link>
 
       <p className="nav-title">Parcours</p>
@@ -60,7 +73,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               {(inLevel || currentLevel(progress) === level) && (
                 <ul className="nav-sub">
                   {sections.map((s) => {
-                    const st = sectionStatus(progress, s.id, level);
+                    const st = s.id === "defi" ? (({ stars, total }) => ({ ratio: total ? stars / total : 0, label: `${stars}/${total} ★` }))(starsOfLevel(progress, level, "defi")) : sectionStatus(progress, s.id, level);
                     const on = section === s.id;
                     if (!sectionOpen(progress, s.id, level)) {
                       return (
@@ -81,13 +94,13 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   })}
                   <li>
                     {(() => {
-                      const bc = bossCount(progress, level);
+                      const bc = starsOfLevel(progress, level, "boss");
                       const on = path === `${base}/boss`;
                       return (
                         <Link href={`${base}/boss`} className={`nav-item sub boss${on ? " on" : ""}`} aria-current={on ? "page" : undefined} onClick={onNavigate}>
-                          <span className={`dot${bc.beaten >= bc.total ? " full" : bc.beaten > 0 ? " half" : ""}`} aria-hidden="true" />
+                          <span className={`dot${bc.stars >= bc.total ? " full" : bc.stars > 0 ? " half" : ""}`} aria-hidden="true" />
                           <span className="lname">Boss</span>
-                          <span className="lpct">{bc.beaten}/{bc.total}</span>
+                          <span className="lpct">{bc.stars}/{bc.total} ★</span>
                         </Link>
                       );
                     })()}

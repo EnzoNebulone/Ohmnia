@@ -260,7 +260,7 @@ export function MontageView({ m, boss, exit }: { m: Montage; boss?: MontageBoss;
     if (boss) { boss.onDone(); return; }
     const prev = progress.montages[m.id] ?? 0;
     update((p) => ({ ...p, montages: { ...p.montages, [m.id]: Math.max(p.montages[m.id] ?? 0, stars) } }));
-    if (stars > prev) award((stars - prev) * m.xpPerStar, `montage ${m.title}`);
+    if (stars > prev) award((stars - prev) * m.xpPerStar, `montage ${m.title}`, exit ? "challenge" : "etabli");
     badge("etabli");
     if (stars === 3) badge("parfait");
   };

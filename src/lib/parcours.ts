@@ -439,7 +439,16 @@ function chapterOf(n: PathNode, memo = new Map<string, number>()): number {
 }
 
 /** Le chemin d'un niveau, chapitre par chapitre, comme une route qui serpente. */
+const SECTIONS_CACHE = new Map<number, PathSection[]>();
 export function pathSections(level: number): PathSection[] {
+  const hit = SECTIONS_CACHE.get(level);
+  if (hit) return hit;
+  const out = buildSections(level);
+  SECTIONS_CACHE.set(level, out);
+  return out;
+}
+
+function buildSections(level: number): PathSection[] {
   const memo = new Map<string, number>();
   // L'assemblage de la radio est l'épreuve de certification : il est montré avec elle, au bout du chemin.
   const nodes = levelNodes(level).filter((n) => n.kind !== "certif" && n.ref !== RADIO_FINALE);

@@ -2,13 +2,14 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BADGES, EMPTY_PROGRESS, criteria, criteriaLevel1, dayKey, localStore, markActive, streak,
-  type Criterion, type Progress, type Stats,
+  EMPTY_PROGRESS, criteria, criteriaLevel1, dayKey, localStore, markActive, streak,
+  type Criterion, type Progress, type Stats, type XpSource,
 } from "@/lib/progress";
+import { badgeName, newAutoBadges } from "@/lib/recompenses";
 import { cloudConfigured, supabase } from "@/lib/supabase";
 import { LAST_LEVEL, NODE_XP, PARCOURS, currentIndex, nodeDone, unlockedBy } from "@/lib/parcours";
 import { stepOf } from "@/lib/nextStep";
-import { LEVELS, levelOf } from "@/lib/progress";
+import { LEVELS, levelOf, titleOf } from "@/lib/progress";
 import Link from "next/link";
 import { choose, fetchRemote, pushRemote } from "@/lib/sync";
 
@@ -30,7 +31,8 @@ interface Ctx {
   update: (fn: (p: Progress) => Progress) => void;
   /** Remplace toute la progression (import, remise à zéro). */
   replace: (p: Progress) => void;
-  award: (xp: number, why: string) => void;
+  /** XP gagnée, rangée dans sa catégorie (cours, mission, défi, établi, boss, challenge). */
+  award: (xp: number, why: string, src: XpSource) => void;
   badge: (id: string) => void;
   bump: (stat: keyof Stats, by?: number) => void;
   toast: (msg: string) => void;
@@ -51,6 +53,11 @@ export function useProgress(): Ctx {
   return c;
 }
 
+/** Ajoute de l'XP en la rangeant dans sa catégorie. */
+export function addXp(p: Progress, xp: number, src: XpSource): Progress {
+  return { ...p, xp: p.xp + xp, xpBy: { ...(p.xpBy ?? {}), [src]: (p.xpBy?.[src] ?? 0) + xp } };
+}
+
 function withBadge(p: Progress, id: string, today: string): Progress {
   if (p.badges.includes(id)) return p;
   return { ...p, badges: [...p.badges, id], badgeDates: { ...p.badgeDates, [id]: today } };
@@ -64,7 +71,7 @@ function settle(next: Progress, prev: Progress): { p: Progress; events: string[]
   // Chaque étape du fil qui vient d'être validée rapporte un bonus et se fête.
   for (const n of PARCOURS) {
     if (n.kind !== "certif" && nodeDone(p, n) && !nodeDone(prev, n)) {
-      p = { ...p, xp: p.xp + NODE_XP };
+      p = addXp(p, NODE_XP, "etape");
       events.push(`node:${n.id}`);
     }
   }
@@ -76,12 +83,15 @@ function settle(next: Progress, prev: Progress): { p: Progress; events: string[]
     const key = `niveau${level}`;
     if (!p.certificates[key] && criteria(p, level).every((c) => c.ok)) {
       const code = `OH-N${level}-` + Math.random().toString(36).slice(2, 8).toUpperCase();
-      p = { ...p, xp: p.xp + 200, certificates: { ...p.certificates, [key]: { date: today, code } } };
+      p = { ...addXp(p, 200, "certif"), certificates: { ...p.certificates, [key]: { date: today, code } } };
       p = withBadge(p, "certifie", today);
       events.push(`cert:${key}`);
     }
   }
+  // Les badges calculés d'après tout le contenu (sections, séries, étoiles, XP…).
+  for (const id of newAutoBadges(p)) { p = withBadge(p, id, today); events.push(`badge:${id}`); }
   if (levelOf(p.xp) > levelOf(prev.xp)) events.push(`level:${levelOf(p.xp)}`);
+  if (titleOf(p.xp).index > titleOf(prev.xp).index) events.push(`title:${titleOf(p.xp).name}`);
   return { p, events };
 }
 
@@ -96,7 +106,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   inSandbox.current = sandbox !== null;
 
   useEffect(() => {
-    const p = localStore.load();
+    let p = localStore.load();
+    // Les badges calculés déjà mérités (progression d'avant la v4.11) sont accordés dès l'arrivée.
+    const today = dayKey();
+    for (const id of newAutoBadges(p)) p = withBadge(p, id, today);
     setProgress(p);
     try { if (localStorage.getItem(TEST_KEY) === "1") setSandbox({ ...p, sandbox: true }); } catch { /* stockage indisponible */ }
     setLoaded(true);
@@ -141,12 +154,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const n = +level.slice(6);
         setParty((prev) => (prev?.kind === "node" ? { ...prev, level: n } : { kind: "level", title: `Niveau ${n} atteint`, sub: "Continue sur ta lancée : chaque étape rapporte de l'XP." }));
       }
-      for (const e of events) {
-        if (e.startsWith("badge:")) {
-          const b = BADGES.find((x) => x.id === e.slice(6));
-          if (b) setTimeout(() => toast(`Badge débloqué : ${b.name}`), 900);
-        }
-      }
+      const badges = events.filter((e) => e.startsWith("badge:")).map((e) => badgeName(e.slice(6))).filter(Boolean);
+      if (badges.length) setTimeout(() => toast(badges.length === 1 ? `Badge débloqué : ${badges[0]}` : `${badges.length} badges débloqués : ${badges.join(", ")}`), 900);
+      const title = events.find((e) => e.startsWith("title:"));
+      if (title) setTimeout(() => toast(`Nouveau titre : ${title.slice(6)}`), 2400);
     },
     [toast],
   );
@@ -282,8 +293,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   };
 
   const award = useCallback(
-    (xp: number, why: string) => {
-      update((p) => ({ ...p, xp: p.xp + xp }));
+    (xp: number, why: string, src: XpSource) => {
+      update((p) => addXp(p, xp, src));
       toast(`+${xp} XP · ${why}`);
     },
     [update, toast],

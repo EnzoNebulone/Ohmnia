@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { PALIERS, SERIE_LENGTH, checkAnswer, colorName, defisOf, generateQuestion, generateSerie, type DefiDef, type DefiQuestion } from "@/engine/defi";
-import { fr } from "./ui";
+import { Stars, fr } from "./ui";
+import { DEFI_STAR_XP, defiThresholds, starsForScore } from "@/lib/recompenses";
 import { PARCOURS, access, defiPass } from "@/lib/parcours";
 import { LockedNote } from "../Locked";
 
@@ -48,7 +49,7 @@ export function DefiList({ level = 1 }: { level?: number }) {
                 </span>
                 <b className="card-title">{d.title}</b>
                 <span className="muted small">{d.pitch}</span>
-                <span className="card-meta">Record : {rec}{d.mode === "serie" ? `/${SERIE_LENGTH}` : ""}{goal !== null && (rec >= goal ? " · validé ✓" : ` · objectif ${goal}`)}</span>
+                <span className="card-meta"><Stars n={starsForScore(d, rec)} /> Record : {rec}{d.mode === "serie" ? `/${SERIE_LENGTH}` : ""}{goal !== null && (rec >= goal ? " · validé ✓" : ` · objectif ${goal}`)}</span>
               </Link>
             </li>
           );
@@ -97,8 +98,12 @@ export function DefiRun({ d }: { d: DefiDef }) {
     if (finished.current) return;
     finished.current = true;
     setPhase("end");
-    setPrevRecord(recordOf(d, progress.defiRecords, progress.bestDefi));
-    if (final > 0) award(final * (d.mode === "chrono" ? 10 : 5), `défi ${d.title} : ${final} bonnes réponses`);
+    const before = recordOf(d, progress.defiRecords, progress.bestDefi);
+    setPrevRecord(before);
+    if (final > 0) award(final * (d.mode === "chrono" ? 10 : 5), `défi ${d.title} : ${final} bonnes réponses`, "defi");
+    // Chaque étoile gagnée pour la première fois rapporte un bonus.
+    const gained = starsForScore(d, final) - starsForScore(d, before);
+    if (gained > 0) setTimeout(() => award(gained * DEFI_STAR_XP, `${gained} étoile${gained > 1 ? "s" : ""} au défi ${d.title}`, "defi"), 1400);
     update((p) => ({
       ...p,
       bestDefi: d.id === "eclair" ? Math.max(p.bestDefi, final) : p.bestDefi,
@@ -223,7 +228,9 @@ export function DefiRun({ d }: { d: DefiDef }) {
         <div className="arena-end">
           <p className="kicker">Bilan</p>
           <div className="timer">{score}{d.mode === "serie" ? `/${SERIE_LENGTH}` : ""}</div>
+          <Stars n={starsForScore(d, score)} />
           <p>{score > prevRecord ? "Nouveau record !" : `Record : ${prevRecord}${d.mode === "serie" ? `/${SERIE_LENGTH}` : ""}`}</p>
+          <p className="muted small">Étoiles : {defiThresholds(d).map((x, i) => `${"★".repeat(i + 1)} ${x}`).join(" · ")} bonnes réponses</p>
           {target !== null && <p className={`st ${score >= target ? "ok" : "warn"}`}>{score >= target ? "Objectif de l'étape atteint." : `Objectif de l'étape : ${target}. Encore ${target - score} bonne${target - score > 1 ? "s" : ""} réponse${target - score > 1 ? "s" : ""}.`}</p>}
           <div className="seg center">
             <button className="btn pri big" onClick={start}>Rejouer</button>

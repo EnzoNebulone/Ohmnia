@@ -32,8 +32,9 @@ describe("profil et progression", () => {
     expect(p.activeDays).toEqual(["2026-12-06"]);
   });
   it("donne le rang selon les certifications", () => {
-    expect(rankOf(EMPTY_PROGRESS)).toBe("Apprenti");
-    expect(rankOf({ ...EMPTY_PROGRESS, certificates: { niveau1: { date: "2026-12-06", code: "X" } } })).toBe("Apprenti certifié");
+    expect(rankOf(EMPTY_PROGRESS)).toBe("Curieux");
+    expect(rankOf({ ...EMPTY_PROGRESS, xp: 300 })).toBe("Apprenti");
+    expect(rankOf({ ...EMPTY_PROGRESS, xp: 17500 })).toBe("Technicien");
   });
   it("garde les compétences entre 0 et 100", () => {
     const full = { ...EMPTY_PROGRESS, read: [0, 1, 2, 3], lecons: { "1.2.1": 3, "1.2.2": 2, "1.2.7": 1 }, quizPassed: [1, 2], bestDefi: 20, badges: ["serie"], missions: Object.fromEntries(CONCEPTIONS.map((m) => [m.id, 3])) };

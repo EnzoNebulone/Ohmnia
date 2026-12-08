@@ -18,7 +18,8 @@ export const BOSS_SCHEMA_SECONDS = 8 * 60;
 export const BOSS_MONTAGE_SECONDS = 10 * 60;
 /** XP d'une première victoire, et bonus sans perdre de vie. */
 export const BOSS_XP = 150;
-export const BOSS_FLAWLESS_XP = 100;
+/** XP de chaque étoile de boss (une par vie gardée) gagnée pour la première fois. */
+export const BOSS_STAR_XP = 40;
 
 export type BossRound = "quiz" | "schema" | "montage";
 export const ROUNDS: BossRound[] = ["quiz", "schema", "montage"];
@@ -96,7 +97,8 @@ export function recordWin(p: Progress, level: number, ch: number, lives: number,
   const rec: BossRecord = prev
     ? { date: prev.date, best: Math.min(prev.best, seconds), lives: Math.max(prev.lives, lives), wins: prev.wins + 1 }
     : { date, best: seconds, lives, wins: 1 };
-  const xp = (prev ? 0 : BOSS_XP) + (lives === BOSS_LIVES && (prev?.lives ?? 0) < BOSS_LIVES ? BOSS_FLAWLESS_XP : 0);
+  // Une étoile par vie gardée : chaque nouvelle étoile rapporte un bonus, en plus de la première victoire.
+  const xp = (prev ? 0 : BOSS_XP) + Math.max(0, lives - (prev?.lives ?? 0)) * BOSS_STAR_XP;
   return { p: { ...p, bosses: { ...(p.bosses ?? {}), [k]: rec } }, xp };
 }
 

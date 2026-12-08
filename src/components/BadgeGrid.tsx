@@ -1,6 +1,7 @@
 "use client";
 
-import { BADGES, formatDay } from "@/lib/progress";
+import { formatDay } from "@/lib/progress";
+import { BADGE_CATS, allBadges, type BadgeCat } from "@/lib/recompenses";
 import { useProgress } from "./ProgressProvider";
 
 export function BadgeIcon({ on }: { on: boolean }) {
@@ -12,25 +13,43 @@ export function BadgeIcon({ on }: { on: boolean }) {
   );
 }
 
-/** Tous les badges : obtenus en couleur avec leur date, les autres en grisé avec la façon de les obtenir. */
+/** Tous les badges, par catégorie : obtenus en couleur avec leur date, les autres grisés avec leur avancement. */
 export function BadgeGrid() {
   const { progress } = useProgress();
+  const all = allBadges(progress);
+  const got = all.filter((b) => progress.badges.includes(b.id)).length;
   return (
-    <div className="badges">
-      {BADGES.map((b) => {
-        const on = progress.badges.includes(b.id);
-        const date = progress.badgeDates[b.id];
+    <>
+      <p className="muted">{got} badge{got > 1 ? "s" : ""} sur {all.length}.</p>
+      {(Object.keys(BADGE_CATS) as BadgeCat[]).map((cat) => {
+        const list = all.filter((b) => b.cat === cat);
+        if (!list.length) return null;
+        const n = list.filter((b) => progress.badges.includes(b.id)).length;
         return (
-          <div key={b.id} className={`bd${on ? "" : " off"}`}>
-            <BadgeIcon on={on} />
-            <div>
-              <b>{b.name}</b>
-              <small>{on ? (date ? `Obtenu le ${formatDay(date)}` : "Obtenu") : b.description}</small>
+          <div key={cat} className="badge-cat">
+            <h3>{BADGE_CATS[cat]} <small className="muted">{n}/{list.length}</small></h3>
+            <div className="badges">
+              {list.map((b) => {
+                const on = progress.badges.includes(b.id);
+                const date = progress.badgeDates[b.id];
+                return (
+                  <div key={b.id} className={`bd${on ? "" : " off"}`}>
+                    <BadgeIcon on={on} />
+                    <div>
+                      <b>{b.name}</b>
+                      <small>{on ? (date ? `Obtenu le ${formatDay(date)}` : "Obtenu") : b.description}</small>
+                      {!on && b.prog && b.prog[1] > 1 && (
+                        <span className="bd-prog"><span className="meter thin"><i style={{ width: `${(b.prog[0] / b.prog[1]) * 100}%` }} /></span><em>{b.prog[0]}/{b.prog[1]}</em></span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         );
       })}
-    </div>
+    </>
   );
 }
 

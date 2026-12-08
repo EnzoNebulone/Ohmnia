@@ -72,6 +72,8 @@ export interface Progress {
   acquis?: number[];
   /** v4.2 : meilleures étoiles de chaque leçon interactive, par sous-section (« 1.2.3 »). */
   lecons?: Record<string, number>;
+  /** v4.11 : XP gagnée par catégorie d'épreuve (depuis la v4.11 seulement). */
+  xpBy?: Partial<Record<XpSource, number>>;
 }
 
 export interface CourseState {
@@ -244,12 +246,44 @@ export function streak(activeDays: string[], today = dayKey()): number {
 export const XP_PER_LEVEL = 120;
 export const levelOf = (xp: number) => Math.floor(xp / XP_PER_LEVEL) + 1;
 
-export function rankOf(p: Progress): string {
-  const certs = Object.keys(p.certificates).length;
-  return ["Apprenti", "Apprenti certifié", "Compagnon", "Compagnon confirmé", "Technicien", "Technicien confirmé", "Expert", "Expert certifié"][
-    Math.min(certs, 7)
-  ];
+/**
+ * Les titres, gagnés avec l'XP. Repères : le niveau 1 fini avec ses épreuves exigées mène vers « Dépanneur »
+ * ou « Technicien » ; le niveau 1 fini à fond (sommets, boss sans faute, challenges), vers « Électronicien ».
+ */
+export const TITLES: { xp: number; name: string; motto: string }[] = [
+  { xp: 0, name: "Curieux", motto: "Tu ouvres la boîte à outils." },
+  { xp: 300, name: "Apprenti", motto: "Les premières LED s'allument." },
+  { xp: 1000, name: "Apprenti confirmé", motto: "Tension, courant, résistance : ça rentre." },
+  { xp: 2500, name: "Bricoleur averti", motto: "Tu sais pourquoi la LED grille." },
+  { xp: 5000, name: "Câbleur", motto: "La plaque d'essai n'a plus de secret." },
+  { xp: 8000, name: "Monteur", motto: "Tu montes un circuit sans regarder le plan." },
+  { xp: 12000, name: "Dépanneur", motto: "Une panne ? Tu sors le multimètre." },
+  { xp: 17000, name: "Technicien", motto: "Filtres, bobines, diodes : tout se tient." },
+  { xp: 23000, name: "Technicien confirmé", motto: "Ta radio capte la bonne station." },
+  { xp: 30000, name: "Électronicien", motto: "Tu lis un schéma comme un livre." },
+  { xp: 38000, name: "Électronicien confirmé", motto: "Les transistors t'obéissent." },
+  { xp: 47000, name: "Concepteur", motto: "Tu dessines tes propres circuits." },
+  { xp: 57000, name: "Ingénieur de banc", motto: "Les AOP n'ont plus de secret." },
+  { xp: 70000, name: "Expert", motto: "On vient te demander conseil." },
+  { xp: 85000, name: "Maître de l'électronique", motto: "Tout le livre, à la force du fer à souder." },
+];
+
+/** Le titre gagné avec l'XP, et le suivant. */
+export function titleOf(xp: number): { name: string; motto: string; index: number; next: { xp: number; name: string } | null; ratio: number } {
+  let i = 0;
+  while (i + 1 < TITLES.length && xp >= TITLES[i + 1].xp) i++;
+  const t = TITLES[i], n = TITLES[i + 1] ?? null;
+  return { name: t.name, motto: t.motto, index: i, next: n && { xp: n.xp, name: n.name }, ratio: n ? (xp - t.xp) / (n.xp - t.xp) : 1 };
 }
+
+/** Le titre affiché sous le nom. */
+export const rankOf = (p: Progress): string => titleOf(p.xp).name;
+
+/** D'où vient l'XP : chaque épreuve compte dans sa catégorie. */
+export type XpSource = "cours" | "mission" | "defi" | "etabli" | "boss" | "challenge" | "certif" | "etape";
+export const XP_SOURCES: Record<XpSource, string> = {
+  cours: "Cours", mission: "Missions de schéma", defi: "Défis", etabli: "Établi 3D", boss: "Boss", challenge: "Challenges", certif: "Certifications", etape: "Étapes du fil rouge",
+};
 
 export interface Badge {
   id: string;
