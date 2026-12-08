@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CAPS, INDUCTANCES, WATTS, sheetOf, secondaryOf, type Pt, type SKind, type SPart } from "./schema";
-import { CONCEPTIONS, gradeConception, type ConceptionMission, type Variant } from "./conceptions";
+import { ALL_CONCEPTIONS as CONCEPTIONS, gradeConception, type ConceptionMission, type Variant } from "./conceptions";
 import { AVANCEES } from "./conceptions-avancees";
 import { E12 } from "./e12";
 import { LEDS } from "./leds";
@@ -118,6 +118,11 @@ const SOL: Record<string, (v: Variant) => P[]> = {
     const [r, c] = best(pairs(E12.filter((x) => x >= 1000), CAPS), ([a, b]) => Math.abs(Math.log((a * b) / tau)));
     return [...branches([{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("passe-haut", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8])], [C(c)], [[R(r)]]), ...scopeOn(4)];
   },
+  "cable-accord": (v) => {
+    const cable = v.p!.m * 1e-10;
+    const [c] = best(CAPS.map((x) => [x]), ([x]) => Math.abs(1 / (2 * Math.PI * Math.sqrt(0.01 * (x + cable))) - v.p!.f0));
+    return [{ kind: "bobine", henries: 0.01, a: [4, 0], b: [4, 8] }, wire([4, 0], [6, 0]), { kind: "condensateur", farads: cable, a: [6, 0], b: [6, 8] }, wire([4, 8], [6, 8]), wire([6, 0], [8, 0]), { kind: "condensateur", farads: c, a: [8, 0], b: [8, 8] }, wire([6, 8], [8, 8])];
+  },
   "circuit-accorde": (v) => {
     const [l, c] = best(pairs(INDUCTANCES, CAPS), ([a, b]) => Math.abs(1 / (2 * Math.PI * Math.sqrt(a * b)) - v.p!.f0));
     return [{ kind: "bobine", henries: l, a: [2, 2], b: [2, 4] }, { kind: "condensateur", farads: c, a: [4, 2], b: [4, 4] }, wire([2, 2], [4, 2]), wire([2, 4], [4, 4])];
@@ -159,6 +164,35 @@ const SOL: Record<string, (v: Variant) => P[]> = {
     return [...branches(GBF(preset("rejecteur", v)), [R(r)], [[{ kind: "bobine", henries: l, ohms: 50 }, C(c)]]), wire([4, 0], [5, 0]), { kind: "oscillo", ch: 1, a: [5, 0], b: [5, 8] }, wire([5, 8], [4, 8])];
   },
   selectivite: (v) => [...branches(GBF(preset("selectivite", v)), [R(v.p!.cible === 1 ? 10000 : 47000)], [[{ kind: "bobine", henries: 0.01, ohms: 50 }], [C(v.p!.cible === 1 ? 2.2e-8 : 6.8e-9)]]), ...scopeOn(6)],
+  "seuil-logique": (v) => {
+    const [r1, r2] = best(pairs(E12, E12).filter(([a, b]) => v.volts / (a + b) * 1000 <= v.total! * 0.9), ([a, b]) => Math.abs(v.volts * b / (a + b) - v.target!));
+    return [...branches(G, [R(r1)], [[R(r2)]]), wire([4, 0], [5, 0]), { kind: "voltmetre", a: [5, 0], b: [5, 2] }, wire([5, 2], [4, 2])];
+  },
+  derivateur: (v) => [...branches(GBF(preset("derivateur", v)), [C(1e-8)], [[R(v.p!.f === 1000 ? 4700 : 10000)]]), ...scopeOn(4)],
+  integrateur: (v) => [...branches(GBF(preset("integrateur", v)), [R(4700)], [[C(v.p!.f === 1000 ? 1e-6 : 2.2e-6)]]), ...scopeOn(4)],
+  "retard-logique": (v) => {
+    const r = best(E12, (x) => Math.abs(0.693 * x * 1e-7 - v.p!.d));
+    return [...branches(GBF(preset("retard-logique", v)), [R(r)], [[C(1e-7)]]), ...scopeOn(4)];
+  },
+  "rl-passe-bas": (v) => {
+    const fc = Math.sqrt(v.p!.f1 * v.p!.f2);
+    const r = best(E12, (x) => Math.abs((x + 100) / (2 * Math.PI * 0.1) - fc));
+    return [...branches(GBF(preset("rl-passe-bas", v)), [{ kind: "bobine", henries: 0.1, ohms: 50 }], [[R(r)]]), ...scopeOn(4)];
+  },
+  "restauration-continu": (v) => [...branches(GBF(preset("restauration-continu", v)), [C(4.7e-7)], [[{ kind: "diode", flip: true }], [R(100000)]]), ...scopeOn(4)],
+  doubleur: (v) => [
+    ...GBF(preset("doubleur", v)), { kind: "condensateur", farads: 6.8e-7, a: [0, 0], b: [2, 0] },
+    { kind: "diode", a: [2, 8], b: [2, 0] }, { kind: "diode", a: [2, 0], b: [4, 0] },
+    { kind: "condensateur", farads: 6.8e-7, a: [4, 0], b: [4, 8] }, wire([0, 8], [2, 8]), wire([2, 8], [4, 8]),
+    wire([4, 0], [5, 0]), { kind: "oscillo", ch: 1, a: [5, 0], b: [5, 8] }, wire([5, 8], [4, 8]),
+  ],
+  "anti-ronflement": () => [...branches(GBF(preset("anti-ronflement", m("anti-ronflement").variants[0])), [C(1.5e-5)], [[R(1000)]]), ...scopeOn(4)],
+  "passe-bande-rc": () => [
+    ...GBF(preset("passe-bande-rc", m("passe-bande-rc").variants[0])), { kind: "condensateur", farads: 1.5e-6, a: [0, 0], b: [2, 0] }, { kind: "resistance", ohms: 1000, a: [2, 0], b: [2, 8] },
+    { kind: "resistance", ohms: 10000, a: [2, 0], b: [4, 0] }, { kind: "condensateur", farads: 1.5e-9, a: [4, 0], b: [4, 8] }, wire([0, 8], [2, 8]), wire([2, 8], [4, 8]),
+    wire([4, 0], [5, 0]), { kind: "oscillo", ch: 1, a: [5, 0], b: [5, 8] }, wire([5, 8], [4, 8]),
+  ],
+  "marquages-filtre": (v) => [...branches(GBF(preset("marquages-filtre", v)), [R(v.p!.rc === 1 ? 4700 : v.p!.rc === 2 ? 1000 : 2200)], [[C(v.p!.cc === 1 ? 1e-8 : v.p!.cc === 2 ? 4.7e-8 : 2.2e-8)]]), ...scopeOn(4)],
   "detecteur-am": (v) => [...branches([{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("detecteur-am", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8])], [D], [[C(47e-9)], [R(10000)]]), ...scopeOn(4)],
 };
 

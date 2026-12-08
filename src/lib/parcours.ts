@@ -97,20 +97,16 @@ interface Section1 {
   requis?: string[];
 }
 export const SECTIONS_1: Section1[] = [
-  { ch: 1, defis: [], missions: ["sch-torche", "cabane", "ventilo", "mesure-courant", "sch-plan-club"], montages: ["mesure-pile", "ohmmetre", "courant"], module: "sch-plan-club" },
-  { ch: 2, defis: ["courant", "resistance", "tension", "puissance", "assoc", "diviseur", "autonomie", "eclair"],
-    missions: ["veilleuse", "temoin", "piles-serie", "deux-lampes", "sch-deux-voyants", "sch-reference", "diviseur-charge", "piles-parallele", "resistance-puissance", "pont-mesure", "sch-guirlande"],
-    montages: ["premiere-led", "rails-bas", "mailles", "deux-serie", "parallele", "diviseur", "noeuds"], module: "pont-mesure" },
-  { ch: 3, defis: ["signaux"], missions: ["gbf-efficace", "horloge-carre", "oscillo-deux-voies", "niveau-ligne"], montages: ["gbf-oscillo", "led-clignote"], module: "niveau-ligne" },
-  { ch: 4, defis: ["rc"], missions: ["rc-tau", "minuterie"], montages: ["condo-remanence", "rc-oscillo"], module: "minuterie" },
-  { ch: 5, defis: ["bobines"], missions: ["transfo-lampe", "roue-libre", "rl-tau"], montages: ["bobine-oscillo"], module: "rl-tau" },
-  { ch: 6, defis: ["alim"], missions: ["anti-inversion", "zener-5v", "redresseur", "pont-graetz"], montages: ["redresseur-oscillo"], module: "pont-graetz" },
-  { ch: 7, defis: ["filtres"], missions: ["passe-bas", "passe-haut", "passe-bande", "rejecteur"], montages: ["passe-bas-oscillo"], module: "rejecteur" },
-  { ch: 8, defis: ["radio"], missions: ["circuit-accorde", "detecteur-am", "selectivite"], montages: ["accord-etabli"], module: "selectivite", requis: ["circuit-accorde", "detecteur-am"] },
-  { ch: 9, defis: ["led", "passifs"],
-    missions: ["voyant-radio", "usb", "alarme-portiere", "escalier", "sch-deux-mains", "sch-sonnette", "deux-commandes", "moteur-temoin", "marche-arret", "va-et-vient", "couloir-temoin", "feu-bicolore", "presse-pret", "trois-postes", "led-24v"],
-    montages: ["voyant-radio", "led-verte", "led-bleue", "trois-led", "blanches-serie", "led-inversee"], module: "trois-postes" },
-  { ch: 10, defis: ["couleurs", "depannage"], missions: [], montages: ["code-couleur", "panne", "resistance-court"], module: "panne" },
+  { ch: 1, defis: ["unites", "schemas"], missions: ["sch-torche", "ventilo", "mesure-courant", "deux-lampes", "sch-plan-club"], montages: ["mesure-pile", "ohmmetre", "courant", "premiere-led"], module: "sch-plan-club" },
+  { ch: 2, defis: ["ohm", "assoc", "diviseur"], missions: ["veilleuse", "sch-deux-voyants", "diviseur-charge", "pont-mesure", "sch-guirlande"], montages: ["mailles", "parallele", "diviseur", "noeuds"], module: "pont-mesure" },
+  { ch: 3, defis: ["signaux", "decibels"], missions: ["gbf-efficace", "horloge-carre", "oscillo-deux-voies", "seuil-logique", "niveau-ligne"], montages: ["gbf-oscillo", "led-clignote", "attenuateur-oscillo"], module: "niveau-ligne" },
+  { ch: 4, defis: ["rc", "condos"], missions: ["rc-tau", "retard-logique", "derivateur", "minuterie", "integrateur"], montages: ["condo-remanence", "derivateur-oscillo", "rc-oscillo"], module: "minuterie" },
+  { ch: 5, defis: ["bobines", "magnetisme"], missions: ["transfo-lampe", "rl-passe-bas", "roue-libre", "rl-tau"], montages: ["bobine-continu", "bobine-oscillo", "bobine-filtre"], module: "rl-tau" },
+  { ch: 6, defis: ["alim", "autonomie"], missions: ["zener-5v", "redresseur", "restauration-continu", "pont-graetz", "doubleur"], montages: ["zener-etabli", "redresseur-oscillo", "ecreteur-etabli"], module: "pont-graetz" },
+  { ch: 7, defis: ["filtres", "impedance"], missions: ["passe-bas", "passe-haut", "passe-bande", "rejecteur"], montages: ["passe-haut-oscillo", "passe-bas-oscillo", "coude-3db"], module: "rejecteur" },
+  { ch: 8, defis: ["radio", "accord"], missions: ["cable-accord", "circuit-accorde", "detecteur-am", "selectivite"], montages: ["accord-etabli", "detecteur-etabli"], module: "selectivite", requis: ["circuit-accorde", "detecteur-am"] },
+  { ch: 9, defis: ["led", "passifs"], missions: ["voyant-radio", "alarme-portiere", "va-et-vient", "couloir-temoin", "trois-postes"], montages: ["voyant-radio", "led-verte", "led-bleue", "trois-led"], module: "trois-postes" },
+  { ch: 10, defis: ["couleurs", "depannage", "eclair"], missions: ["marquages-filtre", "anti-ronflement", "passe-bande-rc"], montages: ["code-couleur", "resistance-court", "led-inversee", "panne"], module: "panne" },
 ];
 /** L'épreuve finale : assembler la radio. Elle vaut certification du niveau 1. */
 export const RADIO_FINALE = "radio-complete";
@@ -119,7 +115,7 @@ function niveau1(): PathNode[] {
   const out: PathNode[] = [];
   for (const sec of SECTIONS_1) {
     out.push(cours(1, sec.ch, sec.ch === 1 ? [] : [C(sec.ch - 1)]));
-    const defis = sec.defis.map((id) => (id === "eclair" ? defi(id, ["defi-tension", "defi-assoc", "defi-puissance"]) : defi(id, [C(sec.ch)])));
+    const defis = sec.defis.map((id) => defi(id, [C(sec.ch)]));
     out.push(...defis);
     const entree = defis.length ? [defis[0].id] : [C(sec.ch)];
     const items = [

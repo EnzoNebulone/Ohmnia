@@ -339,6 +339,7 @@ export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
         : kind === "capacitor" ? { id, kind: "capacitor", a: pending, b: h, farads: Number(value) }
         : kind === "inductor" ? { id, kind: "inductor", a: pending, b: h, henries: Number(value) }
         : kind === "diode" ? { id, kind: "diode", a: pending, b: h }
+        : kind === "zener" ? { id, kind: "diode", a: pending, b: h, zener: Number(value) }
         : kind === "transistor" ? (isFetQ(value) ? { id, kind: "transistor", a: pending, b: h, fet: value } : { id, kind: "transistor", a: pending, b: h, bjt: value as "npn" | "pnp" })
         : { id, kind: "led", a: pending, b: h, color: value as LedColor };
       if (part.kind !== "wire" && part.kind !== "transistor" && stripOf(part.a) === stripOf(part.b)) setMsg("Attention : les deux pattes sont dans la même bande, le composant est court-circuité.");
@@ -415,6 +416,7 @@ function InHand({ tool, pending, drop, pick, hide }: { tool: string; pending: Ho
   else if (kind === "capacitor") { icon = <span className="sw cap" />; name = `Condensateur ${formatFarads(Number(value))}`; }
   else if (kind === "inductor") { icon = <span className="sw dio" />; name = `Bobine ${formatHenries(Number(value))}`; }
   else if (kind === "diode") { icon = <span className="sw dio" />; name = "Diode 1N4007"; }
+  else if (kind === "zener") { icon = <span className="sw dio" />; name = `Zener ${String(value).replace(".", ",")} V`; }
   else if (kind === "transistor") { icon = <span className="sw dio" />; name = isFetQ(value) ? `${value === "njfet" ? "JFET N" : value === "nmos" ? "MOSFET N" : "MOSFET P"} ${Q3_REF[value]}` : value === "pnp" ? "Transistor PNP 2N3906" : "Transistor NPN 2N3904"; }
   else if (kind === "opamp") { icon = <span className="sw dio" />; name = `AOP ${Q8_INFO[value as Q8].ref} (DIP-8)`; }
   else if (kind === "scope") { icon = <span className="sw ico">∿</span>; name = "Sonde de l'oscilloscope"; }
@@ -445,6 +447,7 @@ function toolLine(tool: string, probes: Probes, scope: ScopeProbes, hide?: boole
   if (kind === "resistor") return `${hide ? "Résistance" : `Résistance ${formatOhms(Number(value))}`} en main : clique les deux trous.`;
   if (kind === "capacitor") return electro(Number(value)) ? `Électrolytique ${formatFarads(Number(value))} en main : d'abord la borne + (patte longue), puis la borne −.` : `Condensateur ${formatFarads(Number(value))} en main : clique les deux trous (pas de sens).`;
   if (kind === "inductor") return `Bobine ${formatHenries(Number(value))} en main : clique les deux trous (pas de sens). Son fil a ${Math.round(bobineOhms(Number(value)))} Ω de résistance.`;
+  if (kind === "zener") return `Zener ${String(value).replace(".", ",")} V en main : clique l'anode, puis la cathode (bague noire). Une zener travaille en inverse : cathode côté +.`;
   if (kind === "diode") return "Diode en main : clique l'anode, puis la cathode (côté bague grise).";
   if (kind === "transistor" && isFetQ(value)) return "FET en main, face plate vers toi : clique le trou de la source (patte gauche), puis celui du drain deux colonnes plus loin. La grille tombe au milieu.";
   if (kind === "transistor") return "Transistor en main, face plate vers toi : clique le trou de l'émetteur (patte gauche), puis celui du collecteur deux colonnes plus loin. La base tombe au milieu.";
@@ -460,7 +463,7 @@ function partName(p: Part, hide?: boolean) {
   if (p.kind === "resistor") return hide ? "Résistance" : `Résistance ${formatOhms(p.ohms ?? 0)}`;
   if (p.kind === "capacitor") return `Condensateur ${formatFarads(p.farads ?? 0)}`;
   if (p.kind === "inductor") return `Bobine ${formatHenries(p.henries ?? 0)}`;
-  if (p.kind === "diode") return "Diode";
+  if (p.kind === "diode") return p.zener ? `Zener ${String(p.zener).replace(".", ",")} V` : "Diode";
   if (p.kind === "transistor" && p.fet) return p.fet === "njfet" ? "JFET N" : `MOSFET ${p.fet === "nmos" ? "N" : "P"}`;
   if (p.kind === "transistor") return `Transistor ${(p.bjt ?? "npn").toUpperCase()}`;
   if (p.kind === "opamp") return `AOP ${Q8_INFO[p.op ?? "tl071"].ref}`;

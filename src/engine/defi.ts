@@ -12,6 +12,7 @@ import { DEFIS_AOP, T_AOP, type AopKind } from "./defi-aop";
 
 export type DefiKind = "courant" | "resistance" | "tension" | "led" | "puissance" | "couleurs" | "serie" | "parallele" | "diviseur" | "autonomie" | "rc"
   | "signal" | "oscillo" | "filtre" | "alim" | "depannage" | "radio" | "bobine" | "passifs"
+  | "unites" | "decibels" | "condos" | "impedance" | "accord" | "schemas" | "magnetisme"
   | BjtKind | FetKind | AopKind;
 
 export type Palier = 1 | 2 | 3;
@@ -46,15 +47,11 @@ export interface DefiDef {
   level?: number;
 }
 
-const ALL_1: DefiKind[] = ["courant", "resistance", "tension", "led", "puissance", "couleurs", "serie", "parallele", "diviseur", "autonomie", "rc", "signal", "oscillo", "filtre", "alim", "depannage", "radio", "bobine", "passifs"];
+const ALL_1: DefiKind[] = ["courant", "resistance", "tension", "led", "puissance", "couleurs", "serie", "parallele", "diviseur", "autonomie", "rc", "signal", "oscillo", "filtre", "alim", "depannage", "radio", "bobine", "passifs", "unites", "decibels", "condos", "impedance", "accord", "schemas", "magnetisme"];
 
 export const DEFIS: DefiDef[] = [
   { id: "eclair", title: "Calcul éclair", pitch: "Loi d'Ohm, LED et puissance mélangées, 60 secondes chrono. C'est le défi qui compte pour la certification.", kinds: ["courant", "resistance", "tension", "led", "puissance"], mode: "chrono" },
-  { id: "courant", title: "Trouver le courant", pitch: "De I = U / R jusqu'au courant d'une LED ou de deux résistances en série.", kinds: ["courant"], mode: "serie" },
-  { id: "resistance", title: "Trouver la résistance", pitch: "R = U / I, puis la valeur normalisée et la résistance qui ne chauffe pas.", kinds: ["resistance"], mode: "serie" },
-  { id: "tension", title: "Trouver la tension", pitch: "U = R × I, puis les tensions dans un circuit complet.", kinds: ["tension"], mode: "serie" },
   { id: "led", title: "Résistance de LED", pitch: "Une LED, puis plusieurs en série, puis le bon choix de résistance.", kinds: ["led"], mode: "serie" },
-  { id: "puissance", title: "Puissance", pitch: "Combien de watts, et la résistance va-t-elle tenir ?", kinds: ["puissance"], mode: "serie" },
   { id: "assoc", title: "Série et parallèle", pitch: "De deux résistances jusqu'aux réseaux mixtes.", kinds: ["serie", "parallele"], mode: "serie" },
   { id: "diviseur", title: "Pont diviseur", pitch: "La tension de sortie, la résistance à choisir, puis le pont sous charge.", kinds: ["diviseur"], mode: "serie" },
   { id: "autonomie", title: "Autonomie", pitch: "Combien d'heures, puis combien de jours tient la pile ?", kinds: ["autonomie"], mode: "serie" },
@@ -64,6 +61,14 @@ export const DEFIS: DefiDef[] = [
   { id: "alim", title: "Alimentation", pitch: "Transformateur, pont de diodes, condensateur de lissage.", kinds: ["alim"], mode: "serie" },
   { id: "filtres", title: "Filtres", pitch: "Fréquence de coupure, réactance, et le bon filtre pour le bon problème.", kinds: ["filtre"], mode: "serie" },
   { id: "depannage", title: "Dépannage", pitch: "Une mesure, un symptôme : trouve la panne.", kinds: ["depannage"], mode: "serie" },
+  { id: "ohm", title: "Loi d'Ohm et puissance", pitch: "Courant, résistance, tension, puissance : U = R × I et P = U × I retournées dans tous les sens, jusqu'à la résistance qui doit tenir.", kinds: ["courant", "resistance", "tension", "puissance"], mode: "serie" },
+  { id: "schemas", title: "Lire un schéma", pitch: "Nœuds, croisements, masse, sens des flèches : les conventions que personne ne t'explique, avant de câbler.", kinds: ["schemas"], mode: "serie" },
+  { id: "magnetisme", title: "Énergie magnétique", pitch: "Énergie stockée, continuité du courant, élévateur de tension, impédance ramenée au primaire.", kinds: ["magnetisme"], mode: "serie" },
+  { id: "unites", title: "Unités et notations", pitch: "Milli, micro, kilo, méga ; 4k7 et 2R2 ; chiffres significatifs : la langue des schémas.", kinds: ["unites"], mode: "serie" },
+  { id: "decibels", title: "Décibels et amplitudes", pitch: "Crête, crête à crête, efficace, puis les décibels : gains, atténuations et dBV de l'entrée de ta radio.", kinds: ["decibels"], mode: "serie" },
+  { id: "condos", title: "Condensateurs", pitch: "Q = CV, I = C dV/dt, énergie, associations, dérivateur et intégrateur.", kinds: ["condos"], mode: "serie" },
+  { id: "impedance", title: "Impédance et réactance", pitch: "Réactances, impédances complexes, point à −3 dB, puissance en alternatif.", kinds: ["impedance"], mode: "serie" },
+  { id: "accord", title: "Accord et sélectivité", pitch: "Fréquence de résonance, facteur Q, bande passante : choisir sa station.", kinds: ["accord"], mode: "serie" },
   { id: "bobines", title: "Bobines et transformateurs", pitch: "Constante L/R, réactance, rapport de transformation, découpage : de la bobine d'antenne au transfo d'alimentation de ta radio.", kinds: ["bobine"], mode: "serie" },
   { id: "passifs", title: "Interrupteurs, relais et voyants", pitch: "Logique de contacts, bobines de relais, voyants à LED, potentiomètres et ajustables : la façade de ta radio.", kinds: ["passifs"], mode: "serie" },
   { id: "radio", title: "Atelier radio AM", pitch: "Le fil rouge du niveau : accord LC, détecteur, voyant, câble qui désaccorde. Toute la radio en calculs.", kinds: ["radio"], mode: "serie" },
@@ -504,6 +509,211 @@ const T: Record<DefiKind, Tpl[]> = {
       const r = Math.sqrt(cmax / cmin);
       return numq(`Condensateur variable de ${cmin} à ${cmax} pF. Rapport entre la plus haute et la plus basse fréquence d'accord ?`, "", r, `f varie comme 1/√C : rapport = √(${cmax} / ${cmin}) = ${fr(r)}.`);
     } },
+  ],
+  unites: [
+    { id: "un-ma", palier: 1, make: ({ pick }) => {
+      const x = pick([0.0047, 0.022, 0.15]);
+      return numq(`Combien font ${fr(x, 4)} A, en mA ?`, "mA", x * 1000, `1 A = 1 000 mA : ${fr(x, 4)} × 1 000 = ${fr(x * 1000)} mA.`);
+    } },
+    { id: "un-k", palier: 1, make: ({ pick }) => {
+      const [code, v] = pick([["4k7", 4700], ["2k2", 2200], ["1M5", 1500000], ["470R", 470]] as const);
+      return numq(`Que vaut une résistance marquée « ${code} », en Ω ?`, "Ω", v, `La lettre remplace la virgule et donne le multiplicateur : ${code} = ${fr(v)} Ω.`);
+    } },
+    { id: "un-r", palier: 1, make: ({ pick }) => {
+      const [code, v] = pick([["2R2", 2.2], ["4R7", 4.7], ["0R5", 0.5]] as const);
+      return numq(`Que vaut une résistance marquée « ${code} », en Ω ?`, "Ω", v, `R tient la place de la virgule, sans multiplicateur : ${code} = ${fr(v)} Ω.`);
+    } },
+    { id: "un-uv", palier: 2, make: ({ pick }) => {
+      const x = pick([0.00035, 0.0012, 0.000047]);
+      return numq(`Le signal d'antenne fait ${fr(x, 6)} V. En µV ?`, "µV", x * 1e6, `1 V = 1 000 000 µV : ${fr(x * 1e6)} µV.`);
+    } },
+    { id: "un-mw", palier: 2, make: ({ pick }) => {
+      const u = pick([5, 9, 12]), i = pick([10, 20, 40]);
+      return numq(`Un module consomme ${i} mA sous ${u} V. Puissance, en mW ?`, "mW", u * i, `P = U × I = ${u} × ${fr(i / 1000, 3)} = ${fr(u * i / 1000, 3)} W = ${u * i} mW.`);
+    } },
+    { id: "un-sig", palier: 2, make: (c) => choice(c, "Ta calculatrice donne 4 683,27 Ω pour une résistance. Que retiens-tu pour choisir le composant ?", "Environ 4,7 kΩ : deux ou trois chiffres significatifs suffisent", ["4 683,27 Ω exactement", "4 683 Ω, à l'ohm près", "5 kΩ, on arrondit toujours au millier"], "Les composants ont des tolérances de 1 à 10 % : on vise la valeur normalisée la plus proche, 4,7 kΩ.") },
+    { id: "un-nf", palier: 3, make: ({ pick }) => {
+      const x = pick([0.000000047, 0.0000022, 0.00000000033]);
+      return numq(`Un condensateur vaut ${x.toExponential(1).replace(".", ",")} F. En nF ?`, "nF", x * 1e9, `1 F = 10⁹ nF : ${fr(x * 1e9)} nF.`);
+    } },
+    { id: "un-point", palier: 3, make: (c) => choice(c, "Sur un schéma, « le point A est à 5 V » veut dire :", "A est à 5 V au-dessus de la masse", ["Il passe 5 A au point A", "A et la masse sont reliés par 5 Ω", "A consomme 5 W"], "Une tension se mesure toujours entre deux points ; sans autre précision, le second est la masse.") },
+    { id: "un-khz", palier: 3, make: ({ pick }) => {
+      const f = pick([10700, 19300, 1500000]);
+      return numq(`Une station émet à ${fr(f, 0)} Hz. En kHz ?`, "kHz", f / 1000, `1 kHz = 1 000 Hz : ${fr(f / 1000)} kHz.`);
+    } },
+  ],
+  schemas: [
+    { id: "sc-croise", palier: 1, make: (c) => choice(c, "Deux fils se croisent sur le schéma, sans point au croisement. Ils sont :", "Isolés l'un de l'autre", ["Reliés", "Reliés seulement en alternatif", "En court-circuit"], "Sans point, les fils se croisent sans contact. Une connexion se marque toujours d'un point.") },
+    { id: "sc-noeud", palier: 1, make: (c) => choice(c, "Trois fils partent d'un même point noir. Que peut-on dire de leurs tensions ?", "Ils sont tous au même potentiel", ["Les courants y sont égaux", "Leurs tensions s'additionnent", "Rien, il faut mesurer chacun"], "Un point marque un nœud : un seul potentiel, même si les courants qui en partent diffèrent.") },
+    { id: "sc-masse", palier: 1, make: (c) => choice(c, "Le petit symbole en râteau en bas du schéma, c'est :", "La masse, référence des 0 V", ["Une antenne", "Un fusible", "La borne + de la pile"], "La masse est la référence commune : les tensions du schéma se lisent par rapport à elle.") },
+    { id: "sc-sens", palier: 2, make: (c) => choice(c, "Hors de la pile, le courant conventionnel circule :", "De la borne + vers la borne −", ["De la borne − vers la borne +", "Dans les deux sens à la fois", "Seulement dans la masse"], "Par convention, le courant sort du + et revient au −. Les électrons vont en sens inverse, mais les schémas suivent la convention.") },
+    { id: "sc-m", palier: 2, make: ({ pick }) => {
+      const [code, k] = pick([["1M5", 1500], ["2M2", 2200], ["3M3", 3300]] as const);
+      return numq(`Une résistance est notée « ${code} » sur le schéma. Sa valeur en kΩ ?`, "kΩ", k, `M tient la place de la virgule et vaut un million : ${code} = ${fr(k / 1000)} MΩ = ${k} kΩ.`);
+    } },
+    { id: "sc-fleche", palier: 2, make: (c) => choice(c, "Une flèche de tension notée U1 pointe vers le haut de la résistance. Le voltmètre doit avoir :", "Sa borne rouge (V) en haut, la COM en bas", ["Sa borne COM en haut", "Une borne de chaque côté de la pile", "Ses deux bornes au même point"], "La pointe de la flèche indique le point le plus positif quand U1 est positive : c'est là que va la borne V.") },
+    { id: "sc-plan", palier: 3, make: (c) => choice(c, "Deux composants dessinés côte à côte sur le schéma doivent-ils l'être sur la plaque d'essai ?", "Non, seules les liaisons comptent", ["Oui, toujours", "Oui, sinon le circuit change de fonction", "Seulement s'ils sont dans le même nœud"], "Un schéma dit QUI est relié à QUI, pas OÙ poser les pièces. Le plan de câblage, c'est autre chose.") },
+    { id: "sc-sens-lecture", palier: 3, make: (c) => choice(c, "Sur un schéma bien dessiné, où chercher l'entrée du signal ?", "À gauche, la sortie à droite", ["À droite, la sortie à gauche", "En bas, près de la masse", "N'importe où, il n'y a pas de règle"], "Convention : le signal circule de gauche à droite, les tensions les plus hautes en haut, la masse en bas.") },
+    { id: "sc-zero", palier: 3, make: ({ pick }) => {
+      const u = pick([5, 9, 12]);
+      return numq(`Un fil relie la borne + (${u} V) à un point A, puis un voltmètre mesure entre A et la masse. Il affiche, en V ?`, "V", u, `Un fil (supposé parfait) ne fait chuter aucune tension : A est au même potentiel que le +, soit ${u} V.`);
+    } },
+  ],
+  magnetisme: [
+    { id: "ma-energie", palier: 1, make: ({ pick }) => {
+      const l = pick([10, 20, 50]), i = pick([1, 2]);
+      return numq(`Bobine de ${l} mH traversée par ${i} A. Énergie stockée, en mJ ?`, "mJ", 0.5 * l * i * i, `E = ½ L I² = 0,5 × ${fr(l / 1000, 3)} × ${i}² = ${fr(0.5 * l * i * i)} mJ.`);
+    } },
+    { id: "ma-continu", palier: 1, make: (c) => choice(c, "Pourquoi un transformateur ne transmet-il rien en continu ?", "Il faut un flux qui varie pour induire une tension", ["Le continu brûle le primaire tout de suite", "Le fer bloque le courant continu", "Il transmet, mais à l'envers"], "Le secondaire voit V = N dΦ/dt : flux constant, aucune tension induite.") },
+    { id: "ma-saut", palier: 1, make: (c) => choice(c, "Dans une bobine, qu'est-ce qui ne peut pas changer d'un coup ?", "Le courant", ["La tension", "La résistance du fil", "Rien, tout peut sauter"], "V = L dI/dt : un saut de courant demanderait une tension infinie. C'est le cousin du condensateur, dont la tension ne saute pas.") },
+    { id: "ma-boost", palier: 2, make: ({ pick }) => {
+      const vin = pick([3, 5, 6]), d = pick([0.5, 0.25, 0.75]);
+      return numq(`Élévateur (boost) idéal : ${vin} V en entrée, rapport cyclique ${fr(d * 100)} %. Tension de sortie, en V ?`, "V", vin / (1 - d), `Vout = Vin / (1 − D) = ${vin} / ${fr(1 - d)} = ${fr(vin / (1 - d))} V. La bobine relâche son énergie par-dessus l'entrée.`);
+    } },
+    { id: "ma-z", palier: 2, make: ({ pick }) => {
+      const z = pick([4, 8, 16]), n = pick([5, 10, 20]);
+      return numq(`Transformateur abaisseur ${n}:1 qui alimente un haut-parleur de ${z} Ω. Impédance vue au primaire, en Ω ?`, "Ω", z * n * n, `L'impédance se ramène au primaire multipliée par n² : ${z} × ${n}² = ${z * n * n} Ω.`);
+    } },
+    { id: "ma-didt", palier: 2, make: ({ pick }) => {
+      const u = pick([5, 12, 24]), l = pick([10, 50, 100]);
+      return numq(`On applique ${u} V sur une bobine parfaite de ${l} mH. De combien le courant monte-t-il chaque seconde, en A/s ?`, "A/s", u / (l / 1000), `dI/dt = V / L = ${u} / ${fr(l / 1000, 3)} = ${fr(u / (l / 1000))} A/s.`);
+    } },
+    { id: "ma-d", palier: 3, make: ({ pick }) => {
+      const [vin, vout] = pick([[5, 12], [3, 5], [12, 48]] as const);
+      return numq(`Élévateur idéal de ${vin} V vers ${vout} V. Rapport cyclique, en % ?`, "%", (1 - vin / vout) * 100, `D = 1 − Vin / Vout = 1 − ${vin}/${vout} = ${fr((1 - vin / vout) * 100)} %.`);
+    } },
+    { id: "ma-rendement", palier: 3, make: ({ pick }) => {
+      const u = pick([12, 24]), i = pick([1, 2]), r = pick([0.8, 0.9]);
+      return numq(`Le secondaire d'un transformateur fournit ${u} V sous ${i} A, rendement ${fr(r * 100)} %. Puissance prise au secteur, en W ?`, "W", (u * i) / r, `P1 = P2 / η = ${u * i} / ${fr(r)} = ${fr((u * i) / r)} W. La différence chauffe le fer et le cuivre.`);
+    } },
+    { id: "ma-ferrite", palier: 3, make: (c) => choice(c, "On glisse un bâtonnet de ferrite dans ta bobine d'antenne. L'inductance :", "Augmente fortement", ["Diminue", "Ne change pas", "Devient nulle"], "La ferrite canalise le flux (perméabilité élevée) : même nombre de spires, bien plus d'inductance. C'est le cadre ferrite des radios AM.") },
+  ],
+  decibels: [
+    { id: "db-cc", palier: 1, make: ({ pick }) => {
+      const a = pick([1, 2.5, 5]);
+      return numq(`Un sinus fait ${fr(a)} V crête. Combien crête à crête ?`, "V", 2 * a, `Crête à crête = 2 × crête = ${fr(2 * a)} V.`);
+    } },
+    { id: "db-eff", palier: 1, make: ({ pick }) => {
+      const a = pick([10, 14.1, 325]);
+      return numq(`Un sinus fait ${fr(a)} V crête. Valeur efficace ?`, "V", a / Math.SQRT2, `Ueff = Ucrête / √2 = ${fr(a / Math.SQRT2)} V.`);
+    } },
+    { id: "db-x10", palier: 1, make: ({ pick }) => {
+      const k = pick([10, 100, 1000]);
+      return numq(`Une tension multipliée par ${k}, en dB ?`, "dB", 20 * Math.log10(k), `20 × log(${k}) = ${fr(20 * Math.log10(k))} dB.`);
+    } },
+    { id: "db-moitie", palier: 2, make: (c) => choice(c, "Une tension divisée par deux, c'est :", "−6 dB", ["−3 dB", "−2 dB", "−10 dB"], "20 × log(0,5) ≈ −6 dB. −3 dB, c'est une puissance divisée par deux (tension × 0,707).") },
+    { id: "db-ratio", palier: 2, make: ({ pick }) => {
+      const db = pick([-20, -40, 20]);
+      return numq(`Un gain de ${db} dB, c'est quel rapport de tensions ?`, "", 10 ** (db / 20), `10^(${db} / 20) = ${fr(10 ** (db / 20), 4)}.`);
+    } },
+    { id: "db-chaine", palier: 2, make: ({ pick }) => {
+      const a = pick([20, 26, 40]), b = pick([-6, -14]);
+      return numq(`Un ampli de ${a} dB suivi d'un atténuateur de ${b} dB. Gain total, en dB ?`, "dB", a + b, `Les dB s'additionnent : ${a} + (${b}) = ${a + b} dB.`);
+    } },
+    { id: "db-dbv", palier: 3, make: ({ pick }) => {
+      const u = pick([2, 5, 10]);
+      return numq(`Un signal de ${fr(u)} V eff., en dBV (0 dBV = 1 V eff.) ?`, "dBV", 20 * Math.log10(u), `20 × log(${fr(u)} / 1) = ${fr(20 * Math.log10(u))} dBV.`);
+    } },
+    { id: "db-carre", palier: 3, make: ({ pick }) => {
+      const a = pick([5, 3.3, 12]);
+      return numq(`Un carré de ± ${fr(a)} V : valeur efficace ?`, "V", a, `Un carré symétrique vaut toujours ± ${fr(a)} V : sa valeur efficace est ${fr(a)} V (pas de √2 ici).`);
+    } },
+    { id: "db-att", palier: 3, make: ({ pick }) => {
+      const db = pick([-20, -14, -6]);
+      const g = 10 ** (db / 20);
+      return numq(`Atténuateur à ${db} dB avec R2 = 1 kΩ en bas. Que vaut R1 en haut, en kΩ ?`, "kΩ", (1 - g) / g, `R2 / (R1 + R2) = ${fr(g, 3)}, donc R1 = R2 × (1 − g) / g = ${fr((1 - g) / g)} kΩ.`);
+    } },
+  ],
+  condos: [
+    { id: "co-q", palier: 1, make: ({ pick }) => {
+      const c = pick([1, 10, 100]), u = pick([5, 9, 12]);
+      return numq(`Condensateur de ${c} µF chargé sous ${u} V. Charge stockée, en µC ?`, "µC", c * u, `Q = C × U = ${c} µF × ${u} V = ${c * u} µC.`);
+    } },
+    { id: "co-par", palier: 1, make: ({ pick }) => {
+      const a = pick([10, 47, 100]), b = pick([22, 100, 220]);
+      return numq(`${a} nF et ${b} nF en parallèle. Capacité totale, en nF ?`, "nF", a + b, `En parallèle, les capacités s'ajoutent : ${a + b} nF.`);
+    } },
+    { id: "co-ser", palier: 1, make: ({ pick }) => {
+      const a = pick([100, 220, 470]);
+      return numq(`Deux condensateurs de ${a} nF en série. Capacité équivalente, en nF ?`, "nF", a / 2, `En série, c'est l'inverse des résistances : C = C1 × C2 / (C1 + C2) = ${fr(a / 2)} nF.`);
+    } },
+    { id: "co-idt", palier: 2, make: ({ pick }) => {
+      const c = pick([1, 10, 100]), dv = pick([1, 5, 10]), dt = pick([1, 10]);
+      return numq(`Pour faire monter un ${c} µF de ${dv} V en ${dt} ms, quel courant constant, en mA ?`, "mA", (c * dv) / dt, `I = C dV/dt = ${c} µF × ${dv} V / ${dt} ms = ${fr((c * dv) / dt)} mA.`);
+    } },
+    { id: "co-w", palier: 2, make: ({ pick }) => {
+      const c = pick([100, 1000, 4700]), u = pick([5, 12, 25]);
+      return numq(`Énergie stockée dans ${c} µF sous ${u} V, en mJ ?`, "mJ", 0.5 * c * 1e-6 * u * u * 1000, `E = ½ C U² = 0,5 × ${c} µF × ${u}² = ${fr(0.5 * c * 1e-6 * u * u * 1000)} mJ.`);
+    } },
+    { id: "co-50", palier: 2, make: ({ pick }) => {
+      const r = pick([10, 15, 47]), c = pick([1, 10]);
+      return numq(`Un RC de ${r} kΩ et ${c} nF atteint 50 % au bout de 0,7 RC. En µs ?`, "µs", 0.693 * r * c, `0,7 × ${r} kΩ × ${c} nF = ${fr(0.693 * r * c)} µs.`);
+    } },
+    { id: "co-deriv", palier: 3, make: (c) => choice(c, "Un créneau entre dans un RC dont τ est très court devant la période, sortie sur R. On voit :", "Des pics à chaque front : c'est un dérivateur", ["Un triangle : c'est un intégrateur", "Le même créneau, à peine arrondi", "Rien du tout"], "Sortie sur R et τ court : le condensateur se recharge vite, il ne reste qu'un pic à chaque variation.") },
+    { id: "co-integ", palier: 3, make: (c) => choice(c, "Un créneau entre dans un RC dont τ est très long devant la période, sortie sur C. On voit :", "Un petit triangle : c'est un intégrateur", ["Des pics : c'est un dérivateur", "Le créneau intact", "Une tension continue à la crête"], "τ long : le condensateur se charge presque à courant constant, sa tension monte et descend en rampes.") },
+    { id: "co-90", palier: 3, make: ({ pick }) => {
+      const t = pick([1, 2.2, 10]);
+      return numq(`Un RC de τ = ${fr(t)} ms. Combien de temps pour passer de 10 % à 90 % (temps de montée), en ms ?`, "ms", 2.2 * t, `Temps de montée = 2,2 × τ = ${fr(2.2 * t)} ms.`);
+    } },
+  ],
+  impedance: [
+    { id: "im-xc", palier: 1, make: ({ pick }) => {
+      const c = pick([0.1, 1, 10]), f = pick([50, 1000]);
+      const x = 1 / (2 * Math.PI * f * c * 1e-6);
+      return numq(`Réactance d'un condensateur de ${fr(c)} µF à ${f} Hz, en Ω ?`, "Ω", x, `XC = 1 / (2π f C) = ${fr(x)} Ω.`);
+    } },
+    { id: "im-fc", palier: 1, make: ({ pick }) => {
+      const r = pick([1, 10]), c = pick([10, 100]);
+      const f = 1 / (2 * Math.PI * r * 1000 * c * 1e-9);
+      return numq(`Passe-bas RC de ${r} kΩ et ${c} nF. Fréquence de coupure, en Hz ?`, "Hz", f, `fc = 1 / (2π R C) = ${fr(f)} Hz.`);
+    } },
+    { id: "im-3db", palier: 1, make: (c) => choice(c, "À la fréquence de coupure d'un filtre RC, la tension de sortie vaut :", "70,7 % de l'entrée (−3 dB)", ["50 % de l'entrée", "100 % de l'entrée", "10 % de l'entrée"], "1 / √2 ≈ 0,707 : la puissance est divisée par deux, d'où −3 dB.") },
+    { id: "im-mod", palier: 2, make: ({ pick }) => {
+      const r = pick([30, 60, 50]), x = pick([40, 80, 50]);
+      return numq(`Impédance Z = ${r} + ${x}j Ω. Module |Z|, en Ω ?`, "Ω", Math.hypot(r, x), `|Z| = √(${r}² + ${x}²) = ${fr(Math.hypot(r, x))} Ω.`);
+    } },
+    { id: "im-pente", palier: 2, make: (c) => choice(c, "Au-dessus de sa coupure, un passe-bas RC simple tombe de :", "6 dB par octave (20 dB par décade)", ["3 dB par octave", "12 dB par octave", "40 dB par décade"], "Un pôle : la sortie est divisée par deux à chaque doublement de fréquence.") },
+    { id: "im-c-liaison", palier: 2, make: ({ pick }) => {
+      const f = pick([5, 20, 50]), r = pick([10, 100]);
+      const cc = 1 / (2 * Math.PI * f * r * 1000) * 1e9;
+      return numq(`Liaison vers une entrée de ${r} kΩ, coude visé à ${f} Hz. Capacité, en nF ?`, "nF", cc, `C = 1 / (2π f R) = ${fr(cc)} nF.`);
+    } },
+    { id: "im-pmoy", palier: 3, make: (c) => choice(c, "Une bobine idéale branchée sur le secteur consomme en moyenne :", "Rien : elle rend l'énergie qu'elle reçoit", ["U × I", "U² / XL", "La moitié de U × I"], "Courant et tension sont déphasés de 90° : cos φ = 0, puissance moyenne nulle.") },
+    { id: "im-phase", palier: 3, make: (c) => choice(c, "À la coupure d'un passe-bas RC, la sortie est déphasée de :", "−45°", ["−90°", "0°", "−180°"], "À fc, XC = R : la phase vaut arctan(1) = 45°, en retard.") },
+    { id: "im-cosphi", palier: 3, make: ({ pick }) => {
+      const r = pick([100, 200]), x = pick([100, 200]);
+      const z = Math.hypot(r, x), u = 230, i = u / z;
+      return numq(`R = ${r} Ω en série avec XC = ${x} Ω, sur 230 V eff. Puissance moyenne, en W ?`, "W", i * i * r, `I = 230 / ${fr(z)} = ${fr(i, 3)} A ; seule R consomme : P = R I² = ${fr(i * i * r)} W.`);
+    } },
+  ],
+  accord: [
+    { id: "ac-f0", palier: 1, make: ({ pick }) => {
+      const l = pick([10, 1]), c = pick([22, 6.8, 100]);
+      const f = 1 / (2 * Math.PI * Math.sqrt(l * 1e-3 * c * 1e-9));
+      return numq(`Bobine de ${l} mH, condensateur de ${fr(c)} nF. Fréquence de résonance, en kHz ?`, "kHz", f / 1000, `f0 = 1 / (2π √(L C)) = ${fr(f / 1000)} kHz.`);
+    } },
+    { id: "ac-c", palier: 1, make: ({ pick }) => {
+      const f = pick([10.7, 19.3, 100]), l = pick([10, 1]);
+      const c = 1 / ((2 * Math.PI * f * 1000) ** 2 * l * 1e-3) * 1e9;
+      return numq(`Pour accorder ${l} mH sur ${fr(f)} kHz, quel condensateur, en nF ?`, "nF", c, `C = 1 / ((2π f)² L) = ${fr(c)} nF.`);
+    } },
+    { id: "ac-bouchon", palier: 1, make: (c) => choice(c, "À sa résonance, un LC parallèle (circuit bouchon) présente :", "Une impédance très grande", ["Une impédance nulle", "Une impédance de 50 Ω", "Une impédance négative"], "Les courants dans L et C se compensent : vu de l'extérieur, presque rien ne passe, l'impédance est maximale.") },
+    { id: "ac-bp", palier: 2, make: ({ pick }) => {
+      const f = pick([1000, 10700, 455]), q = pick([10, 50]);
+      return numq(`Circuit accordé sur ${fr(f)} kHz, Q = ${q}. Bande passante, en kHz ?`, "kHz", f / q, `B = f0 / Q = ${fr(f / q)} kHz.`);
+    } },
+    { id: "ac-q", palier: 2, make: ({ pick }) => {
+      const r = pick([10, 47]), l = pick([10]), c = pick([22]);
+      const q = r * 1000 / Math.sqrt(l * 1e-3 / (c * 1e-9));
+      return numq(`LC parallèle de ${l} mH et ${c} nF, chargé par ${r} kΩ. Q = R / √(L/C) ?`, "", q, `√(L/C) = ${fr(Math.sqrt(l * 1e-3 / (c * 1e-9)))} Ω ; Q = ${r} kΩ / ${fr(Math.sqrt(l * 1e-3 / (c * 1e-9)))} = ${fr(q)}.`);
+    } },
+    { id: "ac-x4", palier: 2, make: (c) => choice(c, "Pour diviser par deux la fréquence d'accord, il faut multiplier C par :", "4", ["2", "√2", "8"], "f0 varie comme 1 / √C : diviser f par 2 demande 4 fois plus de capacité.") },
+    { id: "ac-trop", palier: 3, make: (c) => choice(c, "Un accord trop sélectif (Q énorme) sur une station AM :", "Coupe les bandes latérales : le son devient sourd", ["Améliore toujours le son", "Laisse passer toutes les stations", "Supprime la porteuse"], "La modulation occupe ± la fréquence du son autour de la porteuse : la bande passante doit la contenir.") },
+    { id: "ac-bande", palier: 3, make: ({ pick }) => {
+      const r = pick([4, 9]);
+      return numq(`Un condensateur variable couvre un rapport de capacité de ${r}. Quel rapport de fréquences couvre l'accord ?`, "", Math.sqrt(r), `f varie comme 1 / √C : rapport √${r} = ${fr(Math.sqrt(r))}.`);
+    } },
+    { id: "ac-rant", palier: 3, make: (c) => choice(c, "L'autre station passe encore dans ta radio. Le meilleur geste :", "Augmenter la résistance d'antenne pour affiner le pic", ["Diminuer la résistance d'antenne", "Retirer le condensateur d'accord", "Mettre une deuxième diode"], "Une antenne qui charge peu le circuit garde un Q élevé : le pic est plus fin, l'autre station est rejetée.") },
   ],
   bobine: [
     { id: "bo-tau", palier: 1, make: ({ pick }) => {
