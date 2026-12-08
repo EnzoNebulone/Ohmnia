@@ -4,44 +4,63 @@ import Link from "next/link";
 import { useProgress } from "./ProgressProvider";
 import { Avatar } from "./Avatar";
 import { titleOf } from "@/lib/progress";
+import { currentLevel } from "@/lib/parcours";
 import { fmtCr, solde } from "@/lib/credits";
 
-/** Barre du haut : titre et XP, et le seul accès au profil. */
-export function Header({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean }) {
+/** Le logo d'Ohmnia : un Ω jaune sur une plaque noire, traversé d'un éclair. */
+export function OhmLogo({ size = 34 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="ohm-logo">
+      <rect x="1" y="1" width="38" height="38" rx="10" fill="#ffc700" />
+      <rect x="4" y="4" width="32" height="32" rx="7.5" fill="#0f0f10" />
+      <path
+        d="M9.5 30.5h7v-3.2c-3.4-1.6-5.6-4.8-5.6-8.6 0-5.3 4-9.2 9.1-9.2s9.1 3.9 9.1 9.2c0 3.8-2.2 7-5.6 8.6v3.2h7"
+        fill="none" stroke="#ffc700" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
+      />
+      <path d="M21.6 12.5 17.4 19.6h3.4l-1.6 6.1 5-8h-3.4z" fill="#ffc700" />
+    </svg>
+  );
+}
+
+/**
+ * En-tête : le logo (retour à l'accueil) à gauche, la bourse puis le profil à droite.
+ * Plus de menu latéral : l'accueil mène à tout, et le fil rouge a son propre petit fil de niveaux.
+ */
+export function Header() {
   const { progress, loaded, testMode, setTestMode } = useProgress();
   const t = titleOf(progress.xp);
-  const pct = t.ratio * 100;
   const profile = progress.profile;
+  const level = currentLevel(progress);
   return (
     <header className="topbar">
-      <button className="menu-btn" onClick={onMenu} aria-expanded={menuOpen} aria-controls="sidebar">
-        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-        <span className="sr">Menu</span>
-      </button>
-      <div className="player">
-        <span className="lvl">{t.name}</span>
-        <div className="xpwrap">
-          <div className="xpbar"><i style={{ width: `${pct}%` }} /></div>
-          <div className="xptxt">{progress.xp} XP{t.next ? ` · ${t.next.xp - progress.xp} avant ${t.next.name}` : ""}</div>
-        </div>
-      </div>
-      {loaded && <Link href="/boutique" className="wallet" title="Ta bourse : les crédits gagnés en versus, à dépenser en boutique">{fmtCr(solde(progress))}</Link>}
+      <Link href="/" className="brand" aria-label="Ohmnia, accueil">
+        <OhmLogo />
+        <span>Ohmnia</span>
+      </Link>
       {testMode && (
         <button className="test-chip" onClick={() => setTestMode(false)} title="Quitter le mode test : ta vraie progression revient">
           Mode test · quitter
         </button>
       )}
       {loaded && (
-        <Link href="/profil" className="me" aria-label={profile ? `Mon profil, ${profile.name}` : "Créer mon profil"}>
-          {profile ? (
-            <>
-              <span className="me-txt"><b>{profile.name}</b><small>{progress.xp} XP</small></span>
-              <Avatar name={profile.name} color={profile.color} size={38} />
-            </>
-          ) : (
-            <span className="create">Créer mon profil</span>
-          )}
-        </Link>
+        <div className="top-right">
+          <Link href="/boutique" className="wallet" title="Ta bourse : les crédits gagnés en versus. Clique pour ouvrir la boutique.">
+            <span>{fmtCr(solde(progress))}</span>
+          </Link>
+          <Link
+            href="/profil"
+            className="me-card"
+            aria-label={profile ? `Mon profil, ${profile.name}, niveau ${level}, ${t.name}` : "Créer mon profil"}
+            title={t.next ? `${t.next.xp - progress.xp} XP avant « ${t.next.name} »` : t.motto}
+          >
+            <span className="me-txt">
+              <small>Niveau {level} · {progress.xp.toLocaleString("fr-FR")} XP</small>
+              <b>{t.name}</b>
+              <span className="meter thin"><i style={{ width: `${t.ratio * 100}%` }} /></span>
+            </span>
+            {profile ? <Avatar name={profile.name} color={profile.color} size={42} /> : <span className="avatar ghost" aria-hidden="true">?</span>}
+          </Link>
+        </div>
       )}
     </header>
   );

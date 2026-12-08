@@ -65,7 +65,7 @@ export function RevisionPage() {
     return (
       <section className="revision arena">
         <div className="arena-bar">
-          <Link href="/" className="back">← Tableau de bord</Link>
+          <Link href="/" className="back">← Accueil</Link>
           <b>Révision du jour</b>
         </div>
         <div className="qdots" aria-label={`Question ${i + 1} sur ${items.length}`}>
@@ -97,7 +97,7 @@ export function RevisionPage() {
           <p>{gain ? `+${gain} XP.` : "Déjà faite aujourd'hui : pas d'XP de plus, mais tes rappels sont à jour."} Série de révisions : {serieRevision(progress, today)} jour{serieRevision(progress, today) > 1 ? "s" : ""}.</p>
           <p className="muted small">Les questions ratées sont au carnet d&apos;erreurs ; elles reviendront demain. Les bonnes reviennent de plus en plus tard : 1, 2, 4, 8, 16 puis 32 jours.</p>
           <div className="seg center">
-            <Link className="btn pri big" href="/">Tableau de bord</Link>
+            <Link className="btn pri big" href="/">Accueil</Link>
             <Link className="btn big" href="/carnet">Carnet d&apos;erreurs</Link>
           </div>
         </div>
