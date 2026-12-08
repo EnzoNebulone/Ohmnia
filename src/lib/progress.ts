@@ -83,6 +83,8 @@ export interface Progress {
   credits?: { solde: number; journal: { date: string; n: number; raison: string }[] };
   /** v4.14 : mode versus. Matchs joués et gagnés par adversaire, meilleur temps de victoire (s). */
   versus?: { joues: number; gagnes: number; parBot: Record<string, { joues: number; gagnes: number; best?: number }> };
+  /** Personnalisation : articles achetés, apparence du personnage et du poste dans la simu 3D. */
+  avatar?: { owned: string[]; look: Partial<import("@/content/boutique").Look>; setup: Partial<import("@/content/boutique").Setup> };
   revision?: { boxes: Record<string, { b: number; due: string }>; jours: Record<string, { ok: number; n: number }> };
 }
 

@@ -4,6 +4,7 @@
  * construit avec les seuls composants que le joueur a dans sa collection, et livré avec un corrigé :
  * c'est ce corrigé que le bot câble, pièce par pièce. Un sujet n'est retenu que si son corrigé passe la correction.
  */
+import type { Look, Setup } from "@/content/boutique";
 import { boardRig, gradeChallenge, type Challenge, type Env, type OutKey } from "./challenge";
 import { LEDS, type LedColor } from "./leds";
 import { Plaque } from "./plaque";
@@ -257,14 +258,15 @@ export function genererSujet(unlocked: Set<string>, seed: number, famille?: Fami
 // ——— Le bot ———
 
 export type BotId = "apprenti" | "technicien" | "expert";
-export interface Bot { id: BotId; nom: string; titre: string; desc: string; /** Secondes par pièce, en moyenne. */ perPart: number; mistake: number; prime: number; look: Look }
+/** Les bots s'habillent dans le catalogue de la boutique. */
+export type { Look, Setup };
+export interface Bot { id: BotId; nom: string; titre: string; desc: string; /** Secondes par pièce, en moyenne. */ perPart: number; mistake: number; prime: number; look: Look; setup: Setup }
 /** L'apparence d'un personnage (à personnaliser plus tard). */
-export interface Look { skin: string; hair: string; shirt: string; accent: string; glasses?: boolean; cap?: boolean }
 
 export const BOTS: Bot[] = [
-  { id: "apprenti", nom: "Lucas", titre: "Apprenti", desc: "Prend son temps et se trompe parfois de résistance.", perPart: 15, mistake: 0.14, prime: 60, look: { skin: "#e0b08a", hair: "#3a2a1a", shirt: "#3f8a63", accent: "#ffc700" } },
-  { id: "technicien", nom: "Inès", titre: "Technicienne", desc: "Méthodique, rarement prise en défaut.", perPart: 9.5, mistake: 0.07, prime: 120, look: { skin: "#a86f4c", hair: "#1a1410", shirt: "#c0533f", accent: "#f2f2f2", glasses: true } },
-  { id: "expert", nom: "Marc", titre: "Expert", desc: "Câble sans regarder. Il faut être rapide et juste.", perPart: 6, mistake: 0.03, prime: 220, look: { skin: "#f0c9a8", hair: "#9a9aa0", shirt: "#2e2e33", accent: "#ffc700", cap: true } },
+  { id: "apprenti", nom: "Lucas", titre: "Apprenti", desc: "Prend son temps et se trompe parfois de résistance.", perPart: 15, mistake: 0.14, prime: 60, look: { peau: "peau-3", cheveux: "cheveux-brun", coupe: "coupe-boucles", haut: "haut-sweat-vert", tete: "tete-aucun", yeux: "yeux-aucun", visage: "visage-aucun", cou: "cou-tablier-noir" }, setup: { plaque: "plaque-blanche", tapis: "tapis-vert", table: "table-clair", decor: "decor-garage" } },
+  { id: "technicien", nom: "Inès", titre: "Technicienne", desc: "Méthodique, rarement prise en défaut.", perPart: 9.5, mistake: 0.07, prime: 120, look: { peau: "peau-5", cheveux: "cheveux-noir", coupe: "coupe-chignon", haut: "haut-blouse", tete: "tete-aucun", yeux: "yeux-protection", visage: "visage-aucun", cou: "cou-aucun" }, setup: { plaque: "plaque-noire", tapis: "tapis-gris", table: "table-metal", decor: "decor-labo" } },
+  { id: "expert", nom: "Marc", titre: "Expert", desc: "Câble sans regarder. Il faut être rapide et juste.", perPart: 6, mistake: 0.03, prime: 220, look: { peau: "peau-2", cheveux: "cheveux-gris", coupe: "coupe-courte", haut: "haut-tshirt-noir", tete: "tete-casquette-jaune", yeux: "yeux-aucun", visage: "visage-barbe", cou: "cou-tablier-cuir" }, setup: { plaque: "plaque-jaune", tapis: "tapis-chantier", table: "table-laque", decor: "decor-neon" } },
 ];
 export const botOf = (id: string) => BOTS.find((b) => b.id === id) ?? BOTS[0];
 

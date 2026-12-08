@@ -53,6 +53,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <span className="lname">Versus</span>
         <span className="lpct">{fmtCr(solde(progress))}</span>
       </Link>
+      <Link href="/boutique" className={`nav-item${path.startsWith("/boutique") ? " on" : ""}`} aria-current={path.startsWith("/boutique") ? "page" : undefined} onClick={onNavigate}>
+        <span className="lname">Boutique</span>
+        <span className="lpct">{progress.avatar?.owned.length ?? 0} achat{(progress.avatar?.owned.length ?? 0) > 1 ? "s" : ""}</span>
+      </Link>
       <Link href="/revision" className={`nav-item${path.startsWith("/revision") ? " on" : ""}`} aria-current={path.startsWith("/revision") ? "page" : undefined} onClick={onNavigate}>
         <span className="lname">Révision du jour</span>
         {revisionFaite(progress) ? <span className="lpct">faite ✓</span> : <span className="lpct hot">à faire</span>}

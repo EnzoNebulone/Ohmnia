@@ -1,10 +1,10 @@
 /**
  * L'adversaire du mode versus : un personnage stylisé, assis à son établi en face du joueur.
- * Il est construit en primitives (pas de modèle à charger) et prend une apparence (Look) :
- * c'est la base de la personnalisation à venir (vêtements, coiffure, accessoires).
+ * Il est construit en primitives (pas de modèle à charger) et s'habille dans la boutique (Look) :
+ * coupe, couleur, vêtement, couvre-chef, lunettes, barbe, accessoire.
  */
 import * as THREE from "three";
-import type { Look } from "@/engine/versus";
+import { itemFor, lookOf, type Look } from "@/content/boutique";
 
 export interface Character {
   root: THREE.Group;
@@ -14,7 +14,7 @@ export interface Character {
   tag: THREE.Sprite;
 }
 
-const std = (color: string | number, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
+const std = (color: THREE.ColorRepresentation, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
 
 /** Une étiquette au-dessus de la tête : nom et titre. */
 export function nameTag(name: string, sub: string): THREE.Sprite {
@@ -36,14 +36,17 @@ export function nameTag(name: string, sub: string): THREE.Sprite {
 
 /**
  * Le personnage, dans le repère de son établi : la plaque est à l'origine, il est assis côté +z,
- * face à elle. Unités de la scène (un pas de plaque = 1).
+ * face à elle. Unités de la scène (un pas de plaque = 1). L'apparence vient de la boutique.
  */
-export function buildCharacter(look: Look, name: string, sub: string): Character {
+export function buildCharacter(lookIds: Partial<Look> | undefined, name: string, sub: string): Character {
+  const look = lookOf(lookIds);
+  const I = (slot: Parameters<typeof itemFor>[0]) => itemFor(slot, look[slot as keyof Look]);
+  const haut = I("haut"), coupe = I("coupe"), tete = I("tete"), yeux = I("yeux"), visage = I("visage"), cou = I("cou");
   const root = new THREE.Group();
-  const skin = std(look.skin, { roughness: 0.6 });
-  const shirt = std(look.shirt);
-  const hairM = std(look.hair, { roughness: 0.9 });
-  const accent = std(look.accent, { roughness: 0.4 });
+  const skin = std(I("peau").color!, { roughness: 0.6 });
+  const shirt = std(haut.color!, haut.style === "gilet" ? { emissive: haut.color!, emissiveIntensity: 0.15 } : {});
+  const hairM = std(I("cheveux").color!, { roughness: 0.9 });
+  const longSleeves = haut.style !== "tshirt" && haut.style !== "gilet";
 
   // Le tabouret.
   const stool = new THREE.Group();
@@ -58,7 +61,7 @@ export function buildCharacter(look: Look, name: string, sub: string): Character
   stool.position.z = 44;
   root.add(stool);
 
-  // Le buste : il se penche vers la plaque.
+  // Le buste : il se penche vers la plaque. Le devant regarde −z.
   const torso = new THREE.Group();
   torso.position.set(0, -12, 44);
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(13, 22, 8, 20), shirt);
@@ -66,15 +69,65 @@ export function buildCharacter(look: Look, name: string, sub: string): Character
   body.position.y = 22;
   body.castShadow = true;
   torso.add(body);
-  // Le tablier d'atelier, et le badge.
-  const apron = new THREE.Mesh(new THREE.CylinderGeometry(15.5, 16.5, 26, 24, 1, true, -1.1, 2.2), std("#1a1a1c", { side: THREE.DoubleSide }));
-  apron.position.y = 18;
-  apron.rotation.y = -Math.PI / 2;
-  apron.scale.set(1.05, 1, 0.78);
-  torso.add(apron);
-  const badge = new THREE.Mesh(new THREE.BoxGeometry(4, 5, 0.6), accent);
-  badge.position.set(7, 30, -11.5);
-  torso.add(badge);
+  /** Une bande autour du buste (rayures, ceinture). */
+  const band = (y: number, h: number, m: THREE.Material, r = 13.25) => {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28, 1, true), m);
+    b.scale.set(1.25, 1, 0.8);
+    b.position.y = y;
+    torso.add(b);
+  };
+  const front = (w: number, h: number, d: number, x: number, y: number, m: THREE.Material, z = -10.6) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    b.position.set(x, y, z);
+    torso.add(b);
+    return b;
+  };
+  switch (haut.style) {
+    case "sweat": {
+      const hood = new THREE.Mesh(new THREE.TorusGeometry(7, 3, 10, 20), shirt);
+      hood.rotation.x = Math.PI / 2 - 0.3;
+      hood.position.set(0, 37, 4);
+      torso.add(hood);
+      front(12, 6, 1, 0, 16, std(haut.color!, { roughness: 0.85 }), -10.2);
+      break;
+    }
+    case "chemise": {
+      const col = std(haut.color!, { roughness: 0.5 });
+      for (const s of [-1, 1]) { const c = front(5, 3, 1, s * 3, 36, col, -8.5); c.rotation.z = s * 0.5; }
+      for (const y of [30, 25, 20, 15]) front(0.9, 0.9, 0.6, 0, y, std("#e8e6e0"), -10.5);
+      break;
+    }
+    case "combinaison": {
+      const dark = std(new THREE.Color(haut.color!).multiplyScalar(0.7));
+      front(7, 5, 1, -5, 27, dark);
+      band(11, 2.4, dark, 13.4);
+      break;
+    }
+    case "blouse": {
+      const lap = std("#dcdbd5");
+      for (const s of [-1, 1]) { const c = front(3, 14, 0.8, s * 3, 30, lap, -10.2); c.rotation.z = s * 0.25; }
+      front(5, 4, 0.8, 7, 20, lap, -10.5);
+      const pen = front(0.6, 5, 0.6, 6, 23, std("#ffc700"), -11.1);
+      pen.rotation.z = 0.1;
+      break;
+    }
+    case "gilet": {
+      const refl = std(haut.color2 ?? "#c8ccd2", { metalness: 0.6, roughness: 0.25 });
+      band(18, 1.8, refl, 13.4);
+      band(24, 1.8, refl, 13.4);
+      break;
+    }
+  }
+  // Accessoire au cou ou sur le buste.
+  if (cou.style === "tablier") {
+    const apron = new THREE.Mesh(new THREE.CylinderGeometry(15.5, 16.5, 26, 24, 1, true, -1.1, 2.2), std(cou.color!, { side: THREE.DoubleSide }));
+    apron.position.y = 18;
+    apron.rotation.y = -Math.PI / 2;
+    apron.scale.set(1.05, 1, 0.78);
+    torso.add(apron);
+  }
+  const badge = front(4, 5, 0.6, 7, 30, std("#ffc700", { roughness: 0.4 }), -11.5);
+  badge.visible = haut.style !== "blouse";
   root.add(torso);
 
   // La tête.
@@ -87,38 +140,251 @@ export function buildCharacter(look: Look, name: string, sub: string): Character
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5, 8, 16), skin);
   neck.position.y = -9;
   head.add(neck);
-  // Cheveux (calotte), ou casquette.
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(10.4, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), hairM);
-  hair.scale.set(0.95, 1.08, 1);
-  hair.rotation.x = 0.25;
-  head.add(hair);
-  if (look.cap) {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(10.8, 28, 12, 0, Math.PI * 2, 0, Math.PI * 0.45), accent);
-    cap.position.y = 1;
-    const visor = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 0.8, 24), accent);
-    visor.scale.set(1, 1, 0.65);
-    visor.position.set(0, 5, -9.5);
-    visor.rotation.x = -0.15;
-    head.add(cap, visor);
+  for (const x of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(1.8, 10, 8), skin);
+    ear.scale.set(0.5, 1, 0.8);
+    ear.position.set(x * 9.2, 0, 0.5);
+    head.add(ear);
   }
-  // Les yeux, regard vers la plaque (vers −z).
+  const add = (m: THREE.Mesh, x: number, y: number, z: number) => { m.position.set(x, y, z); head.add(m); return m; };
+  /** Calotte de cheveux : portion de sphère inclinée vers l'arrière (le front reste dégagé). */
+  const calotte = (r: number, part: number, tilt = 0.25) => {
+    const h = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 16, 0, Math.PI * 2, 0, Math.PI * part), hairM);
+    h.scale.set(0.95, 1.08, 1);
+    h.rotation.x = tilt;
+    head.add(h);
+    return h;
+  };
+  // Un couvre-chef aplatit les coupes hautes.
+  const hatted = tete.style !== undefined && tete.style !== "bandeau" && tete.style !== "audio";
+  let style = coupe.style ?? "courte";
+  if (hatted && ["afro", "iroquoise", "brosse", "chignon", "pics", "boucles"].includes(style)) style = "courte";
+  switch (style) {
+    case "chauve": break;
+    case "rase": calotte(10.12, 0.48, 0.3); break;
+    case "degrade": calotte(10.3, 0.42, 0.2); calotte(10.15, 0.55, 0.3); break;
+    case "frange": {
+      calotte(10.4, 0.52);
+      const f = add(new THREE.Mesh(new THREE.BoxGeometry(13, 3.4, 3), hairM), 0, 6.6, -7.6);
+      f.rotation.x = 0.5;
+      break;
+    }
+    case "brosse": calotte(10.4, 0.5); add(new THREE.Mesh(new THREE.BoxGeometry(14, 5, 14), hairM), 0, 9.5, 0.5); break;
+    case "mi-longue":
+    case "longue": {
+      calotte(10.5, 0.55);
+      const h = style === "longue" ? 22 : 12;
+      const back = new THREE.Mesh(new THREE.CylinderGeometry(10, 10.8, h, 24, 1, true, -Math.PI * 0.62, Math.PI * 1.24), std(I("cheveux").color!, { roughness: 0.9, side: THREE.DoubleSide }));
+      back.scale.set(0.95, 1, 1);
+      add(back, 0, 3 - h / 2, 0.5);
+      break;
+    }
+    case "queue": {
+      calotte(10.4, 0.52);
+      add(new THREE.Mesh(new THREE.SphereGeometry(2, 10, 8), hairM), 0, 3, 10.3);
+      const tail = add(new THREE.Mesh(new THREE.CapsuleGeometry(2.2, 10, 6, 10), hairM), 0, -3, 12);
+      tail.rotation.x = 0.35;
+      break;
+    }
+    case "chignon": calotte(10.4, 0.52); add(new THREE.Mesh(new THREE.SphereGeometry(4.6, 16, 12), hairM), 0, 8, 7.5); break;
+    case "boucles": {
+      calotte(10.3, 0.5);
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2, up = i % 2 ? 0.55 : 0.95;
+        const v = new THREE.Vector3(Math.cos(a) * Math.sin(up), Math.cos(up), Math.sin(a) * Math.sin(up)).multiplyScalar(10.4);
+        if (v.z < -5 && v.y < 6) continue; // dégage le visage
+        add(new THREE.Mesh(new THREE.SphereGeometry(3, 10, 8), hairM), v.x, v.y + 1.5, v.z + 0.5);
+      }
+      break;
+    }
+    case "afro": {
+      const a = new THREE.Mesh(new THREE.SphereGeometry(14.5, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.62), hairM);
+      a.rotation.x = 0.55;
+      add(a, 0, 2.5, 2);
+      break;
+    }
+    case "iroquoise": {
+      calotte(10.12, 0.48, 0.3);
+      for (let i = 0; i < 6; i++) {
+        const sp = add(new THREE.Mesh(new THREE.ConeGeometry(1.8, 7, 4), hairM), 0, 10.5 - Math.abs(i - 2) * 0.6, -6 + i * 3.4);
+        sp.rotation.x = -0.25 + i * 0.12;
+      }
+      break;
+    }
+    case "pics": {
+      calotte(10.3, 0.5);
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2, up = i % 2 ? 0.45 : 0.9;
+        const dir = new THREE.Vector3(Math.cos(a) * Math.sin(up), Math.cos(up), Math.sin(a) * Math.sin(up));
+        if (dir.z < -0.6 && dir.y < 0.6) continue;
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(1.6, 8, 6), hairM);
+        sp.position.copy(dir.clone().multiplyScalar(12));
+        sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        head.add(sp);
+      }
+      break;
+    }
+    default: calotte(10.4, 0.52);
+  }
+
+  // Les yeux, regard vers la plaque (vers −z), le nez, la bouche.
+  for (const x of [-3.4, 3.4]) add(new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 10), std("#0f0f10", { roughness: 0.2 })), x, 1.5, -9.2);
   for (const x of [-3.4, 3.4]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 10), std("#0f0f10", { roughness: 0.2 }));
-    eye.position.set(x, 1.5, -9.2);
-    head.add(eye);
+    const brow = add(new THREE.Mesh(new THREE.BoxGeometry(3, 0.7, 0.8), hairM), x, 4.4, -9.1);
+    brow.rotation.z = x > 0 ? -0.12 : 0.12;
   }
-  const mouth = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.45, 6, 14, Math.PI), std("#7a3a2a"));
-  mouth.position.set(0, -4.8, -9.1);
+  const beard = visage.style === "barbe" || visage.style === "barbe-longue";
+  const mouth = add(new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.45, 6, 14, Math.PI), std("#7a3a2a")), 0, -4.8, beard ? -10 : -9.1);
   mouth.rotation.z = Math.PI;
-  head.add(mouth);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.5, 10), skin);
+  const nose = add(new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.5, 10), skin), 0, -1, -10.2);
   nose.rotation.x = -Math.PI / 2;
-  nose.position.set(0, -1, -10.2);
-  head.add(nose);
-  // Lunettes de protection.
-  if (look.glasses) {
-    const frame = new THREE.Mesh(new THREE.TorusGeometry(3, 0.45, 8, 20), std("#ffc700", { metalness: 0.3 }));
-    for (const x of [-3.6, 3.6]) { const f = frame.clone(); f.position.set(x, 1.5, -9.8); head.add(f); }
+
+  // Barbe et moustache.
+  const stache = (w: number) => { const m = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.9, w, 4, 8), hairM), 0, -2.9, -9.7); m.rotation.z = Math.PI / 2; return m; };
+  switch (visage.style) {
+    case "moustache": stache(5); break;
+    case "guidon": {
+      stache(5);
+      for (const s of [-1, 1]) { const c = add(new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.5, 6, 12, Math.PI), hairM), s * 4, -1.6, -9.3); c.rotation.z = s > 0 ? Math.PI : 0; }
+      break;
+    }
+    case "bouc": { const b = add(new THREE.Mesh(new THREE.ConeGeometry(2, 4, 10), hairM), 0, -9.4, -7.4); b.rotation.x = Math.PI + 0.4; break; }
+    case "favoris": for (const s of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 6, 3), hairM), s * 8.6, -2, -2.5); break;
+    case "barbe":
+    case "barbe-longue": {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(10.5, 24, 12, Math.PI * 0.05, Math.PI * 0.9, Math.PI * 0.55, Math.PI * 0.4), hairM);
+      b.rotation.y = Math.PI;
+      b.scale.set(0.95, 1.08, 1);
+      head.add(b);
+      stache(5);
+      if (visage.style === "barbe-longue") { const l = add(new THREE.Mesh(new THREE.ConeGeometry(5, 10, 14), hairM), 0, -13, -5.5); l.rotation.x = Math.PI + 0.35; }
+      break;
+    }
+  }
+
+  // Lunettes.
+  if (yeux.style) {
+    const fm = std(yeux.color!, { metalness: 0.4, roughness: 0.35 });
+    const rim = (x: number, square: boolean) => {
+      const r = add(new THREE.Mesh(new THREE.TorusGeometry(square ? 3.3 : 3, 0.45, 6, square ? 4 : 20), fm), x, 1.5, -9.8);
+      if (square) r.rotation.z = Math.PI / 4;
+      return r;
+    };
+    switch (yeux.style) {
+      case "rondes":
+      case "carrees":
+      case "soleil": {
+        for (const x of [-3.6, 3.6]) rim(x, yeux.style === "carrees");
+        add(new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.4, 0.4), fm), 0, 1.8, -9.9);
+        if (yeux.style === "soleil") for (const x of [-3.6, 3.6]) add(new THREE.Mesh(new THREE.CircleGeometry(2.8, 20), std("#0b0b0c", { roughness: 0.1, metalness: 0.5 })), x, 1.5, -9.95).rotation.y = Math.PI;
+        if (yeux.id === "yeux-protection") for (const s of [-1, 1]) { const b = add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 9), fm), s * 8.8, 1.5, -4.8); b.rotation.y = s * 0.25; }
+        break;
+      }
+      case "loupe": {
+        const strap = add(new THREE.Mesh(new THREE.TorusGeometry(10.1, 0.8, 6, 32), fm), 0, 5, 0);
+        strap.rotation.x = Math.PI / 2 - 0.15;
+        strap.scale.set(0.95, 1, 1);
+        const lens = add(new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 3, 16), fm), 3.6, 1.8, -11);
+        lens.rotation.x = Math.PI / 2;
+        add(new THREE.Mesh(new THREE.CircleGeometry(2.2, 16), std("#bfe3c8", { metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.6 })), 3.6, 1.8, -12.55).rotation.y = Math.PI;
+        break;
+      }
+      case "monocle": {
+        rim(3.6, false);
+        const chain = add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 9, 4), fm), 5.6, -3, -9);
+        chain.rotation.z = 0.35;
+        break;
+      }
+    }
+  }
+
+  // Couvre-chef.
+  if (tete.style) {
+    const hm = std(tete.color!, { roughness: 0.55 });
+    const dome = (r: number, part: number, y = 1) => add(new THREE.Mesh(new THREE.SphereGeometry(r, 28, 12, 0, Math.PI * 2, 0, Math.PI * part), hm), 0, y, 0);
+    switch (tete.style) {
+      case "casquette":
+      case "envers": {
+        dome(10.8, 0.45);
+        const v = add(new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 0.8, 24), hm), 0, 5, tete.style === "envers" ? 9.5 : -9.5);
+        v.scale.set(1, 1, 0.65);
+        v.rotation.x = tete.style === "envers" ? 0.15 : -0.15;
+        add(new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), hm), 0, 11.6, 0);
+        break;
+      }
+      case "bonnet": {
+        dome(11, 0.5, 0.5);
+        const rim2 = add(new THREE.Mesh(new THREE.TorusGeometry(10.4, 1.6, 8, 28), hm), 0, 3, 0);
+        rim2.rotation.x = Math.PI / 2;
+        add(new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 10), std("#f2f2f2", { roughness: 1 })), 0, 12.5, 0);
+        break;
+      }
+      case "bandeau": {
+        const b = add(new THREE.Mesh(new THREE.TorusGeometry(10, 1.1, 6, 32), hm), 0, 5, 0);
+        b.rotation.x = Math.PI / 2 - 0.25;
+        b.scale.set(0.95, 1, 1);
+        break;
+      }
+      case "chantier": {
+        dome(11.6, 0.5, 1.5);
+        const brim = add(new THREE.Mesh(new THREE.CylinderGeometry(13.5, 13.5, 0.7, 32), hm), 0, 3, -0.5);
+        brim.scale.set(1, 1, 1.05);
+        add(new THREE.Mesh(new THREE.BoxGeometry(2.2, 2, 20), hm), 0, 12, 0);
+        break;
+      }
+      case "audio": {
+        const arc = add(new THREE.Mesh(new THREE.TorusGeometry(11, 1, 8, 24, Math.PI), hm), 0, 1, 0);
+        for (const s of [-1, 1]) {
+          const cup = add(new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 2.6, 18), std(tete.color2 ?? "#ffc700")), s * 10.4, 0, 0);
+          cup.rotation.z = Math.PI / 2;
+        }
+        break;
+      }
+      case "chapeau": {
+        add(new THREE.Mesh(new THREE.CylinderGeometry(8.5, 9.6, 9, 24), hm), 0, 11, 0);
+        add(new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 0.7, 32), hm), 0, 6.8, 0);
+        add(new THREE.Mesh(new THREE.CylinderGeometry(9.7, 9.7, 1.8, 24), std(tete.color2 ?? "#ffc700")), 0, 8, 0);
+        break;
+      }
+      case "couronne": {
+        const gold = std(tete.color!, { metalness: 0.9, roughness: 0.25 });
+        add(new THREE.Mesh(new THREE.CylinderGeometry(9.6, 9.6, 3.2, 24, 1, true), gold), 0, 8, 0).material = std(tete.color!, { metalness: 0.9, roughness: 0.25, side: THREE.DoubleSide });
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          add(new THREE.Mesh(new THREE.ConeGeometry(1.4, 4, 6), gold), Math.cos(a) * 9.4, 11.4, Math.sin(a) * 9.4);
+        }
+        add(new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), std("#d8322a", { roughness: 0.15 })), 0, 8, -9.8);
+        break;
+      }
+    }
+  }
+  // Accessoires autour du cou.
+  switch (cou.style) {
+    case "echarpe": {
+      const sc = add(new THREE.Mesh(new THREE.TorusGeometry(5.6, 2.2, 8, 20), std(cou.color!)), 0, -10.5, 0);
+      sc.rotation.x = Math.PI / 2;
+      for (const [i, y] of [-14, -19].entries()) add(new THREE.Mesh(new THREE.BoxGeometry(3.6, 5, 1.6), std(i ? cou.color2! : cou.color!)), 3, y, -6.5);
+      break;
+    }
+    case "noeud":
+      for (const s of [-1, 1]) { const c = add(new THREE.Mesh(new THREE.ConeGeometry(1.8, 3.4, 4), std(cou.color!)), s * 1.7, -12, -5.6); c.rotation.z = s * Math.PI / 2; }
+      break;
+    case "casque-cou": {
+      const arc = add(new THREE.Mesh(new THREE.TorusGeometry(7, 0.9, 6, 20, Math.PI), std(cou.color!)), 0, -12, -1);
+      arc.rotation.x = Math.PI / 2;
+      arc.rotation.z = Math.PI;
+      for (const s of [-1, 1]) { const cup = add(new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 2.2, 16), std(cou.color2!)), s * 6.8, -12.5, -2); cup.rotation.x = 0.8; }
+      break;
+    }
+    case "medaille": {
+      const gold = std(cou.color!, { metalness: 0.9, roughness: 0.25 });
+      const rib = add(new THREE.Mesh(new THREE.TorusGeometry(6, 0.5, 6, 20, Math.PI), std("#ffc700")), 0, -12, -2);
+      rib.rotation.x = -Math.PI / 2 + 0.6;
+      rib.rotation.z = Math.PI;
+      const m = add(new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.6, 20), gold), 0, -20, -7.4);
+      m.rotation.x = Math.PI / 2 - 0.2;
+      break;
+    }
   }
   torso.add(head);
 
@@ -126,8 +392,8 @@ export function buildCharacter(look: Look, name: string, sub: string): Character
   const arms: Character["arms"] = [];
   for (const side of [-1, 1]) {
     const upper = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.2, 1, 12), shirt);
-    const fore = new THREE.Mesh(new THREE.CylinderGeometry(3, 2.6, 1, 12), skin);
-    const elbow = new THREE.Mesh(new THREE.SphereGeometry(3.3, 12, 10), shirt);
+    const fore = new THREE.Mesh(new THREE.CylinderGeometry(3, 2.6, 1, 12), longSleeves ? shirt : skin);
+    const elbow = new THREE.Mesh(new THREE.SphereGeometry(3.3, 12, 10), longSleeves ? shirt : skin);
     upper.add(elbow);
     elbow.position.y = 0.5;
     const hand = new THREE.Mesh(new THREE.SphereGeometry(3.4, 14, 10), skin);
@@ -139,6 +405,7 @@ export function buildCharacter(look: Look, name: string, sub: string): Character
 
   const tag = nameTag(name, sub);
   tag.position.set(0, 78, 44);
+  tag.visible = !!name;
   root.add(tag);
   return { root, torso, head, arms, tag };
 }

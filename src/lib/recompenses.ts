@@ -2,6 +2,7 @@
  * Les récompenses : étoiles des défis et des boss, badges gagnés d'après tout le contenu du niveau 1,
  * et statistiques du profil. Tout se calcule à partir de la progression enregistrée.
  */
+import { ITEM } from "@/content/boutique";
 import { COMPOSANTS } from "@/content/composants";
 import { joursRevision, serieRevision } from "./revision";
 import { LECONS_1 } from "@/content/lecons/niveau-1";
@@ -64,7 +65,7 @@ export function challengeStars(p: Progress, level?: number): { stars: number; to
 export type BadgeCat = "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "challenge" | "regularite" | "xp" | "carnet" | "collection" | "versus" | "divers";
 export const BADGE_CATS: Record<BadgeCat, string> = {
   radio: "Fil rouge · la radio AM", cours: "Cours", schema: "Missions de schéma", etabli: "Établi 3D", defi: "Défis", boss: "Boss",
-  challenge: "Challenges", regularite: "Régularité", xp: "Expérience", carnet: "Carnet d'erreurs", collection: "Collection de composants", versus: "Versus", divers: "Coulisses de l'atelier",
+  challenge: "Challenges", regularite: "Régularité", xp: "Expérience", carnet: "Carnet d'erreurs", collection: "Collection de composants", versus: "Versus et boutique", divers: "Coulisses de l'atelier",
 };
 
 export interface AutoBadge extends Badge {
@@ -193,6 +194,10 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "vs-expert", cat: "versus", name: "Plus rapide que Marc", description: "Battre l'expert en versus", prog: (p) => n(p.versus?.parBot.expert?.gagnes ?? 0, 1) },
   { id: "vs-tous", cat: "versus", name: "Tout l'atelier y est passé", description: "Battre chacun des trois adversaires", prog: (p) => n(["apprenti", "technicien", "expert"].filter((b) => (p.versus?.parBot[b]?.gagnes ?? 0) > 0).length, 3) },
   { id: "cr-1000", cat: "versus", name: "Bourse pleine", description: "Avoir 1 000 crédits en poche", prog: (p) => n(p.credits?.solde ?? 0, 1000) },
+  { id: "bq-1", cat: "versus", name: "Premier achat", description: "Acheter un article en boutique", prog: (p) => n(p.avatar?.owned.length ?? 0, 1) },
+  { id: "bq-look", cat: "versus", name: "Tenue complète", description: "Porter une coupe, un vêtement, un couvre-chef et des lunettes achetés", prog: (p) => n(["coupe", "haut", "tete", "yeux"].filter((s) => { const id = (p.avatar?.look as Record<string, string> | undefined)?.[s]; return !!id && !!p.avatar?.owned.includes(id); }).length, 4) },
+  { id: "bq-poste", cat: "versus", name: "Mon atelier", description: "Changer la plaque, le tapis, la table et le décor de ton poste", prog: (p) => n(["plaque", "tapis", "table", "decor"].filter((s) => { const id = (p.avatar?.setup as Record<string, string> | undefined)?.[s]; return !!id && !!p.avatar?.owned.includes(id); }).length, 4) },
+  { id: "bq-legende", cat: "versus", name: "Légendaire", description: "Acheter un article légendaire", prog: (p) => n((p.avatar?.owned ?? []).filter((id) => ITEM[id]?.rarete === "legendaire").length, 1) },
   // Collection.
   { id: "collec-1", cat: "collection", name: "Première carte", description: "Découvrir un composant", prog: (p) => n(cards(p), 1) },
   { id: "collec-8", cat: "collection", name: "Tiroir bien rempli", description: "Découvrir 8 composants", prog: (p) => n(cards(p), 8) },
