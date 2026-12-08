@@ -560,6 +560,135 @@ export const AVANCEES: ConceptionMission[] = [
     },
     xpPerStar: XP.difficile,
   },
+  // ——— v4.6 : les composants passifs du cours (potentiomètre, LDR, relais, Schottky, écouteur, CTN, buzzer, fusible) ———
+  {
+    id: "reglage-volume", title: "Le réglage de volume", client: "Radio-club", difficulty: "moyen", chapitre: 2,
+    brief: (v) => `Le préampli de la radio reçoit une tension réglable par un potentiomètre monté en diviseur, sur la pile ${v.volts} V. Curseur en bas : 0 V. Curseur en haut : ${fV(v.target!, 1)}, pas plus, sinon le préampli sature. Ajoute ce qu'il faut pour que le haut de la course tombe juste.`,
+    specs: (v) => [`Curseur tout en haut : ${fV(v.target!, 1)} à 4 % près.`, "Curseur tout en bas : moins de 0,1 V.", "Le voltmètre lit la tension du curseur, par rapport au −."],
+    palette: { pot: 1, potValues: [1000, 10000], resistances: 1, voltmetre: true }, need: { pot: 1, voltmetre: 1 }, minR: 1, logics: [() => ({})],
+    variants: [{ volts: 9, min: 0, max: 0, target: 3.2 }, { volts: 9, min: 0, max: 0, target: 2.8 }, { volts: 9, min: 0, max: 0, target: 4.1 }],
+    extra: (c) => {
+      const pot = c.of("pot")[0], vm = c.of("voltmetre")[0];
+      const at = (ratio: number) => Math.abs(simulate({ parts: c.sheet.parts.map((p) => (p.id === pot.id ? { ...p, ratio } : p)) }, c.v.volts).volts[vm.id] ?? 0);
+      const v0 = at(0), v1 = at(1), top = Math.max(v0, v1), bottom = Math.min(v0, v1);
+      return [
+        chk(near(top, c.v.target!, 0.04), `En haut de course : ${fV(top)}.`, `En haut de course : ${fV(top)} au lieu de ${fV(c.v.target!, 1)}. Une résistance en série au-dessus de la piste retient le reste : R / Rpot = (U − Vmax) / Vmax.`),
+        chk(bottom < 0.1, "En bas de course : 0 V, le son se coupe.", `En bas de course il reste ${fV(bottom)} : le bas de la piste doit aller au −, et le voltmètre lire le curseur.`),
+      ];
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "capteur-lumiere", title: "Le capteur de lumière", client: "Radio-club", difficulty: "moyen", chapitre: 3,
+    brief: (v) => `La radio s'allume seule à la nuit tombée : une entrée logique alimentée en ${v.volts} V lit une photorésistance montée en diviseur. Dans le noir (1 lux), il faut un HAUT franc ; sous la lampe de bureau (1 000 lux), un BAS franc.`,
+    specs: (v) => [`Dans le noir : au moins ${fV(v.p!.hi, 1)} (HAUT).`, `Sous la lampe : ${fV(v.p!.lo, 1)} au plus (BAS).`, "Le voltmètre remplace l'entrée logique, par rapport au −."],
+    palette: { ldr: 1, resistances: 1, voltmetre: true }, need: { ldr: 1, voltmetre: 1 }, minR: 1, logics: [() => ({})],
+    variants: [{ volts: 5, min: 0, max: 0, p: { hi: 4, lo: 0.5 } }, { volts: 9, min: 0, max: 0, p: { hi: 7, lo: 1 } }, { volts: 5, min: 0, max: 0, p: { hi: 3.5, lo: 1 } }],
+    extra: (c) => {
+      const vm = c.of("voltmetre")[0];
+      const at = (lux: number) => Math.abs(c.dc({ lux }).volts[vm.id] ?? 0);
+      const dark = at(1), light = at(1000);
+      return [
+        chk(dark >= c.v.p!.hi, `Dans le noir : ${fV(dark)}, un HAUT.`, `Dans le noir : ${fV(dark)} seulement. La LDR (250 kΩ dans le noir) va côté −, et la résistance fixe ne doit pas être trop forte.`),
+        chk(light <= c.v.p!.lo, `Sous la lampe : ${fV(light)}, un BAS.`, `Sous la lampe : ${fV(light)}, ce n'est pas un BAS franc. La LDR descend vers 2 kΩ : la résistance fixe doit être bien plus grande.`),
+      ];
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "relais-moteur", title: "Le relais du moteur d'antenne", client: "Radio-club", difficulty: "moyen", chapitre: 5,
+    brief: (v) => `Le moteur qui oriente l'antenne tire trop de courant pour le petit interrupteur du pupitre. L'interrupteur commande la bobine d'un relais ${v.volts} V, et le contact du relais alimente le moteur. Une bobine qu'on coupe, ça mord : protège le contact du pupitre.`,
+    specs: () => ["Interrupteur fermé : le relais colle, le moteur tourne.", "Interrupteur ouvert : le moteur s'arrête.", "Une diode de roue libre aux bornes de la bobine, cathode côté +."],
+    palette: { inter: 1, relais: 1, moteur: 1, diode: 1, resistances: 0 }, need: { inter: 1, relais: 1, moteur: 1, diode: 1 },
+    logics: [(s) => ({ moteur: s[0] })],
+    hint: "La bobine du relais (ses deux bornes) est commandée par l'interrupteur ; le contact (le côté à deux points) est en série avec le moteur.",
+    variants: [{ volts: 12, min: 0, max: 0 }, { volts: 24, min: 0, max: 0 }, { volts: 9, min: 0, max: 0 }],
+    extra: (c) => {
+      const k = c.of("relais")[0], d = c.of("diode")[0];
+      // La diode doit être aux bornes de la bobine, bloquée en marche normale : cathode vers le côté le plus positif.
+      const coil = [c.node(k.a), c.node(k.b)];
+      const across = coil.includes(c.node(d.a)) && coil.includes(c.node(d.b)) && c.node(d.a) !== c.node(d.b);
+      const sim = c.dc({ closed: Object.fromEntries(c.of("inter").map((p) => [p.id, true])) });
+      const blocked = (sim.currents[d.id] ?? 0) < 0.5;
+      return [chk(across && blocked, "Diode de roue libre aux bornes de la bobine, bloquée en marche.", across ? "La diode est à l'envers : en marche, elle court-circuite la bobine. Cathode côté +." : "La diode de roue libre se branche directement aux bornes de la bobine du relais.")];
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "secours-schottky", title: "La protection qui ne coûte rien", client: "Radio-club", difficulty: "moyen", chapitre: 6,
+    brief: (v) => `Le module de la radio (${v.load} Ω) veut au moins ${fV(v.target!, 1)} sur une alimentation USB de ${v.volts} V, et il meurt si on branche l'alimentation à l'envers. Une diode en série le protège… mais elle mange de la tension. Choisis la bonne.`,
+    specs: (v) => [`Module alimenté sous ${fV(v.target!, 1)} au moins.`, "Alimentation branchée à l'envers : moins de 1 mA dans le module."],
+    palette: { charge: true, diode: 1, schottky: 1, resistances: 0 }, need: { charge: 1 }, logics: [() => ({})],
+    variants: [{ volts: 5, min: 0, max: 0, load: 220, target: 4.6 }, { volts: 5, min: 0, max: 0, load: 100, target: 4.5 }, { volts: 3.3, min: 0, max: 0, load: 330, target: 2.9 }],
+    extra: (c) => {
+      const ch = c.of("charge")[0];
+      const fwd = Math.abs(volt(c, ch.id));
+      const rev = { parts: c.sheet.parts.map((p) => (p.kind === "pile" ? { ...p, a: p.b, b: p.a } : p)) };
+      const iRev = simulate(rev, c.v.volts).currents[ch.id] ?? 0;
+      return [
+        chk(fwd >= c.v.target!, `Le module reçoit ${fV(fwd)}.`, `Le module ne reçoit que ${fV(fwd)} : une 1N4007 mange 0,7 V. Une Schottky ne prend que 0,3 V.`),
+        chk(iRev < 1, "À l'envers, la diode bloque : le module est protégé.", `À l'envers, ${fmA(iRev)} traversent le module : il faut une diode en série, dans le sens passant.`),
+      ];
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "ecoute-casque", title: "Écouter au casque", client: "Radio-club", difficulty: "moyen", chapitre: 8,
+    brief: () => "Ton détecteur reçoit la porteuse de 20 kHz modulée par un son à 500 Hz. Branche-lui un écouteur : une diode, un condensateur, et l'écouteur qui sert lui-même de résistance de charge. Choisis l'écouteur et le condensateur pour bien entendre le son, sans sifflement de porteuse.",
+    specs: () => ["Le son (500 Hz) arrive aux bornes de l'écouteur avec au moins 0,5 V.", "La porteuse (20 kHz) y est au moins 4 fois plus faible que le son.", "Un écouteur de 32 Ω charge trop le détecteur ; un écouteur haute impédance (2 kΩ) le laisse travailler."],
+    palette: { secteur: () => ({ label: "Antenne accordée", wave: { shape: "sine", peak: 3, freq: 20000, am: { freq: 500, depth: 0.6 } } }), diode: 1, condensateur: 1, ecouteur: 1, ecouteurValues: [32, 2000], resistances: 0 }, need: { gbf: 1, diode: 1, condensateur: 1, ecouteur: 1 },
+    time: () => ({ tEnd: 0.008, dt: 2.5e-6 }),
+    variants: [{ volts: 0, min: 0, max: 0 }],
+    extra: (c) => {
+      const e = c.of("ecouteur")[0];
+      const sim = c.time();
+      const v = sim.across(e.id);
+      const son = tone(sim.t, v, 500, 0.002), porteuse = tone(sim.t, v, 20000, 0.002);
+      return [
+        chk(son >= 0.5, `Le son arrive avec ${fV(son)} : on l'entend.`, `Le son n'arrive qu'avec ${fV(son)} : un écouteur de faible impédance écrase le détecteur, ou le condensateur filtre aussi le son.`),
+        chk(porteuse * 4 <= son, "La porteuse est bien filtrée.", `La porteuse siffle encore (${fV(porteuse)} contre ${fV(son)}) : τ = R × C doit être bien plus long qu'une période de porteuse (50 µs).`),
+      ];
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "alarme-chaud", title: "L'alarme « Il fait trop chaud ! »", client: "Radio-club", difficulty: "difficile", chapitre: 10,
+    brief: (v) => `L'émetteur du club chauffe. Une thermistance CTN de ${v.p!.ctn} Ω (à 25 °C) commande la bobine d'un relais ${v.volts} V ; le contact du relais fait sonner un buzzer. Sans transistor : c'est la CTN qui laisse passer assez de courant quand il fait chaud.`,
+    specs: () => ["À 25 °C et à 40 °C : le buzzer se tait.", "À 75 °C : le buzzer sonne.", "Le relais colle à 70 % de sa tension nominale."],
+    palette: { ctn: 1, relais: 1, buzzer: 1, resistances: 1 }, need: { ctn: 1, relais: 1, buzzer: 1 }, logics: [() => ({})],
+    variants: [{ volts: 12, min: 0, max: 0, p: { ctn: 470 } }, { volts: 9, min: 0, max: 0, p: { ctn: 330 } }],
+    extra: (c) => {
+      const out: Check[] = [];
+      for (const [t, want] of [[25, false], [40, false], [75, true]] as const) {
+        const s = c.dc({ temp: t });
+        const on = Object.values(s.buzz).some(Boolean);
+        out.push(chk(on === want, `À ${t} °C, le buzzer ${on ? "sonne" : "se tait"}.`, `À ${t} °C, le buzzer devrait ${want ? "sonner" : "se taire"}. La CTN est en série avec la bobine du relais ; le contact, en série avec le buzzer.`));
+      }
+      return out;
+    },
+    xpPerStar: XP.difficile,
+  },
+  {
+    id: "fusible-protection", title: "Le fusible du module", client: "Radio-club", difficulty: "moyen", chapitre: 10,
+    brief: (v) => `Le module de la radio (${v.load} Ω) est alimenté par la pile ${v.volts} V. Protège-le par un fusible : il doit tenir en marche normale, et fondre si le module se met en court-circuit. Les pros prennent un calibre de 1,5 à 3 fois le courant normal, côté +.`,
+    specs: () => ["Le module fonctionne, le fusible tient.", "Calibre entre 1,5 et 3 fois le courant normal.", "Fusible côté + de la pile, en série avec le module.", "Module en court-circuit : le fusible fond."],
+    palette: { charge: true, fusible: 1, fuseValues: [0.05, 0.1, 0.25, 0.5, 1, 2], resistances: 0 }, need: { charge: 1, fusible: 1 }, logics: [() => ({})],
+    variants: [{ volts: 9, min: 0, max: 0, load: 180 }, { volts: 9, min: 0, max: 0, load: 90 }, { volts: 9, min: 0, max: 0, load: 470 }],
+    extra: (c) => {
+      const f = c.of("fusible")[0], ch = c.of("charge")[0];
+      const s = c.dc();
+      const i = (s.currents[ch.id] ?? 0) / 1000, rating = f.rating ?? 0.5;
+      const plus = c.node(c.of("pile")[0].a);
+      const shorted = simulate({ parts: c.sheet.parts.map((p) => (p.id === ch.id ? { ...p, ohms: 0.01 } : p)) }, c.v.volts);
+      return [
+        chk(!s.blown.length && i > 0.001, `Le module tire ${fmA(i * 1000)}, le fusible tient.`, s.blown.length ? "Le fusible fond en marche normale : calibre trop petit." : "Le module n'est pas alimenté."),
+        chk(rating >= 1.5 * i && rating <= 3 * i, `Calibre ${rating} A pour ${fmA(i * 1000)} : bien choisi.`, `Calibre ${String(rating).replace(".", ",")} A pour ${fmA(i * 1000)} : vise entre ${fmA(1.5 * i * 1000)} et ${fmA(3 * i * 1000)}.`),
+        chk(c.node(f.a) === plus || c.node(f.b) === plus, "Le fusible est côté +.", "Le fusible se place côté + de la pile : un court-circuit à la masse en aval est alors coupé."),
+        chk(shorted.blown.includes(f.id), "Module en court-circuit : le fusible fond.", "Module en court-circuit, le fusible ne fond pas : il doit être en série avec le module."),
+      ];
+    },
+    xpPerStar: XP.moyen,
+  },
   // ——— v4.5 : sections équilibrées, chaque élément du cours pratiqué ———
   {
     id: "cable-accord", title: "Le câble qui désaccorde", client: "Radio-club", difficulty: "moyen", chapitre: 8,

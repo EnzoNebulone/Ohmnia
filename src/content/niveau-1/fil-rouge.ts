@@ -79,6 +79,13 @@ export const MISSIONS_RADIO: Record<string, FilRouge> = {
   "anti-ronflement": { title: "Chasser le ronflement", client: "Ta radio · contrôle", radio: "Le secteur fait ronfler la radio : un filtre choisi avec des composants lus sur leur marquage." },
   "passe-bande-rc": { title: "La bande audio", client: "Ta radio · audio", radio: "Un passe-haut puis un passe-bas RC : ne garder que la voix, ni le grave du secteur ni le sifflement." },
   "cable-accord": { title: "Le câble qui désaccorde", client: "Ta radio · antenne", radio: "Le câble d'antenne est un condensateur caché : compte-le, ou la radio ne tombe plus sur la station." },
+  "reglage-volume": { title: "Le réglage de volume", client: "Ta radio · préampli", radio: "Le bouton de volume de ta radio : un potentiomètre en diviseur, borné pour ne pas saturer le préampli." },
+  "capteur-lumiere": { title: "La radio qui s'allume à la nuit", client: "Ta radio · façade", radio: "Une photorésistance en diviseur donne un niveau logique franc : HAUT dans le noir, BAS à la lumière." },
+  "relais-moteur": { title: "Le relais du moteur d'antenne", client: "Radio-club · antenne", radio: "Le petit interrupteur du pupitre commande un relais, le relais commande le moteur. La diode de roue libre protège tout." },
+  "secours-schottky": { title: "La protection qui ne coûte rien", client: "Ta radio · alimentation", radio: "Une diode série protège contre l'inversion ; une Schottky le fait sans manger la tension du module." },
+  "ecoute-casque": { title: "Écouter au casque", client: "Ta radio · écoute", radio: "L'écouteur est la charge du détecteur : haute impédance, il laisse le son passer ; 32 Ω, il l'écrase." },
+  "alarme-chaud": { title: "L'alarme « Il fait trop chaud ! »", client: "Radio-club · émetteur", radio: "Une CTN, un relais, un buzzer : l'émetteur qui chauffe déclenche l'alarme, sans un seul transistor." },
+  "fusible-protection": { title: "Le fusible du module", client: "Ta radio · alimentation", radio: "Un fusible bien calibré tient en marche et fond au premier court-circuit. Côté +, toujours." },
   "marquages-filtre": { title: "Le filtre du kit muet", client: "Ta radio · kit", radio: "Les composants du filtre ne sont repérés que par leurs anneaux et leurs codes : lis-les, puis câble." },
   // Certification
   "radio-complete": { title: "Assemble ta radio AM", client: "Certification · Fondements", radio: "Tous les modules réunis : accord, détecteur, voyant. La radio doit capter la bonne station : c'est ta certification." },
@@ -122,6 +129,10 @@ export const MONTAGES_RADIO: Record<string, FilRouge> = {
   "passe-haut-oscillo": { title: "Bloquer le continu", client: "Ta radio · audio", radio: "Un condensateur de liaison ne laisse passer que l'alternatif : le signal repart centré sur zéro." },
   "coude-3db": { title: "Trouver le coude à −3 dB", client: "Ta radio · filtres", radio: "Règle le filtre pour que le signal tombe juste à 70 % : la fréquence de coupure, mesurée pour de vrai." },
   "detecteur-etabli": { title: "Le détecteur AM sur la plaque", client: "Ta radio · détecteur", radio: "Diode, condensateur et résistance : la porteuse s'efface, le son reste. Le cœur de ta radio, monté pour de vrai." },
+  "ctn-etabli": { title: "Le thermomètre de l'émetteur", client: "Radio-club · émetteur", radio: "Une CTN en diviseur : la tension monte quand l'émetteur chauffe. Chauffe-la pour voir." },
+  "ldr-etabli": { title: "Le capteur de lumière", client: "Ta radio · façade", radio: "Une photorésistance donne un HAUT dans le noir, un BAS à la lumière : cache-la sous ta main." },
+  "pot-etabli": { title: "Le variateur du voyant", client: "Ta radio · façade", radio: "Un potentiomètre règle le voyant ; une résistance de butée le protège même axe à fond." },
+  "fusible-etabli": { title: "Protéger l'alarme", client: "Radio-club · local", radio: "Le buzzer et le voyant de l'alarme derrière un fusible bien calibré." },
   "resistance-court": { title: "Contrôle avant mise sous tension", client: "Ta radio · dépannage", radio: "Avant d'alimenter la radio terminée, on cherche les courts-circuits à l'ohmmètre." },
 };
 

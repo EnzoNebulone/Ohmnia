@@ -6,10 +6,13 @@
 import { OP_MODELS, solve, transient, type Component, type OpModel, type Trace, type Wave } from "./circuit";
 import { LEDS, type LedColor } from "./leds";
 import { formatOhms } from "./e12";
+import { ctnOhms, ldrOhms, relayCoilOhms, RELAY_PULL_IN, BUZZER_OHMS, BUZZER_MIN_V } from "./passifs";
+export { ctnOhms, ldrOhms, relayCoilOhms, RELAY_PULL_IN, FUSE_OHMS, BUZZER_OHMS, BUZZER_MIN_V } from "./passifs";
 
 export type Pt = readonly [number, number];
 export type SKind = "pile" | "resistance" | "led" | "inter" | "inverseur" | "lampe" | "moteur" | "voltmetre" | "amperemetre" | "fil"
-  | "condensateur" | "diode" | "zener" | "bobine" | "gbf" | "oscillo" | "transfo" | "charge" | "npn" | "pnp" | "nmos" | "pmos" | "njfet" | "aop";
+  | "condensateur" | "diode" | "zener" | "bobine" | "gbf" | "oscillo" | "transfo" | "charge" | "npn" | "pnp" | "nmos" | "pmos" | "njfet" | "aop"
+  | "pot" | "ctn" | "ldr" | "relais" | "ecouteur" | "fusible" | "schottky" | "buzzer";
 
 export interface SPart {
   id: string;
@@ -46,6 +49,14 @@ export interface SPart {
   /** AOP : alimentation symétrique (rails absolus, ±12 V par défaut) ; single = alimenté entre la masse et la pile. */
   rails?: [number, number];
   single?: boolean;
+  /** Potentiomètre : position du curseur, de 0 (côté a) à 1 (côté b). */
+  ratio?: number;
+  /** Thermistance CTN : température essayée dans l'éditeur, en °C. */
+  temp?: number;
+  /** Photorésistance : éclairement essayé dans l'éditeur, en lux. */
+  lux?: number;
+  /** Relais : tension nominale de la bobine. Fusible : calibre en ampères. */
+  rating?: number;
 }
 
 export interface Sheet { parts: SPart[] }
@@ -65,6 +76,13 @@ export function thirdPoint(p: Pick<SPart, "a" | "b">): Pt {
 export function secondaryOf(p: Pick<SPart, "a" | "b">): [Pt, Pt] {
   const dx = Math.sign(p.b[0] - p.a[0]), dy = Math.sign(p.b[1] - p.a[1]);
   return [[p.a[0] - 2 * dy, p.a[1] + 2 * dx], [p.b[0] - 2 * dy, p.b[1] + 2 * dx]];
+}
+
+/** Curseur d'un potentiomètre : un carreau à côté du milieu de la piste. */
+export function wiperOf(p: Pick<SPart, "a" | "b">): Pt {
+  const dx = Math.sign(p.b[0] - p.a[0]), dy = Math.sign(p.b[1] - p.a[1]);
+  const mx = (p.a[0] + p.b[0]) / 2, my = (p.a[1] + p.b[1]) / 2;
+  return [mx - dy, my + dx];
 }
 
 /** Collecteur et émetteur d'un transistor : de part et d'autre du centre, perpendiculairement à la base. */
@@ -101,13 +119,15 @@ export function terminals(p: SPart): Pt[] {
     const { c, e } = bjtPins(p);
     return [p.a, c, e];
   }
-  return p.kind === "inverseur" ? [p.a, p.b, thirdPoint(p)] : p.kind === "transfo" ? [p.a, p.b, ...secondaryOf(p)] : [p.a, p.b];
+  if (p.kind === "pot") return [p.a, p.b, wiperOf(p)];
+  return p.kind === "inverseur" ? [p.a, p.b, thirdPoint(p)] : p.kind === "transfo" || p.kind === "relais" ? [p.a, p.b, ...secondaryOf(p)] : [p.a, p.b];
 }
 
 /** Longueur minimale (en pas de grille) d'un composant : la place de son symbole. */
 export const MIN_SPAN: Record<SKind, number> = {
   pile: 2, resistance: 2, led: 2, inter: 2, inverseur: 2, lampe: 2, moteur: 2, voltmetre: 2, amperemetre: 2, fil: 1,
   condensateur: 2, diode: 2, zener: 2, bobine: 2, gbf: 2, oscillo: 2, transfo: 2, charge: 2, npn: 1, pnp: 1, nmos: 1, pmos: 1, njfet: 1, aop: 2,
+  pot: 2, ctn: 2, ldr: 2, relais: 2, ecouteur: 2, fusible: 2, schottky: 2, buzzer: 2,
 };
 const inGrid = (c: Pt) => c[0] >= 0 && c[1] >= 0 && c[0] < GRID.cols && c[1] < GRID.rows;
 
@@ -135,12 +155,21 @@ export function canPlace(kind: SKind, a: Pt, b: Pt): string | null {
     if (len !== 2) return "Le primaire du transformateur fait exactement deux carreaux.";
     if (!secondaryOf({ a, b }).every(inGrid)) return "Il faut deux carreaux libres à côté du primaire pour le secondaire.";
   }
+  if (kind === "relais") {
+    if (len !== 2) return "La bobine du relais fait exactement deux carreaux.";
+    if (!secondaryOf({ a, b }).every(inGrid)) return "Il faut deux carreaux libres à côté de la bobine pour le contact.";
+  }
+  if (kind === "pot") {
+    if (len !== 2) return "La piste du potentiomètre fait exactement deux carreaux.";
+    if (!inGrid(wiperOf({ a, b }))) return "Il faut un carreau libre à côté du milieu de la piste pour le curseur.";
+  }
   return null;
 }
 
 const PREFIX: Record<SKind, string> = {
   pile: "G", resistance: "R", led: "D", inter: "S", inverseur: "K", lampe: "L", moteur: "M", voltmetre: "V", amperemetre: "A", fil: "",
   condensateur: "C", diode: "D", zener: "DZ", bobine: "L", gbf: "GBF", oscillo: "CH", transfo: "T", charge: "RL", npn: "Q", pnp: "Q", nmos: "Q", pmos: "Q", njfet: "Q", aop: "U",
+  pot: "P", ctn: "TH", ldr: "LDR", relais: "K", ecouteur: "HP", fusible: "F", schottky: "D", buzzer: "BZ",
 };
 
 /** Repère affiché de chaque composant (R1, D1, S1…), dans l'ordre de pose. */
@@ -193,7 +222,7 @@ export const AMPEREMETRE_OHMS = 0.1;
 /** Une lampe ou un moteur est prévu pour la tension de la pile : 2 W pour la lampe, 3 W pour le moteur. */
 export const loadOhms = (kind: "lampe" | "moteur", volts: number) => (volts * volts) / (kind === "lampe" ? 2 : 3);
 
-export interface SimOpts { /** Tension nominale des lampes et moteurs, si elle diffère de celle de la pile. */ nominal?: number; closed?: Record<string, boolean>; pos?: Record<string, 0 | 1>; without?: string[]; /** Interrupteurs qui basculent à cet instant (simulation dans le temps). */ toggleAt?: Record<string, number>; /** Simulation dans le temps : partir du point de repos. */ dcStart?: boolean }
+export interface SimOpts { /** Tension nominale des lampes et moteurs, si elle diffère de celle de la pile. */ nominal?: number; closed?: Record<string, boolean>; pos?: Record<string, 0 | 1>; without?: string[]; /** Interrupteurs qui basculent à cet instant (simulation dans le temps). */ toggleAt?: Record<string, number>; /** Simulation dans le temps : partir du point de repos. */ dcStart?: boolean; /** Température vue par les CTN, en °C (sinon leur réglage). */ temp?: number; /** Éclairement vu par les photorésistances, en lux (sinon leur réglage). */ lux?: number; /** Relais collés (contact fermé). */ relays?: Record<string, boolean>; /** Fusibles fondus. */ blown?: string[] }
 
 export const OSCILLO_OHMS = 1e6;
 export const GBF_OHMS = 50;
@@ -255,6 +284,24 @@ export function netlist(sheet: Sheet, volts: number, opts: SimOpts = {}): Compon
         out.push({ kind: "opamp", id: p.id, inp: node(inp), inm: node(inm), out: o === p.a ? a : node(o), rails, model: p.model ?? "tl071", vos: AOP_VOS });
         break;
       }
+      case "pot": {
+        const w = node(wiperOf(p)), r = p.ohms ?? 10000, k = Math.min(1, Math.max(0, p.ratio ?? 0.5));
+        out.push({ kind: "resistor", id: `${p.id}:a`, a, b: w, ohms: Math.max(0.5, r * k), maxWatts: 0.25 });
+        out.push({ kind: "resistor", id: `${p.id}:b`, a: w, b, ohms: Math.max(0.5, r * (1 - k)), maxWatts: 0.25 });
+        break;
+      }
+      case "ctn": out.push({ kind: "resistor", id: p.id, a, b, ohms: ctnOhms(p.ohms ?? 10000, opts.temp ?? p.temp ?? 25), maxWatts: Infinity }); break;
+      case "ldr": out.push({ kind: "resistor", id: p.id, a, b, ohms: ldrOhms(opts.lux ?? p.lux ?? 100), maxWatts: Infinity }); break;
+      case "relais": {
+        const [c, d] = secondaryOf(p);
+        out.push({ kind: "resistor", id: p.id, a, b, ohms: relayCoilOhms(p.rating ?? volts), maxWatts: Infinity });
+        out.push({ kind: "switch", id: `${p.id}:k`, a: node(c), b: node(d), closed: !!opts.relays?.[p.id] });
+        break;
+      }
+      case "ecouteur": out.push({ kind: "resistor", id: p.id, a, b, ohms: p.ohms ?? 32, maxWatts: Infinity }); break;
+      case "fusible": out.push({ kind: "switch", id: p.id, a, b, closed: !opts.blown?.includes(p.id) }); break;
+      case "schottky": out.push({ kind: "diode", id: p.id, anode: a, cathode: b, vf: 0.3, rs: 0.3, imax: 3 }); break;
+      case "buzzer": out.push({ kind: "resistor", id: p.id, a, b, ohms: BUZZER_OHMS, maxWatts: Infinity }); break;
       case "fil": break;
     }
   }
@@ -283,6 +330,12 @@ export interface SimState {
   fets: FetState[];
   /** État de chaque AOP. */
   aops: AopState[];
+  /** Relais collés. */
+  relays: Record<string, boolean>;
+  /** Fusibles fondus. */
+  blown: string[];
+  /** Buzzers qui sonnent. */
+  buzz: Record<string, boolean>;
 }
 export interface AopState { id: string; label: string; vout: number; vd: number; sat: "haut" | "bas" | "courant" | null; mA: number }
 export interface FetState { id: string; label: string; idMA: number; vgs: number; vds: number; region: "bloqué" | "ohmique" | "saturé"; burnt: boolean }
@@ -301,10 +354,10 @@ export function simulate(sheet: Sheet, volts: number, opts: SimOpts = {}): SimSt
     return {
       leds: parts.filter((p) => p.kind === "led").map(off),
       loads: parts.filter((p) => p.kind === "lampe" || p.kind === "moteur").map((p) => ({ id: p.id, label: lab[p.id], kind: p.kind as "lampe" | "moteur", ratio: 0, on: false })),
-      volts: {}, amps: {}, sourceMA: 0, short: false, overloaded: [], currents: {}, bjts: [], fets: [], aops: [],
+      volts: {}, amps: {}, sourceMA: 0, short: false, overloaded: [], currents: {}, bjts: [], fets: [], aops: [], relays: {}, blown: [], buzz: {},
     };
   }
-  const r = solve(netlist(sheet, volts, opts));
+  const { r, o } = settle(sheet, volts, opts);
   const sourceMA = Math.max(...parts.filter((p) => p.kind === "pile").map((p) => Math.abs(r.components[p.id]?.current ?? 0) * 1000));
   const currents: Record<string, number> = {};
   for (const [id, c] of Object.entries(r.components)) currents[id] = Math.abs(c.current) * 1000;
@@ -323,7 +376,9 @@ export function simulate(sheet: Sheet, volts: number, opts: SimOpts = {}): SimSt
     if (p.kind === "voltmetre") vm[p.id] = r.components[p.id].voltage;
     if (p.kind === "amperemetre") am[p.id] = Math.abs(r.components[p.id].current) * 1000;
   }
-  const overloaded = parts.filter((p) => p.kind === "resistance" && r.components[p.id].overloaded).map((p) => p.id);
+  const overloaded = parts.filter((p) => (p.kind === "resistance" && r.components[p.id].overloaded) || (p.kind === "pot" && (r.components[`${p.id}:a`].overloaded || r.components[`${p.id}:b`].overloaded))).map((p) => p.id);
+  const buzz: Record<string, boolean> = {};
+  for (const p of parts) if (p.kind === "buzzer") buzz[p.id] = r.components[p.id].voltage >= BUZZER_MIN_V;
   const bjts = parts.filter((p) => isBjt(p.kind)).map((p) => {
     const c = r.components[p.id];
     return { id: p.id, label: lab[p.id], icMA: Math.abs(c.current) * 1000, ibMA: Math.abs(c.ib ?? 0) * 1000, vce: Math.abs(c.voltage), region: c.region ?? "bloqué", burnt: !!c.burnt };
@@ -339,7 +394,30 @@ export function simulate(sheet: Sheet, volts: number, opts: SimOpts = {}): SimSt
     const vd = (r.voltages[node(inp)] ?? 0) - (r.voltages[node(inm)] ?? 0);
     return { id: p.id, label: lab[p.id], vout: c.voltage, vd, sat: c.opSat ?? null, mA: Math.abs(c.current) * 1000 };
   });
-  return { leds, loads, volts: vm, amps: am, sourceMA, short: sourceMA > SHORT_MA, overloaded, currents, bjts, fets, aops };
+  return { leds, loads, volts: vm, amps: am, sourceMA, short: sourceMA > SHORT_MA, overloaded, currents, bjts, fets, aops, relays: o.relays ?? {}, blown: o.blown ?? [], buzz };
+}
+
+/**
+ * Résout le schéma en laissant les relais coller ou retomber et les fusibles fondre, jusqu'à un état stable.
+ * Un relais qui se coupe lui-même (vibreur) s'arrête au bout de quelques essais.
+ */
+export function settle(sheet: Sheet, volts: number, opts: SimOpts = {}) {
+  const parts = sheet.parts.filter((p) => !opts.without?.includes(p.id));
+  const o: SimOpts = { ...opts, relays: { ...opts.relays }, blown: [...(opts.blown ?? [])] };
+  let r = solve(netlist(sheet, volts, o));
+  for (let i = 0; i < 6; i++) {
+    let changed = false;
+    for (const p of parts) {
+      if (p.kind === "fusible" && !o.blown!.includes(p.id) && Math.abs(r.components[p.id].current) > (p.rating ?? 0.5)) { o.blown!.push(p.id); changed = true; }
+      if (p.kind === "relais" && !opts.relays?.[p.id]) {
+        const on = Math.abs(r.components[p.id].voltage) >= RELAY_PULL_IN * (p.rating ?? volts);
+        if (on !== !!o.relays![p.id]) { o.relays![p.id] = on; changed = true; }
+      }
+    }
+    if (!changed) break;
+    r = solve(netlist(sheet, volts, o));
+  }
+  return { r, o };
 }
 
 export interface ScopeTrace { id: string; ch: 1 | 2; label: string; v: number[] }
@@ -367,6 +445,10 @@ export interface TimeSim {
 export function simulateTime(sheet: Sheet, volts: number, o: { tEnd: number; dt: number; wave?: Partial<Wave> } & SimOpts): TimeSim {
   const node = nodesOf(sheet);
   const lab = labels(sheet);
+  if (sheet.parts.some((p) => p.kind === "relais" || p.kind === "fusible") && !o.relays) {
+    const { o: s0 } = settle(sheet, volts, o);
+    o = { ...o, relays: s0.relays, blown: s0.blown };
+  }
   const comps = netlist(sheet, volts, o).map((c) => (c.kind === "source" && c.wave && o.wave ? { ...c, wave: { ...c.wave, ...o.wave } } : c));
   const src = sheet.parts.find((p) => p.kind === "pile" || p.kind === "gbf");
   const ground = src ? node(src.b) : undefined;
@@ -459,6 +541,14 @@ export function partLabel(p: SPart, volts: number): string {
     case "nmos": return `MOSFET N · Vth ${String(p.vth ?? 2).replace(".", ",")} V`;
     case "pmos": return `MOSFET P · Vth ${String(p.vth ?? 2).replace(".", ",")} V`;
     case "njfet": return "JFET N · IDSS ≈ 5 mA";
+    case "pot": return `${formatOhms(p.ohms ?? 10000)} · ${Math.round((p.ratio ?? 0.5) * 100)} %`;
+    case "ctn": return `CTN ${formatOhms(p.ohms ?? 10000)}`;
+    case "ldr": return "LDR";
+    case "relais": return `relais ${(p.rating ?? volts).toLocaleString("fr-FR")} V`;
+    case "ecouteur": return `${formatOhms(p.ohms ?? 32)}`;
+    case "fusible": return `${(p.rating ?? 0.5).toLocaleString("fr-FR")} A`;
+    case "schottky": return "Schottky";
+    case "buzzer": return "buzzer";
     case "aop": return `${OP_MODELS[p.model ?? "tl071"].name.split(" (")[0]} · ${p.single ? `0 / ${volts} V` : `±${(p.rails ?? [-12, 12])[1]} V`}`;
   }
 }

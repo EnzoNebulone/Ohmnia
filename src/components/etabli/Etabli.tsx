@@ -213,7 +213,13 @@ export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
       setImpact(Date.now());
       setBoard((b) => ({ ...b, parts: b.parts.map((p) => (chips.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
     }
-    for (const p of board.parts) if (p.kind === "resistor" && sim.parts[p.id]?.overloaded) incident(`hot${p.id}`, `La résistance ${formatOhms(p.ohms ?? 0)} chauffe : ${Math.round(sim.parts[p.id].power * 1000)} mW pour 250 mW.`);
+    const fuses = board.parts.filter((p) => p.role === "fusible" && !p.dead && Math.abs(sim.parts[p.id]?.current ?? 0) > (p.rating ?? 0.5));
+    if (fuses.length) {
+      for (const p of fuses) incident(`fuse-part${p.id}`, `Le fusible de ${fuseName(p.rating ?? 0.5)} a fondu : ${Math.round(Math.abs(sim.parts[p.id].current) * 1000)} mA l'ont traversé. Il a protégé le circuit ; trouve la cause, puis remplace-le (pince, puis un neuf du bac).`);
+      setImpact(Date.now());
+      setBoard((b) => ({ ...b, parts: b.parts.map((p) => (fuses.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
+    }
+    for (const p of board.parts) if (p.kind === "resistor" && !p.role && sim.parts[p.id]?.overloaded) incident(`hot${p.id}`, `La résistance ${formatOhms(p.ohms ?? 0)} chauffe : ${Math.round(sim.parts[p.id].power * 1000)} mW pour 250 mW.`);
     if (Object.values(sim.parts).some((p) => p.lit && !p.burnt)) badge("lumiere");
   }, [sim, board.parts, incident, badge]);
 
@@ -234,7 +240,7 @@ export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
   }, [reading, probes, board.power, incident, badge]);
 
   // La scène ne se reconstruit que si ce qu'on voit change (LED, surchauffe), pas à chaque pas de calcul.
-  const visKey = JSON.stringify(Object.entries(sim.parts).map(([id, p]) => [id, p.lit ? Math.round(p.current * 2000) : 0, !!p.overloaded, !!p.burnt]));
+  const visKey = JSON.stringify(Object.entries(sim.parts).map(([id, p]) => [id, p.lit ? Math.round(p.current * 2000) : 0, !!p.overloaded, !!p.burnt, p.voltage >= 3]));
   const sceneSim = useMemo(() => sim, [visKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const ctx = { board, sim, log, events: { ...bench.current.events }, scope: { ...scopeP, stats: bench.current.stats(board) } };
   const checks = m.checks(ctx);
@@ -264,7 +270,7 @@ export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
   }), [m, JSON.stringify(checks), incidents, stars, allOk, done]);
 
   useEffect(() => {
-    scene.current?.update({ parts: board.parts, sim: sceneSim, power: board.power, red: probes.red, black: probes.black, pending, lcd, mode: probes.mode, tool, fuse, tray, sheet, gen: m.gen?.label ?? null, scope: m.scope ? scopeP : null });
+    scene.current?.update({ parts: board.parts, sim: sceneSim, power: board.power, board: { temp: board.temp, lux: board.lux }, red: probes.red, black: probes.black, pending, lcd, mode: probes.mode, tool, fuse, tray, sheet, gen: m.gen?.label ?? null, scope: m.scope ? scopeP : null });
   }, [board, sceneSim, probes, pending, lcd, tool, fuse, tray, sheet, tick, scopeP, m]);
 
   useEffect(() => { scene.current?.drawScope(scopeView.v, scopeView.info, scopeView.vdiv); }, [scopeView, tick]);
@@ -293,6 +299,26 @@ export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
       if (a.startsWith("tool:")) { setView("board"); pick(a); }
     },
     clickPart: (id) => {
+      const touched = board.parts.find((p) => p.id === id);
+      if (!tool && touched?.role === "pot") {
+        const r = Math.round(((touched.ratio ?? 0.5) + 0.1) * 10) / 10;
+        const ratio = r > 1.001 ? 0 : r;
+        setBoard((b) => ({ ...b, parts: b.parts.map((p) => (p.id === id ? { ...p, ratio } : p)) }));
+        setMsg(`Tu tournes le curseur : ${Math.round(ratio * 100)} % de la piste depuis la patte gauche.`);
+        return;
+      }
+      if (!tool && touched?.role === "ctn") {
+        const hot = (board.temp ?? 25) < 40;
+        setBoard((b) => ({ ...b, temp: hot ? 60 : 25 }));
+        setMsg(hot ? "Tu chauffes la thermistance au sèche-cheveux : 60 °C. Clique-la encore pour la laisser refroidir." : "La thermistance revient à 25 °C.");
+        return;
+      }
+      if (!tool && touched?.role === "ldr") {
+        const dark = (board.lux ?? 100) > 10;
+        setBoard((b) => ({ ...b, lux: dark ? 1 : 100 }));
+        setMsg(dark ? "Tu caches la photorésistance sous ta main : presque le noir. Clique-la encore pour la découvrir." : "La photorésistance revoit la lumière de l'atelier.");
+        return;
+      }
       if (tool === "tool:remove") {
         const part = board.parts.find((p) => p.id === id);
         setBoard((b) => ({ ...b, parts: b.parts.filter((p) => p.id !== id) }));
@@ -330,7 +356,7 @@ export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
         return;
       }
       if (!pending) { setPending(h); return; }
-      const err = tool.startsWith("tool:transistor") ? canPlaceTransistor(board, pending, h) : canPlace(board, pending, h);
+      const err = tool.startsWith("tool:transistor") || tool.startsWith("tool:pot") ? canPlaceTransistor(board, pending, h)?.replace("Un transistor", "Un potentiomètre").replace("l'émetteur", "une patte").replace(" (collecteur)", "") ?? null : canPlace(board, pending, h);
       if (err) { setMsg(err); setPending(null); return; }
       const id = `u${++counter.current}`;
       const [, kind, value] = tool.split(":");
@@ -340,9 +366,16 @@ export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
         : kind === "inductor" ? { id, kind: "inductor", a: pending, b: h, henries: Number(value) }
         : kind === "diode" ? { id, kind: "diode", a: pending, b: h }
         : kind === "zener" ? { id, kind: "diode", a: pending, b: h, zener: Number(value) }
+        : kind === "schottky" ? { id, kind: "diode", a: pending, b: h, schottky: true }
+        : kind === "pot" ? { id, kind: "resistor", a: pending, b: h, role: "pot", ohms: Number(value), ratio: 0.5 }
+        : kind === "ctn" ? { id, kind: "resistor", a: pending, b: h, role: "ctn", ohms: Number(value) }
+        : kind === "ldr" ? { id, kind: "resistor", a: pending, b: h, role: "ldr" }
+        : kind === "fusible" ? { id, kind: "resistor", a: pending, b: h, role: "fusible", rating: Number(value) }
+        : kind === "buzzer" ? { id, kind: "resistor", a: pending, b: h, role: "buzzer" }
+        : kind === "ecouteur" ? { id, kind: "resistor", a: pending, b: h, role: "ecouteur", ohms: Number(value) }
         : kind === "transistor" ? (isFetQ(value) ? { id, kind: "transistor", a: pending, b: h, fet: value } : { id, kind: "transistor", a: pending, b: h, bjt: value as "npn" | "pnp" })
         : { id, kind: "led", a: pending, b: h, color: value as LedColor };
-      if (part.kind !== "wire" && part.kind !== "transistor" && stripOf(part.a) === stripOf(part.b)) setMsg("Attention : les deux pattes sont dans la même bande, le composant est court-circuité.");
+      if (part.kind !== "wire" && part.kind !== "transistor" && part.role !== "pot" && stripOf(part.a) === stripOf(part.b)) setMsg("Attention : les deux pattes sont dans la même bande, le composant est court-circuité.");
       setBoard((b) => ({ ...b, parts: [...b.parts, part] }));
       setPending(null);
     },
@@ -417,6 +450,7 @@ function InHand({ tool, pending, drop, pick, hide }: { tool: string; pending: Ho
   else if (kind === "inductor") { icon = <span className="sw dio" />; name = `Bobine ${formatHenries(Number(value))}`; }
   else if (kind === "diode") { icon = <span className="sw dio" />; name = "Diode 1N4007"; }
   else if (kind === "zener") { icon = <span className="sw dio" />; name = `Zener ${String(value).replace(".", ",")} V`; }
+  else if (EXTRA_NAMES[kind]) { icon = <span className="sw dio" />; name = EXTRA_NAMES[kind](value); }
   else if (kind === "transistor") { icon = <span className="sw dio" />; name = isFetQ(value) ? `${value === "njfet" ? "JFET N" : value === "nmos" ? "MOSFET N" : "MOSFET P"} ${Q3_REF[value]}` : value === "pnp" ? "Transistor PNP 2N3906" : "Transistor NPN 2N3904"; }
   else if (kind === "opamp") { icon = <span className="sw dio" />; name = `AOP ${Q8_INFO[value as Q8].ref} (DIP-8)`; }
   else if (kind === "scope") { icon = <span className="sw ico">∿</span>; name = "Sonde de l'oscilloscope"; }
@@ -448,6 +482,7 @@ function toolLine(tool: string, probes: Probes, scope: ScopeProbes, hide?: boole
   if (kind === "capacitor") return electro(Number(value)) ? `Électrolytique ${formatFarads(Number(value))} en main : d'abord la borne + (patte longue), puis la borne −.` : `Condensateur ${formatFarads(Number(value))} en main : clique les deux trous (pas de sens).`;
   if (kind === "inductor") return `Bobine ${formatHenries(Number(value))} en main : clique les deux trous (pas de sens). Son fil a ${Math.round(bobineOhms(Number(value)))} Ω de résistance.`;
   if (kind === "zener") return `Zener ${String(value).replace(".", ",")} V en main : clique l'anode, puis la cathode (bague noire). Une zener travaille en inverse : cathode côté +.`;
+  if (EXTRA_LINES[kind]) return EXTRA_LINES[kind](value);
   if (kind === "diode") return "Diode en main : clique l'anode, puis la cathode (côté bague grise).";
   if (kind === "transistor" && isFetQ(value)) return "FET en main, face plate vers toi : clique le trou de la source (patte gauche), puis celui du drain deux colonnes plus loin. La grille tombe au milieu.";
   if (kind === "transistor") return "Transistor en main, face plate vers toi : clique le trou de l'émetteur (patte gauche), puis celui du collecteur deux colonnes plus loin. La base tombe au milieu.";
@@ -458,8 +493,35 @@ function toolLine(tool: string, probes: Probes, scope: ScopeProbes, hide?: boole
   return `Sondes en main : ${probes.red ? (probes.black ? `${holeLabel(probes.red)} → ${holeLabel(probes.black)}` : "clique le point de la sonde noire") : "clique le point de la sonde rouge"}.`;
 }
 
+const fuseName = (a: number) => (a >= 1 ? `${String(a).replace(".", ",")} A` : `${Math.round(a * 1000)} mA`);
+const EXTRA_NAMES: Record<string, (v: string) => string> = {
+  schottky: () => "Diode Schottky 1N5819",
+  pot: (v) => `Potentiomètre ${formatOhms(Number(v))}`,
+  ctn: (v) => `Thermistance CTN ${formatOhms(Number(v))}`,
+  ldr: () => "Photorésistance",
+  fusible: (v) => `Fusible ${fuseName(Number(v))}`,
+  buzzer: () => "Buzzer actif",
+  ecouteur: (v) => `Écouteur ${formatOhms(Number(v))}`,
+};
+const EXTRA_LINES: Record<string, (v: string) => string> = {
+  schottky: () => "Schottky en main : clique l'anode, puis la cathode (bague claire). Seuil 0,3 V au lieu de 0,7 V.",
+  pot: (v) => `Potentiomètre ${formatOhms(Number(v))} en main : trois pattes sur une même rangée. Clique la patte gauche, puis le trou deux colonnes plus loin ; le curseur tombe au milieu. Posé, clique-le mains libres pour tourner l'axe.`,
+  ctn: (v) => `Thermistance ${formatOhms(Number(v))} à 25 °C en main : deux trous, pas de sens. Posée, clique-la mains libres pour la chauffer.`,
+  ldr: () => "Photorésistance en main : deux trous, pas de sens. Posée, clique-la mains libres pour la cacher sous ta main.",
+  fusible: (v) => `Fusible ${fuseName(Number(v))} en main : deux trous, en série dans le fil qu'il protège.`,
+  buzzer: () => "Buzzer en main : borne + (patte longue) d'abord, puis la borne −. Il sonne à partir de 3 V.",
+  ecouteur: (v) => `Écouteur ${formatOhms(Number(v))} en main : deux trous, pas de sens.`,
+};
+
 function partName(p: Part, hide?: boolean) {
   if (p.kind === "wire") return "Fil";
+  if (p.role === "pot") return `Potentiomètre ${formatOhms(p.ohms ?? 0)}`;
+  if (p.role === "ctn") return "Thermistance";
+  if (p.role === "ldr") return "Photorésistance";
+  if (p.role === "fusible") return `Fusible ${fuseName(p.rating ?? 0.5)}`;
+  if (p.role === "buzzer") return "Buzzer";
+  if (p.role === "ecouteur") return "Écouteur";
+  if (p.kind === "diode" && p.schottky) return "Diode Schottky";
   if (p.kind === "resistor") return hide ? "Résistance" : `Résistance ${formatOhms(p.ohms ?? 0)}`;
   if (p.kind === "capacitor") return `Condensateur ${formatFarads(p.farads ?? 0)}`;
   if (p.kind === "inductor") return `Bobine ${formatHenries(p.henries ?? 0)}`;

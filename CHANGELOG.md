@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.6.0
+
+Tous les composants du cours du niveau 1 se manipulent enfin, dans l'éditeur de schéma et sur l'établi 3D.
+
+- **Huit nouvelles pièces dans l'éditeur** : potentiomètre (curseur réglable), thermistance CTN (température essayée au curseur), photorésistance (de la nuit noire au plein soleil), relais (bobine et contact qui colle à 70 % de sa tension), écouteur (32 Ω ou 2 kΩ), fusible (il fond au-dessus de son calibre), diode Schottky (0,3 V), buzzer actif.
+- **Sur l'établi 3D** : potentiomètre à trois pattes (clique-le mains libres pour tourner l'axe), CTN (clique-la pour la chauffer au sèche-cheveux), photorésistance (clique-la pour la cacher sous ta main), fusible en verre qui fond pour de vrai, buzzer, écouteur, Schottky.
+- **Nouvelles missions (7)** : le réglage de volume (1.2), la radio qui s'allume à la nuit (1.3), le relais du moteur d'antenne (1.5), la protection Schottky (1.6), écouter au casque (1.8), le fusible du module et l'alarme « Il fait trop chaud ! » avec CTN, relais et buzzer (1.10).
+- **Nouveaux montages 3D (4)** : le thermomètre à CTN (1.2), le capteur de lumière (1.3), le variateur du voyant (1.9), protéger l'alarme (1.10). La Schottky rejoint le bac de l'écrêteur, les écouteurs celui du détecteur AM.
+
 ## 4.5.0
 
 Le niveau 1 harmonisé : des sections de même poids, plus de liberté sur l'établi, et chaque élément du cours pratiqué quelque part.
