@@ -30,6 +30,10 @@ function softDot(): THREE.Texture {
 export class Fx {
   private group = new THREE.Group();
   private items: Particle[] = [];
+  /**
+   * Deux lumières d'éclair, créées une fois pour toutes et éteintes au repos. Ajouter ou retirer une lumière
+   * forcerait three.js à recompiler les shaders de tous les matériaux : un gel net à chaque LED grillée.
+   */
   private lights: { light: THREE.PointLight; born: number; life: number; peak: number }[] = [];
   private emitters: { pos: THREE.Vector3; until: number; every: number; last: number; dark: boolean }[] = [];
   private tex = softDot();
@@ -38,6 +42,11 @@ export class Fx {
 
   constructor(scene: THREE.Scene) {
     scene.add(this.group);
+    for (let i = 0; i < 2; i++) {
+      const light = new THREE.PointLight(0xffffff, 0, 40, 1.6);
+      this.group.add(light);
+      this.lights.push({ light, born: 0, life: 1, peak: 0 });
+    }
   }
 
   private sprite(pos: THREE.Vector3, color: number, opacity: number, size: number, additive = false) {
@@ -50,10 +59,12 @@ export class Fx {
   }
 
   private flash(pos: THREE.Vector3, color: number, peak: number, life: number) {
-    const light = new THREE.PointLight(color, peak, 40, 1.6);
-    light.position.copy(pos);
-    this.group.add(light);
-    this.lights.push({ light, born: performance.now(), life, peak });
+    // La lumière libre, sinon celle qui s'éteint le plus tôt.
+    const now = performance.now();
+    const slot = this.lights.reduce((a, b) => (a.born + a.life - now < b.born + b.life - now ? a : b));
+    slot.light.color.setHex(color);
+    slot.light.position.copy(pos);
+    Object.assign(slot, { born: now, life, peak });
   }
 
   /** Petit « pop » sec, synthétisé : pas de fichier son à charger. */
@@ -144,12 +155,10 @@ export class Fx {
       ((p.obj as THREE.Sprite).material as THREE.SpriteMaterial).opacity = p.fade * (1 - k);
       return true;
     });
-    this.lights = this.lights.filter((l) => {
-      const k = (now - l.born) / l.life;
-      if (k >= 1) { this.group.remove(l.light); l.light.dispose(); return false; }
+    for (const l of this.lights) {
+      const k = Math.min(1, (now - l.born) / l.life);
       l.light.intensity = l.peak * (1 - k) * (1 - k);
-      return true;
-    });
+    }
   }
 
   dispose() {
