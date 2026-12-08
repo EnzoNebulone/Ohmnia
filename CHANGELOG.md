@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.27.0
+
+- **Établi 3D et versus plus fluides** :
+  - Résolution adaptative : chaque seconde, l'établi mesure sa cadence. En dessous de 50 images/s, il baisse la définition du rendu, jusqu'à 50 %. Il la remonte quand tout est fluide. Au plus bas, il coupe aussi les ombres portées.
+  - Les ombres sont calculées une seule fois par image, avec un filtrage plus léger. Avant, l'incrustation de l'adversaire les recalculait une deuxième fois.
+  - Les LED allumées n'ajoutent plus de vraie lumière : un halo et une tache de lumière sur la plaque la remplacent. Chaque lumière ajoutée ou retirée forçait la recompilation de tous les shaders, d'où un gel à chaque LED allumée ou grillée, surtout en versus. Les éclairs des LED grillées réutilisent deux lumières fixes.
+- **Compteur d'images par seconde** : Maj + F l'affiche ou le masque sur l'établi, avec la définition du rendu en cours.
+
 ## 4.26.0
 
 - **Correction boutique** : les pantalons, ceintures et chaussures s'équipent enfin. L'équipement les rangeait par erreur dans le poste de travail. Un test vérifie maintenant chaque emplacement.

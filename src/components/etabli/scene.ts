@@ -94,6 +94,23 @@ export interface SceneEvents {
 const DX = ((COLS - 30) / 2) * P;
 const FRONT_Y = -1.3; // dessus de la table (tapis)
 
+let glow: THREE.Texture | null = null;
+/** Un disque flou blanc, partagé par tous les halos de LED. */
+function glowTex(): THREE.Texture {
+  if (glow) return glow;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const x = c.getContext("2d")!;
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.35, "rgba(255,255,255,.4)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 64, 64);
+  glow = new THREE.CanvasTexture(c);
+  return glow;
+}
+
 export class EtabliScene {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -121,6 +138,13 @@ export class EtabliScene {
   private camGoal: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
   private down = { x: 0, y: 0 };
   private disposed = false;
+  // Résolution adaptative : on baisse la définition du rendu tant que l'image n'est pas fluide.
+  private scale = 1;
+  private maxScale = 1;
+  private ceiling = Infinity;
+  private perf = { frames: 0, since: performance.now(), last: performance.now(), good: 0, fps: 0 };
+  private meter: HTMLDivElement | null = null;
+  private born = performance.now();
   /** Objets fixes cliquables (outils, bac, multimètre, pile, fiche). */
   private tools: THREE.Object3D[] = [];
   private partHits: THREE.Object3D[] = [];
@@ -152,10 +176,14 @@ export class EtabliScene {
   private bg = "#0f0f10";
 
   constructor(private host: HTMLElement, private ev: SceneEvents) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    this.maxScale = Math.min(window.devicePixelRatio || 1, 2);
+    this.scale = this.maxScale;
+    this.renderer.setPixelRatio(this.scale);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Ombres calculées une seule fois par image (pas pour l'incrustation de l'adversaire), filtrage PCF simple.
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     host.appendChild(this.renderer.domElement);
     (this.renderer.domElement as HTMLCanvasElement & { etabli?: EtabliScene }).etabli = this;
@@ -211,6 +239,8 @@ export class EtabliScene {
     el.addEventListener("pointerup", this.onUp);
     el.addEventListener("pointerleave", () => { this.setHover(null); this.setHoverObj(null); });
     new ResizeObserver(() => this.resize()).observe(host);
+    window.addEventListener("keydown", this.toggleMeter);
+    try { if (localStorage.getItem("ohmnia-fps") === "1" || new URLSearchParams(location.search).has("fps")) this.showMeter(true); } catch { /* stockage indisponible */ }
     this.resize();
     this.loop();
   }
@@ -233,6 +263,8 @@ export class EtabliScene {
 
   dispose() {
     this.disposed = true;
+    window.removeEventListener("keydown", this.toggleMeter);
+    this.showMeter(false);
     this.fx.dispose();
     cancelAnimationFrame(this.frame);
     this.controls.dispose();
@@ -284,9 +316,73 @@ export class EtabliScene {
     this.view(this.current);
   }
 
+  /**
+   * Mesure la fluidité chaque seconde et règle la définition du rendu : en dessous de 50 images/s, elle baisse
+   * (jusqu'à 50 %) ; si tout est fluide depuis 4 s, elle remonte d'un cran, sans dépasser un cran qui a déjà ramé.
+   */
+  private adapt(now: number) {
+    const p = this.perf;
+    p.frames++;
+    const gap = now - p.last;
+    p.last = now;
+    // Onglet en arrière-plan, ou les premières secondes (compilation des shaders) : on ne compte pas.
+    if (gap > 2000 || now - this.born < 2500) { p.frames = 0; p.since = now; return; }
+    if (now - p.since < 1000) return;
+    const fps = (p.frames * 1000) / (now - p.since);
+    p.frames = 0;
+    p.since = now;
+    p.fps = fps;
+    // On vise au moins 50 images/s (l'écran en affiche 60, ou plus sur un écran 120/144 Hz).
+    const target = 50;
+    let next = this.scale;
+    if (fps < target * 0.8 && this.scale <= 0.5 && this.renderer.shadowMap.enabled) {
+      // Déjà au plus bas et toujours saccadé : on coupe les ombres portées (une seule recompilation).
+      this.renderer.shadowMap.enabled = false;
+      this.scene.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) m.needsUpdate = true; });
+    } else if (fps < target && this.scale > 0.5) {
+      this.ceiling = Math.min(this.ceiling, this.scale);
+      // Le nombre de pixels suit le carré de la définition : on vise directement la cadence voulue, par paliers.
+      next = Math.max(0.5, this.scale * Math.min(0.9, Math.max(0.6, Math.sqrt(fps / target))));
+      p.good = 0;
+    } else if (fps >= 57) {
+      if (++p.good >= 4 && this.scale < Math.min(this.maxScale, this.ceiling - 0.01)) {
+        next = Math.min(this.maxScale, this.ceiling - 0.01, this.scale + 0.15);
+        p.good = 0;
+      }
+    } else p.good = 0;
+    if (Math.abs(next - this.scale) > 0.01) {
+      this.scale = next;
+      this.renderer.setPixelRatio(next);
+      this.resize();
+    }
+    if (this.meter) this.meter.textContent = `${Math.round(fps)} img/s · rendu ${Math.round((this.scale / this.maxScale) * 100)} %`;
+  }
+
+  /** Affiche ou masque le compteur d'images par seconde (Maj + F). */
+  private toggleMeter = (e: KeyboardEvent) => {
+    if (!(e.shiftKey && (e.key === "F" || e.key === "f"))) return;
+    if ((e.target as HTMLElement | null)?.closest?.("input, textarea")) return;
+    const on = !this.meter;
+    try { localStorage.setItem("ohmnia-fps", on ? "1" : "0"); } catch { /* stockage indisponible */ }
+    this.showMeter(on);
+  };
+
+  private showMeter(on: boolean) {
+    if (on && !this.meter) {
+      this.meter = document.createElement("div");
+      this.meter.className = "fps-meter";
+      this.meter.textContent = "… img/s";
+      this.host.appendChild(this.meter);
+    } else if (!on && this.meter) {
+      this.meter.remove();
+      this.meter = null;
+    }
+  }
+
   private loop = () => {
     if (this.disposed) return;
     this.frame = requestAnimationFrame(this.loop);
+    this.adapt(performance.now());
     if (this.camGoal) {
       this.camera.position.lerp(this.camGoal.pos, 0.12);
       this.controls.target.lerp(this.camGoal.target, 0.12);
@@ -327,6 +423,7 @@ export class EtabliScene {
     this.fx.tick();
     if (this.stamp) (this.stamp.material as THREE.MeshStandardMaterial).emissiveIntensity = this.input?.sheet.canValidate ? 0.5 + Math.sin(t * 4) * 0.35 : 0;
     this.controls.update();
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
     // Versus : l'adversaire en direct, en incrustation en haut à droite (sauf quand on le regarde déjà en grand).
     if (this.opp && this.current !== "opp") {
@@ -542,8 +639,8 @@ export class EtabliScene {
         if (m instanceof THREE.Mesh) {
           m.geometry.dispose();
           const mats = Array.isArray(m.material) ? m.material : [m.material];
-          for (const mt of mats) { (mt as THREE.MeshStandardMaterial).map?.dispose(); mt.dispose(); }
-        }
+          for (const mt of mats) { const mp = (mt as THREE.MeshStandardMaterial).map; if (mp && mp !== glow) mp.dispose(); mt.dispose(); }
+        } else if (m instanceof THREE.Sprite) m.material.dispose();
       });
     }
   }
@@ -693,9 +790,16 @@ export class EtabliScene {
           }
         }
         if (lit) {
-          const light = new THREE.PointLight(color, Math.min(st!.current * 1000 * 1.2, 40), 14, 2);
-          light.position.copy(mid).setY(y + 1.6);
-          g.add(light);
+          // Pas de vraie lumière (une lumière de plus recompile tous les shaders : un gel à chaque LED allumée) :
+          // un halo autour du dôme et une flaque de lumière douce sur la plaque.
+          const k = Math.min(0.35 + (st!.current * 1000) / 20, 1);
+          const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity: 0.9 * k, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+          halo.position.copy(mid).setY(y + 0.8);
+          halo.scale.setScalar(2.6 + 1.4 * k);
+          const pool = new THREE.Mesh(new THREE.CircleGeometry(3.2, 32), new THREE.MeshBasicMaterial({ map: glowTex(), color, transparent: true, opacity: 0.55 * k, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+          pool.rotation.x = -Math.PI / 2;
+          pool.position.copy(mid).setY(0.06);
+          g.add(halo, pool);
         }
         // Repère de l'anode : petit « + » au pied de la patte longue.
         g.add(this.label("+", a.x + 0.45, a.z - 0.45, 0.8, "#ffc700"));
