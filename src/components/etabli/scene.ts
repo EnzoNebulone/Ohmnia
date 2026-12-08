@@ -19,6 +19,7 @@ import type { Look, Setup } from "@/content/boutique";
 
 /** Les vues de l'établi : la plaque, la fiche de contrôle, l'adversaire, ou tout ton poste. */
 export type View = "board" | "sheet" | "opp" | "poste";
+import { buildTrophees, type Trophees } from "./trophees";
 import { buildDecor, buildPoste, decorBg, plaqueLook, tableMaterial, tapisGrid, tapisGridColor, tapisMaterial } from "./poste";
 
 /** L'adversaire du mode versus : sa plaque, son humeur, ce qu'il s'apprête à poser. */
@@ -141,6 +142,8 @@ export class EtabliScene {
   private opp: { root: THREE.Group; parts: THREE.Group; char: Character; key: string; input: OppInput } | null = null;
   /** Le personnage du joueur, assis à son poste avec la tenue choisie en boutique. */
   private me: { char: Character; key: string } | null = null;
+  /** Le mur des trophées (certificats et badges), accroché au décor du fond. */
+  private troph: { group: THREE.Group; key: string } | null = null;
   /** Le poste du joueur, personnalisé en boutique. */
   private deco!: { wood: THREE.Mesh; mat: THREE.Mesh; grid: THREE.GridHelper; wall: THREE.Group | null; body: THREE.Mesh; groove: THREE.Mesh; key: string };
   private holeBase = new THREE.Color(0x1b1b1e);
@@ -242,7 +245,7 @@ export class EtabliScene {
     if (this.me) this.me.char.root.visible = name === "poste";
     if (name === "poste") {
       // De trois quarts face : le joueur assis à son établi, sa plaque et le décor du fond.
-      this.camGoal = { pos: new THREE.Vector3(-70, 46, -60), target: new THREE.Vector3(0, 14, 10) };
+      this.camGoal = { pos: new THREE.Vector3(-84, 50, -84), target: new THREE.Vector3(4, 26, 26) };
     }
     this.placeWall();
     if (name === "poste") return;
@@ -1541,7 +1544,7 @@ export class EtabliScene {
   /** Le mode versus : construit l'établi d'en face (une fois), puis suit la plaque de l'adversaire. */
   setOpponent(o: OppInput | null) {
     if (!o) {
-      if (this.opp) { this.clear(this.opp.parts); this.scene.remove(this.opp.root); this.opp = null; this.scene.fog = new THREE.Fog(this.bg, 110, 200); if (this.deco.wall) this.deco.wall.visible = true; this.view(this.current); }
+      if (this.opp) { this.clear(this.opp.parts); this.scene.remove(this.opp.root); this.opp = null; this.scene.fog = new THREE.Fog(this.bg, 110, 200); this.view(this.current); }
       return;
     }
     if (!this.opp) {
@@ -1552,8 +1555,10 @@ export class EtabliScene {
       char.root.scale.setScalar(CHAR_SCALE);
       root.add(char.root);
       this.scene.add(root);
-      this.scene.fog = new THREE.Fog(this.bg, 190, 380);
-      if (this.deco.wall) this.deco.wall.visible = false;
+      // Le mur de l'adversaire laisse la place au tien.
+      const theirs = root.getObjectByName("decor-wall");
+      if (theirs) root.remove(theirs);
+      this.scene.fog = new THREE.Fog(this.bg, 220, 420);
       this.opp = { root, parts, char, key: "", input: o };
       this.oppCam.position.set(0, 30, OPP_Z + 60);
       this.oppCam.lookAt(0, 14, OPP_Z - 10);
@@ -1571,10 +1576,28 @@ export class EtabliScene {
   private placeWall() {
     const w = this.deco?.wall;
     if (!w) return;
+    if (this.opp) {
+      // Versus : ton décor ferme la salle, derrière l'adversaire, face à toi.
+      w.position.set(0, -2, OPP_Z - 105);
+      w.rotation.y = 0;
+      w.visible = true;
+      return;
+    }
     const poste = this.current === "poste";
     w.position.set(0, -2, poste ? 78 : -78);
     w.rotation.y = poste ? Math.PI : 0;
     if (!this.opp) this.scene.fog = new THREE.Fog(this.bg, poste ? 150 : 110, poste ? 300 : 200);
+  }
+
+  /** Accroche au mur du fond tes certificats et tes badges. */
+  setTrophees(t: Trophees) {
+    const key = JSON.stringify(t);
+    if (this.troph?.key === key) return;
+    this.troph?.group.removeFromParent();
+    const group = buildTrophees(t);
+    group.position.set(0, 40, 4);
+    this.troph = { group, key };
+    this.deco?.wall?.add(group);
   }
 
   /** Assoit le personnage du joueur à son poste, habillé comme en boutique. */
@@ -1610,11 +1633,11 @@ export class EtabliScene {
     this.paintHoles();
     if (d.wall) this.scene.remove(d.wall);
     d.wall = buildDecor(setup.decor);
-    d.wall.visible = !this.opp;
     this.scene.add(d.wall);
     this.bg = decorBg(setup.decor);
     this.scene.background = new THREE.Color(this.bg);
-    this.scene.fog = this.opp ? new THREE.Fog(this.bg, 190, 380) : new THREE.Fog(this.bg, 110, 200);
+    this.scene.fog = this.opp ? new THREE.Fog(this.bg, 220, 420) : new THREE.Fog(this.bg, 110, 200);
+    if (this.troph) d.wall.add(this.troph.group);
     this.placeWall();
   }
 
