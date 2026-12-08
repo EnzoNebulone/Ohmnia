@@ -6,7 +6,7 @@ import { useProgress } from "../ProgressProvider";
 import { E12, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
 import { OP_MODELS } from "@/engine/circuit";
-import { CAPS, GRID, aopPins, INDUCTANCES, SECONDARIES, WATTS, ZENERS, bjtPins, canPlace, isFet, isTri, danglingEnds, isBjt, formatFarads, formatHenries, formatHz, isElectro, junctions, key, labels, measureSignal, secondaryOf, simulate, thirdPoint, type Pt, type SKind, type SPart, type Sheet, type SimState, type TimeSim } from "@/engine/schema";
+import { CAPS, GRID, aopPins, INDUCTANCES, SECONDARIES, WATTS, ZENERS, bjtPins, canPlace, isFet, isTri, danglingEnds, isBjt, formatFarads, formatHenries, formatHz, isElectro, junctions, key, labels, measureSignal, secondaryOf, sheetOf, simulate, thirdPoint, type Pt, type SKind, type SPart, type Sheet, type SimState, type TimeSim } from "@/engine/schema";
 import { CONCEPTIONS, DIFFICULTES, PRESET_OHMS, gradeConception, previewTime, type ConceptionGrade, type ConceptionMission, type Variant } from "@/engine/conceptions";
 import type { Wave } from "@/engine/circuit";
 import { Stars } from "./ui";
@@ -62,6 +62,11 @@ function loadDraft(id: string): Sheet {
   return { parts: [] };
 }
 
+/** Le schéma de départ d'une mission (dépannage, suite) : ses pièces, numérotées. */
+function startSheet(m: ConceptionMission, v: Variant): Sheet {
+  return m.start ? sheetOf(m.start(v)) : { parts: [] };
+}
+
 /** Distance d'un point à un segment, pour cliquer sur un composant. */
 function distSeg(p: readonly [number, number], a: readonly [number, number], b: readonly [number, number]) {
   const [x, y] = p, [x1, y1] = a, [x2, y2] = b;
@@ -109,7 +114,11 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
       setVi(Math.floor(Math.random() * m.variants.length));
       return;
     }
-    setSheet(loadDraft(m.id));
+    let d = loadDraft(m.id);
+    // Mission « suite » : on repart de son propre schéma de la mission d'avant ; dépannage : du schéma fautif.
+    if (!d.parts.length && m.suite) d = loadDraft(m.suite);
+    if (!d.parts.length && m.start) d = startSheet(m, m.variants[0]);
+    setSheet(d);
     if ((progress.tries[m.id] ?? 0) > 0 && m.variants.length > 1) setVi(1 + Math.floor(Math.random() * (m.variants.length - 1)));
     setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -352,6 +361,7 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
         <div className="hud hud-brief">
           <p className="muted small">Client : {m.client}</p>
           {m.radio && <p className="radio-why">{m.radio}</p>}
+          {m.suite && <p className="radio-why">Suite de « {CONCEPTIONS.find((x) => x.id === m.suite)?.title ?? m.suite} » : tu repars de ton schéma d'alors, à faire évoluer.</p>}
           <p>{m.brief(v)}</p>
           <ul className="specs">{m.specs(v).map((s, i) => <li key={i}>{s}</li>)}</ul>
           {boss && <p className="small boss-warn">Chaque mise sous tension qui ne remplit pas tout le cahier des charges coûte une vie.</p>}
@@ -370,6 +380,7 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
         <button aria-pressed={tool === "gomme"} onClick={() => { setTool("gomme"); setPending(null); }}><span className="ico">⌫</span><span>Gomme</span></button>
         <button disabled={!history.length} onClick={undo}><span className="ico">↶</span><span>Annuler</span></button>
         <button disabled={!sheet.parts.length} onClick={() => edit({ parts: [] })}><span className="ico">✕</span><span>Tout effacer</span></button>
+        {m.start && !boss && <button onClick={() => edit(startSheet(m, v))}><span className="ico">⟲</span><span>Schéma de départ</span></button>}
       </div>
 
       {/* Réglages du composant choisi. */}

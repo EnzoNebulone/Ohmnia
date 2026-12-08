@@ -6,9 +6,9 @@ import { useProgress } from "../ProgressProvider";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
 import { Stars } from "../niveau1/ui";
-import { Q3_REF, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
+import { Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
 import { formatOhms } from "@/engine/e12";
-import { formatFarads } from "@/engine/schema";
+import { formatFarads, formatHenries } from "@/engine/schema";
 import { LiveBench, type ScopeProbes } from "@/engine/live";
 import { LEDS, type LedColor } from "@/engine/leds";
 import { MONTAGES, type Measure, type Montage } from "@/content/niveau-1/montages";
@@ -337,6 +337,7 @@ export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
       const part: Part = kind === "wire" ? { id, kind: "wire", a: pending, b: h, wire: value }
         : kind === "resistor" ? { id, kind: "resistor", a: pending, b: h, ohms: Number(value) }
         : kind === "capacitor" ? { id, kind: "capacitor", a: pending, b: h, farads: Number(value) }
+        : kind === "inductor" ? { id, kind: "inductor", a: pending, b: h, henries: Number(value) }
         : kind === "diode" ? { id, kind: "diode", a: pending, b: h }
         : kind === "transistor" ? (isFetQ(value) ? { id, kind: "transistor", a: pending, b: h, fet: value } : { id, kind: "transistor", a: pending, b: h, bjt: value as "npn" | "pnp" })
         : { id, kind: "led", a: pending, b: h, color: value as LedColor };
@@ -412,6 +413,7 @@ function InHand({ tool, pending, drop, pick, hide }: { tool: string; pending: Ho
   if (kind === "wire") { icon = <span className="sw" style={{ background: value }} />; name = `Fil ${WIRES.find(([c]) => c === value)?.[1] ?? ""}`; }
   else if (kind === "resistor") { icon = <span className="sw res" />; name = hide ? "Résistance (lis ses anneaux)" : `Résistance ${formatOhms(Number(value))}`; }
   else if (kind === "capacitor") { icon = <span className="sw cap" />; name = `Condensateur ${formatFarads(Number(value))}`; }
+  else if (kind === "inductor") { icon = <span className="sw dio" />; name = `Bobine ${formatHenries(Number(value))}`; }
   else if (kind === "diode") { icon = <span className="sw dio" />; name = "Diode 1N4007"; }
   else if (kind === "transistor") { icon = <span className="sw dio" />; name = isFetQ(value) ? `${value === "njfet" ? "JFET N" : value === "nmos" ? "MOSFET N" : "MOSFET P"} ${Q3_REF[value]}` : value === "pnp" ? "Transistor PNP 2N3906" : "Transistor NPN 2N3904"; }
   else if (kind === "opamp") { icon = <span className="sw dio" />; name = `AOP ${Q8_INFO[value as Q8].ref} (DIP-8)`; }
@@ -442,6 +444,7 @@ function toolLine(tool: string, probes: Probes, scope: ScopeProbes, hide?: boole
   if (kind === "wire") return "Fil en main : clique un trou, puis un autre.";
   if (kind === "resistor") return `${hide ? "Résistance" : `Résistance ${formatOhms(Number(value))}`} en main : clique les deux trous.`;
   if (kind === "capacitor") return electro(Number(value)) ? `Électrolytique ${formatFarads(Number(value))} en main : d'abord la borne + (patte longue), puis la borne −.` : `Condensateur ${formatFarads(Number(value))} en main : clique les deux trous (pas de sens).`;
+  if (kind === "inductor") return `Bobine ${formatHenries(Number(value))} en main : clique les deux trous (pas de sens). Son fil a ${Math.round(bobineOhms(Number(value)))} Ω de résistance.`;
   if (kind === "diode") return "Diode en main : clique l'anode, puis la cathode (côté bague grise).";
   if (kind === "transistor" && isFetQ(value)) return "FET en main, face plate vers toi : clique le trou de la source (patte gauche), puis celui du drain deux colonnes plus loin. La grille tombe au milieu.";
   if (kind === "transistor") return "Transistor en main, face plate vers toi : clique le trou de l'émetteur (patte gauche), puis celui du collecteur deux colonnes plus loin. La base tombe au milieu.";
@@ -456,6 +459,7 @@ function partName(p: Part, hide?: boolean) {
   if (p.kind === "wire") return "Fil";
   if (p.kind === "resistor") return hide ? "Résistance" : `Résistance ${formatOhms(p.ohms ?? 0)}`;
   if (p.kind === "capacitor") return `Condensateur ${formatFarads(p.farads ?? 0)}`;
+  if (p.kind === "inductor") return `Bobine ${formatHenries(p.henries ?? 0)}`;
   if (p.kind === "diode") return "Diode";
   if (p.kind === "transistor" && p.fet) return p.fet === "njfet" ? "JFET N" : `MOSFET ${p.fet === "nmos" ? "N" : "P"}`;
   if (p.kind === "transistor") return `Transistor ${(p.bjt ?? "npn").toUpperCase()}`;

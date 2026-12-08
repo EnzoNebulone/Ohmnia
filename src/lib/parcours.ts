@@ -31,6 +31,8 @@ export interface PathNode {
   difficulty?: Difficulte;
   /** Sommet facultatif : rapporte de l'XP, n'est pas exigé pour la certification. */
   optional?: boolean;
+  /** Épreuve du module : l'épreuve difficile exigée avant le boss de la section. */
+  module?: boolean;
 }
 
 /** Un défi d'entraînement est validé à 7 bonnes réponses sur 10. */
@@ -42,7 +44,7 @@ export const NODE_XP = 40;
 
 export const defiPass = (id: string) => (DEFIS.find((d) => d.id === id)?.mode === "chrono" ? ECLAIR_PASS : DEFI_PASS);
 
-type Opts = Partial<Pick<PathNode, "need" | "optional">>;
+type Opts = Partial<Pick<PathNode, "need" | "optional" | "module">>;
 
 const cours = (level: number, ch: number, after: string[]): PathNode => {
   const c = COURS[level];
@@ -87,22 +89,28 @@ const MT = (...ids: string[]) => ids.map((i) => `montage-${i}`);
  * moyennes (ouvertes après deux faciles de la section) et difficiles (facultatives, après deux moyennes).
  * Le niveau se termine par l'assemblage de la radio complète, qui vaut certification.
  */
-interface Section1 { ch: number; defis: string[]; missions: string[]; montages: string[]; /** Épreuves difficiles exigées malgré tout (le cœur de la radio). */ requis?: string[] }
+interface Section1 {
+  ch: number; defis: string[]; missions: string[]; montages: string[];
+  /** L'épreuve du module : difficile, exigée avant le boss. */
+  module: string;
+  /** Autres épreuves difficiles exigées malgré tout (le cœur de la radio). */
+  requis?: string[];
+}
 export const SECTIONS_1: Section1[] = [
-  { ch: 1, defis: [], missions: ["sch-torche", "cabane", "ventilo", "mesure-courant"], montages: ["mesure-pile", "ohmmetre", "courant"] },
+  { ch: 1, defis: [], missions: ["sch-torche", "cabane", "ventilo", "mesure-courant", "sch-plan-club"], montages: ["mesure-pile", "ohmmetre", "courant"], module: "sch-plan-club" },
   { ch: 2, defis: ["courant", "resistance", "tension", "puissance", "assoc", "diviseur", "autonomie", "eclair"],
     missions: ["veilleuse", "temoin", "piles-serie", "deux-lampes", "sch-deux-voyants", "sch-reference", "diviseur-charge", "piles-parallele", "resistance-puissance", "pont-mesure", "sch-guirlande"],
-    montages: ["premiere-led", "rails-bas", "mailles", "deux-serie", "parallele", "diviseur", "noeuds"] },
-  { ch: 3, defis: ["signaux"], missions: ["gbf-efficace", "horloge-carre", "oscillo-deux-voies"], montages: ["gbf-oscillo", "led-clignote"] },
-  { ch: 4, defis: ["rc"], missions: ["rc-tau", "minuterie"], montages: ["condo-remanence", "rc-oscillo"] },
-  { ch: 5, defis: ["bobines"], missions: ["transfo-lampe", "roue-libre"], montages: [] },
-  { ch: 6, defis: ["alim"], missions: ["anti-inversion", "zener-5v", "redresseur", "pont-graetz"], montages: ["redresseur-oscillo"] },
-  { ch: 7, defis: ["filtres"], missions: ["passe-bas", "passe-haut"], montages: ["passe-bas-oscillo"] },
-  { ch: 8, defis: ["radio"], missions: ["circuit-accorde", "detecteur-am"], montages: [], requis: ["circuit-accorde", "detecteur-am"] },
+    montages: ["premiere-led", "rails-bas", "mailles", "deux-serie", "parallele", "diviseur", "noeuds"], module: "pont-mesure" },
+  { ch: 3, defis: ["signaux"], missions: ["gbf-efficace", "horloge-carre", "oscillo-deux-voies", "niveau-ligne"], montages: ["gbf-oscillo", "led-clignote"], module: "niveau-ligne" },
+  { ch: 4, defis: ["rc"], missions: ["rc-tau", "minuterie"], montages: ["condo-remanence", "rc-oscillo"], module: "minuterie" },
+  { ch: 5, defis: ["bobines"], missions: ["transfo-lampe", "roue-libre", "rl-tau"], montages: ["bobine-oscillo"], module: "rl-tau" },
+  { ch: 6, defis: ["alim"], missions: ["anti-inversion", "zener-5v", "redresseur", "pont-graetz"], montages: ["redresseur-oscillo"], module: "pont-graetz" },
+  { ch: 7, defis: ["filtres"], missions: ["passe-bas", "passe-haut", "passe-bande", "rejecteur"], montages: ["passe-bas-oscillo"], module: "rejecteur" },
+  { ch: 8, defis: ["radio"], missions: ["circuit-accorde", "detecteur-am", "selectivite"], montages: ["accord-etabli"], module: "selectivite", requis: ["circuit-accorde", "detecteur-am"] },
   { ch: 9, defis: ["led", "passifs"],
     missions: ["voyant-radio", "usb", "alarme-portiere", "escalier", "sch-deux-mains", "sch-sonnette", "deux-commandes", "moteur-temoin", "marche-arret", "va-et-vient", "couloir-temoin", "feu-bicolore", "presse-pret", "trois-postes", "led-24v"],
-    montages: ["voyant-radio", "led-verte", "led-bleue", "trois-led", "blanches-serie", "led-inversee"] },
-  { ch: 10, defis: ["couleurs", "depannage"], missions: [], montages: ["code-couleur", "panne", "resistance-court"] },
+    montages: ["voyant-radio", "led-verte", "led-bleue", "trois-led", "blanches-serie", "led-inversee"], module: "trois-postes" },
+  { ch: 10, defis: ["couleurs", "depannage"], missions: [], montages: ["code-couleur", "panne", "resistance-court"], module: "panne" },
 ];
 /** L'épreuve finale : assembler la radio. Elle vaut certification du niveau 1. */
 export const RADIO_FINALE = "radio-complete";
@@ -124,6 +132,7 @@ function niveau1(): PathNode[] {
       for (const x of items.filter((y) => y.d === tier)) {
         const o: Opts = before.length ? { need: { count: Math.min(2, before.length), of: before } } : {};
         if (sec.requis?.includes(x.id)) o.optional = false;
+        if (sec.module === x.id) { o.optional = false; o.module = true; }
         out.push(x.node(o, entree));
       }
     }

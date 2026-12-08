@@ -4,7 +4,7 @@
  * La plupart se simulent dans le temps ; leurs contrôles propres sont dans `extra`.
  */
 import type { Check, ConceptionMission, Ctx, Variant } from "./conceptions";
-import { formatFarads, formatHenries, formatHz, measureSignal, simulate } from "./schema";
+import { formatFarads, formatHenries, formatHz, measureSignal, simulate, type Pt, type SPart } from "./schema";
 import type { Wave } from "./circuit";
 
 const XP = { facile: 40, moyen: 60, difficile: 90 } as const;
@@ -39,6 +39,19 @@ const across = (c: Ctx, kind: string) => {
   const p = c.of(kind as never)[0];
   return p ? c.time().across(p.id) : [];
 };
+
+/** Amplitude d'une fréquence dans une trace (transformée de Fourier discrète), après t0. */
+function tone(t: number[], v: number[], f: number, t0: number): number {
+  let re = 0, im = 0, n = 0;
+  for (let k = 0; k < t.length; k++) {
+    if (t[k] < t0) continue;
+    re += v[k] * Math.cos(2 * Math.PI * f * t[k]); im += v[k] * Math.sin(2 * Math.PI * f * t[k]); n++;
+  }
+  return n ? (2 * Math.hypot(re, im)) / n : 0;
+}
+const fil = (a: Pt, b: Pt): Omit<SPart, "id"> => ({ kind: "fil", a, b });
+/** L'antenne de la radio, à gauche de la feuille : source entre (0,2) et (0,6), rails en y = 0 et y = 8. */
+const antenne = (): Omit<SPart, "id">[] => [{ kind: "gbf", a: [0, 2], b: [0, 6], wave: { ...RADIO.labo, others: [RADIO.lingua] } }, fil([0, 0], [0, 2]), fil([0, 6], [0, 8])];
 
 /** Les deux stations de la radio du niveau 1, à l'échelle du simulateur. */
 export const RADIO: { labo: Wave; lingua: Wave } = {
@@ -401,6 +414,8 @@ export const AVANCEES: ConceptionMission[] = [
     palette: { secteur: () => ({ label: "Antenne", wave: { ...RADIO.labo, others: [RADIO.lingua] } }), bobine: 1, condensateur: 2, diode: 1, oscillo: 1, resistances: 3, led: ["rouge"], inter: 1 },
     need: { pile: 1, gbf: 1, bobine: 1, condensateur: 2, diode: 1, oscillo: 1, "led:rouge": 1, inter: 1 }, minR: 3, range: true,
     logics: [(s) => ({ "led:rouge": s[0] })],
+    suite: "selectivite",
+    start: () => [...antenne(), { kind: "resistance", ohms: 10000, a: [0, 0], b: [2, 0] }, { kind: "bobine", henries: 0.01, ohms: 50, a: [2, 0], b: [2, 8] }, fil([2, 0], [4, 0]), { kind: "condensateur", farads: 1e-8, a: [4, 0], b: [4, 8] }, fil([0, 8], [4, 8])],
     time: () => ({ tEnd: 0.016, dt: 1e-6 }),
     variants: [{ volts: 9, min: 2, max: 10, p: { cible: 1 } }, { volts: 9, min: 2, max: 10, p: { cible: 2 } }],
     extra: (c) => {
@@ -408,15 +423,7 @@ export const AVANCEES: ConceptionMission[] = [
       const sim = c.time();
       const s = sim.scopes[0];
       if (!s) return [needScope(c, 1, "condensateur", "sur la sortie du détecteur")];
-      const amp = (f: number) => {
-        let re = 0, im = 0, n = 0;
-        for (let k = 0; k < sim.t.length; k++) {
-          const t = sim.t[k];
-          if (t < 0.004) continue;
-          re += s.v[k] * Math.cos(2 * Math.PI * f * t); im += s.v[k] * Math.sin(2 * Math.PI * f * t); n++;
-        }
-        return n ? (2 * Math.hypot(re, im)) / n : 0;
-      };
+      const amp = (f: number) => tone(sim.t, s.v, f, 0.004);
       const son = amp(cible.am!.freq), parasite = amp(autre.am!.freq), porteuse = Math.max(amp(cible.freq), amp(autre.freq));
       const f2 = (x: number) => `${x.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} V`;
       return [
@@ -424,6 +431,132 @@ export const AVANCEES: ConceptionMission[] = [
         chk(son >= 4 * parasite, `L'autre station est bien rejetée (${f2(parasite)}).`, `L'autre station passe aussi (${f2(parasite)} contre ${f2(son)}) : l'accord n'est pas sur la bonne fréquence, ou la résistance d'antenne est trop faible pour un pic fin.`),
         chk(porteuse <= 0.3 * Math.max(son, 0.05), "La porteuse est lissée.", `Il reste de la porteuse (${f2(porteuse)}) : allonge R1·C2.`),
       ];
+    },
+    xpPerStar: XP.difficile,
+  },
+  // ——— v4.4 : épreuves de module et missions qui prolongent la radio ———
+  {
+    id: "sch-plan-club", title: "Le schéma faux du club", client: "Radio-club", difficulty: "difficile", chapitre: 1,
+    brief: (v) => `Le plan du voyant de la radio, dessiné par un ancien du club, est faux. Sur ${v.volts} V, la LED jaune doit s'allumer avec l'interrupteur, l'ampèremètre doit lire son courant et le voltmètre la tension à ses bornes. Il y a quatre erreurs : trouve-les et corrige le schéma.`,
+    specs: (v) => [`Interrupteur fermé : la LED jaune s'allume, entre ${v.min} et ${v.max} mA.`, "Interrupteur ouvert : elle s'éteint.", "L'ampèremètre lit le courant de la LED : il est en série.", "Le voltmètre est aux bornes de la LED : il est en parallèle."],
+    palette: { led: ["jaune"], inter: 1, amperemetre: true, voltmetre: true, resistances: 2 }, need: { "led:jaune": 1, inter: 1, amperemetre: 1, voltmetre: 1 }, range: true, amp: "led",
+    logics: [(s) => ({ "led:jaune": s[0] })],
+    variants: [{ volts: 9, min: 10, max: 15 }, { volts: 12, min: 10, max: 15 }, { volts: 5, min: 8, max: 12 }],
+    start: () => [
+      { kind: "pile", a: [0, 2], b: [0, 6] }, fil([0, 0], [0, 2]), fil([0, 6], [0, 8]),
+      { kind: "inter", a: [0, 0], b: [2, 0] }, { kind: "resistance", ohms: 47, a: [2, 0], b: [4, 0] }, { kind: "voltmetre", a: [4, 0], b: [6, 0] },
+      { kind: "led", color: "jaune", a: [6, 2], b: [6, 0] }, fil([6, 2], [6, 8]), fil([0, 8], [6, 8]),
+      fil([6, 0], [8, 0]), { kind: "amperemetre", a: [8, 0], b: [8, 2] }, fil([8, 2], [6, 2]),
+    ],
+    extra: (c) => {
+      const led = c.of("led")[0], vm = c.of("voltmetre")[0];
+      const ok = !!led && !!vm && ((c.node(vm.a) === c.node(led.a) && c.node(vm.b) === c.node(led.b)) || (c.node(vm.a) === c.node(led.b) && c.node(vm.b) === c.node(led.a)));
+      return [chk(ok, "Le voltmètre est aux bornes de la LED.", "Le voltmètre doit être branché aux deux bornes de la LED, en parallèle.")];
+    },
+    xpPerStar: XP.difficile,
+  },
+  {
+    id: "niveau-ligne", title: "L'atténuateur d'entrée", client: "Radio-club", difficulty: "difficile", chapitre: 3,
+    brief: (v) => `Le signal de test du club sort à ${fV(v.p!.vin, 1)} crête, mais l'entrée de ta radio veut un niveau atténué de ${Math.abs(v.p!.db)} dB. Fabrique l'atténuateur avec deux résistances, sans tirer plus de ${v.p!.imax} mA crête sur le générateur.`,
+    specs: (v) => [`Gain = 10^(${v.p!.db} / 20) = ${(10 ** (v.p!.db / 20)).toLocaleString("fr-FR", { maximumFractionDigits: 3 })}, à 0,6 dB près, mesuré à l'oscilloscope.`, `Le générateur fournit au plus ${v.p!.imax} mA crête.`, "Voie 1 aux bornes de la résistance du bas (la sortie)."],
+    palette: { secteur: (v) => ({ label: "Signal de test", wave: { shape: "sine", peak: v.p!.vin, freq: 1000 } }), oscillo: 1, resistances: 2 }, need: { gbf: 1, oscillo: 1 }, minR: 2,
+    time: () => ({ tEnd: 0.005, dt: 1e-5 }),
+    variants: [{ volts: 0, min: 0, max: 0, p: { vin: 5, db: -20, imax: 1 } }, { volts: 0, min: 0, max: 0, p: { vin: 2, db: -6, imax: 0.5 } }, { volts: 0, min: 0, max: 0, p: { vin: 4, db: -14, imax: 2 } }],
+    extra: (c) => {
+      const out: Check[] = [needScope(c, 1, "resistance", "aux bornes de la résistance du bas")];
+      const sc = scope(c, 1);
+      if (!sc || !out[0].ok) return out;
+      const g = measureSignal(sc.t, sc.v).pp / 2 / c.v.p!.vin;
+      const want = 10 ** (c.v.p!.db / 20);
+      const src = c.of("gbf")[0];
+      const imax = Math.max(...sc.sim.mA(src.id).map(Math.abs));
+      const db = 20 * Math.log10(Math.max(g, 1e-6));
+      out.push(chk(Math.abs(db - c.v.p!.db) <= 0.6, `Gain mesuré ${g.toLocaleString("fr-FR", { maximumFractionDigits: 3 })}, soit ${db.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} dB.`, `Gain mesuré ${g.toLocaleString("fr-FR", { maximumFractionDigits: 3 })} (${db.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} dB) au lieu de ${want.toLocaleString("fr-FR", { maximumFractionDigits: 3 })}. Rappel : Vs / Ve = R2 / (R1 + R2).`));
+      out.push(chk(imax <= c.v.p!.imax, `Le générateur fournit ${fmA(imax)} crête.`, `Le générateur fournit ${fmA(imax)} crête : prends des résistances plus grandes, dans le même rapport.`));
+      return out;
+    },
+    xpPerStar: XP.difficile,
+  },
+  {
+    id: "rl-tau", title: "Le temps de réponse de la bobine", client: "Radio-club", difficulty: "difficile", chapitre: 5,
+    brief: (v) => `Le GBF envoie des créneaux de 0 à 10 V à ${formatHz(v.p!.f)} dans une bobine en série avec une résistance. Le courant doit monter en douceur, avec une constante de temps entre ${fs(v.p!.lo)} et ${fs(v.p!.hi)}, et atteindre son palier avant le front suivant.`,
+    specs: (v) => [`τ = L / R(total) entre ${fs(v.p!.lo)} et ${fs(v.p!.hi)}, mesurée à l'oscilloscope (63 % du palier).`, "R(total) compte aussi le fil de la bobine (réglable avec elle).", "Le courant atteint son palier en fin de demi-période.", "Voie 1 aux bornes de la résistance : c'est l'image du courant."],
+    palette: { secteur: (v) => ({ label: "GBF carré", wave: { shape: "square", peak: 5, offset: 5, freq: v.p!.f } }), bobine: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, bobine: 1, oscillo: 1 }, minR: 1,
+    time: (v) => ({ tEnd: 3 / v.p!.f, dt: 1 / v.p!.f / 2000 }),
+    variants: [{ volts: 0, min: 0, max: 0, p: { f: 500, lo: 0.1e-3, hi: 0.2e-3 } }, { volts: 0, min: 0, max: 0, p: { f: 200, lo: 0.3e-3, hi: 0.5e-3 } }, { volts: 0, min: 0, max: 0, p: { f: 1000, lo: 0.05e-3, hi: 0.1e-3 } }],
+    extra: (c) => {
+      const out: Check[] = [needScope(c, 1, "resistance", "aux bornes de la résistance")];
+      if (!out[0].ok) return out;
+      const sim = c.time();
+      const s = sim.scopes[0];
+      const f = c.v.p!.f, t0 = 2 / f;
+      const at = (t: number) => s.v[Math.min(s.v.length - 1, Math.max(0, sim.t.findIndex((x) => x >= t)))];
+      const fin = Math.abs(at(t0 + 0.49 / f)), avant = Math.abs(at(t0 + 0.4 / f));
+      const k63 = sim.t.findIndex((t, k) => t >= t0 && Math.abs(s.v[k]) >= 0.632 * fin);
+      const tau = k63 >= 0 ? sim.t[k63] - t0 : 0;
+      out.push(chk(fin > 0.2, "Le courant circule.", "Presque rien sur la résistance : vérifie la boucle GBF, bobine, résistance."));
+      out.push(chk(tau >= c.v.p!.lo && tau <= c.v.p!.hi, `τ mesurée : ${fs(tau)}.`, `τ mesurée : ${fs(tau)}, hors de la plage ${fs(c.v.p!.lo)} à ${fs(c.v.p!.hi)}. τ = L / R : plus de résistance, réponse plus rapide.`));
+      out.push(chk(fin > 0 && Math.abs(fin - avant) <= 0.03 * fin, "Le palier est atteint avant le front suivant.", "Le courant monte encore en fin de demi-période : τ est trop longue."));
+      return out;
+    },
+    xpPerStar: XP.difficile,
+  },
+  {
+    id: "passe-bande", title: "Le passe-bande RLC", client: "Radio-club", difficulty: "moyen", chapitre: 7,
+    brief: (v) => `Pour isoler la tonalité de test à ${formatHz(v.p!.f0)}, un circuit RLC série : la bobine et le condensateur en série depuis le générateur, la résistance vers la masse. À la résonance, les réactances s'annulent et presque tout passe ; loin de la résonance, presque rien.`,
+    specs: (v) => [`À ${formatHz(v.p!.f0)} : au moins 80 % passe.`, `À ${formatHz(v.p!.f0 / 5)} et ${formatHz(v.p!.f0 * 5)} : au plus 30 %.`, "f0 = 1 / (2π √(L C)). Voie 1 sur la résistance (la sortie)."],
+    palette: { secteur: (v) => ({ label: "Générateur", wave: { shape: "sine", peak: 1, freq: v.p!.f0 } }), bobine: 1, condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, bobine: 1, condensateur: 1, oscillo: 1 }, minR: 1,
+    time: (v) => ({ tEnd: 10 / v.p!.f0, dt: 1 / v.p!.f0 / 100 }),
+    variants: [{ volts: 0, min: 0, max: 0, p: { f0: 1000 } }, { volts: 0, min: 0, max: 0, p: { f0: 3000 } }, { volts: 0, min: 0, max: 0, p: { f0: 500 } }],
+    extra: (c) => gainChecks(c, [[c.v.p!.f0, 0.8, "min"], [c.v.p!.f0 / 5, 0.3, "max"], [c.v.p!.f0 * 5, 0.3, "max"]], "resistance"),
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "rejecteur", title: "Le piège à sifflement", client: "Radio-club", difficulty: "difficile", chapitre: 7,
+    brief: (v) => `Un sifflement à ${formatHz(v.p!.f)} gâche l'écoute. Piège-le : une résistance en série depuis la source, puis une bobine et un condensateur en série vers la masse. À la résonance, ce couple devient presque un court-circuit et avale le sifflement ; ailleurs, il laisse passer.`,
+    specs: (v) => [`À ${formatHz(v.p!.f)} : au plus 10 % passe.`, `À ${formatHz(v.p!.f / 4)} et ${formatHz(v.p!.f * 4)} : au moins 70 % passe.`, "Voie 1 aux bornes du couple bobine + condensateur (la sortie)."],
+    palette: { secteur: (v) => ({ label: "Signal sifflant", wave: { shape: "sine", peak: 1, freq: v.p!.f } }), bobine: 1, condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, bobine: 1, condensateur: 1, oscillo: 1 }, minR: 1,
+    time: (v) => ({ tEnd: 12 / v.p!.f, dt: 1 / v.p!.f / 100 }),
+    variants: [{ volts: 0, min: 0, max: 0, p: { f: 10000 } }, { volts: 0, min: 0, max: 0, p: { f: 4000 } }, { volts: 0, min: 0, max: 0, p: { f: 15000 } }],
+    extra: (c) => {
+      const l = c.of("bobine")[0], k = c.of("condensateur")[0], o = c.of("oscillo")[0];
+      const ends = (p: SPart) => [c.node(p.a), c.node(p.b)];
+      const shared = l && k ? ends(l).filter((x) => ends(k).includes(x)) : [];
+      const outer = shared.length === 1 ? [...ends(l), ...ends(k)].filter((x) => x !== shared[0]) : [];
+      const on = !!o && outer.length === 2 && ends(o).every((x) => outer.includes(x));
+      const out: Check[] = [chk(on, "La voie 1 est aux bornes du couple bobine + condensateur.", "Bobine et condensateur en série, et la voie 1 aux deux extrémités de ce couple.")];
+      if (!on) return out;
+      const f = c.v.p!.f;
+      for (const [x, lim, dir] of [[f, 0.1, "max"], [f / 4, 0.7, "min"], [f * 4, 0.7, "min"]] as const) {
+        const sc = scope(c, 1, { wave: { freq: x }, tEnd: 12 / x, dt: 1 / x / 100 });
+        const g = sc ? measureSignal(sc.t, sc.v).pp / 2 : 0;
+        const ok = dir === "min" ? g >= lim : g <= lim;
+        out.push(chk(ok, `À ${formatHz(x)}, il passe ${Math.round(g * 100)} %.`, `À ${formatHz(x)}, il passe ${Math.round(g * 100)} % (${dir === "min" ? "au moins" : "au plus"} ${Math.round(lim * 100)} % demandés).${dir === "max" ? " Accorde le couple LC exactement sur le sifflement, et prends une résistance série bien plus grande que le fil de la bobine." : " Le piège est trop large : une résistance série plus faible, ou un rapport L / C plus grand."}`));
+      }
+      return out;
+    },
+    xpPerStar: XP.difficile,
+  },
+  {
+    id: "selectivite", title: "Une seule station à la fois", client: "Radio-club", difficulty: "difficile", chapitre: 8,
+    brief: (v) => `Ton circuit d'accord reçoit enfin l'antenne, qui capte Radio Labo (${formatHz(RADIO.labo.freq)}) et Radio Lingua (${formatHz(RADIO.lingua.freq)}). Branche une résistance d'antenne puis le circuit LC vers la masse, et accorde-le sur ${v.p!.cible === 1 ? "Radio Labo" : "Radio Lingua"}. Une résistance trop faible écrase le pic : l'autre station passerait aussi.`,
+    specs: (v) => [`Résonance sur ${formatHz(v.p!.cible === 1 ? RADIO.labo.freq : RADIO.lingua.freq)}.`, "Sur le circuit LC, la station visée au moins 5 fois plus forte que l'autre (sélectivité).", "Et au moins 0,4 V de porteuse pour la station visée.", "Voie 1 aux bornes du condensateur."],
+    palette: { secteur: () => ({ label: "Antenne", wave: { ...RADIO.labo, others: [RADIO.lingua] } }), bobine: 1, condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, bobine: 1, condensateur: 1, oscillo: 1 }, minR: 1,
+    time: () => ({ tEnd: 0.006, dt: 1e-6 }),
+    variants: [{ volts: 0, min: 0, max: 0, p: { cible: 1 } }, { volts: 0, min: 0, max: 0, p: { cible: 2 } }],
+    suite: "circuit-accorde",
+    start: () => [...antenne(), { kind: "bobine", henries: 0.01, ohms: 50, a: [4, 0], b: [4, 8] }, fil([4, 0], [6, 0]), { kind: "condensateur", farads: 1e-8, a: [6, 0], b: [6, 8] }, fil([4, 8], [6, 8])],
+    extra: (c) => {
+      const out: Check[] = [needScope(c, 1, "condensateur", "aux bornes du condensateur")];
+      if (!out[0].ok) return out;
+      const sim = c.time();
+      const s = sim.scopes[0];
+      const cible = c.v.p!.cible === 1 ? RADIO.labo : RADIO.lingua, autre = c.v.p!.cible === 1 ? RADIO.lingua : RADIO.labo;
+      const a = tone(sim.t, s.v, cible.freq, 0.002), b = tone(sim.t, s.v, autre.freq, 0.002);
+      const f2 = (x: number) => `${x.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} V`;
+      out.push(chk(a >= 0.4, `La station visée arrive avec ${f2(a)}.`, `La station visée n'arrive qu'avec ${f2(a)} : l'accord n'est pas sur sa fréquence, ou la résistance d'antenne est trop forte.`));
+      out.push(chk(a >= 5 * b, `L'autre station est ${(a / Math.max(b, 1e-9)).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} fois plus faible.`, `L'autre station passe encore (${f2(b)} contre ${f2(a)}) : vérifie l'accord, et augmente la résistance d'antenne pour un pic plus fin.`));
+      return out;
     },
     xpPerStar: XP.difficile,
   },

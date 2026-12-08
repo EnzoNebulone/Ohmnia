@@ -2,7 +2,8 @@
  * Les montages de l'établi 3D : un vrai câblage sur breadboard, contrôlé au multimètre.
  */
 import type { Board, BoardState, Generator, HoleId, MeterMode, Part, Q3, Q8 } from "@/engine/breadboard";
-import { simulate, stripOf } from "@/engine/breadboard";
+import { bobineOhms, simulate, stripOf } from "@/engine/breadboard";
+import { LiveBench } from "@/engine/live";
 import type { LedColor } from "@/engine/leds";
 import type { LiveEvents, ScopeStats } from "@/engine/live";
 import { MONTAGES_BJT } from "../niveau-2/montages";
@@ -41,7 +42,7 @@ export interface Montage {
   /** Conseils de méthode, affichés repliés. */
   tips: string[];
   start: Part[];
-  tray: { resistors: number[] | "E12"; leds: LedColor[]; caps?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; /** AOP en boîtier DIP-8. */ opamps?: Q8[] };
+  tray: { resistors: number[] | "E12"; leds: LedColor[]; caps?: number[]; /** Bobines, en henrys. */ inductors?: number[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; /** AOP en boîtier DIP-8. */ opamps?: Q8[] };
   /** Générateur à la place de la pile 9 V. */
   gen?: Generator;
   /** Un oscilloscope est posé sur la table. */
@@ -215,51 +216,52 @@ export const MONTAGES: Montage[] = [
   },
   {
     id: "led-verte",
-    difficulty: "facile",
+    difficulty: "moyen",
     title: "LED verte à 10 mA",
     client: "Voyant de veille d'un ampli",
-    brief: "Câble une LED verte qui consomme entre 8 et 12 mA. Choisis la résistance par le calcul avant de la poser : R = (9 − 2,2) / I.",
+    brief: "Câble une LED verte qui consomme entre 9 et 11 mA. Le bac est en vrac : aucune résistance n'est étiquetée, lis leurs anneaux de couleur (ou mesure-les à l'ohmmètre avant de les poser). Prouve ensuite le courant à l'ampèremètre.",
     tips: [
-      "Pour 10 mA : (9 − 2,2) / 0,010 ≈ 680 Ω.",
-      "Une résistance de plus fait moins de courant ; une de moins en fait plus.",
+      "Pour 10 mA : (9 − 2,2) / 0,010 ≈ 680 Ω : bleu, gris, marron.",
+      "L'ampèremètre se branche en série : ouvre le circuit et mets-le dans la boucle.",
       "La patte longue de la LED va côté +.",
     ],
     start: [],
-    tray: { resistors: [220, 330, 470, 680, 1000], leds: ["vert"] },
+    tray: { resistors: [220, 330, 470, 680, 1000], leds: ["vert"], hideValues: true },
     checks: (c) => {
       const lit = litLeds(c).find((p) => p.color === "vert");
       const i = lit ? ma(c, lit.id) : 0;
       return [
         { label: "LED verte allumée", ok: !!lit },
-        { label: "Courant entre 8 et 12 mA", ok: i >= 8 && i <= 12 },
+        { label: "Courant entre 9 et 11 mA", ok: i >= 9 && i <= 11 },
+        { label: "Courant prouvé à l'ampèremètre (9 à 11 mA)", ok: c.log.some((m) => m.mode === "A" && m.power && m.value >= 9 && m.value <= 11) },
         { label: "Aucune LED grillée", ok: noDead(c) },
       ];
     },
-    xpPerStar: 40,
+    xpPerStar: 60,
   },
   {
     id: "led-bleue",
-    difficulty: "facile",
+    difficulty: "moyen",
     title: "LED bleue bien vive",
     client: "Enseigne d'un bar à jeux",
-    brief: "Une LED bleue a un seuil plus haut, environ 3 V. Fais-la briller entre 15 et 25 mA sans dépasser son maximum de 30 mA.",
+    brief: "Une LED bleue a un seuil plus haut, environ 3 V. Fais-la briller entre 17 et 22 mA, sans faire chauffer sa résistance au-delà de 0,25 W. Une seule valeur du bac convient seule : à toi de voir s'il faut en associer deux.",
     tips: [
-      "R = (9 − 3) / 0,020 = 300 Ω : la valeur E12 la plus proche est 330 Ω.",
-      "Avec 100 Ω, le courant dépasserait 50 mA : la LED grille.",
-      "Vérifie la puissance de la résistance : P = R × I².",
+      "R = (9 − 3) / 0,020 = 300 Ω. Aucune résistance du bac ne vaut 300 Ω.",
+      "Deux résistances en série s'additionnent ; en parallèle, R = R1 × R2 / (R1 + R2).",
+      "Vérifie la puissance de chaque résistance : P = R × I².",
     ],
     start: [],
-    tray: { resistors: [100, 220, 330, 1000], leds: ["bleu"] },
+    tray: { resistors: [100, 220, 470, 1000], leds: ["bleu"] },
     checks: (c) => {
       const lit = litLeds(c).find((p) => p.color === "bleu");
       const i = lit ? ma(c, lit.id) : 0;
       return [
         { label: "LED bleue allumée", ok: !!lit },
-        { label: "Courant entre 15 et 25 mA", ok: i >= 15 && i <= 25 },
-        { label: "Résistance non surchargée", ok: !!lit && noOverload(c) },
+        { label: "Courant entre 17 et 22 mA", ok: i >= 17 && i <= 22 },
+        { label: "Aucune résistance surchargée", ok: !!lit && noOverload(c) },
       ];
     },
-    xpPerStar: 40,
+    xpPerStar: 60,
   },
   {
     id: "ohmmetre",
@@ -739,7 +741,93 @@ export const MONTAGES: Montage[] = [
     },
     xpPerStar: 100,
   },
+  {
+    id: "bobine-oscillo",
+    difficulty: "moyen",
+    chapitre: 5,
+    title: "La bobine freine le courant",
+    client: "Radio-club",
+    brief: "Le GBF sort des créneaux de 0 à 10 V à 500 Hz. Mets la bobine de 100 mH en série avec une résistance, bobine côté T+, résistance côté T−. À l'oscilloscope, sur la résistance, le courant doit monter en douceur : constante de temps τ = L / R(total) entre 0,15 et 0,3 ms. Attention, R(total) compte aussi le fil de la bobine (200 Ω) et le GBF (50 Ω).",
+    tips: [
+      "Une bobine s'oppose aux variations de courant : le courant monte en exponentielle, avec τ = L / R.",
+      "La tension sur la résistance est l'image du courant (U = R × I) : c'est elle qu'on regarde.",
+      "R(total) = R + 200 Ω + 50 Ω. Pour τ = 0,2 ms avec 0,1 H, il faut 500 Ω au total.",
+    ],
+    start: [],
+    tray: { resistors: [47, 220, 1000, 4700], leds: [], inductors: [0.1] },
+    gen: GBF("square", 5, 500, "GBF ⊓ 500 Hz · 0–10 V", 5),
+    scope: true,
+    checks: (c) => {
+      const net = nets(c.board);
+      const st = c.scope?.stats;
+      const pairs = ofKind(c, "inductor").flatMap((l) => ofKind(c, "resistor").filter((r) => [net(r.a), net(r.b)].some((x) => x !== net("T-") && x !== net("T+") && (x === net(l.a) || x === net(l.b)))).map((r) => ({ l, r })));
+      const serie = pairs.find(({ l, r }) => [net(l.a), net(l.b)].includes(net("T+")) && [net(r.a), net(r.b)].includes(net("T-")));
+      const t = serie ? (serie.l.henries ?? 0) / ((serie.r.ohms ?? 0) + bobineOhms(serie.l.henries ?? 0) + 50) : 0;
+      const onR = !!serie && scopeOn(c, (tip, n) => tip !== n("T-") && [n(serie.r.a), n(serie.r.b)].includes(tip));
+      return [
+        { label: "Bobine depuis T+, puis résistance vers T−", ok: !!serie },
+        { label: `τ = L / R entre 0,15 et 0,3 ms${serie ? ` (${(t * 1000).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ms)` : ""}`, ok: t >= 0.15e-3 && t <= 0.3e-3 },
+        { label: "Sonde sur la résistance, masse sur T−", ok: onR },
+        { label: "Le courant atteint son palier (3 V ou plus à l'écran)", ok: onR && !!st && st.pp >= 3 },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "accord-etabli",
+    difficulty: "difficile",
+    chapitre: 8,
+    title: "Accorder la radio sur l'établi",
+    client: "Radio-club",
+    brief: "Le GBF joue l'antenne : deux stations à la fois, Radio Labo à 2 kHz et Radio Lingua à 5 kHz (à l'échelle de l'établi). Monte le circuit d'accord : une résistance d'antenne depuis T+, puis la bobine de 100 mH et un condensateur en parallèle jusqu'à T−. Accorde-le sur Radio Labo : à l'oscilloscope, sur le circuit LC, elle doit sortir au moins 4 fois plus fort que Radio Lingua, avec 1 V crête à crête au moins.",
+    tips: [
+      "f0 = 1 / (2π √(L C)) : avec L = 0,1 H, cherche C pour f0 ≈ 2 kHz.",
+      "La résistance d'antenne règle la finesse du pic : trop faible, le circuit est écrasé et laisse tout passer ; trop forte, il ne reste presque plus de signal.",
+      "La fiche mesure l'accord station par station : elle coupe une station, puis l'autre, et compare.",
+    ],
+    start: [],
+    tray: { resistors: [1000, 10000, 47000], leds: [], caps: [22e-9, 68e-9, 220e-9], inductors: [0.1] },
+    gen: { wave: { shape: "sine", peak: 4, freq: 2000, others: [{ shape: "sine", peak: 4, freq: 5000 }] }, ohms: 50, label: "Antenne · Labo 2 kHz + Lingua 5 kHz" },
+    scope: true,
+    checks: (c) => {
+      const net = nets(c.board);
+      const tank = ofKind(c, "inductor").flatMap((l) => ofKind(c, "capacitor").filter((k) => new Set([net(l.a), net(l.b), net(k.a), net(k.b)]).size === 2 && [net(k.a), net(k.b)].includes(net(l.a)) && [net(k.a), net(k.b)].includes(net(l.b))).map((k) => ({ l, k })))[0];
+      const haut = tank ? [net(tank.l.a), net(tank.l.b)].find((x) => x !== net("T-")) : undefined;
+      const lc = !!tank && [net(tank.l.a), net(tank.l.b)].includes(net("T-"));
+      const ant = lc ? ofKind(c, "resistor").find((r) => [net(r.a), net(r.b)].includes(net("T+")) && [net(r.a), net(r.b)].includes(haut!)) : undefined;
+      const onLC = lc && scopeOn(c, (tip) => tip === haut);
+      const sel = lc && ant && onLC ? selectivite(c.board, c.scope!.tip!, c.scope!.gnd!) : null;
+      return [
+        { label: "Bobine et condensateur en parallèle, jusqu'à T−", ok: lc },
+        { label: "Une résistance d'antenne entre T+ et le circuit LC", ok: !!ant },
+        { label: "Sonde sur le circuit LC, masse sur T−", ok: onLC },
+        { label: `Radio Labo au moins 4 fois plus forte que Radio Lingua${sel ? ` (× ${sel.ratio.toLocaleString("fr-FR", { maximumFractionDigits: 1 })})` : ""}`, ok: !!sel && sel.ratio >= 4 },
+        { label: `Radio Labo : 1 V crête à crête au moins${sel ? ` (${sel.labo.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} V)` : ""}`, ok: !!sel && sel.labo >= 1 },
+      ];
+    },
+    xpPerStar: 100,
+  },
 ];
+
+/** Accord sur l'établi : on fait jouer chaque station seule et on compare ce que voit l'oscilloscope. */
+const selCache = new Map<string, { labo: number; ratio: number }>();
+function selectivite(board: Board, tip: HoleId, gnd: HoleId) {
+  const key = JSON.stringify([board.parts, tip, gnd]);
+  const hit = selCache.get(key);
+  if (hit) return hit;
+  const pp = (freq: number) => {
+    const bench = new LiveBench();
+    const b: Board = { ...board, power: true, gen: { ...board.gen!, wave: { shape: "sine", peak: 4, freq } } };
+    for (let k = 0; k < 15; k++) bench.tick(b, { scope: { tip, gnd } });
+    return bench.stats(b)?.pp ?? 0;
+  };
+  const labo = pp(2000), lingua = pp(5000);
+  const out = { labo, ratio: labo / Math.max(lingua, 1e-6) };
+  if (selCache.size > 50) selCache.clear();
+  selCache.set(key, out);
+  return out;
+}
+
 
 // Le fil rouge du niveau 1 : chaque montage sert la radio, son titre et son client le disent.
 for (const m of MONTAGES) { const f = MONTAGES_RADIO[m.id]; if (f) Object.assign(m, f); }

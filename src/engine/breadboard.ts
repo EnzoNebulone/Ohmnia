@@ -70,7 +70,7 @@ export const holeLabel = (h: HoleId) => {
   return `${p.row}${p.col}`;
 };
 
-export type PartKind = "resistor" | "led" | "wire" | "capacitor" | "diode" | "transistor" | "opamp";
+export type PartKind = "resistor" | "led" | "wire" | "capacitor" | "inductor" | "diode" | "transistor" | "opamp";
 
 export interface Part {
   id: string;
@@ -84,6 +84,8 @@ export interface Part {
   wire?: string;
   /** Condensateur, en farads (électrolytique dès 1 µF : a est la borne +). */
   farads?: number;
+  /** Bobine, en henrys (sans sens ; résistance du fil : BOBINE_OHMS). */
+  henries?: number;
   /** LED grillée, condensateur éclaté : ne conduit plus. */
   dead?: boolean;
   /** Transistor en boîtier TO-92, face plate vers soi : a = émetteur, trou du milieu = base, b = collecteur. */
@@ -152,6 +154,8 @@ export interface Generator { wave: Wave; /** Résistance interne (50 Ω pour un 
 
 /** Un électrolytique : polarisé, 25 V au plus. */
 export const electro = (f: number) => f >= 1e-6;
+/** Résistance du fil d'une bobine du tiroir : environ 2 Ω par millihenry. */
+export const bobineOhms = (h: number) => Math.max(1, h * 2000);
 
 
 /** Le circuit que voit le moteur : nœuds = bandes de contact. */
@@ -169,6 +173,7 @@ export function netlist(board: Board, opts: { withSource?: boolean } = {}): Comp
     if (p.kind === "wire") comps.push({ kind: "wire", id: p.id, a, b });
     else if (p.kind === "resistor") comps.push({ kind: "resistor", id: p.id, a, b, ohms: p.ohms ?? 1000, maxWatts: 0.25 });
     else if (p.kind === "capacitor") { if (!p.dead) comps.push({ kind: "capacitor", id: p.id, a, b, farads: p.farads ?? 1e-4, polarized: electro(p.farads ?? 1e-4), maxVolts: 25 }); }
+    else if (p.kind === "inductor") comps.push({ kind: "inductor", id: p.id, a, b, henries: p.henries ?? 0.01, ohms: bobineOhms(p.henries ?? 0.01) });
     else if (p.kind === "diode") comps.push({ kind: "diode", id: p.id, anode: a, cathode: b, vf: 0.7, rs: 0.5, imax: 30 });
     else if (p.kind === "transistor" && p.fet) {
       // Petits MOSFET TO-92 : 200 mA et 0,4 W au plus.
@@ -238,7 +243,7 @@ function opHealth(board: Board, volts: Record<string, number>, parts: BoardState
 }
 
 /** Le circuit change-t-il avec le temps (condensateur, signal) ? */
-export const isLive = (board: Board) => !!board.gen || board.parts.some((p) => p.kind === "capacitor" && !p.dead);
+export const isLive = (board: Board) => !!board.gen || board.parts.some((p) => (p.kind === "capacitor" && !p.dead) || p.kind === "inductor");
 
 function stateOf(board: Board, r: SolveResult): BoardState {
   const parts: BoardState["parts"] = {};
@@ -262,7 +267,10 @@ export function stepBoard(board: Board, mem: SimMemory, t: number, dt: number, p
   const ops = comps.filter((c) => c.kind === "opamp");
   const keepOp = (r: SolveResult) => { for (const c of ops) { (mem.op ??= {})[c.id] = r.components[c.id].opState ?? 0; (mem.opq ??= {})[c.id] = r.components[c.id].opQ!; } };
   const r = solve(comps, "T-", { t, dt, mem, opDamp: true });
-  for (const c of comps) if (c.kind === "capacitor") mem.vc[c.id] = r.components[c.id].voltage;
+  for (const c of comps) {
+    if (c.kind === "capacitor") mem.vc[c.id] = r.components[c.id].voltage;
+    else if (c.kind === "inductor") mem.il[c.id] = r.components[c.id].current;
+  }
   keepOp(r);
   const s = stateOf(board, r);
   const sh = r.components.__shunt;
