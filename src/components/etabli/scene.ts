@@ -14,6 +14,30 @@ import { colorBands, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
 import { formatFarads, formatHenries } from "@/engine/schema";
 import { Fx } from "./fx";
+import { animate, buildCharacter, type Character, type Mood } from "./opponent";
+import type { Look } from "@/engine/versus";
+
+/** L'adversaire du mode versus : sa plaque, son humeur, ce qu'il s'apprête à poser. */
+export interface OppInput {
+  parts: Part[];
+  sim: BoardState;
+  power: boolean;
+  look: Look;
+  name: string;
+  sub: string;
+  mood: Mood;
+  next: Part | null;
+}
+/** L'établi d'en face, à cette distance (son centre), tourné vers le joueur. */
+const OPP_Z = -100;
+/** Le personnage est modélisé en grand, puis réduit à l'échelle de son établi. */
+const CHAR_SCALE = 0.62;
+/** L'incrustation de l'adversaire, en pixels depuis le coin haut gauche (la même règle qu'en CSS : .vs-pip). */
+export function pipRect(w: number) {
+  const pw = Math.round(Math.min(440, w * 0.3));
+  const ph = Math.round(pw * 0.6);
+  return { x: w - pw - 16, y: 64, w: pw, h: ph };
+}
 
 const LED_RGB: Record<LedColor, number> = { rouge: 0xff2a1a, jaune: 0xffc400, vert: 0x22dd44, bleu: 0x2a6bff, blanc: 0xf4f4ff };
 const P = 1; // pas des trous (2,54 mm réels)
@@ -93,7 +117,7 @@ export class EtabliScene {
   private tools: THREE.Object3D[] = [];
   private partHits: THREE.Object3D[] = [];
   private trayKey = "";
-  private current: "board" | "sheet" = "board";
+  private current: "board" | "sheet" | "opp" = "board";
   private probeRest = new THREE.Vector3(19, 0, 13);
   private fx: Fx;
   /** LED déjà grillées : l'explosion ne se joue qu'une fois, au moment où ça arrive. */
@@ -108,6 +132,8 @@ export class EtabliScene {
   private scopeCanvas = document.createElement("canvas");
   private scopeTex: THREE.CanvasTexture | null = null;
   private genKey = "";
+  private oppCam = new THREE.PerspectiveCamera(36, 1.6, 1, 600);
+  private opp: { root: THREE.Group; parts: THREE.Group; char: Character; key: string; input: OppInput } | null = null;
 
   constructor(private host: HTMLElement, private ev: SceneEvents) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -199,8 +225,12 @@ export class EtabliScene {
   }
 
   /** Vue d'ensemble, ou fiche de contrôle de près. */
-  view(name: "board" | "sheet") {
+  view(name: "board" | "sheet" | "opp") {
     this.current = name;
+    if (name === "opp") {
+      this.camGoal = { pos: new THREE.Vector3(0, 34, OPP_Z + 72), target: new THREE.Vector3(0, 13, OPP_Z - 10) };
+      return;
+    }
     if (name === "sheet") {
       this.camGoal = { pos: new THREE.Vector3(-27, 30, 30), target: new THREE.Vector3(-28, -1, 16) };
       return;
@@ -260,10 +290,28 @@ export class EtabliScene {
       (h.mesh.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.6 + Math.sin(t * 6) * 0.3;
       this.fx.heat(h.pos);
     }
+    if (this.opp) {
+      const n = this.opp.input.next;
+      const work = n ? holePos(n.a).add(holePos(n.b)).multiplyScalar(0.5 / CHAR_SCALE) : null;
+      animate(this.opp.char, t, this.opp.input.mood, work);
+    }
     this.fx.tick();
     if (this.stamp) (this.stamp.material as THREE.MeshStandardMaterial).emissiveIntensity = this.input?.sheet.canValidate ? 0.5 + Math.sin(t * 4) * 0.35 : 0;
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
+    // Versus : l'adversaire en direct, en incrustation en haut à droite (sauf quand on le regarde déjà en grand).
+    if (this.opp && this.current !== "opp") {
+      const W = this.host.clientWidth, H = this.host.clientHeight;
+      const r = pipRect(W);
+      this.oppCam.aspect = r.w / r.h;
+      this.oppCam.updateProjectionMatrix();
+      this.renderer.setScissorTest(true);
+      this.renderer.setScissor(r.x, H - r.y - r.h, r.w, r.h);
+      this.renderer.setViewport(r.x, H - r.y - r.h, r.w, r.h);
+      this.renderer.render(this.scene, this.oppCam);
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, W, H);
+    }
   };
 
   // ——— Interaction ———
@@ -485,10 +533,9 @@ export class EtabliScene {
     return m;
   }
 
-  private rebuildParts(input: SceneInput) {
-    this.clear(this.partsGroup);
-    this.partHits = [];
-    this.hot = [];
+  private rebuildParts(input: SceneInput, target = this.partsGroup, mine = true) {
+    this.clear(target);
+    if (mine) { this.partHits = []; this.hot = []; }
     for (const p of input.parts) {
       const g = new THREE.Group();
       g.userData.partId = p.id;
@@ -516,7 +563,7 @@ export class EtabliScene {
           mt.color.setHex(0x6b3a1a);
           mt.emissive.setHex(0xff4a10);
           body.userData.keepEmissive = true;
-          this.hot.push({ mesh: body, pos: mid.clone().setY(y + 0.5) });
+          if (mine) this.hot.push({ mesh: body, pos: mid.clone().setY(y + 0.5) });
         } else if (st?.overloaded) (body.material as THREE.MeshStandardMaterial).color.setHex(0x6b4a2a);
         body.position.copy(mid).setY(y);
         body.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
@@ -608,7 +655,7 @@ export class EtabliScene {
           soot.rotation.x = -Math.PI / 2;
           soot.position.copy(mid).setY(0.03);
           g.add(crack, soot);
-          if (!this.deadSeen.has(p.id)) {
+          if (mine && !this.deadSeen.has(p.id)) {
             this.deadSeen.add(p.id);
             if (this.built) this.fx.burst(mid.clone().setY(y), color);
           }
@@ -621,8 +668,8 @@ export class EtabliScene {
         // Repère de l'anode : petit « + » au pied de la patte longue.
         g.add(this.label("+", a.x + 0.45, a.z - 0.45, 0.8, "#ffc700"));
       }
-      this.partsGroup.add(g);
-      this.partHits.push(g);
+      target.add(g);
+      if (mine) this.partHits.push(g);
     }
   }
 
@@ -1464,6 +1511,72 @@ export class EtabliScene {
   }
 
   // ——— Mise à jour ———
+  /** Le mode versus : construit l'établi d'en face (une fois), puis suit la plaque de l'adversaire. */
+  setOpponent(o: OppInput | null) {
+    if (!o) {
+      if (this.opp) { this.clear(this.opp.parts); this.scene.remove(this.opp.root); this.opp = null; this.scene.fog = new THREE.Fog(0x0f0f10, 110, 200); this.view(this.current); }
+      return;
+    }
+    if (!this.opp) {
+      const root = new THREE.Group();
+      root.position.set(0, 0, OPP_Z);
+      root.rotation.y = Math.PI;
+      const wood = new THREE.Mesh(new THREE.BoxGeometry(150, 2, 90), new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.85 }));
+      wood.position.y = -2.6;
+      wood.receiveShadow = true;
+      const mat = new THREE.Mesh(new THREE.BoxGeometry(84 + 2 * DX, 0.3, 46), new THREE.MeshStandardMaterial({ color: 0x24303a, roughness: 0.95 }));
+      mat.position.set(0, -1.45, 4);
+      root.add(wood, mat, this.boardVisual());
+      // Sa pile 9 V, à gauche de sa plaque.
+      const batt = new THREE.Mesh(new THREE.BoxGeometry(6, 4, 9), new THREE.MeshStandardMaterial({ color: 0x1b1b1e, roughness: 0.5 }));
+      batt.position.set(-26 - DX, 0.7, -6);
+      const label = new THREE.Mesh(new THREE.BoxGeometry(6.1, 2, 6), new THREE.MeshStandardMaterial({ color: 0xffc700 }));
+      label.position.set(-26 - DX, 0.9, -5.5);
+      root.add(batt, label);
+      // Une lampe d'atelier au-dessus de son établi.
+      const lamp = new THREE.PointLight(0xfff1cf, 600, 160, 1.6);
+      lamp.position.set(-20, 60, 10);
+      root.add(lamp);
+      const parts = new THREE.Group();
+      root.add(parts);
+      const char = buildCharacter(o.look, o.name, o.sub);
+      char.root.scale.setScalar(CHAR_SCALE);
+      root.add(char.root);
+      this.scene.add(root);
+      this.scene.fog = new THREE.Fog(0x0f0f10, 190, 380);
+      this.opp = { root, parts, char, key: "", input: o };
+      this.oppCam.position.set(0, 30, OPP_Z + 60);
+      this.oppCam.lookAt(0, 14, OPP_Z - 10);
+      this.view(this.current);
+    }
+    this.opp.input = o;
+    const key = JSON.stringify([o.parts.map((p) => p.id), o.power, Object.entries(o.sim.parts).map(([id, x]) => [id, !!x.lit])]);
+    if (key !== this.opp.key && this.input) {
+      this.opp.key = key;
+      this.rebuildParts({ ...this.input, parts: o.parts, sim: o.sim, power: o.power }, this.opp.parts, false);
+    }
+  }
+
+  /** Une plaque d'essai décorative (celle de l'adversaire) : mêmes dimensions, aucun trou cliquable. */
+  private boardVisual(): THREE.Group {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(COLS * P + 2, 1.3, 21), new THREE.MeshStandardMaterial({ color: 0xf1efe8, roughness: 0.6 }));
+    body.position.y = -0.65;
+    body.castShadow = body.receiveShadow = true;
+    g.add(body);
+    for (const [rail, z] of Object.entries(RAIL_Z)) {
+      const line = new THREE.Mesh(new THREE.BoxGeometry(COLS * P, 0.02, 0.08), new THREE.MeshBasicMaterial({ color: rail.endsWith("+") ? 0xd8322a : 0x2a5bd8 }));
+      line.position.set(0, 0.02, z + (rail.startsWith("T") ? -0.55 : 0.55) * (rail.endsWith("+") ? 1 : -1) * (rail.startsWith("T") ? 1 : -1));
+      g.add(line);
+    }
+    const ids = allHoles();
+    const holes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.04, 0.42), new THREE.MeshStandardMaterial({ color: 0x1b1b1e, roughness: 1 }), ids.length);
+    const m = new THREE.Matrix4();
+    ids.forEach((id, i) => { const q = holePos(id); m.makeTranslation(q.x, 0.005, q.z); holes.setMatrixAt(i, m); });
+    g.add(holes);
+    return g;
+  }
+
   update(input: SceneInput) {
     this.input = input;
     this.buildTray(input.tray);

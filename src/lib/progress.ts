@@ -79,6 +79,10 @@ export interface Progress {
   /** v4.12 : composants de la collection débloqués, avec leur date (AAAA-MM-JJ). */
   composants?: Record<string, string>;
   /** v4.13 : révision du jour. Boîtes de répétition espacée par question, et score de chaque jour de révision. */
+  /** v4.14 : la monnaie (crédits) : solde et dernières opérations. */
+  credits?: { solde: number; journal: { date: string; n: number; raison: string }[] };
+  /** v4.14 : mode versus. Matchs joués et gagnés par adversaire, meilleur temps de victoire (s). */
+  versus?: { joues: number; gagnes: number; parBot: Record<string, { joues: number; gagnes: number; best?: number }> };
   revision?: { boxes: Record<string, { b: number; due: string }>; jours: Record<string, { ok: number; n: number }> };
 }
 
@@ -316,10 +320,10 @@ export function addXpTo(p: Progress, xp: number, src: XpSource): Progress {
 }
 
 /** D'où vient l'XP : chaque épreuve compte dans sa catégorie. */
-export type XpSource = "cours" | "mission" | "defi" | "etabli" | "boss" | "challenge" | "certif" | "etape" | "carnet" | "collection" | "revision";
+export type XpSource = "cours" | "mission" | "defi" | "etabli" | "boss" | "challenge" | "certif" | "etape" | "carnet" | "collection" | "revision" | "versus";
 export const XP_SOURCES: Record<XpSource, string> = {
   cours: "Cours", mission: "Missions de schéma", defi: "Défis", etabli: "Établi 3D", boss: "Boss", challenge: "Challenges", certif: "Certifications", etape: "Étapes du fil rouge",
-  carnet: "Erreurs corrigées", collection: "Collection de composants", revision: "Révision du jour",
+  carnet: "Erreurs corrigées", collection: "Collection de composants", revision: "Révision du jour", versus: "Versus",
 };
 
 export interface Badge {

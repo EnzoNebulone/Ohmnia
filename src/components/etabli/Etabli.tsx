@@ -15,6 +15,7 @@ import { MONTAGES, type Measure, type Montage } from "@/content/niveau-1/montage
 import type { EtabliScene } from "./scene";
 import { FullscreenButton, useFullscreen } from "./fullscreen";
 import { carteEtabli } from "@/content/composants";
+import type { OppInput } from "./scene";
 
 /** Couleurs des bobines de fil (mêmes valeurs que dans la scène). */
 const WIRES: [string, string][] = [["#d33", "rouge"], ["#222", "noir"], ["#2a5bd8", "bleu"], ["#3f8a3f", "vert"], ["#e8a317", "jaune"]];
@@ -54,7 +55,14 @@ export interface MontageBoss {
   exit: string;
 }
 
-export function MontageView({ m, boss, exit }: { m: Montage; boss?: MontageBoss; /** Où mène le retour, hors parcours (challenges). */ exit?: string }) {
+/** Le mode versus : l'adversaire en face, et la victoire au premier montage complet. */
+export interface MontageVersus {
+  opp: OppInput;
+  /** Le match est fini : on ne peut plus rien poser. */
+  over: boolean;
+}
+
+export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: MontageBoss; /** Où mène le retour, hors parcours (challenges). */ exit?: string; versus?: MontageVersus }) {
   const { progress, update, award, badge, toast, erreur, corrige, decouvre } = useProgress();
   const host = useRef<HTMLDivElement>(null);
   const { ref: stage, full, toggle: toggleFull } = useFullscreen<HTMLDivElement>((w) => setMsg(w));
@@ -74,7 +82,7 @@ export function MontageView({ m, boss, exit }: { m: Montage; boss?: MontageBoss;
   const [log, setLog] = useState<Measure[]>([]);
   const [incidents, setIncidents] = useState(0);
   const [done, setDone] = useState<number | null>(null);
-  const [view, setView] = useState<"board" | "sheet">("board");
+  const [view, setView] = useState<"board" | "sheet" | "opp">("board");
   const [msg, setMsg] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const counter = useRef(0);
@@ -286,6 +294,7 @@ export function MontageView({ m, boss, exit }: { m: Montage; boss?: MontageBoss;
   useEffect(() => { scene.current?.drawScope(scopeView.v, scopeView.info, scopeView.vdiv); }, [scopeView, tick]);
 
   useEffect(() => { scene.current?.view(view); }, [view, tick]);
+  useEffect(() => { scene.current?.setOpponent(versus?.opp ?? null); }, [versus?.opp, tick]);
 
   const pick = (t: string) => {
     setPending(null);
@@ -408,7 +417,7 @@ export function MontageView({ m, boss, exit }: { m: Montage; boss?: MontageBoss;
 
   return (
     <div className="etabli">
-      <div className={`etabli-stage${impact ? " impact" : ""}${full ? " full" : ""}`} ref={stage}>
+      <div className={`etabli-stage${impact ? " impact" : ""}${full ? " full" : ""}${versus ? " vs" : ""}${versus?.over ? " vs-over" : ""}`} ref={stage}>
         <div className="etabli-canvas" ref={host} />
         <div className="etabli-top">
           <Link href={boss?.exit ?? exit ?? `/niveau/${m.level ?? 1}/etabli`} className="etabli-back" aria-label={boss ? "Abandonner le combat" : exit ? "Retour" : "Tous les montages"}>←</Link>
@@ -416,6 +425,7 @@ export function MontageView({ m, boss, exit }: { m: Montage; boss?: MontageBoss;
           {done !== null && !boss && <span className="etabli-done"><Stars n={done} /></span>}
         </div>
         {boss?.hud}
+        {versus && view !== "opp" && <button className="vs-pip" onClick={() => setView("opp")} aria-label={`Regarder ${versus.opp.name} en grand`}><span>● {versus.opp.name} · en direct</span></button>}
         <InHand hide={m.tray.hideValues} tool={tool} pending={pending} drop={() => { setTool(""); setPending(null); }} pick={(t) => { setPending(null); setTool(t); }} />
         {(tool === "tool:probe" || probes.red || probes.black) && (
           <div className="meter-hud" aria-label="Multimètre">
@@ -451,6 +461,7 @@ export function MontageView({ m, boss, exit }: { m: Montage; boss?: MontageBoss;
             <button className="btn icon" aria-label="Zoomer" onClick={() => scene.current?.zoom(0.8)}>+</button>
             <button className="btn icon" aria-label="Dézoomer" onClick={() => scene.current?.zoom(1.25)}>−</button>
             <button className="btn icon" aria-label="Recentrer" onClick={() => { setView("board"); scene.current?.view("board"); }}>⌂</button>
+            {versus && <button className="btn small" aria-pressed={view === "opp"} onClick={() => setView((v) => (v === "opp" ? "board" : "opp"))}>{view === "opp" ? "Ma plaque" : "Regarder l'adversaire"}</button>}
             <FullscreenButton full={full} toggle={toggleFull} />
           </span>
         </div>
