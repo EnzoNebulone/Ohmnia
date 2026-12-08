@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useProgress } from "./ProgressProvider";
 import { Avatar } from "./Avatar";
-import { XP_PER_LEVEL, levelOf, rankOf } from "@/lib/progress";
+import { titleOf } from "@/lib/progress";
 
-/** Barre du haut : XP et niveau, et le seul accès au profil. */
+/** Barre du haut : titre et XP, et le seul accès au profil. */
 export function Header({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean }) {
   const { progress, loaded, testMode, setTestMode } = useProgress();
-  const lv = levelOf(progress.xp);
-  const pct = ((progress.xp % XP_PER_LEVEL) / XP_PER_LEVEL) * 100;
+  const t = titleOf(progress.xp);
+  const pct = t.ratio * 100;
   const profile = progress.profile;
   return (
     <header className="topbar">
@@ -18,10 +18,10 @@ export function Header({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boo
         <span className="sr">Menu</span>
       </button>
       <div className="player">
-        <span className="lvl">Niveau {lv}</span>
+        <span className="lvl">{t.name}</span>
         <div className="xpwrap">
           <div className="xpbar"><i style={{ width: `${pct}%` }} /></div>
-          <div className="xptxt">{progress.xp} XP · encore {XP_PER_LEVEL - (progress.xp % XP_PER_LEVEL)}</div>
+          <div className="xptxt">{progress.xp} XP{t.next ? ` · ${t.next.xp - progress.xp} avant ${t.next.name}` : ""}</div>
         </div>
       </div>
       {testMode && (
@@ -33,7 +33,7 @@ export function Header({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boo
         <Link href="/profil" className="me" aria-label={profile ? `Mon profil, ${profile.name}` : "Créer mon profil"}>
           {profile ? (
             <>
-              <span className="me-txt"><b>{profile.name}</b><small>{rankOf(progress)}</small></span>
+              <span className="me-txt"><b>{profile.name}</b><small>{progress.xp} XP</small></span>
               <Avatar name={profile.name} color={profile.color} size={38} />
             </>
           ) : (

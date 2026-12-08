@@ -7,8 +7,8 @@ import { Avatar } from "./Avatar";
 import { BadgeGrid, certDate } from "./BadgeGrid";
 import { CloudPanel } from "./CloudPanel";
 import {
-  AVATAR_COLORS, EMPTY_PROGRESS, GOALS, LEVELS, TITLES, XP_PER_LEVEL, XP_SOURCES, dayKey, formatDay, levelOf, levelProgress,
-  migrate, parseDay, rankOf, skills, streak, titleOf, type Goal, type Profile, type Progress, type XpSource,
+  AVATAR_COLORS, EMPTY_PROGRESS, GOALS, LEVELS, TITLES, XP_SOURCES, dayKey, formatDay, levelProgress,
+  migrate, parseDay, skills, streak, titleOf, type Goal, type Profile, type Progress, type XpSource,
 } from "@/lib/progress";
 import { allBadges, statsOf } from "@/lib/recompenses";
 import { CONCEPTIONS, DIFFICULTES } from "@/engine/conceptions";
@@ -87,8 +87,7 @@ function ProfileView() {
   const { progress, update } = useProgress();
   const [editing, setEditing] = useState(false);
   const profile = progress.profile!;
-  const lv = levelOf(progress.xp);
-  const xpIn = progress.xp % XP_PER_LEVEL;
+  const tt = titleOf(progress.xp);
   const days = streak(progress.activeDays);
   const lp = levelProgress(progress);
   const sk = skills(progress);
@@ -114,15 +113,15 @@ function ProfileView() {
                 <Avatar name={profile.name} color={profile.color} size={104} />
                 <div>
                   <h1>{profile.name}</h1>
-                  <p className="prank">{rankOf(progress)} · niveau {lv}</p>
+                  <p className="prank">{tt.name}</p>
                   <p className="muted small">{titleOf(progress.xp).motto}</p>
                   <p className="muted">{GOALS[profile.goal]} · membre depuis le {formatDay(profile.createdAt)}</p>
                   <button className="btn" onClick={() => setEditing(true)}>Modifier le profil</button>
                 </div>
               </div>
               <div className="pxp">
-                <div className="pxp-top"><span>Niveau {lv}</span><span>{xpIn} / {XP_PER_LEVEL} XP</span></div>
-                <div className="meter"><i style={{ width: `${(xpIn / XP_PER_LEVEL) * 100}%` }} /></div>
+                <div className="pxp-top"><span>{tt.name}</span><span>{tt.next ? `${fr(tt.next.xp - progress.xp)} XP avant ${tt.next.name}` : "Titre maximal"}</span></div>
+                <div className="meter"><i style={{ width: `${tt.ratio * 100}%` }} /></div>
                 <dl className="kpis">
                   <div><dt>XP total</dt><dd>{fr(progress.xp)}</dd></div>
                   <div><dt>Série</dt><dd>{days} jour{days > 1 ? "s" : ""}</dd></div>

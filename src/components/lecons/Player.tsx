@@ -5,6 +5,8 @@ import { type Ecran, type Lecon, etoiles, juste, parseValeur } from "@/content/l
 import { Rich, Stars } from "../niveau1/ui";
 import { Schema } from "../schemas";
 import { LABS } from "./labs/index";
+import { useProgress } from "../ProgressProvider";
+import type { NouvelleErreur } from "@/lib/carnet";
 
 const KIND: Record<Ecran["k"], string> = {
   notion: "Notion",
@@ -22,12 +24,35 @@ const gated = (e: Ecran) => e.k === "qcm" || e.k === "calcul" || e.k === "exempl
 
 export interface Resultat { erreurs: number; etoiles: number }
 
+/** Une question ou un calcul raté, tel que le carnet d'erreurs le garde (l'écran se rejoue tel quel). */
+export function ecranErreur(x: Extract<Ecran, { k: "qcm" | "calcul" }>, titre: string, href?: string, kind: "lecon" | "boss" = "lecon"): NouvelleErreur {
+  const ecran = x;
+  return x.k === "qcm"
+    ? { kind, titre, detail: x.question, fix: `${x.options[x.answer]}. ${x.explain}`, href, ecran }
+    : { kind, titre, detail: x.enonce, fix: x.solution.join(" "), href, ecran };
+}
+
+/** Rejoue un écran de question ou de calcul (carnet d'erreurs). */
+export function EcranRejoue({ e, onSolved }: { e: Ecran; onSolved: () => void }) {
+  const [solved, setSolved] = useState(false);
+  const solve = () => { setSolved(true); onSolved(); };
+  if (e.k !== "qcm" && e.k !== "calcul") return null;
+  return (
+    <div className={e.schema ? "carnet-replay two" : "carnet-replay"}>
+      <div>{e.k === "qcm" ? <Qcm e={e} solved={solved} onSolved={solve} onError={() => {}} /> : <Calcul e={e} solved={solved} onSolved={solve} onError={() => {}} />}</div>
+      {e.schema && <Visual schema={e.schema} legende={e.legende} />}
+    </div>
+  );
+}
+
 /**
  * Le lecteur de leçon, en plein écran : un écran à la fois, sans défilement.
  * Les questions, calculs et labos bloquent la suite tant qu'ils ne sont pas résolus.
  */
-export function Player({ lecon, onClose, onFinish, next, libre }: {
+export function Player({ lecon, onClose, onFinish, next, libre, href }: {
   lecon: Lecon;
+  /** Lien de la leçon, pour le carnet d'erreurs. */
+  href?: string;
   /** Mode test : on peut avancer sans répondre. */
   libre?: boolean;
   onClose: () => void;
@@ -45,7 +70,12 @@ export function Player({ lecon, onClose, onFinish, next, libre }: {
   const top = useRef<HTMLDivElement>(null);
 
   const solve = useCallback((i: number) => setSolved((s) => (s.has(i) ? s : new Set(s).add(i))), []);
-  const err = useCallback(() => setErreurs((n) => n + 1), []);
+  const { erreur } = useProgress();
+  const err = useCallback(() => {
+    setErreurs((n) => n + 1);
+    const x = lecon.ecrans[idx];
+    if (x.k === "qcm" || x.k === "calcul") erreur(`lecon:${lecon.ref}#${idx}`, ecranErreur(x, `${lecon.ref} ${lecon.title}`, href));
+  }, [lecon, idx, erreur, href]);
 
   const go = useCallback((d: number) => {
     if (d > 0 && !canGo) return;

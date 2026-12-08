@@ -8,6 +8,9 @@ import { levelOpen, sectionOpen, sectionStatus, sectionsOf } from "@/lib/nextSte
 import { LAST_LEVEL, currentLevel } from "@/lib/parcours";
 import { Lock } from "./Locked";
 import { challengeStars, starsOfLevel } from "@/lib/recompenses";
+import { nbOuvertes } from "@/lib/carnet";
+import { nbCartes } from "@/lib/collection";
+import { COMPOSANTS } from "@/content/composants";
 
 /** Menu latéral : le fil rouge du parcours, chaque section à un clic. */
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -43,6 +46,14 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <Link href="/challenges" className={`nav-item${path.startsWith("/challenges") ? " on" : ""}`} aria-current={path.startsWith("/challenges") ? "page" : undefined} onClick={onNavigate}>
         <span className="lname">Challenges</span>
         <span className="lpct">{(({ stars, total }) => `${stars}/${total} ★`)(challengeStars(progress))}</span>
+      </Link>
+      <Link href="/carnet" className={`nav-item${path.startsWith("/carnet") ? " on" : ""}`} aria-current={path.startsWith("/carnet") ? "page" : undefined} onClick={onNavigate}>
+        <span className="lname">Carnet d&apos;erreurs</span>
+        {(() => { const n = nbOuvertes(progress); return <span className={`lpct${n ? " hot" : ""}`}>{n ? `${n} à revoir` : "à jour"}</span>; })()}
+      </Link>
+      <Link href="/collection" className={`nav-item${path.startsWith("/collection") ? " on" : ""}`} aria-current={path.startsWith("/collection") ? "page" : undefined} onClick={onNavigate}>
+        <span className="lname">Collection</span>
+        <span className="lpct">{nbCartes(progress)}/{COMPOSANTS.length}</span>
       </Link>
 
       <p className="nav-title">Parcours</p>

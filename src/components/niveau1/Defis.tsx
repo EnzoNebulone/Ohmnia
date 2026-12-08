@@ -63,7 +63,7 @@ type Phase = "count" | "run" | "end";
 
 /** Un défi en plein écran : décompte, questions, puis bilan. */
 export function DefiRun({ d }: { d: DefiDef }) {
-  const { progress, update, award, badge } = useProgress();
+  const { progress, update, award, badge, erreur, corrige } = useProgress();
   const [phase, setPhase] = useState<Phase>("count");
   const [count, setCount] = useState(3);
   const [left, setLeft] = useState(CHRONO);
@@ -160,6 +160,12 @@ export function DefiRun({ d }: { d: DefiDef }) {
     setCombo(c);
     const right = q.options ? q.options[q.answer] : `${fr(q.answer, digits)} ${q.unit}`;
     const text = ok ? (c >= 3 ? `Juste · combo ×${c} !` : "Juste.") : `Raté : c'était ${right}.`;
+    // Le carnet d'erreurs : un modèle raté y entre ; réussi plus tard, il en sort.
+    if (q.tpl) {
+      const key = `defi:${q.tpl}`;
+      if (ok) corrige(key);
+      else erreur(key, { kind: "defi", titre: d.title, detail: q.text, fix: `C'était ${right}.${q.explain ? ` ${q.explain}` : ""}`, href: `/niveau/${level}/defi?d=${d.id}`, tpl: q.tpl });
+    }
     const n = asked + 1;
     setAsked(n);
     if (d.mode === "serie") {

@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.12.0
+
+Carnet d'erreurs, collection de composants, et un en-tête plus clair.
+
+- **Carnet d'erreurs** (menu « Carnet d'erreurs ») : chaque mauvaise réponse de leçon, de quiz de section, de défi ou de quiz de boss, chaque mission ratée, chaque panne sur l'établi (LED grillée, court-circuit, fusible…) et chaque vie perdue contre un boss y est notée une fois, avec la correction, le nombre de fois et la date. Les questions se rejouent sur place (les défis avec de nouvelles valeurs) : réussie, l'erreur est corrigée et rapporte 10 XP. Une mission, un montage ou un boss sort du carnet dès qu'il est réussi. Refaite, une erreur corrigée revient.
+- **Collection de composants** (menu « Collection ») : 24 cartes pour les composants du niveau 1, communes, rares et épiques. Une carte se gagne la première fois que tu poses le composant dans un schéma ou sur l'établi 3D (+25 XP) ; les composants des missions déjà réussies sont acquis d'office. Chaque carte retournée donne le rôle, les valeurs, le sens de branchement, le piège classique et l'usage dans la radio.
+- **9 badges** en deux catégories nouvelles, Carnet d'erreurs et Collection. Le profil compte aussi l'XP des erreurs corrigées et des cartes.
+- **En-tête** : plus de « Niveau 11 » qui prêtait à confusion avec les niveaux du cours. L'en-tête, le tableau de bord et le profil montrent le titre, l'XP et ce qu'il manque pour le titre suivant. Changer de titre se fête comme une étape.
+
 ## 4.11.0
 
 Chaque épreuve récompense : XP, étoiles, badges, titres et statistiques.

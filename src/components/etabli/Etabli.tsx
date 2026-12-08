@@ -14,6 +14,7 @@ import { LEDS, type LedColor } from "@/engine/leds";
 import { MONTAGES, type Measure, type Montage } from "@/content/niveau-1/montages";
 import type { EtabliScene } from "./scene";
 import { FullscreenButton, useFullscreen } from "./fullscreen";
+import { carteEtabli } from "@/content/composants";
 
 /** Couleurs des bobines de fil (mêmes valeurs que dans la scène). */
 const WIRES: [string, string][] = [["#d33", "rouge"], ["#222", "noir"], ["#2a5bd8", "bleu"], ["#3f8a3f", "vert"], ["#e8a317", "jaune"]];
@@ -54,7 +55,7 @@ export interface MontageBoss {
 }
 
 export function MontageView({ m, boss, exit }: { m: Montage; boss?: MontageBoss; /** Où mène le retour, hors parcours (challenges). */ exit?: string }) {
-  const { progress, update, award, badge, toast } = useProgress();
+  const { progress, update, award, badge, toast, erreur, corrige, decouvre } = useProgress();
   const host = useRef<HTMLDivElement>(null);
   const { ref: stage, full, toggle: toggleFull } = useFullscreen<HTMLDivElement>((w) => setMsg(w));
   const [impact, setImpact] = useState(0);
@@ -79,6 +80,7 @@ export function MontageView({ m, boss, exit }: { m: Montage; boss?: MontageBoss;
   const counter = useRef(0);
   const seen = useRef(new Set<string>());
   const bossRef = useRef(boss);
+  const exitRef = useRef(exit);
   useEffect(() => { bossRef.current = boss; });
 
   const tray = useMemo(() => ({ ...m.tray, resistors: m.tray.resistors === "E12" ? E12_TRAY : m.tray.resistors }), [m]);
@@ -170,7 +172,8 @@ export function MontageView({ m, boss, exit }: { m: Montage; boss?: MontageBoss;
     setIncidents((n) => n + 1);
     toast(text);
     bossRef.current?.onIncident(text);
-  }, [toast]);
+    if (!bossRef.current) erreur(`etabli:${m.id}`, { kind: "etabli", titre: m.title, detail: text, fix: m.tips[0], href: exitRef.current ?? `/niveau/${m.level ?? 1}/etabli?m=${m.id}` });
+  }, [toast, erreur, m.id, m.title, m.tips, m.level]);
 
   // Conséquences physiques : LED grillée, résistance qui chauffe, court-circuit.
   useEffect(() => {
@@ -258,6 +261,7 @@ export function MontageView({ m, boss, exit }: { m: Montage; boss?: MontageBoss;
     if (!allOk) { setMsg("Tous les contrôles de la fiche ne sont pas encore verts."); setView("sheet"); return; }
     setDone(stars);
     if (boss) { boss.onDone(); return; }
+    corrige(`etabli:${m.id}`);
     const prev = progress.montages[m.id] ?? 0;
     update((p) => ({ ...p, montages: { ...p.montages, [m.id]: Math.max(p.montages[m.id] ?? 0, stars) } }));
     if (stars > prev) award((stars - prev) * m.xpPerStar, `montage ${m.title}`, exit ? "challenge" : "etabli");
@@ -367,6 +371,7 @@ export function MontageView({ m, boss, exit }: { m: Montage; boss?: MontageBoss;
         const col = Number(h.slice(1));
         const rating = Number(tool.split(":")[2]);
         setBoard((b) => ({ ...b, parts: [...b.parts, { id: `u${++counter.current}`, kind: "relay", a: `e${col}`, b: `f${col}`, rating }] }));
+        decouvre(["relais"]);
         setMsg(`Relais ${rating} V posé : bobine en e${col} et f${col}, contact COM en e${col + 3} et NO (travail) en f${col + 3}. Survole ses broches pour les voir.`);
         return;
       }
@@ -392,6 +397,8 @@ export function MontageView({ m, boss, exit }: { m: Montage; boss?: MontageBoss;
         : { id, kind: "led", a: pending, b: h, color: value as LedColor };
       if (part.kind !== "wire" && part.kind !== "transistor" && part.role !== "pot" && stripOf(part.a) === stripOf(part.b)) setMsg("Attention : les deux pattes sont dans la même bande, le composant est court-circuité.");
       setBoard((b) => ({ ...b, parts: [...b.parts, part] }));
+      const carte = carteEtabli(part);
+      if (carte) decouvre([carte]);
       setPending(null);
     },
   };

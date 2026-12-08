@@ -74,6 +74,35 @@ export interface Progress {
   lecons?: Record<string, number>;
   /** v4.11 : XP gagnée par catégorie d'épreuve (depuis la v4.11 seulement). */
   xpBy?: Partial<Record<XpSource, number>>;
+  /** v4.12 : le carnet d'erreurs, par clé (« defi:tpl », « lecon:1.2.3#4 », « mission:id »…). */
+  erreurs?: Record<string, Erreur>;
+  /** v4.12 : composants de la collection débloqués, avec leur date (AAAA-MM-JJ). */
+  composants?: Record<string, string>;
+}
+
+export type ErreurKind = "defi" | "lecon" | "mission" | "etabli" | "boss";
+
+/** Une erreur notée au carnet : ce qui s'est passé, la correction, et de quoi la rejouer. */
+export interface Erreur {
+  kind: ErreurKind;
+  /** L'épreuve : titre du défi, de la leçon, de la mission… */
+  titre: string;
+  /** Ce qui s'est passé (la question posée, la panne). */
+  detail: string;
+  /** La bonne réponse ou la correction. */
+  fix?: string;
+  /** Lien pour rejouer l'épreuve. */
+  href?: string;
+  /** Défi : modèle de question, pour en tirer une variante. */
+  tpl?: string;
+  /** Leçon : l'écran de question ou de calcul, rejouable tel quel. */
+  ecran?: unknown;
+  first: string;
+  last: string;
+  /** Nombre de fois où l'erreur a été faite. */
+  n: number;
+  /** Date où elle a été corrigée (rejouée avec succès). */
+  ok?: string;
 }
 
 export interface CourseState {
@@ -279,10 +308,16 @@ export function titleOf(xp: number): { name: string; motto: string; index: numbe
 /** Le titre affiché sous le nom. */
 export const rankOf = (p: Progress): string => titleOf(p.xp).name;
 
+/** Ajoute de l'XP en la rangeant dans sa catégorie. */
+export function addXpTo(p: Progress, xp: number, src: XpSource): Progress {
+  return { ...p, xp: p.xp + xp, xpBy: { ...(p.xpBy ?? {}), [src]: (p.xpBy?.[src] ?? 0) + xp } };
+}
+
 /** D'où vient l'XP : chaque épreuve compte dans sa catégorie. */
-export type XpSource = "cours" | "mission" | "defi" | "etabli" | "boss" | "challenge" | "certif" | "etape";
+export type XpSource = "cours" | "mission" | "defi" | "etabli" | "boss" | "challenge" | "certif" | "etape" | "carnet" | "collection";
 export const XP_SOURCES: Record<XpSource, string> = {
   cours: "Cours", mission: "Missions de schéma", defi: "Défis", etabli: "Établi 3D", boss: "Boss", challenge: "Challenges", certif: "Certifications", etape: "Étapes du fil rouge",
+  carnet: "Erreurs corrigées", collection: "Collection de composants",
 };
 
 export interface Badge {
