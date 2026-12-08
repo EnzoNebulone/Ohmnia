@@ -139,9 +139,19 @@ export class EtabliScene {
   private down = { x: 0, y: 0 };
   private disposed = false;
   // Résolution adaptative : on baisse la définition du rendu tant que l'image n'est pas fluide.
-  private scale = 1;
-  private maxScale = 1;
-  private ceiling = Infinity;
+  /** Les paliers de qualité, du plus beau au plus léger. La définition, elle, ne baisse jamais : les textes restent nets. */
+  private levels: { shadows: boolean; reflets: boolean; details: boolean }[] = [
+    { shadows: true, reflets: true, details: true },
+    { shadows: false, reflets: true, details: true },
+    { shadows: false, reflets: false, details: true },
+    { shadows: false, reflets: false, details: false },
+  ];
+  private level = 0;
+  /** Paliers qui ont ramé, et quand : on n'y remonte qu'après 30 s (un à-coup passager ne bride pas tout le match). */
+  private banned = new Map<number, number>();
+  private hemi!: THREE.HemisphereLight;
+  private envMap: THREE.Texture | null = null;
+  private aniso = 4;
   private perf = { frames: 0, since: performance.now(), last: performance.now(), good: 0, fps: 0 };
   private meter: HTMLDivElement | null = null;
   private born = performance.now();
@@ -177,9 +187,10 @@ export class EtabliScene {
 
   constructor(private host: HTMLElement, private ev: SceneEvents) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    this.maxScale = Math.min(window.devicePixelRatio || 1, 2);
-    this.scale = this.maxScale;
-    this.renderer.setPixelRatio(this.scale);
+    // Toujours la pleine définition de l'écran : quand l'image rame, on retire des détails (ombres, reflets, objets
+    // du décor), jamais de la netteté.
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.aniso = this.renderer.capabilities.getMaxAnisotropy();
     this.renderer.shadowMap.enabled = true;
     // Ombres calculées une seule fois par image (pas pour l'incrustation de l'adversaire), filtrage PCF simple.
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -199,10 +210,11 @@ export class EtabliScene {
 
     this.scene.background = new THREE.Color(0x0f0f10);
     const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environment = this.envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.5;
     this.scene.fog = new THREE.Fog(0x0f0f10, 110, 200);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x303034, 1.4));
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x303034, 1.4);
+    this.scene.add(this.hemi);
     const sun = new THREE.DirectionalLight(0xffffff, 2.2);
     sun.position.set(-20, 40, 18);
     sun.castShadow = true;
@@ -214,14 +226,16 @@ export class EtabliScene {
     this.holeIds = allHoles();
     this.holes = this.buildBoard();
     this.buildMeter();
-    Object.assign(this.lcdCanvas, { width: 256, height: 128 });
+    // Les écritures d'abord : écran du multimètre, fiche et étiquettes en double définition, filtrage anisotrope maximal.
+    Object.assign(this.lcdCanvas, { width: 512, height: 256 });
     this.lcdTex = new THREE.CanvasTexture(this.lcdCanvas);
+    this.lcdTex.anisotropy = this.aniso;
     (this.scene.getObjectByName("lcd") as THREE.Mesh).material = new THREE.MeshBasicMaterial({ map: this.lcdTex, toneMapped: false });
     this.buildBattery();
     this.buildCutter();
-    Object.assign(this.sheetCanvas, { width: 600, height: 792 });
+    Object.assign(this.sheetCanvas, { width: 1200, height: 1584 });
     this.sheetTex = new THREE.CanvasTexture(this.sheetCanvas);
-    this.sheetTex.anisotropy = 8;
+    this.sheetTex.anisotropy = this.aniso;
     this.buildSheet();
     this.scene.add(this.partsGroup, this.probesGroup, this.trayGroup, this.previewGroup, this.scopeProbes);
     this.fx = new Fx(this.scene);
@@ -317,8 +331,8 @@ export class EtabliScene {
   }
 
   /**
-   * Mesure la fluidité chaque seconde et règle la définition du rendu : en dessous de 50 images/s, elle baisse
-   * (jusqu'à 50 %) ; si tout est fluide depuis 4 s, elle remonte d'un cran, sans dépasser un cran qui a déjà ramé.
+   * Mesure la fluidité chaque seconde : en dessous de 50 images/s, on descend d'un palier de qualité ; si tout est
+   * fluide depuis 4 s, on remonte d'un palier, sans revenir avant 30 s sur un palier qui a ramé.
    */
   private adapt(now: number) {
     const p = this.perf;
@@ -333,29 +347,39 @@ export class EtabliScene {
     p.since = now;
     p.fps = fps;
     // On vise au moins 50 images/s (l'écran en affiche 60, ou plus sur un écran 120/144 Hz).
-    const target = 50;
-    let next = this.scale;
-    if (fps < target * 0.8 && this.scale <= 0.5 && this.renderer.shadowMap.enabled) {
-      // Déjà au plus bas et toujours saccadé : on coupe les ombres portées (une seule recompilation).
-      this.renderer.shadowMap.enabled = false;
-      this.scene.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) m.needsUpdate = true; });
-    } else if (fps < target && this.scale > 0.5) {
-      this.ceiling = Math.min(this.ceiling, this.scale);
-      // Le nombre de pixels suit le carré de la définition : on vise directement la cadence voulue, par paliers.
-      next = Math.max(0.5, this.scale * Math.min(0.9, Math.max(0.6, Math.sqrt(fps / target))));
+    if (fps < 50 && this.level < this.levels.length - 1) {
+      this.banned.set(this.level, now);
+      this.setLevel(this.level + 1);
       p.good = 0;
-    } else if (fps >= 57) {
-      if (++p.good >= 4 && this.scale < Math.min(this.maxScale, this.ceiling - 0.01)) {
-        next = Math.min(this.maxScale, this.ceiling - 0.01, this.scale + 0.15);
-        p.good = 0;
-      }
+    } else if (fps >= 57 && this.level > 0 && now - (this.banned.get(this.level - 1) ?? -Infinity) > 30_000) {
+      if (++p.good >= 4) { this.setLevel(this.level - 1); p.good = 0; }
     } else p.good = 0;
-    if (Math.abs(next - this.scale) > 0.01) {
-      this.scale = next;
-      this.renderer.setPixelRatio(next);
-      this.resize();
+    this.applyDetails(); // un poste ou un décor reconstruit depuis : on lui applique le palier
+    this.paintMeter();
+  }
+
+  private paintMeter() {
+    if (!this.meter) return;
+    const l = this.levels[this.level], yn = (b: boolean) => (b ? "oui" : "non");
+    this.meter.textContent = `${Math.round(this.perf.fps)} img/s · ombres ${yn(l.shadows)} · reflets ${yn(l.reflets)} · décor ${yn(l.details)}`;
+  }
+
+  private applyDetails() {
+    const on = this.levels[this.level].details;
+    this.scene.traverse((o) => { if (o.userData.detail) o.visible = on; });
+  }
+
+  private setLevel(n: number) {
+    const l = this.levels[n];
+    this.level = n;
+    if (l.shadows !== this.renderer.shadowMap.enabled) {
+      this.renderer.shadowMap.enabled = l.shadows;
+      this.scene.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) m.needsUpdate = true; });
     }
-    if (this.meter) this.meter.textContent = `${Math.round(fps)} img/s · rendu ${Math.round((this.scale / this.maxScale) * 100)} %`;
+    // Sans reflets, la lumière d'ambiance compense pour garder les mêmes couleurs.
+    this.scene.environment = l.reflets ? this.envMap : null;
+    this.hemi.intensity = l.reflets ? 1.4 : 2.1;
+    this.applyDetails();
   }
 
   /** Affiche ou masque le compteur d'images par seconde (Maj + F). */
@@ -601,19 +625,27 @@ export class EtabliScene {
   }
 
   private label(text: string, x: number, z: number, size: number, color = "#666") {
+    const font = "bold 88px sans-serif";
+    const probe = document.createElement("canvas").getContext("2d")!;
+    probe.font = font;
+    const real = Math.max(1, (probe.measureText(text).width + 20) / 128);
+    // Même hauteur de lettres pour tous les textes courts ; les longs (« CTN10kΩ ») s'élargissent un peu,
+    // puis se resserrent plutôt que de rapetisser jusqu'à l'illisible.
+    const h = size / Math.min(Math.max(1, text.length * 0.62), 1.9);
+    const w = Math.min(h * real, size);
     const cv = document.createElement("canvas");
-    const aspect = Math.max(1, text.length * 0.62);
-    cv.height = 64;
-    cv.width = Math.round(64 * aspect);
+    cv.height = 128;
+    cv.width = Math.round((128 * w) / h);
     const ctx = cv.getContext("2d")!;
     ctx.fillStyle = color;
-    ctx.font = "bold 44px sans-serif";
+    ctx.font = font;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, cv.width / 2, 34);
+    ctx.fillText(text, cv.width / 2, 68, cv.width - 12);
     const tex = new THREE.CanvasTexture(cv);
-    tex.anisotropy = 4;
-    const s = new THREE.Mesh(new THREE.PlaneGeometry(size, size / aspect), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+    tex.anisotropy = this.aniso;
+    // Sans écriture de profondeur : le bord transparent d'une étiquette ne mange plus sa voisine.
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
     s.rotation.x = -Math.PI / 2;
     s.position.set(x, 0.02, z);
     return s;
@@ -622,6 +654,7 @@ export class EtabliScene {
   private drawLcd(text: string) {
     const c = this.lcdCanvas;
     const x = c.getContext("2d")!;
+    x.setTransform(2, 0, 0, 2, 0, 0); // dessiné en 256 × 128, stocké en double définition
     x.fillStyle = "#b9c79a";
     x.fillRect(0, 0, 256, 128);
     x.fillStyle = "#17220f";
@@ -1377,6 +1410,7 @@ export class EtabliScene {
   private drawSheet(s: SceneInput["sheet"]) {
     const c = this.sheetCanvas;
     const x = c.getContext("2d")!;
+    x.setTransform(2, 0, 0, 2, 0, 0); // dessinée en 600 × 792, stockée en double définition
     x.textAlign = "left";
     x.fillStyle = "#f4f1e8";
     x.fillRect(0, 0, 600, 792);

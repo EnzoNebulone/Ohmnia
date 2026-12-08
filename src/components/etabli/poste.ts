@@ -220,6 +220,9 @@ export function buildDecor(id: string): THREE.Group {
       break;
     }
   }
+  // Tout sauf le mur lui-même est un détail : l'établi peut le masquer quand l'image rame (les lumières restent,
+  // en retirer une recompilerait tous les shaders).
+  for (const o of g.children) if (o !== wall && o instanceof THREE.Mesh) o.userData.detail = true;
   return g;
 }
 

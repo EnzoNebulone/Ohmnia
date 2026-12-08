@@ -113,7 +113,7 @@ export function buildTrophees(t: Trophees): THREE.Group {
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 16; // plafonné par la carte graphique
   const g = new THREE.Group();
   const board = new THREE.Mesh(new THREE.PlaneGeometry(TROPHEES_W, TROPHEES_H), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
   const back = new THREE.Mesh(new THREE.BoxGeometry(TROPHEES_W + 3, TROPHEES_H + 3, 1.2), new THREE.MeshStandardMaterial({ color: 0x0f0f10, roughness: 0.6 }));
