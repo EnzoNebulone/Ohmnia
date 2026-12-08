@@ -42,7 +42,15 @@ describe("fil conducteur", () => {
   it("une étape déjà réussie reste ouverte même plus loin dans le fil", () => {
     const p = { ...EMPTY_PROGRESS, missions: { "alarme-portiere": 3 } };
     expect(access(p, "mission", "alarme-portiere").open).toBe(true);
-    expect(pathState(p).find((s) => s.node.id === "mission-alarme-portiere")!.status).toBe("done");
+    // Mais le chemin ne l'allume pas en vert tant que le fil ne l'a pas atteinte.
+    expect(pathState(p).find((s) => s.node.id === "mission-alarme-portiere")!.status).toBe("locked");
+    expect(currentIndex(p)).toBe(0);
+  });
+  it("aucune étape verte au-delà d'une étape encore à faire", () => {
+    const p = { ...EMPTY_PROGRESS, missions: { veilleuse: 3, "sch-torche": 2 }, montages: { "mesure-pile": 2 }, defiRecords: { ohm: 9 } };
+    const st = pathState(p);
+    expect(st.filter((s) => s.status === "done")).toEqual([]);
+    expect(st.filter((s) => s.status === "current").map((s) => s.node.id)).toEqual(["cours-1"]);
   });
   it("tout valider mène à la certification", () => {
     expect(currentIndex(everything)).toBe(levelNodes(1).length - 1);

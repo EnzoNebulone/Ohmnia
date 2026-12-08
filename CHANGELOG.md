@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.9.0
+
+Le tableau de bord devient un seul grand fil rouge, de niveau en niveau.
+
+- **Un fil rouge continu** : la liste des niveaux disparaît. Une seule route part du premier cours, traverse chaque chapitre et son boss, monte à la certification, franchit la porte du niveau suivant, et ainsi de suite jusqu'aux niveaux à venir. En arrivant, la page se place sur l'étape en cours.
+- **Chemin aéré et en relief** : étapes plus espacées et plus grandes, route en relief avec son marquage (vert quand c'est fait, marquage jaune qui défile là où tu avances), hexagones en prismes posés sur le sol avec leur ombre, panneau de chapitre sur la route, portes de niveau à bandes jaunes et noires. Chaque tronçon se déplie en entrant à l'écran.
+- **Couleurs justes** : une étape réussie dans une ancienne version ne s'allume plus en vert au milieu d'un chemin encore gris. Elle compte quand le fil arrive jusqu'à elle (elle reste rejouable). Une ligne de sommets facultatifs ne passe plus au vert sans qu'on les ait faits.
+- **Boutons centrés** : le texte des boutons-liens (« Ouvrir le cours », « Lancer le défi »…) est centré, et plus rien n'est souligné. Les boss portent une étiquette propre, sans cadre.
+- **Onglet Boss dans le menu** : sous chaque niveau, à côté de Cours, Missions, Défi et Établi 3D, avec le compte des boss battus.
+
 ## 4.8.0
 
 Une nouvelle page **Challenges**, ouverte depuis le menu latéral : de gros montages sans corrigé imposé.
