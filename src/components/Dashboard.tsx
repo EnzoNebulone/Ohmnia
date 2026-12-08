@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useProgress } from "./ProgressProvider";
-import { streak, titleOf } from "@/lib/progress";
+import { dayKey, streak, titleOf } from "@/lib/progress";
+import { REVISION_TAILLE, XP_BONNE, XP_FINIE, XP_PARFAITE, revisionFaite, serieRevision } from "@/lib/revision";
+import { nbOuvertes } from "@/lib/carnet";
+import { RadioVivante } from "./RadioVivante";
 import { nextStep } from "@/lib/nextStep";
 import { Chemin } from "./Chemin";
 import { LAST_LEVEL, currentLevel, pathState } from "@/lib/parcours";
@@ -42,6 +45,23 @@ export function Dashboard() {
           <div><dt>{title.next ? `${title.next.name} dans` : "XP"}</dt><dd>{title.next ? title.next.xp - progress.xp : progress.xp} XP</dd></div>
           <div><dt>Série</dt><dd>{days} jour{days > 1 ? "s" : ""}</dd></div>
         </dl>
+
+        <div className="dash-daily">
+          <Link href="/revision" className={`daily-card${revisionFaite(progress) ? " done" : ""}`}>
+            <small>Révision du jour</small>
+            <b>{revisionFaite(progress) ? `Faite · ${progress.revision!.jours[dayKey()].ok}/${progress.revision!.jours[dayKey()].n}` : `${REVISION_TAILLE} questions · 5 minutes`}</b>
+            <span className="muted small">{revisionFaite(progress) ? `Série de ${serieRevision(progress)} jour${serieRevision(progress) > 1 ? "s" : ""}. Reviens demain pour la suivante.` : `${nbOuvertes(progress)} erreur${nbOuvertes(progress) > 1 ? "s" : ""} au carnet, et des rappels de ce que tu as vu. Jusqu'à ${REVISION_TAILLE * XP_BONNE + XP_FINIE + XP_PARFAITE} XP.`}</span>
+            <span className="daily-go">{revisionFaite(progress) ? "Revoir" : "Réviser →"}</span>
+          </Link>
+          <Link href="/carnet" className="daily-card">
+            <small>Carnet d&apos;erreurs</small>
+            <b>{nbOuvertes(progress)} à revoir</b>
+            <span className="muted small">Chaque erreur, avec sa correction. Rejoue-la pour la corriger.</span>
+            <span className="daily-go">Ouvrir →</span>
+          </Link>
+        </div>
+
+        <RadioVivante />
 
         <section className="dash-fil" aria-label="Le fil rouge, de niveau en niveau">
           <div className="dash-fil-head">

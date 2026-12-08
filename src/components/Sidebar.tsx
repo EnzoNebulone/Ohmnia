@@ -9,6 +9,7 @@ import { LAST_LEVEL, currentLevel } from "@/lib/parcours";
 import { Lock } from "./Locked";
 import { challengeStars, starsOfLevel } from "@/lib/recompenses";
 import { nbOuvertes } from "@/lib/carnet";
+import { revisionFaite } from "@/lib/revision";
 import { nbCartes } from "@/lib/collection";
 import { COMPOSANTS } from "@/content/composants";
 
@@ -46,6 +47,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <Link href="/challenges" className={`nav-item${path.startsWith("/challenges") ? " on" : ""}`} aria-current={path.startsWith("/challenges") ? "page" : undefined} onClick={onNavigate}>
         <span className="lname">Challenges</span>
         <span className="lpct">{(({ stars, total }) => `${stars}/${total} ★`)(challengeStars(progress))}</span>
+      </Link>
+      <Link href="/revision" className={`nav-item${path.startsWith("/revision") ? " on" : ""}`} aria-current={path.startsWith("/revision") ? "page" : undefined} onClick={onNavigate}>
+        <span className="lname">Révision du jour</span>
+        {revisionFaite(progress) ? <span className="lpct">faite ✓</span> : <span className="lpct hot">à faire</span>}
       </Link>
       <Link href="/carnet" className={`nav-item${path.startsWith("/carnet") ? " on" : ""}`} aria-current={path.startsWith("/carnet") ? "page" : undefined} onClick={onNavigate}>
         <span className="lname">Carnet d&apos;erreurs</span>

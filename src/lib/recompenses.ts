@@ -3,6 +3,7 @@
  * et statistiques du profil. Tout se calcule à partir de la progression enregistrée.
  */
 import { COMPOSANTS } from "@/content/composants";
+import { joursRevision, serieRevision } from "./revision";
 import { LECONS_1 } from "@/content/lecons/niveau-1";
 import { CONCEPTIONS } from "@/engine/conceptions";
 import { MONTAGES } from "@/content/niveau-1/montages";
@@ -180,6 +181,12 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "carnet-10", cat: "carnet", name: "Correcteur", description: "Corriger 10 erreurs du carnet", prog: (p) => n(fixed(p), 10) },
   { id: "carnet-30", cat: "carnet", name: "Plus jamais ça", description: "Corriger 30 erreurs du carnet", prog: (p) => n(fixed(p), 30) },
   { id: "carnet-tetu", cat: "carnet", name: "Revanche", description: "Corriger une erreur faite au moins 3 fois", prog: (p) => n(Object.values(p.erreurs ?? {}).some((e) => e.ok && e.n >= 3) ? 1 : 0, 1) },
+  // Révision du jour.
+  { id: "revision-1", cat: "carnet", name: "Première révision", description: "Finir une révision du jour", prog: (p) => n(joursRevision(p), 1) },
+  { id: "revision-serie-3", cat: "carnet", name: "Trois jours de suite", description: "Réviser 3 jours d'affilée", prog: (p) => n(serieRevision(p), 3) },
+  { id: "revision-serie-7", cat: "carnet", name: "Une semaine sans trou", description: "Réviser 7 jours d'affilée", prog: (p) => n(serieRevision(p), 7) },
+  { id: "revision-30", cat: "carnet", name: "Mémoire d'éléphant", description: "Réviser 30 jours au total", prog: (p) => n(joursRevision(p), 30) },
+  { id: "revision-parfaite", cat: "carnet", name: "Rien n'a fui", description: "Une révision du jour sans faute", prog: (p) => n(Object.values(p.revision?.jours ?? {}).some((j) => j.n > 0 && j.ok === j.n) ? 1 : 0, 1) },
   // Collection.
   { id: "collec-1", cat: "collection", name: "Première carte", description: "Découvrir un composant", prog: (p) => n(cards(p), 1) },
   { id: "collec-8", cat: "collection", name: "Tiroir bien rempli", description: "Découvrir 8 composants", prog: (p) => n(cards(p), 8) },

@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.13.0
+
+Révision du jour et radio vivante.
+
+- **Révision du jour** (menu, et carte en tête du tableau de bord) : 8 questions par jour, tirées de ce que tu as déjà vu. D'abord jusqu'à 4 erreurs du carnet, puis les questions dont le rappel tombe aujourd'hui, puis des questions neuves de tes leçons faites et de tes défis joués (les défis avec de nouvelles valeurs). Répétition espacée : une bonne réponse repousse le rappel (1, 2, 4, 8, 16 puis 32 jours), une erreur le ramène au lendemain et part au carnet. 5 XP par bonne réponse, 30 XP pour la révision finie, 20 XP de plus sans faute, une fois par jour. Le tirage ne change pas dans la journée. Série de jours de révision.
+- **Radio vivante** (tableau de bord) : la radio AM se dessine module par module, un par boss du niveau 1 battu (antenne, boîtier, façade, cadran, accord, volume et voyant, indicateur de signal, et à l'intérieur l'alimentation, la liaison RC et le récepteur). Une pièce en pointillés mène à son boss. Une fois le niveau 1 certifié, on l'allume et on l'écoute pour de vrai : du souffle entre les stations, une mélodie sur Radio Labo (1 070 kHz) et un indicatif en morse sur Radio Lingua (1 430 kHz), tout le son étant produit par le navigateur.
+- **5 badges de révision** (série de 3 et 7 jours, 30 jours, révision sans faute).
+
 ## 4.12.0
 
 Carnet d'erreurs, collection de composants, et un en-tête plus clair.
