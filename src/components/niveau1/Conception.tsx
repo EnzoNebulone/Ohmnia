@@ -330,7 +330,7 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
     challenge?.onGrade?.(g.stars);
     const prev = progress.missions[m.id] ?? 0;
     update((p) => ({ ...p, tries: { ...p.tries, [m.id]: (p.tries[m.id] ?? 0) + 1 }, missions: { ...p.missions, [m.id]: Math.max(p.missions[m.id] ?? 0, g.stars) } }));
-    if (g.stars > prev) award((g.stars - prev) * m.xpPerStar, `schéma ${m.title}`);
+    if (g.stars > prev) award((g.stars - prev) * m.xpPerStar, `schéma ${m.title}`, challenge ? "challenge" : "mission");
     if (g.stars >= 1) badge("lumiere");
     if (g.stars === 3) badge("parfait");
     const missions = { ...progress.missions, [m.id]: Math.max(prev, g.stars) };

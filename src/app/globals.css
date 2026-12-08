@@ -783,7 +783,7 @@ a.tree-node:hover{border-color:var(--c3)}
 /* v4.9 : liens-boutons centrés, jamais soulignés. */
 a{text-decoration:none}
 a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;line-height:1.2;text-decoration:none}
-:where(p,li) > a:not([class]){text-decoration:underline;text-underline-offset:3px}
+.fiche p > a:not([class]),.lp p > a:not([class]){text-decoration:underline;text-underline-offset:3px}
 
 /* v4.9 : le grand fil rouge du tableau de bord, une seule route de niveau en niveau, en relief. */
 .dash-fil{margin-top:28px}
@@ -958,3 +958,43 @@ a.ch-phase:hover{border-color:var(--c3);transform:translateY(-2px)}
 .hud-brief-top .hud-btn{flex:none;margin:-4px -6px 0 0}
 .hud-brief-tab{top:64px;right:12px;padding:8px 14px;border-radius:999px;font-weight:700;font-size:14px;color:var(--c3);cursor:pointer}
 .hud-brief-tab:hover{border-color:var(--c3)}
+
+/* v4.11 : titres, badges par catégorie, statistiques. */
+.side-title{display:grid;gap:4px;padding:12px 14px;margin-bottom:10px;border-radius:12px;background:linear-gradient(180deg,#232327,#18181b);border:1px solid #3a3a40;color:var(--ink);position:relative;overflow:hidden}
+.side-title::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:repeating-linear-gradient(135deg,#ffc700 0 8px,#0f0f10 8px 16px)}
+.side-title small{margin-top:2px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c3)}
+.side-title b{font:700 20px/1.1 var(--font-title),sans-serif}
+.side-title em{font-style:normal;font-size:12px;color:var(--mut)}
+.side-title:hover{border-color:var(--c3)}
+.badge-cat{margin-top:22px}
+.badge-cat h3{display:flex;gap:10px;align-items:baseline}
+.badge-cat h3 small{font:600 14px var(--font-text),sans-serif}
+.bd-prog{display:flex;align-items:center;gap:8px;margin-top:6px}.bd-prog .meter{flex:1}
+.bd-prog em{font-style:normal;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.bd.off{opacity:.6}
+.stat-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:14px}
+.stat-group{padding:16px 18px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.stat-group h3{margin-bottom:8px;color:var(--c3)}
+.stat-group dl{margin:0;display:grid;gap:10px}
+.stat-group dl div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline}
+.stat-group dt{font-size:14px;color:var(--mut)}
+.stat-group dd{margin:0;font:700 20px var(--font-title),sans-serif;font-variant-numeric:tabular-nums}
+.stat-group dl .meter{grid-column:1/-1}
+.titles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;margin-top:14px;align-items:start}
+.title-now{padding:20px;border-radius:16px;background:linear-gradient(180deg,#222226,#141416);border:1px solid #3a3a40;display:grid;gap:6px}
+.title-now small{font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:12px;color:var(--c3)}
+.title-now>b{font:700 34px/1.05 var(--font-title),sans-serif}
+.title-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.title-list li{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);color:var(--mut);font-size:14px}
+.title-list li em{font-style:normal;font-variant-numeric:tabular-nums}
+.title-list li.got{color:var(--ink);border-color:#3a3a40}
+.title-list li.got span::before{content:"✓ ";color:var(--ok)}
+.title-list li.now{background:var(--c3);color:#0f0f10;border-color:var(--c3);font-weight:700}
+.xp-src{display:grid;gap:8px;margin-top:12px;max-width:720px}
+.xp-row{display:grid;grid-template-columns:200px 1fr 70px;gap:12px;align-items:center}
+.xp-row b{text-align:right;font-variant-numeric:tabular-nums}
+.boss-stars{display:flex;gap:8px;align-items:center;justify-content:center}
+@media(max-width:700px){.titles{grid-template-columns:1fr}.xp-row{grid-template-columns:120px 1fr 56px}}
+/* Cartes de boss : le texte en colonne, sans le filet de .card-meta qui soulignait le nom. */
+.boss-card a > span:last-child{display:grid;gap:4px;justify-items:start}
+.boss-card .card-meta{border-top:0;padding-top:0;margin-top:0}

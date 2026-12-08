@@ -7,9 +7,10 @@ import { Avatar } from "./Avatar";
 import { BadgeGrid, certDate } from "./BadgeGrid";
 import { CloudPanel } from "./CloudPanel";
 import {
-  AVATAR_COLORS, BADGES, EMPTY_PROGRESS, GOALS, LEVELS, XP_PER_LEVEL, dayKey, formatDay, levelOf, levelProgress,
-  migrate, parseDay, rankOf, skills, streak, type Goal, type Profile,
+  AVATAR_COLORS, EMPTY_PROGRESS, GOALS, LEVELS, TITLES, XP_PER_LEVEL, XP_SOURCES, dayKey, formatDay, levelOf, levelProgress,
+  migrate, parseDay, rankOf, skills, streak, titleOf, type Goal, type Profile, type Progress, type XpSource,
 } from "@/lib/progress";
+import { allBadges, statsOf } from "@/lib/recompenses";
 import { CONCEPTIONS, DIFFICULTES } from "@/engine/conceptions";
 
 export function ProfilePage() {
@@ -114,6 +115,7 @@ function ProfileView() {
                 <div>
                   <h1>{profile.name}</h1>
                   <p className="prank">{rankOf(progress)} · niveau {lv}</p>
+                  <p className="muted small">{titleOf(progress.xp).motto}</p>
                   <p className="muted">{GOALS[profile.goal]} · membre depuis le {formatDay(profile.createdAt)}</p>
                   <button className="btn" onClick={() => setEditing(true)}>Modifier le profil</button>
                 </div>
@@ -124,7 +126,7 @@ function ProfileView() {
                 <dl className="kpis">
                   <div><dt>XP total</dt><dd>{fr(progress.xp)}</dd></div>
                   <div><dt>Série</dt><dd>{days} jour{days > 1 ? "s" : ""}</dd></div>
-                  <div><dt>Badges</dt><dd>{progress.badges.length}/{BADGES.length}</dd></div>
+                  <div><dt>Badges</dt><dd>{progress.badges.length}/{allBadges(progress).length}</dd></div>
                   <div><dt>Certifications</dt><dd>{Object.keys(progress.certificates).length}/{LEVELS.length}</dd></div>
                 </dl>
               </div>
@@ -191,6 +193,37 @@ function ProfileView() {
 
       <section className="band">
         <div className="wrap">
+          <h2>Titres</h2>
+          <TitleLadder xp={progress.xp} />
+          <h2 style={{ marginTop: 28 }}>D&apos;où vient ton XP</h2>
+          <XpSources p={progress} />
+        </div>
+      </section>
+
+      <section className="band alt">
+        <div className="wrap">
+          <h2>Statistiques du niveau 1</h2>
+          <div className="stat-groups">
+            {statsOf(progress).map((g) => (
+              <div key={g.title} className="stat-group">
+                <h3>{g.title}</h3>
+                <dl>
+                  {g.rows.map((r) => (
+                    <div key={r.label}>
+                      <dt>{r.label}</dt>
+                      <dd>{r.value}</dd>
+                      {r.ratio !== undefined && <span className="meter thin"><i style={{ width: `${Math.min(1, r.ratio) * 100}%` }} /></span>}
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="band">
+        <div className="wrap">
           <h2>Badges</h2>
           <BadgeGrid />
         </div>
@@ -220,7 +253,7 @@ function ProfileView() {
             <p className="muted small">{stars} étoiles sur {CONCEPTIONS.length * 3}</p>
           </div>
           <div>
-            <h2>Statistiques</h2>
+            <h2>En bref</h2>
             <dl className="stats">
               <div><dt>Record au défi</dt><dd>{progress.bestDefi}</dd></div>
               <div><dt>Défis joués</dt><dd>{progress.stats.defiRuns}</dd></div>
@@ -372,6 +405,54 @@ function DataTools() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** L'échelle des titres : ceux gagnés, le titre actuel et la distance au suivant. */
+function TitleLadder({ xp }: { xp: number }) {
+  const t = titleOf(xp);
+  return (
+    <div className="titles">
+      <div className="title-now">
+        <small>Titre actuel</small>
+        <b>{t.name}</b>
+        <p className="muted small">{t.motto}</p>
+        {t.next ? (
+          <>
+            <span className="meter"><i style={{ width: `${t.ratio * 100}%` }} /></span>
+            <p className="small">Encore {fr(t.next.xp - xp)} XP pour devenir <b>{t.next.name}</b>.</p>
+          </>
+        ) : <p className="small">Tu as atteint le plus haut titre.</p>}
+      </div>
+      <ol className="title-list">
+        {TITLES.map((x, i) => (
+          <li key={x.name} className={i < t.index ? "got" : i === t.index ? "now" : ""}>
+            <span>{x.name}</span><em>{fr(x.xp)} XP</em>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** L'XP gagnée par famille d'épreuves (suivie depuis la v4.11). */
+function XpSources({ p }: { p: Progress }) {
+  const by = p.xpBy ?? {};
+  const entries = (Object.keys(XP_SOURCES) as XpSource[]).map((k) => [k, by[k] ?? 0] as const);
+  const tracked = entries.reduce((s, [, v]) => s + v, 0);
+  const max = Math.max(1, ...entries.map(([, v]) => v));
+  const before = p.xp - tracked;
+  return (
+    <div className="xp-src">
+      {entries.map(([k, v]) => (
+        <div key={k} className="xp-row">
+          <span>{XP_SOURCES[k]}</span>
+          <span className="meter thin"><i style={{ width: `${(v / max) * 100}%` }} /></span>
+          <b>{fr(v)}</b>
+        </div>
+      ))}
+      {before > 0 && <p className="muted small">{fr(before)} XP gagnés avant le suivi par catégorie.</p>}
     </div>
   );
 }

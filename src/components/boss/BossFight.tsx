@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Stars } from "../niveau1/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { ConceptionView } from "../niveau1/Conception";
@@ -92,7 +93,7 @@ export function BossFight({ level, chapter }: { level: number; chapter: number }
     const seconds = Math.round((Date.now() - started.current) / 1000);
     const res = recordWin(progress, level, chapter, f.lives, seconds, dayKey());
     update((p) => recordWin(p, level, chapter, f.lives, seconds, dayKey()).p);
-    if (res.xp > 0) award(res.xp, `boss ${b.name}`);
+    if (res.xp > 0) award(res.xp, `boss ${b.name}`, "boss");
     badge("boss");
     if (f.lives === BOSS_LIVES) badge("intouchable");
     const c = bossCount(res.p, level);
@@ -169,6 +170,7 @@ export function BossFight({ level, chapter }: { level: number; chapter: number }
         <p className="kicker">Boss du chapitre {level}.{chapter} · {chTitle}</p>
         <h2>{b.name} est vaincu</h2>
         <p className="boss-lives"><Hearts n={result.lives} /> {result.lives} vie{result.lives > 1 ? "s" : ""} gardée{result.lives > 1 ? "s" : ""} · {fmtClock(result.seconds)}</p>
+        <p className="boss-stars"><Stars n={result.lives} /> <span className="muted small">une étoile par vie gardée</span></p>
         <p className="lead">{result.xp > 0 ? `+${result.xp} XP. Le trophée du chapitre est à toi.` : "Le trophée était déjà à toi : seul le record compte encore."}{result.lives === BOSS_LIVES ? " Sans perdre une vie : intouchable." : ""}</p>
         <div className="boss-actions">
           <Link className="btn pri big" href="/">Retour au chemin</Link>
@@ -253,6 +255,7 @@ export function BossList({ level }: { level: number }) {
                 <span>
                   <small className="muted">Chapitre {level}.{ch} · {t}</small>
                   <b>{b.name}</b>
+                  {r && <Stars n={r.lives} />}
                   <span className="card-meta">{r ? `Battu · meilleur temps ${fmtClock(r.best)} · ${r.lives} vie${r.lives > 1 ? "s" : ""}` : g.open ? "Ouvert : à toi de jouer" : `${g.done}/${g.total} étapes du chapitre`}</span>
                 </span>
               </Link>

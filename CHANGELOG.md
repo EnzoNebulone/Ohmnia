@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 4.11.0
+
+Chaque épreuve récompense : XP, étoiles, badges, titres et statistiques.
+
+- **XP partout, rangée par catégorie** : cours, missions de schéma, défis, établi 3D, boss, challenges, certifications et étapes du fil rouge. Le profil montre d'où vient ton XP.
+- **Étoiles des défis** : série de 10 questions, 1 étoile à 7, 2 à 9, 3 à 10 ; défi chronométré, 1 à 6, 2 à 8, 3 à 10. Chaque étoile gagnée la première fois rapporte 20 XP. Les étoiles s'affichent sur les cartes et au bilan.
+- **Étoiles des boss** : une par vie gardée. 150 XP à la première victoire, puis 40 XP par nouvelle étoile (remplace le bonus sans faute).
+- **Menu latéral** : Défi, Boss et Challenges affichent leurs étoiles (Missions et Établi 3D les avaient déjà). En haut du menu, ton titre, ton XP et la barre jusqu'au titre suivant.
+- **Titres selon l'XP** : 15 titres, de « Curieux » à « Maître de l'électronique », affichés dans le menu, l'en-tête et le profil, avec l'échelle complète.
+- **73 badges, rangés en 10 catégories** : la radio module par module, un badge par section du niveau 1 bouclée (épreuves exigées et boss), cours, schémas, établi, défis, boss, challenges, régularité, paliers d'XP. Les badges pas encore gagnés montrent leur avancement. Ceux déjà mérités sont accordés à l'ouverture.
+- **Statistiques du niveau 1** : leçons, quiz, missions (premier coup, essais par réussite), montages, défis (moyenne), boss (étoiles, combat le plus rapide), challenges, séries de jours.
+- **Cartes de boss** : le nom n'est plus souligné par le filet de la carte.
+
 ## 4.10.0
 
 Petites corrections de confort.

@@ -170,8 +170,8 @@ function LeconView({ level, i, auto }: { level: number; i: number; auto: boolean
       const q = withCourse(p, level, (c) => ({ ...c, read: c.read.includes(i) ? c.read : [...c.read, i] }));
       return { ...q, lecons: { ...(q.lecons ?? {}), [ref]: Math.max(q.lecons?.[ref] ?? 0, r.etoiles) } };
     });
-    if (!done) award(15 + 5 * r.etoiles, `leçon ${ref}`);
-    else if (r.etoiles > best) award(5 * (r.etoiles - best), `leçon ${ref} améliorée`);
+    if (!done) award(15 + 5 * r.etoiles, `leçon ${ref}`, "cours");
+    else if (r.etoiles > best) award(5 * (r.etoiles - best), `leçon ${ref} améliorée`, "cours");
     if (!done && level === 1 && read.length + 1 >= FICHES.length) badge("fiches");
   };
   const next = sameCh
@@ -252,7 +252,7 @@ function FicheView({ level, i }: { level: number; i: number }) {
   const markRead = () => {
     if (!done) {
       update((p) => withCourse(p, level, (c) => ({ ...c, read: c.read.includes(i) ? c.read : [...c.read, i] })));
-      award(10, "fiche lue");
+      award(10, "fiche lue", "cours");
       if (level === 1 && read.length + 1 >= FICHES.length) badge("fiches");
     }
     router.push(next);
@@ -308,13 +308,13 @@ function Quiz({ level, ch }: { level: number; ch: number }) {
     const given = [...run.given, j];
     setRun({ ...run, given });
     const q = run.qs[current];
-    if (j === q.answer) { if (!passed) award(10, "bonne réponse"); }
+    if (j === q.answer) { if (!passed) award(10, "bonne réponse", "cours"); }
     else toast("Raté : l'essai est perdu, mais lis bien l'explication");
     if (given.length === total) {
       const perfect = run.qs.every((x, i) => given[i] === x.answer);
       if (perfect && !passed) {
         update((p) => withCourse(p, level, (c) => ({ ...c, passed: [...(c.passed ?? []), ch] })));
-        award(30, "quiz sans faute");
+        award(30, "quiz sans faute", "cours");
         if (level === 1 && COURS[1].chapitres.every((_, c) => c + 1 === ch || quizPassed(progress, 1, c + 1))) badge("quiz");
       }
     }
