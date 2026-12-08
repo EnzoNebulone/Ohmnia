@@ -35,6 +35,18 @@ describe("boutique", () => {
     expect(monLook(equiper(p, "coupe-iroquoise")).coupe).toBe(LOOK_DEFAUT.coupe);
     expect(monLook(equiper(p, "peau-6")).peau).toBe("peau-6");
   });
+  it("équiper : chaque emplacement prend l'article (pantalon, ceinture, chaussures compris)", () => {
+    const owned = ITEMS.map((i) => i.id);
+    const p = { ...EMPTY_PROGRESS, avatar: { owned, look: {}, setup: {} } };
+    for (const { slot } of SLOTS_PERSO) {
+      const x = ITEMS.filter((i) => i.slot === slot).at(-1)!;
+      expect(monLook(equiper(p, x.id))[slot], x.id).toBe(x.id);
+    }
+    for (const { slot } of SLOTS_POSTE) {
+      const x = ITEMS.filter((i) => i.slot === slot).at(-1)!;
+      expect(monSetup(equiper(p, x.id))[slot], x.id).toBe(x.id);
+    }
+  });
   it("les bots s'habillent dans le catalogue", () => {
     for (const b of BOTS) {
       for (const [slot, id] of Object.entries(b.look)) expect(ITEM[id]?.slot, `${b.id} ${id}`).toBe(slot);
