@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.19.0
+
+Ton personnage s'invite à l'accueil, et les cours n'ont plus qu'un seul format.
+
+- **Ton personnage en 3D à l'accueil** : grand, à droite des catégories du bas, accoudé derrière les cartes. Il porte la tenue et la coiffure choisies en boutique, respire et suit la souris du regard. Sa plaque (niveau, titre, nom) mène à la boutique. Masqué sur les écrans étroits.
+- **Cartes du bas de même taille** : Révision, Carnet, Contre un bot, Contre un joueur, Collection et Boutique ont toutes la même hauteur. Les cartes du Parcours ne changent pas.
+- **Cours uniquement en plein écran** : la fiche résumé avant la leçon est supprimée. Un clic sur un cours ouvre directement la leçon, et la fermer ramène d'où l'on vient.
+
 ## 4.18.0
 
 Chaque élément s'ouvre seul, avec sa flèche retour, et l'accueil se range par catégories.

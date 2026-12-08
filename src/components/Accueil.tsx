@@ -17,6 +17,7 @@ import { fmtCr, solde } from "@/lib/credits";
 import { nbCartes } from "@/lib/collection";
 import { COMPOSANTS } from "@/content/composants";
 import { OhmLogo } from "./Header";
+import { Personnage } from "./Personnage";
 
 /* ---------- Les illustrations des tuiles, en calques : chaque calque flotte à sa propre profondeur. ---------- */
 
@@ -422,6 +423,7 @@ export function Accueil() {
           <Cat kicker="Une fois par jour" title="Au quotidien"><TileGrid tiles={quotidien} cols={small} label="Au quotidien" /></Cat>
           <Cat kicker="Affronter" title="Versus"><TileGrid tiles={versus} cols={small} label="Versus" /></Cat>
           <Cat kicker="À ton image" title="Personnalisation"><TileGrid tiles={perso} cols={small} label="Personnalisation" /></Cat>
+          {wide === "xl" && <Personnage />}
         </div>
       </div>
     </main>
