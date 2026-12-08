@@ -156,7 +156,9 @@ export class EtabliScene {
     this.scene.add(this.partsGroup, this.probesGroup, this.trayGroup, this.previewGroup, this.scopeProbes);
     this.fx = new Fx(this.scene);
     // Anneau lumineux sous l'outil en main.
-    this.selRing = new THREE.Mesh(new THREE.RingGeometry(1, 1.25, 48), new THREE.MeshBasicMaterial({ color: 0xffc700, transparent: true, opacity: 0.9, toneMapped: false, side: THREE.DoubleSide, depthWrite: false }));
+    this.selRing = new THREE.Mesh(new THREE.RingGeometry(1, 1.25, 48), new THREE.MeshBasicMaterial({ color: 0xffc700, transparent: true, opacity: 0.85, toneMapped: false, side: THREE.DoubleSide, depthWrite: false, depthTest: false }));
+    // Dessiné par-dessus le reste : posé à plat sur un bac ou un socle, il scintillait (z-fighting) ou passait dessous.
+    this.selRing.renderOrder = 10;
     this.selRing.rotation.x = -Math.PI / 2;
     this.selRing.visible = false;
     this.scene.add(this.selRing);
@@ -249,9 +251,9 @@ export class EtabliScene {
       const c = box.getCenter(new THREE.Vector3());
       const r = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 + 0.6;
       const lift = this.selected.userData.baseY !== undefined ? this.selected.position.y - (this.selected.userData.baseY as number) : 0;
-      this.selRing.position.set(c.x, Math.max(FRONT_Y + 0.1, box.min.y - lift + 0.35), c.z);
-      this.selRing.scale.setScalar(r * (1 + Math.sin(t * 5) * 0.06));
-      (this.selRing.material as THREE.MeshBasicMaterial).opacity = 0.65 + Math.sin(t * 5) * 0.25;
+      this.selRing.position.set(c.x, Math.max(FRONT_Y + 0.1, box.min.y - lift + 0.05), c.z);
+      // Respiration lente et opacité fixe : pas de clignotement.
+      this.selRing.scale.setScalar(r * (1 + Math.sin(t * 2) * 0.04));
     }
     // Résistance surchargée : elle rougeoie et fume.
     for (const h of this.hot) {

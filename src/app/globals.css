@@ -952,3 +952,9 @@ a.ch-phase:hover{border-color:var(--c3);transform:translateY(-2px)}
 .ch-phase-body{display:grid;gap:4px;flex:1}
 .ch-phase-body b{font-size:19px}
 .ch-warn{margin:0;padding:10px 14px;border-radius:12px;border:1px solid var(--c3);color:var(--acc-ink)}
+
+/* v4.10 : le cahier des charges se masque, un onglet le rouvre. */
+.hud-brief-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.hud-brief-top .hud-btn{flex:none;margin:-4px -6px 0 0}
+.hud-brief-tab{top:64px;right:12px;padding:8px 14px;border-radius:999px;font-weight:700;font-size:14px;color:var(--c3);cursor:pointer}
+.hud-brief-tab:hover{border-color:var(--c3)}

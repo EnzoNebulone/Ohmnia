@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useProgress } from "./ProgressProvider";
 import { LEVELS, levelProgress } from "@/lib/progress";
-import { levelOpen, nextStep, sectionOpen, sectionStatus, sectionsOf } from "@/lib/nextStep";
+import { levelOpen, sectionOpen, sectionStatus, sectionsOf } from "@/lib/nextStep";
 import { LAST_LEVEL, currentLevel } from "@/lib/parcours";
 import { Lock } from "./Locked";
 import { bossCount } from "@/lib/boss";
@@ -13,7 +13,6 @@ import { bossCount } from "@/lib/boss";
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
   const { progress } = useProgress();
-  const step = nextStep(progress);
   const lp = levelProgress(progress);
 
   return (
@@ -24,11 +23,6 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           <path d="M19 4 9 19h7l-2 11 11-16h-7z" fill="#0f0f10" />
         </svg>
         Ohmnia
-      </Link>
-
-      <Link href={step.href} className="next" onClick={onNavigate}>
-        <small>Prochaine étape</small>
-        <b>{step.title}</b>
       </Link>
 
       <Link href="/" className={`nav-item${path === "/" ? " on" : ""}`} aria-current={path === "/" ? "page" : undefined} onClick={onNavigate}>

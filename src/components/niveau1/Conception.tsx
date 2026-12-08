@@ -13,6 +13,8 @@ import { Stars } from "./ui";
 import { access } from "@/lib/parcours";
 import { FullscreenButton, useFullscreen } from "../etabli/fullscreen";
 
+/** Mémorise si le cahier des charges est masqué sur la feuille. */
+const BRIEF_KEY = "ohmnia-brief-open";
 const STEP = 48, M = 24;
 const px = (p: Pt) => [M + p[0] * STEP, M + p[1] * STEP] as const;
 const INK = "#F2F2F2", MUT = "#9A9AA0", ACC = "#FFC700", LINE = "#2E2E33", OK = "#4ADE80", RED = "#FF5A4E", PAN = "#1A1A1C";
@@ -113,7 +115,13 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
   const [run, setRun] = useState({ n: 1, tries: 0 });
   const [grade, setGrade] = useState<ConceptionGrade | null>(null);
   const [powered, setPowered] = useState(false);
+  // Le cahier des charges se pose sur la feuille : on peut le masquer, et ce choix est retenu d'une mission à l'autre.
   const [briefOpen, setBriefOpen] = useState(true);
+  useEffect(() => { try { if (localStorage.getItem(BRIEF_KEY) === "0") setBriefOpen(false); } catch { /* stockage indisponible */ } }, []);
+  const setBrief = (open: boolean) => {
+    setBriefOpen(open);
+    try { localStorage.setItem(BRIEF_KEY, open ? "1" : "0"); } catch { /* stockage indisponible */ }
+  };
   const svg = useRef<SVGSVGElement>(null);
   const { ref: stage, full, toggle } = useFullscreen<HTMLDivElement>((w) => setMsg(w));
   const v: Variant = m.variants[vi % m.variants.length];
@@ -377,7 +385,7 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
       {/* En-tête flottant : retour, mission, plein écran. */}
       <div className="hud hud-top">
         <Link href={boss?.exit ?? challenge?.exit ?? `/niveau/${m.level ?? 1}/missions`} className="hud-btn" aria-label={boss ? "Abandonner le combat" : challenge ? "Retour au challenge" : "Toutes les missions"}>←</Link>
-        <button className="hud-title" onClick={() => setBriefOpen((o) => !o)} aria-expanded={briefOpen}>
+        <button className="hud-title" onClick={() => setBrief(!briefOpen)} aria-expanded={briefOpen}>
           {boss ? <span className="diff diff-difficile">Boss · manche 2</span> : challenge ? <span className="diff diff-difficile">Challenge · schéma</span> : <span className={`diff diff-${m.difficulty}`}>{DIFFICULTES[m.difficulty].label} {idx + 1}/{same.length}</span>}
           <b>{m.title}</b>
           {!boss && <Stars n={progress.missions[m.id] ?? 0} />}
@@ -386,15 +394,20 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
         <FullscreenButton full={full} toggle={toggle} />
       </div>
 
-      {briefOpen && (
+      {briefOpen ? (
         <div className="hud hud-brief">
-          <p className="muted small">Client : {m.client}</p>
+          <div className="hud-brief-top">
+            <p className="muted small">Client : {m.client}</p>
+            <button className="hud-btn" onClick={() => setBrief(false)} aria-label="Masquer le cahier des charges" title="Masquer le cahier des charges">×</button>
+          </div>
           {m.radio && <p className="radio-why">{m.radio}</p>}
           {m.suite && <p className="radio-why">Suite de « {CONCEPTIONS.find((x) => x.id === m.suite)?.title ?? m.suite} » : tu repars de ton schéma d'alors, à faire évoluer.</p>}
           <p>{m.brief(v)}</p>
           <ul className="specs">{m.specs(v).map((s, i) => <li key={i}>{s}</li>)}</ul>
           {boss && <p className="small boss-warn">Chaque mise sous tension qui ne remplit pas tout le cahier des charges coûte une vie.</p>}
         </div>
+      ) : (
+        <button className="hud hud-brief-tab" onClick={() => setBrief(true)} aria-label="Afficher le cahier des charges">📋 Cahier des charges</button>
       )}
 
       {/* Boîte à outils, sur le bord gauche de la scène. */}

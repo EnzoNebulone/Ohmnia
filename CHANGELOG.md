@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.10.0
+
+Petites corrections de confort.
+
+- **Missions de schéma** : le cahier des charges posé sur la feuille a un bouton × pour le masquer. Un onglet « Cahier des charges » le rouvre, et le choix est gardé d'une mission à l'autre.
+- **Établi 3D** : l'anneau jaune de l'objet en main ne clignote plus (il scintillait sur les bobines de fil) et reste visible au-dessus des bacs et des socles, au lieu de passer dessous.
+- **Menu latéral** : le bloc « Prochaine étape » disparaît (le tableau de bord la montre déjà).
+- **Simulation plus rapide** : la mesure de surchauffe des résistances relisait tout le courant à chaque instant. La radio complète se corrige en 0,15 s au lieu de 2,3 s, et ses tests ne dépassent plus le délai.
+
 ## 4.9.0
 
 Le tableau de bord devient un seul grand fil rouge, de niveau en niveau.

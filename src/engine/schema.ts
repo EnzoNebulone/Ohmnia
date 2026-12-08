@@ -465,8 +465,13 @@ export function simulateTime(sheet: Sheet, volts: number, o: { tEnd: number; dt:
   const mA = (id: string) => (trace.i[id] ?? zero).map((x) => x * 1000);
   const mean = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0);
   const sources = sheet.parts.filter((p) => p.kind === "pile" || p.kind === "gbf");
-  const sourceMA = Math.max(0, ...sources.flatMap((p) => mA(p.id).map(Math.abs)));
-  const overloaded = sheet.parts.filter((p) => p.kind === "resistance" && mean(across(p.id).map((u, k) => (u * mA(p.id)[k]) / 1000)) > (p.watts ?? 0.25)).map((p) => p.id);
+  const sourceMA = sources.reduce((m, p) => mA(p.id).reduce((a, x) => Math.max(a, Math.abs(x)), m), 0);
+  // Le courant est lu une fois par résistance (le relire à chaque pas rendait le calcul quadratique).
+  const overloaded = sheet.parts.filter((p) => {
+    if (p.kind !== "resistance") return false;
+    const i = mA(p.id);
+    return mean(across(p.id).map((u, k) => (u * i[k]) / 1000)) > (p.watts ?? 0.25);
+  }).map((p) => p.id);
   const burnt = trace.burnt.filter((id) => sheet.parts.some((p) => p.id === id && p.kind !== "resistance"));
   const leds = sheet.parts.filter((p) => p.kind === "led").map((p) => {
     const m = mean(mA(p.id).map((x) => Math.max(0, x)));
