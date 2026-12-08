@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 4.28.0
+
+- **Les textes d'abord** : l'établi garde toujours la pleine définition de l'écran. Quand l'image rame, il retire des détails, dans cet ordre : les ombres portées, puis les reflets des matières (la lumière d'ambiance compense), puis les objets du décor. Le mur des trophées et tous les textes restent. Il remet chaque détail dès que c'est fluide.
+- **Écritures plus nettes** : l'écran du multimètre et la fiche de contrôle passent en double définition, avec un filtrage maximal vu de biais. Les étiquettes des bacs (valeurs des résistances, zeners, CTN…) ont toutes la même hauteur de lettres. Avant, les valeurs longues (« 1,5kΩ ») rapetissaient et se mangeaient entre voisines.
+- Le compteur (Maj + F) indique ce qui est allumé : ombres, reflets, décor.
+
 ## 4.27.0
 
 - **Établi 3D et versus plus fluides** :
