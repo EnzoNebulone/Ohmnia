@@ -1,6 +1,5 @@
 "use client";
 
-import { RADIO_MODULES } from "@/content/lecons/niveau-1/radio";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -38,6 +37,7 @@ export function Cours({ level = 1 }: { level?: number }) {
   const isCurrent = (v: View) => (typeof v === "number" ? v === view : typeof view !== "number" && view.quiz === v.quiz);
   const toc = useRef<HTMLElement>(null);
   const origine = useOrigine(hubOrigine("cours", level));
+  const router = useRouter();
   useEffect(() => {
     toc.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [view]);
@@ -89,7 +89,7 @@ export function Cours({ level = 1 }: { level?: number }) {
         const a = access(progress, "cours", coursRef(level, ch));
         if (!a.open) return <Locked after={a.after} reason={a.reason} what={`Le chapitre « ${CHAPITRES[ch - 1]} »`} />;
         if (typeof view !== "number") return <Quiz level={level} ch={view.quiz} />;
-        return FICHES[view].ecrans ? <LeconView key={view} level={level} i={view} auto /> : <FicheView key={view} level={level} i={view} />;
+        return FICHES[view].ecrans ? <LeconView key={view} level={level} i={view} onExit={() => router.push(origine.href)} /> : <FicheView key={view} level={level} i={view} />;
       })()}</div>
     </div>
   );
@@ -151,8 +151,8 @@ function Check({ b, solved, onSolved }: { b: Extract<Bloc, { kind: "check" }>; s
   );
 }
 
-/** Une leçon interactive : sa carte de présentation, et le lecteur plein écran quand on la lance. */
-function LeconView({ level, i, auto }: { level: number; i: number; auto: boolean }) {
+/** Une leçon interactive : le lecteur plein écran, ouvert d'office. */
+function LeconView({ level, i, onExit }: { level: number; i: number; onExit: () => void }) {
   const { progress, update, award, badge } = useProgress();
   const router = useRouter();
   const { chapitres: CHAPITRES, fiches: FICHES, order: ORDER } = COURS[level];
@@ -160,7 +160,6 @@ function LeconView({ level, i, auto }: { level: number; i: number; auto: boolean
   const f = FICHES[i];
   const ecrans = f.ecrans ?? [];
   const ref = f.ref ?? String(i);
-  const [open, setOpen] = useState(auto);
   const read = courseOf(progress, level).read;
   const done = read.includes(i);
   const best = progress.lecons?.[ref] ?? 0;
@@ -182,57 +181,10 @@ function LeconView({ level, i, auto }: { level: number; i: number; auto: boolean
   };
   const next = sameCh
     ? { label: `Leçon suivante : ${FICHES[after].ref ?? ""} ${FICHES[after].title}`, go: () => router.push(href(after)) }
-    : { label: "Quiz de la section", go: () => { setOpen(false); router.push(href({ quiz: f.chapitre })); } };
+    : { label: "Quiz de la section", go: () => router.push(href({ quiz: f.chapitre })) };
 
-  return (
-    <div className="lecon-col">
-    {level === 1 && <RadioPanel />}
-    <article className="fiche lecon-card">
-      <p className="kicker">Section {f.chapitre} · {CHAPITRES[f.chapitre - 1]} · {f.minutes} min{done && <span className="done"> · faite ✓</span>}</p>
-      <h2><span className="lp-ref">{ref}</span> {f.title}</h2>
-      <p className="lead">{f.goal}</p>
-      <div className="lr" style={{ margin: "18px 0" }}>
-        <div><span>Écrans</span><b>{ecrans.length}</b></div>
-        <div><span>Exercices</span><b>{exos}</b></div>
-        <div><span>Mini-labos</span><b>{count("labo")}</b></div>
-        <div><span>Meilleur score</span><b>{best ? <Stars n={best} /> : "—"}</b></div>
-      </div>
-      <ul className="fl">
-        {ecrans.filter((e) => e.k === "notion" || e.k === "labo" || e.k === "radio").map((e, k) => (
-          <li key={k}>{e.k === "labo" ? "Labo · " : e.k === "radio" ? "Radio · " : ""}{"titre" in e ? e.titre : ""}</li>
-        ))}
-      </ul>
-      <div className="fiche-foot">
-        {prev !== undefined ? <Link className="btn" href={href(prev)}>← {FICHES[prev].ref} {FICHES[prev].title}</Link> : <span />}
-        <button className="btn pri big" onClick={() => setOpen(true)}>{done ? "Refaire la leçon" : "Commencer la leçon"} · plein écran</button>
-      </div>
-      {done && <p className="muted" style={{ textAlign: "right" }}><Link href={sameCh ? href(after) : href({ quiz: f.chapitre })}>{sameCh ? `Passer à ${FICHES[after].ref} ${FICHES[after].title}` : "Passer au quiz de la section"} →</Link></p>}
-      {open && <Player key={i} lecon={{ ref, section: f.chapitre, title: f.title, minutes: f.minutes, goal: f.goal, ecrans }} onClose={() => setOpen(false)} onFinish={finish} next={next} libre={!!progress.sandbox} href={href(i)} />}
-    </article>
-    </div>
-  );
-}
-
-/** Fil rouge du niveau 1 : battre le boss d'une section installe un module de la radio AM ; les dix réunis ouvrent la certification. */
-function RadioPanel() {
-  const { progress } = useProgress();
-  const fait = (s: number) => !!progress.bosses?.[`1.${s}`];
-  const n = RADIO_MODULES.filter((m) => fait(m.section)).length;
-  const certif = !!progress.certificates.niveau1;
-  return (
-    <section className="radio-panel" aria-label="Ta radio AM">
-      <div className="radio-head">
-        <h3>Ta radio AM <span>{n}/{RADIO_MODULES.length} modules</span></h3>
-        <p className="muted small">Bats le boss d'une section pour installer son module. Les dix réunis ouvrent la certification : assembler la radio complète.</p>
-      </div>
-      <div className="radio-mods">
-        {RADIO_MODULES.map((m) => <Link key={m.section} href={`/niveau/1/boss?c=${m.section}`} className={fait(m.section) ? "on" : undefined}><b>{m.section}</b>{m.nom}</Link>)}
-      </div>
-      <Link className={`btn${n === RADIO_MODULES.length && !certif ? " pri" : ""}`} href="/niveau/1/missions?m=radio-complete">
-        {certif ? "Radio assemblée · niveau 1 certifié ✓" : n === RADIO_MODULES.length ? "Assembler ta radio · certification" : `Certification : encore ${RADIO_MODULES.length - n} module${RADIO_MODULES.length - n > 1 ? "s" : ""}`}
-      </Link>
-    </section>
-  );
+  // Plus de fiche de présentation : la leçon s'ouvre directement, en plein écran. Fermer ramène d'où l'on vient.
+  return <Player key={i} lecon={{ ref, section: f.chapitre, title: f.title, minutes: f.minutes, goal: f.goal, ecrans }} onClose={onExit} onFinish={finish} next={next} libre={!!progress.sandbox} href={href(i)} />;
 }
 
 function FicheView({ level, i }: { level: number; i: number }) {
