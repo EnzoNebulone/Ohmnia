@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { hubOrigine, useOrigine } from "@/lib/origine";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { PALIERS, SERIE_LENGTH, checkAnswer, colorName, defisOf, generateQuestion, generateSerie, type DefiDef, type DefiQuestion } from "@/engine/defi";
@@ -65,6 +66,7 @@ type Phase = "count" | "run" | "end";
 export function DefiRun({ d }: { d: DefiDef }) {
   const { progress, update, award, badge, erreur, corrige } = useProgress();
   const [phase, setPhase] = useState<Phase>("count");
+  const origine = useOrigine(hubOrigine("defi", d.level ?? 1));
   const [count, setCount] = useState(3);
   const [left, setLeft] = useState(CHRONO);
   const [asked, setAsked] = useState(0);
@@ -181,7 +183,7 @@ export function DefiRun({ d }: { d: DefiDef }) {
   return (
     <section className="arena">
       <div className="arena-bar">
-        <Link href={`/niveau/${level}/defi`} className="back">← Tous les défis</Link>
+        <Link href={origine.href} className="back">← {origine.label}</Link>
         <b>{d.title}</b>
       </div>
 
@@ -240,7 +242,7 @@ export function DefiRun({ d }: { d: DefiDef }) {
           {target !== null && <p className={`st ${score >= target ? "ok" : "warn"}`}>{score >= target ? "Objectif de l'étape atteint." : `Objectif de l'étape : ${target}. Encore ${target - score} bonne${target - score > 1 ? "s" : ""} réponse${target - score > 1 ? "s" : ""}.`}</p>}
           <div className="seg center">
             <button className="btn pri big" onClick={start}>Rejouer</button>
-            <Link className="btn big" href={`/niveau/${level}/defi`}>Choisir un autre défi</Link>
+            <Link className="btn big" href={hubOrigine("defi", level).href}>Choisir un autre défi</Link>
           </div>
         </div>
       )}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { hubOrigine, useOrigine } from "@/lib/origine";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { monSetup } from "@/lib/boutique";
@@ -65,6 +66,7 @@ export interface MontageVersus {
 
 export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: MontageBoss; /** Où mène le retour, hors parcours (challenges). */ exit?: string; versus?: MontageVersus }) {
   const { progress, update, award, badge, toast, erreur, corrige, decouvre } = useProgress();
+  const origine = useOrigine(hubOrigine("etabli", m.level ?? 1));
   const host = useRef<HTMLDivElement>(null);
   const { ref: stage, full, toggle: toggleFull } = useFullscreen<HTMLDivElement>((w) => setMsg(w));
   const [impact, setImpact] = useState(0);
@@ -423,7 +425,7 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
       <div className={`etabli-stage${impact ? " impact" : ""}${full ? " full" : ""}${versus ? " vs" : ""}${versus?.over ? " vs-over" : ""}`} ref={stage}>
         <div className="etabli-canvas" ref={host} />
         <div className="etabli-top">
-          <Link href={boss?.exit ?? exit ?? `/niveau/${m.level ?? 1}/etabli`} className="etabli-back" aria-label={boss ? "Abandonner le combat" : exit ? "Retour" : "Tous les montages"}>←</Link>
+          <Link href={boss?.exit ?? exit ?? origine.href} className="etabli-back" aria-label={boss ? "Abandonner le combat" : exit ? "Retour" : `Retour : ${origine.label}`} title={boss || exit ? undefined : `Retour : ${origine.label}`}>←</Link>
           <b>{m.title}</b>
           {done !== null && !boss && <span className="etabli-done"><Stars n={done} /></span>}
         </div>

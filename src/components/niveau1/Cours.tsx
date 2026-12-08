@@ -13,6 +13,7 @@ import { courseOf, quizPassed, withCourse } from "@/lib/progress";
 import { Rich } from "./ui";
 import { access, chapterOpen } from "@/lib/parcours";
 import { Lock, Locked } from "../Locked";
+import { hubOrigine, useOrigine } from "@/lib/origine";
 import { Schema } from "../schemas";
 import { Player, type Resultat } from "../lecons/Player";
 import { cle, qcmEcran } from "@/lib/carnet";
@@ -36,14 +37,18 @@ export function Cours({ level = 1 }: { level?: number }) {
     : n >= 0 && n < FICHES.length ? n : firstUnread >= 0 ? firstUnread : ORDER[0];
   const isCurrent = (v: View) => (typeof v === "number" ? v === view : typeof view !== "number" && view.quiz === v.quiz);
   const toc = useRef<HTMLElement>(null);
+  const origine = useOrigine(hubOrigine("cours", level));
   useEffect(() => {
     toc.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [view]);
 
   return (
-    <div className="reader">
+    <div className="reader cours-full">
       <nav className="toc" aria-label="Sommaire du cours" ref={toc}>
-        <p className="toc-title">Sommaire · {course.read.length}/{FICHES.length} fiches lues</p>
+        <Link href={origine.href} className="back-arrow"><span aria-hidden>←</span> {origine.label}</Link>
+        <p className="toc-level">Niveau {level} · cours</p>
+        <p className="toc-title">Suivi · {course.read.length}/{FICHES.length} fiches lues</p>
+        <span className="meter thin toc-meter"><i style={{ width: `${(course.read.length / FICHES.length) * 100}%` }} /></span>
         {CHAPITRES.map((title, c) => {
           const ch = c + 1;
           const fiches = ORDER.map((i) => [FICHES[i], i] as const).filter(([x]) => x.chapitre === ch);
@@ -79,13 +84,13 @@ export function Cours({ level = 1 }: { level?: number }) {
           );
         })}
       </nav>
-      {(() => {
+      <div className="cours-main">{(() => {
         const ch = typeof view === "number" ? FICHES[view].chapitre : view.quiz;
         const a = access(progress, "cours", coursRef(level, ch));
         if (!a.open) return <Locked after={a.after} reason={a.reason} what={`Le chapitre « ${CHAPITRES[ch - 1]} »`} />;
         if (typeof view !== "number") return <Quiz level={level} ch={view.quiz} />;
-        return FICHES[view].ecrans ? <LeconView key={view} level={level} i={view} auto={f !== ""} /> : <FicheView key={view} level={level} i={view} />;
-      })()}
+        return FICHES[view].ecrans ? <LeconView key={view} level={level} i={view} auto /> : <FicheView key={view} level={level} i={view} />;
+      })()}</div>
     </div>
   );
 }
