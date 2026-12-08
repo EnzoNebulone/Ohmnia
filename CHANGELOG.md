@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.7.0
+
+Le relais arrive sur l'établi 3D, sur une plaque d'essai plus grande.
+
+- **Plaque d'essai agrandie** : 40 colonnes au lieu de 30. L'alimentation, le multimètre et le tapis s'écartent pour lui laisser la place.
+- **Relais sur l'établi** : boîtier à cheval sur la tranchée, bobine à gauche, contact COM et NO trois colonnes plus loin. Il colle à 70 % de sa tension nominale (on voit la palette basculer et un témoin s'allumer), relâche sous 30 %, et sa bobine grille au-delà d'une fois et demie sa tension. Trois relais dans les bacs : 5 V (grille sur la pile 9 V), 9 V, 24 V (ne colle jamais).
+- **Nouveaux montages 3D (2)** : la sirène sur relais avec sa diode de roue libre (1.5), l'alarme de surchauffe à CTN, relais et buzzer, qui se tait à 25 °C et hurle à 60 °C (1.10, difficile).
+
 ## 4.6.0
 
 Tous les composants du cours du niveau 1 se manipulent enfin, dans l'éditeur de schéma et sur l'établi 3D.

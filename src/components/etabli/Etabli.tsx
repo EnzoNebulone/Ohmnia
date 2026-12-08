@@ -6,7 +6,7 @@ import { useProgress } from "../ProgressProvider";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
 import { Stars } from "../niveau1/ui";
-import { Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
+import { Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, relayPins, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
 import { formatOhms } from "@/engine/e12";
 import { formatFarads, formatHenries } from "@/engine/schema";
 import { LiveBench, type ScopeProbes } from "@/engine/live";
@@ -213,6 +213,12 @@ export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
       setImpact(Date.now());
       setBoard((b) => ({ ...b, parts: b.parts.map((p) => (chips.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
     }
+    const coils = board.parts.filter((p) => p.kind === "relay" && !p.dead && sim.parts[p.id]?.burnt);
+    if (coils.length) {
+      for (const p of coils) incident(`coil${p.id}`, `La bobine du relais ${p.rating} V a grillé : ${Math.abs(sim.parts[p.id].voltage).toFixed(1).replace(".", ",")} V à ses bornes. Une bobine supporte sa tension nominale, pas beaucoup plus. Retire-le à la pince et prends un relais fait pour la pile.`);
+      setImpact(Date.now());
+      setBoard((b) => ({ ...b, parts: b.parts.map((p) => (coils.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
+    }
     const fuses = board.parts.filter((p) => p.role === "fusible" && !p.dead && Math.abs(sim.parts[p.id]?.current ?? 0) > (p.rating ?? 0.5));
     if (fuses.length) {
       for (const p of fuses) incident(`fuse-part${p.id}`, `Le fusible de ${fuseName(p.rating ?? 0.5)} a fondu : ${Math.round(Math.abs(sim.parts[p.id].current) * 1000)} mA l'ont traversé. Il a protégé le circuit ; trouve la cause, puis remplace-le (pince, puis un neuf du bac).`);
@@ -240,7 +246,7 @@ export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
   }, [reading, probes, board.power, incident, badge]);
 
   // La scène ne se reconstruit que si ce qu'on voit change (LED, surchauffe), pas à chaque pas de calcul.
-  const visKey = JSON.stringify(Object.entries(sim.parts).map(([id, p]) => [id, p.lit ? Math.round(p.current * 2000) : 0, !!p.overloaded, !!p.burnt, p.voltage >= 3]));
+  const visKey = JSON.stringify(Object.entries(sim.parts).map(([id, p]) => [id, p.lit ? Math.round(p.current * 2000) : 0, !!p.overloaded, !!p.burnt, p.voltage >= 3, !!p.closed]));
   const sceneSim = useMemo(() => sim, [visKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const ctx = { board, sim, log, events: { ...bench.current.events }, scope: { ...scopeP, stats: bench.current.stats(board) } };
   const checks = m.checks(ctx);
@@ -353,6 +359,15 @@ export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
         const op = tool.split(":")[2] as Q8;
         setBoard((b) => ({ ...b, parts: [...b.parts, { id: `u${++counter.current}`, kind: "opamp", a: `e${col}`, b: `f${col}`, op }] }));
         setMsg(`${Q8_INFO[op].ref} posé : broche 1 en ${`e${col}`}, encoche à gauche. Survole ses broches pour voir leur rôle.`);
+        return;
+      }
+      if (tool.startsWith("tool:relais:")) {
+        const err = canPlaceOpamp(board, h)?.replace("Un AOP DIP-8", "Un relais").replace("la broche 1", "la première broche de bobine") ?? null;
+        if (err) { setMsg(err); return; }
+        const col = Number(h.slice(1));
+        const rating = Number(tool.split(":")[2]);
+        setBoard((b) => ({ ...b, parts: [...b.parts, { id: `u${++counter.current}`, kind: "relay", a: `e${col}`, b: `f${col}`, rating }] }));
+        setMsg(`Relais ${rating} V posé : bobine en e${col} et f${col}, contact COM en e${col + 3} et NO (travail) en f${col + 3}. Survole ses broches pour les voir.`);
         return;
       }
       if (!pending) { setPending(h); return; }
@@ -502,6 +517,7 @@ const EXTRA_NAMES: Record<string, (v: string) => string> = {
   fusible: (v) => `Fusible ${fuseName(Number(v))}`,
   buzzer: () => "Buzzer actif",
   ecouteur: (v) => `Écouteur ${formatOhms(Number(v))}`,
+  relais: (v) => `Relais ${v} V`,
 };
 const EXTRA_LINES: Record<string, (v: string) => string> = {
   schottky: () => "Schottky en main : clique l'anode, puis la cathode (bague claire). Seuil 0,3 V au lieu de 0,7 V.",
@@ -511,6 +527,7 @@ const EXTRA_LINES: Record<string, (v: string) => string> = {
   fusible: (v) => `Fusible ${fuseName(Number(v))} en main : deux trous, en série dans le fil qu'il protège.`,
   buzzer: () => "Buzzer en main : borne + (patte longue) d'abord, puis la borne −. Il sonne à partir de 3 V.",
   ecouteur: (v) => `Écouteur ${formatOhms(Number(v))} en main : deux trous, pas de sens.`,
+  relais: (v) => `Relais ${v} V en main : clique un trou de la rangée e, il enjambe la tranchée vers la droite. Bobine sur la première colonne (e et f), contact COM et NO trois colonnes plus loin. Il colle à partir de ${String(Math.round(Number(v) * 7) / 10).replace(".", ",")} V.`,
 };
 
 function partName(p: Part, hide?: boolean) {
@@ -529,11 +546,18 @@ function partName(p: Part, hide?: boolean) {
   if (p.kind === "transistor" && p.fet) return p.fet === "njfet" ? "JFET N" : `MOSFET ${p.fet === "nmos" ? "N" : "P"}`;
   if (p.kind === "transistor") return `Transistor ${(p.bjt ?? "npn").toUpperCase()}`;
   if (p.kind === "opamp") return `AOP ${Q8_INFO[p.op ?? "tl071"].ref}`;
+  if (p.kind === "relay") return `Relais ${p.rating ?? 9} V`;
   return `LED ${LEDS[p.color ?? "rouge"].name.toLowerCase()}`;
 }
 
 /** Rôle de la broche d'AOP plantée dans ce trou, s'il y en a une. */
 function pinInfo(board: Board, h: HoleId) {
+  const rl = board.parts.find((p) => p.kind === "relay" && dipHoles(p).includes(h));
+  if (rl) {
+    const q = relayPins(rl);
+    const role = h === q.c1 || h === q.c2 ? "bobine" : h === q.com ? "contact COM" : h === q.no ? "contact NO (travail)" : "sans broche";
+    return ` · relais ${rl.rating ?? 9} V, ${role}`;
+  }
   const u = board.parts.find((p) => p.kind === "opamp" && dipHoles(p).includes(h));
   if (!u) return "";
   const k = dipHoles(u).indexOf(h);

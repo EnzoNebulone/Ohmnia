@@ -133,6 +133,8 @@ export const MONTAGES_RADIO: Record<string, FilRouge> = {
   "ldr-etabli": { title: "Le capteur de lumière", client: "Ta radio · façade", radio: "Une photorésistance donne un HAUT dans le noir, un BAS à la lumière : cache-la sous ta main." },
   "pot-etabli": { title: "Le variateur du voyant", client: "Ta radio · façade", radio: "Un potentiomètre règle le voyant ; une résistance de butée le protège même axe à fond." },
   "fusible-etabli": { title: "Protéger l'alarme", client: "Radio-club · local", radio: "Le buzzer et le voyant de l'alarme derrière un fusible bien calibré." },
+  "relais-etabli": { title: "Le relais du moteur d'antenne", client: "Radio-club · antenne", radio: "La bobine d'un côté, le contact de l'autre : la pile fait coller le relais, le relais fait sonner la sirène du mât. La diode de roue libre veille." },
+  "alarme-chaud-etabli": { title: "L'alarme de surchauffe", client: "Radio-club · émetteur", radio: "La CTN chauffe, la bobine reçoit assez de tension, le relais colle et l'alarme hurle. Sans un seul transistor." },
   "resistance-court": { title: "Contrôle avant mise sous tension", client: "Ta radio · dépannage", radio: "Avant d'alimenter la radio terminée, on cherche les courts-circuits à l'ohmmètre." },
 };
 

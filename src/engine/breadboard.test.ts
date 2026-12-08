@@ -16,7 +16,7 @@ describe("breadboard", () => {
     expect(stripOf("e5")).not.toBe(stripOf("f5"));
     expect(stripOf("T+:1")).toBe(stripOf("T+:29"));
     expect(holesOfStrip("L4")).toEqual(["f4", "g4", "h4", "i4", "j4"]);
-    expect(allHoles()).toHaveLength(300 + 4 * 25);
+    expect(allHoles()).toHaveLength(400 + 4 * 34);
   });
   it("allume une LED montée correctement", () => {
     const s = simulate(base(ledCircuit()));

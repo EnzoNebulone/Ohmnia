@@ -101,12 +101,12 @@ export const SECTIONS_1: Section1[] = [
   { ch: 2, defis: ["ohm", "assoc", "diviseur"], missions: ["veilleuse", "sch-deux-voyants", "reglage-volume", "diviseur-charge", "pont-mesure", "sch-guirlande"], montages: ["mailles", "parallele", "diviseur", "ctn-etabli", "noeuds"], module: "pont-mesure" },
   { ch: 3, defis: ["signaux", "decibels"], missions: ["gbf-efficace", "horloge-carre", "oscillo-deux-voies", "seuil-logique", "capteur-lumiere", "niveau-ligne"], montages: ["gbf-oscillo", "led-clignote", "attenuateur-oscillo", "ldr-etabli"], module: "niveau-ligne" },
   { ch: 4, defis: ["rc", "condos"], missions: ["rc-tau", "retard-logique", "derivateur", "minuterie", "integrateur"], montages: ["condo-remanence", "derivateur-oscillo", "rc-oscillo"], module: "minuterie" },
-  { ch: 5, defis: ["bobines", "magnetisme"], missions: ["transfo-lampe", "rl-passe-bas", "roue-libre", "relais-moteur", "rl-tau"], montages: ["bobine-continu", "bobine-oscillo", "bobine-filtre"], module: "rl-tau" },
+  { ch: 5, defis: ["bobines", "magnetisme"], missions: ["transfo-lampe", "rl-passe-bas", "roue-libre", "relais-moteur", "rl-tau"], montages: ["bobine-continu", "bobine-oscillo", "bobine-filtre", "relais-etabli"], module: "rl-tau" },
   { ch: 6, defis: ["alim", "autonomie"], missions: ["zener-5v", "redresseur", "secours-schottky", "restauration-continu", "pont-graetz", "doubleur"], montages: ["zener-etabli", "redresseur-oscillo", "ecreteur-etabli"], module: "pont-graetz" },
   { ch: 7, defis: ["filtres", "impedance"], missions: ["passe-bas", "passe-haut", "passe-bande", "rejecteur"], montages: ["passe-haut-oscillo", "passe-bas-oscillo", "coude-3db"], module: "rejecteur" },
   { ch: 8, defis: ["radio", "accord"], missions: ["cable-accord", "circuit-accorde", "detecteur-am", "ecoute-casque", "selectivite"], montages: ["accord-etabli", "detecteur-etabli"], module: "selectivite", requis: ["circuit-accorde", "detecteur-am"] },
   { ch: 9, defis: ["led", "passifs"], missions: ["voyant-radio", "alarme-portiere", "va-et-vient", "couloir-temoin", "trois-postes"], montages: ["voyant-radio", "led-verte", "led-bleue", "pot-etabli", "trois-led"], module: "trois-postes" },
-  { ch: 10, defis: ["couleurs", "depannage", "eclair"], missions: ["marquages-filtre", "fusible-protection", "anti-ronflement", "alarme-chaud", "passe-bande-rc"], montages: ["code-couleur", "fusible-etabli", "resistance-court", "led-inversee", "panne"], module: "panne" },
+  { ch: 10, defis: ["couleurs", "depannage", "eclair"], missions: ["marquages-filtre", "fusible-protection", "anti-ronflement", "alarme-chaud", "passe-bande-rc"], montages: ["code-couleur", "fusible-etabli", "alarme-chaud-etabli", "resistance-court", "led-inversee", "panne"], module: "panne" },
 ];
 /** L'épreuve finale : assembler la radio. Elle vaut certification du niveau 1. */
 export const RADIO_FINALE = "radio-complete";

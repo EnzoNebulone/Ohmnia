@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { COLS, ROWS, RAILS, Q3_REF, Q8_INFO, allHoles, canPlaceOpamp, dipHoles, holesOfStrip, isFetQ, parseHole, stripOf, type BoardState, type HoleId, type Part, type Q3, type Q8 } from "@/engine/breadboard";
+import { COLS, ROWS, RAILS, Q3_REF, Q8_INFO, allHoles, canPlaceOpamp, dipHoles, relayPins, holesOfStrip, isFetQ, parseHole, stripOf, type BoardState, type HoleId, type Part, type Q3, type Q8 } from "@/engine/breadboard";
 
 const Q3_TAG: Record<Q3, string> = { npn: "NPN", pnp: "PNP", nmos: "MOS N", pmos: "MOS P", njfet: "JFET" };
 const Q3_NAME: Record<Q3, string> = { npn: "Transistor NPN", pnp: "Transistor PNP", nmos: "MOSFET canal N", pmos: "MOSFET canal P", njfet: "JFET canal N" };
@@ -58,6 +58,8 @@ export interface SceneEvents {
   action: (a: string) => void;
 }
 
+/** Décalage des appareils posés de part et d'autre de la plaque (plaque de 30 colonnes à l'origine). */
+const DX = ((COLS - 30) / 2) * P;
 const FRONT_Y = -1.3; // dessus de la table (tapis)
 
 export class EtabliScene {
@@ -182,7 +184,7 @@ export class EtabliScene {
 
   /** Court-circuit : étincelles sur les bornes de la pile. */
   shortCircuit() {
-    this.fx.spark(new THREE.Vector3(-26, FRONT_Y + 5, -6));
+    this.fx.spark(new THREE.Vector3(-26 - DX, FRONT_Y + 5, -6));
   }
 
   dispose() {
@@ -201,7 +203,7 @@ export class EtabliScene {
       this.camGoal = { pos: new THREE.Vector3(-27, 30, 30), target: new THREE.Vector3(-28, -1, 16) };
       return;
     }
-    const halfW = 39;
+    const halfW = 39 + DX;
     const fov = (this.camera.fov * Math.PI) / 180;
     const dist = Math.max(halfW / Math.tan(fov / 2) / Math.max(this.camera.aspect, 0.4), 48);
     const dir = new THREE.Vector3(0, 0.9, 0.44).normalize();
@@ -373,13 +375,13 @@ export class EtabliScene {
     wood.position.y = -2.6;
     wood.receiveShadow = true;
     this.scene.add(wood);
-    const mat = new THREE.Mesh(new THREE.BoxGeometry(84, 0.3, 46), new THREE.MeshStandardMaterial({ color: 0x24303a, roughness: 0.95 }));
+    const mat = new THREE.Mesh(new THREE.BoxGeometry(84 + 2 * DX, 0.3, 46), new THREE.MeshStandardMaterial({ color: 0x24303a, roughness: 0.95 }));
     mat.position.set(0, -1.45, 4);
     mat.receiveShadow = true;
     this.scene.add(mat);
     // Grille du tapis antistatique.
     const grid = new THREE.GridHelper(44, 22, 0x3a4a58, 0x2e3c48);
-    grid.scale.set(84 / 44, 1, 46 / 44);
+    grid.scale.set((84 + 2 * DX) / 44, 1, 46 / 44);
     grid.position.set(0, -1.28, 4);
     this.scene.add(grid);
   }
@@ -531,6 +533,8 @@ export class EtabliScene {
         this.transistorMesh(g, p, a, b, mid);
       } else if (p.kind === "opamp") {
         this.opampMesh(g, p);
+      } else if (p.kind === "relay") {
+        this.relayMesh(g, p, input);
       } else if (p.kind === "inductor") {
         // Bobine sur noyau de ferrite : tambour gris, enroulement cuivre.
         const y = 1.0;
@@ -783,6 +787,48 @@ export class EtabliScene {
     }
   }
 
+  /**
+   * Relais miniature : boîtier noir transparent sur le dessus, à cheval sur la tranchée. On voit la bobine cuivre
+   * et la palette qui bascule quand il colle ; un témoin jaune s'allume contact fermé.
+   */
+  private relayMesh(g: THREE.Group, p: Part, input: SceneInput) {
+    const hs = dipHoles(p).map(holePos);
+    const q = relayPins(p);
+    const x0 = Math.min(...hs.map((h) => h.x)), x1 = Math.max(...hs.map((h) => h.x));
+    const cx = (x0 + x1) / 2, y = 0.4, h = 2.2, w = x1 - x0 + P * 0.9, d = 2.6;
+    const dead = !!p.dead, closed = !!input.sim.parts[p.id]?.closed && input.power;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: dead ? 0x2a1d14 : 0x26262b, roughness: 0.35, transparent: true, opacity: 0.82 }));
+    body.position.set(cx, y + h / 2, 0);
+    body.castShadow = true;
+    g.add(body);
+    for (const id of [q.c1, q.c2, q.com, q.no]) { const v = holePos(id); g.add(this.leg(v, new THREE.Vector3(v.x, y + 0.1, Math.sign(v.z) * (d / 2 - 0.2)))); }
+    // Bobine (côté gauche) et palette du contact (côté droit).
+    const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.5, 18), new THREE.MeshStandardMaterial({ color: dead ? 0x3a2a1a : 0xb8692a, metalness: 0.5, roughness: 0.4 }));
+    coil.position.set(x0 + 0.6, y + 0.95, 0);
+    g.add(coil);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.8), new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.8, roughness: 0.3 }));
+    arm.position.set(x0 + 1.9, y + 1.8, 0);
+    arm.rotation.z = closed ? -0.22 : 0.05;
+    g.add(arm);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), new THREE.MeshStandardMaterial({ color: closed ? 0xffc700 : 0x3a3320, emissive: closed ? 0xffc700 : 0x000000, emissiveIntensity: closed ? 1.4 : 0 }));
+    led.userData.keepEmissive = true;
+    led.position.set(x1 - 0.2, y + h + 0.2, 0);
+    g.add(led);
+    const tag = this.label(`${p.rating ?? 9}V`, cx + 0.3, 0, 1.1, dead ? "#6b5a4a" : "#f2f2f2");
+    tag.position.y = y + h + 0.02;
+    g.add(tag);
+    // Repères imprimés sur le dessus : bobine à gauche, COM (rangée e) et NO (rangée f) à droite.
+    for (const [t, x, z, c] of [["bobine", x0 + 0.3, 0, "#ffc700"], ["COM", x1 - 0.2, -d / 2 + 0.35, "#d8d8dc"], ["NO", x1 - 0.2, d / 2 - 0.35, "#d8d8dc"]] as const) {
+      const l = this.label(t, x, z, t === "bobine" ? 1.2 : 0.7, c);
+      l.position.y = y + h + 0.03;
+      g.add(l);
+    }
+    if (dead && !this.deadSeen.has(p.id)) {
+      this.deadSeen.add(p.id);
+      if (this.built) { this.fx.burst(new THREE.Vector3(cx, y + h, 0), 0xff7a1a); this.fx.spark(new THREE.Vector3(cx, y + h, 0)); }
+    }
+  }
+
   /** Condensateur : électrolytique bleu debout (bande − côté b), ou céramique jaune. Éclaté s'il est mort. */
   private capacitorMesh(g: THREE.Group, p: Part, a: THREE.Vector3, b: THREE.Vector3, mid: THREE.Vector3) {
     const f = p.farads ?? 1e-4;
@@ -970,7 +1016,7 @@ export class EtabliScene {
 
   private buildBattery() {
     const g = new THREE.Group();
-    g.position.set(-26, FRONT_Y, -2);
+    g.position.set(-26 - DX, FRONT_Y, -2);
     const body = new THREE.Mesh(new THREE.BoxGeometry(6, 4.6, 9), new THREE.MeshStandardMaterial({ color: 0x26262b, roughness: 0.5 }));
     body.position.y = 2.3;
     body.castShadow = true;
@@ -1007,7 +1053,7 @@ export class EtabliScene {
       const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.2, 16), new THREE.MeshStandardMaterial({ color: 0xbfc3c8, metalness: 0.8, roughness: 0.3 }));
       screw.position.set(tbx, 0.95, z);
       this.scene.add(screw);
-      const start = new THREE.Vector3(-26 + (z < -8.5 ? -1 : 1), 3.4, -6.4);
+      const start = new THREE.Vector3(-26 - DX + (z < -8.5 ? -1 : 1), 3.4, -6.4);
       const end = new THREE.Vector3(tbx, 0.5, z);
       this.scene.add(this.tube([start, start.clone().add(new THREE.Vector3(0, 0.5, -2)), new THREE.Vector3(tbx - 3, 1.5, z), end], 0.18, color));
       const rail = holePos(`${z < -8.5 ? "T+" : "T-"}:1`);
@@ -1018,7 +1064,7 @@ export class EtabliScene {
   private buildMeter() {
     const g = new THREE.Group();
     g.name = "meter";
-    g.position.set(27, FRONT_Y, 0);
+    g.position.set(27 + DX, FRONT_Y, 0);
     g.rotation.y = -0.25;
     const body = new THREE.Mesh(new THREE.BoxGeometry(10, 2.2, 16), new THREE.MeshStandardMaterial({ color: 0xffc700, roughness: 0.6 }));
     body.position.y = 1.1;
@@ -1374,6 +1420,7 @@ export class EtabliScene {
       else if (kind === "fusible") { const c = m(new THREE.CylinderGeometry(0.32, 0.32, 1.4, 14), 0xdfe8ee, { transparent: true, opacity: 0.4 }); c.rotation.z = Math.PI / 2; c.position.y = 0.4; tag = `F${amp(Number(value))}`; tip = `Fusible ${amp(Number(value))} : il fond si le courant dépasse son calibre`; }
       else if (kind === "buzzer") { m(new THREE.CylinderGeometry(0.75, 0.75, 0.8, 20), 0x121214).position.y = 0.4; tag = "BUZZ"; tip = "Buzzer actif : patte longue au +, il sonne dès 3 V"; }
       else if (kind === "ecouteur") { m(new THREE.SphereGeometry(0.6, 16, 12), 0x1c1c1f).position.y = 0.6; tag = `HP${ohm(value)}`; tip = `Écouteur ${formatOhms(Number(value))}`; }
+      else if (kind === "relais") { m(new THREE.BoxGeometry(1.5, 1.2, 1.3), 0x1c1c20, { transparent: true, opacity: 0.8 }).position.y = 0.6; m(new THREE.CylinderGeometry(0.3, 0.3, 0.8, 12), 0xb8692a, { metalness: 0.5 }).position.set(-0.3, 0.6, 0); tag = `K${value}V`; tip = `Relais ${value} V : bobine à gauche, contact COM et NO à droite. Il colle à 70 % de sa tension nominale ; clique un trou de la rangée e`; }
       else if (kind === "schottky") { const c = m(new THREE.CapsuleGeometry(0.3, 0.9, 6, 12), 0x23262e); c.rotation.z = Math.PI / 2; c.position.y = 0.4; const r = m(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 14), 0xf2f2f2); r.rotation.z = Math.PI / 2; r.position.set(0.45, 0.4, 0); tag = "1N5819"; tip = "Diode Schottky 1N5819 : seuil 0,3 V ; clique l'anode, puis la cathode (bague claire)"; }
       const x = rowX(extra0 + i);
       g.position.set(x, y0, 14.6);
@@ -1456,13 +1503,14 @@ export class EtabliScene {
     this.clear(this.previewGroup);
     const inp = this.input;
     // AOP en main : fantôme du boîtier là où il se poserait.
-    if (inp?.tool.startsWith("tool:opamp:") && this.hovered) {
+    if ((inp?.tool.startsWith("tool:opamp:") || inp?.tool.startsWith("tool:relais:")) && this.hovered) {
       const ok = !canPlaceOpamp({ parts: inp.parts, power: false, volts: 9, supply: true }, this.hovered);
       const col = parseHole(this.hovered)?.col ?? 1;
       if (parseHole(this.hovered)?.row !== "e" && parseHole(this.hovered)?.row !== "f") return;
       const x0 = holePos(`e${col}`).x, x1 = holePos(`e${Math.min(col + 3, COLS)}`).x;
-      const ghost = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + P * 0.9, 0.75, 1.5), new THREE.MeshStandardMaterial({ color: ok ? 0xffc700 : 0xff5a4a, transparent: true, opacity: 0.4, depthWrite: false }));
-      ghost.position.set((x0 + x1) / 2, 0.82, 0);
+      const tall = inp.tool.startsWith("tool:relais:");
+      const ghost = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + P * 0.9, tall ? 2.2 : 0.75, tall ? 2.6 : 1.5), new THREE.MeshStandardMaterial({ color: ok ? 0xffc700 : 0xff5a4a, transparent: true, opacity: 0.4, depthWrite: false }));
+      ghost.position.set((x0 + x1) / 2, tall ? 1.5 : 0.82, 0);
       this.previewGroup.add(ghost);
       return;
     }

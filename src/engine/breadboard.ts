@@ -8,9 +8,9 @@
  */
 import { solve, type Component, type OpModel, type SimMemory, type SolveResult, type Wave } from "./circuit";
 import type { LedColor } from "./leds";
-import { BUZZER_OHMS, FUSE_OHMS, ctnOhms, ldrOhms } from "./passifs";
+import { BUZZER_OHMS, FUSE_OHMS, RELAY_PULL_IN, ctnOhms, ldrOhms, relayCoilOhms } from "./passifs";
 
-export const COLS = 30;
+export const COLS = 40;
 export const ROWS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"] as const;
 export const RAILS = ["T+", "T-", "B-", "B+"] as const;
 export type Rail = (typeof RAILS)[number];
@@ -71,7 +71,7 @@ export const holeLabel = (h: HoleId) => {
   return `${p.row}${p.col}`;
 };
 
-export type PartKind = "resistor" | "led" | "wire" | "capacitor" | "inductor" | "diode" | "transistor" | "opamp";
+export type PartKind = "resistor" | "led" | "wire" | "capacitor" | "inductor" | "diode" | "transistor" | "opamp" | "relay";
 
 export interface Part {
   id: string;
@@ -106,6 +106,10 @@ export interface Part {
   ratio?: number;
   /** Diode Schottky (1N5819) : seuil de 0,3 V. */
   schottky?: boolean;
+  /**
+   * Relais (kind "relay", rating = tension nominale de la bobine) : boîtier à cheval sur la tranchée, quatre colonnes,
+   * a = broche de bobine en rangée e, b = l'autre en rangée f (même colonne) ; contact COM en e (col + 3), contact NO (travail) en f (col + 3).
+   */
 }
 
 /** Les AOP en boîtier DIP-8 du tiroir. */
@@ -136,6 +140,19 @@ export const pinNames = (op: Q8): string[] => Q8_INFO[op].dual
   ? ["sortie A", "entrée − A", "entrée + A", "V−", "entrée + B", "entrée − B", "sortie B", "V+"]
   : ["réglage d'offset", "entrée −", "entrée +", "V−", "réglage d'offset", "sortie", "V+", "non connectée"];
 
+/** Les quatre broches d'un relais : bobine (c1, c2) à gauche, contact COM et NO à droite. */
+export function relayPins(p: Pick<Part, "a">) {
+  const c = parseHole(p.a)!.col;
+  return { c1: `e${c}`, c2: `f${c}`, com: `e${c + 3}`, no: `f${c + 3}` };
+}
+/** Relâché sous ce rapport de sa tension nominale, une fois collé. */
+export const RELAY_DROP_OUT = 0.3;
+/** Au-delà de 1,5 fois sa tension nominale, la bobine chauffe et grille. */
+export const RELAY_MAX = 1.5;
+export const relayCoilV = (p: Part, volts: Record<string, number>) => { const q = relayPins(p); return (volts[stripOf(q.c1)] ?? 0) - (volts[stripOf(q.c2)] ?? 0); };
+/** Nouvel état du contact d'après la tension de bobine (avec hystérésis, comme un vrai relais). */
+const relayNext = (p: Part, v: number, was: boolean) => !p.dead && Math.abs(v) >= (was ? RELAY_DROP_OUT : RELAY_PULL_IN) * (p.rating ?? 9);
+
 /** Ce qu'on peut piquer en boîtier TO-92. */
 export type Q3 = "npn" | "pnp" | "nmos" | "pmos" | "njfet";
 export const isFetQ = (t: string): t is "nmos" | "pmos" | "njfet" => t === "nmos" || t === "pmos" || t === "njfet";
@@ -149,7 +166,7 @@ export function midHole(p: Pick<Part, "a" | "b">): HoleId {
 }
 
 /** Tous les trous qu'occupe une pièce. */
-export const holesOf = (p: Part): HoleId[] => (p.kind === "transistor" || p.role === "pot" ? [p.a, midHole(p), p.b] : p.kind === "opamp" ? dipHoles(p) : [p.a, p.b]);
+export const holesOf = (p: Part): HoleId[] => (p.kind === "transistor" || p.role === "pot" ? [p.a, midHole(p), p.b] : p.kind === "opamp" || p.kind === "relay" ? dipHoles(p) : [p.a, p.b]);
 
 export interface Board {
   parts: Part[];
@@ -174,7 +191,7 @@ export const bobineOhms = (h: number) => Math.max(1, h * 2000);
 
 
 /** Le circuit que voit le moteur : nœuds = bandes de contact. */
-export function netlist(board: Board, opts: { withSource?: boolean } = {}): Component[] {
+export function netlist(board: Board, opts: { withSource?: boolean; /** Contacts de relais collés. */ relays?: Record<string, boolean> } = {}): Component[] {
   const comps: Component[] = [];
   const withSource = opts.withSource ?? board.power;
   if (withSource && board.supply) {
@@ -214,6 +231,11 @@ export function netlist(board: Board, opts: { withSource?: boolean } = {}): Comp
       comps.push({ kind: "opamp", id: p.id, inp: st(q.inp), inm: st(q.inm), out: st(q.out), vp: st(q.vp), vn: st(q.vn), model: info.model, vos: 3e-4 });
       if (q.b) comps.push({ kind: "opamp", id: `${p.id}:B`, inp: st(q.b.inp), inm: st(q.b.inm), out: st(q.b.out), vp: st(q.vp), vn: st(q.vn), model: info.model, vos: 3e-4 });
     }
+    else if (p.kind === "relay") {
+      const q = relayPins(p);
+      if (!p.dead) comps.push({ kind: "resistor", id: p.id, a: stripOf(q.c1), b: stripOf(q.c2), ohms: relayCoilOhms(p.rating ?? 9), maxWatts: Infinity });
+      if (opts.relays?.[p.id]) comps.push({ kind: "resistor", id: `${p.id}:k`, a: stripOf(q.com), b: stripOf(q.no), ohms: 0.05, maxWatts: Infinity });
+    }
     else if (p.kind === "transistor") { if (!p.dead) comps.push({ kind: "bjt", id: p.id, type: p.bjt ?? "npn", e: a, b: stripOf(midHole(p)), c: b }); }
     else if (!p.dead) comps.push({ kind: "led", id: p.id, anode: a, cathode: b, color: p.color ?? "rouge" });
   }
@@ -223,7 +245,7 @@ export function netlist(board: Board, opts: { withSource?: boolean } = {}): Comp
 export interface BoardState {
   /** Tension de chaque bande, par rapport au − de la pile. */
   volts: Record<string, number>;
-  parts: Record<string, { current: number; voltage: number; power: number; lit?: boolean; burnt?: boolean; overloaded?: boolean; /** Transistor : courant de base. */ ib?: number }>;
+  parts: Record<string, { current: number; voltage: number; power: number; lit?: boolean; burnt?: boolean; overloaded?: boolean; /** Transistor : courant de base. */ ib?: number; /** Relais : contact collé. */ closed?: boolean }>;
   sourceCurrent: number;
   /** Pile en court-circuit (plus de 1 A). */
   short: boolean;
@@ -232,14 +254,32 @@ export interface BoardState {
 /** Multimètre branché en ampèremètre : il ferme le circuit entre ses sondes. */
 export interface Probes { mode: MeterMode; red: HoleId | null; black: HoleId | null }
 
+/** Résout le circuit continu, relais compris : on recommence tant qu'un contact change d'état. */
+export function solveRelays(board: Board, extra: Component[] = [], opts: { withSource?: boolean } = {}): { r: SolveResult | null; relays: Record<string, boolean> } {
+  const rel = board.parts.filter((p) => p.kind === "relay");
+  let relays: Record<string, boolean> = {};
+  let r: SolveResult | null = null;
+  for (let k = 0; k < 8; k++) {
+    const comps = [...netlist(board, { ...opts, relays }), ...extra];
+    if (!comps.some((c) => c.kind === "source")) return { r: null, relays };
+    r = solve(comps, "T-");
+    if (!rel.length) break;
+    const next: Record<string, boolean> = {};
+    for (const p of rel) next[p.id] = relayNext(p, relayCoilV(p, r.voltages), !!relays[p.id]);
+    if (rel.every((p) => next[p.id] === !!relays[p.id])) break;
+    relays = next;
+  }
+  return { r, relays };
+}
+
 export function simulate(board: Board, probes?: Probes): BoardState {
-  const comps = netlist(board);
+  const extra: Component[] = [];
   if (probes?.mode === "A" && probes.red && probes.black && stripOf(probes.red) !== stripOf(probes.black)) {
-    comps.push({ kind: "resistor", id: "__shunt", a: stripOf(probes.red), b: stripOf(probes.black), ohms: 0.05, maxWatts: 1e9 });
+    extra.push({ kind: "resistor", id: "__shunt", a: stripOf(probes.red), b: stripOf(probes.black), ohms: 0.05, maxWatts: 1e9 });
   }
   const empty: BoardState = { volts: {}, parts: {}, sourceCurrent: 0, short: false };
-  if (!comps.some((c) => c.kind === "source")) return empty;
-  const r = solve(comps, "T-");
+  const { r, relays } = solveRelays(board, extra);
+  if (!r) return empty;
   const parts: BoardState["parts"] = {};
   for (const p of board.parts) {
     const c = r.components[p.id];
@@ -251,8 +291,18 @@ export function simulate(board: Board, probes?: Probes): BoardState {
     };
   }
   opHealth(board, r.voltages, parts);
+  relayHealth(board, relays, parts);
   const sourceCurrent = r.components.pile?.current ?? 0;
   return { volts: r.voltages, parts, sourceCurrent, short: sourceCurrent > 1 };
+}
+
+function relayHealth(board: Board, relays: Record<string, boolean>, parts: BoardState["parts"]) {
+  for (const p of board.parts) {
+    if (p.kind !== "relay") continue;
+    const s = (parts[p.id] ??= { current: 0, voltage: 0, power: 0 });
+    s.closed = !!relays[p.id];
+    if (Math.abs(s.voltage) > RELAY_MAX * (p.rating ?? 9)) s.burnt = true;
+  }
 }
 
 /** Alimentation d'un AOP : inversée ou au-delà de sa tension maximale, la puce claque. */
@@ -272,7 +322,7 @@ function opHealth(board: Board, volts: Record<string, number>, parts: BoardState
 /** Le circuit change-t-il avec le temps (condensateur, signal) ? */
 export const isLive = (board: Board) => !!board.gen || board.parts.some((p) => (p.kind === "capacitor" && !p.dead) || p.kind === "inductor");
 
-function stateOf(board: Board, r: SolveResult): BoardState {
+function stateOf(board: Board, r: SolveResult, relays: Record<string, boolean> = {}): BoardState {
   const parts: BoardState["parts"] = {};
   for (const p of board.parts) {
     const c = r.components[p.id];
@@ -280,13 +330,18 @@ function stateOf(board: Board, r: SolveResult): BoardState {
     parts[p.id] = { current: c.current, voltage: c.voltage, power: c.power, lit: c.kind === "led" ? c.conducting && c.current > 0.0005 : undefined, burnt: c.burnt, overloaded: c.overloaded, ...(c.ib !== undefined ? { ib: c.ib } : {}) };
   }
   opHealth(board, r.voltages, parts);
+  relayHealth(board, relays, parts);
   const sourceCurrent = r.components.pile?.current ?? 0;
   return { volts: r.voltages, parts, sourceCurrent, short: Math.abs(sourceCurrent) > 1 };
 }
 
 /** Un pas de simulation dans le temps : la mémoire des condensateurs avance. */
+/** Contacts de relais d'un banc qui avance dans le temps (état du pas précédent). */
+const relayMem = new WeakMap<SimMemory, Record<string, boolean>>();
+
 export function stepBoard(board: Board, mem: SimMemory, t: number, dt: number, probes?: Probes): BoardState {
-  const comps = netlist(board);
+  const relays = relayMem.get(mem) ?? {};
+  const comps = netlist(board, { relays });
   if (probes?.mode === "A" && probes.red && probes.black && stripOf(probes.red) !== stripOf(probes.black)) {
     comps.push({ kind: "resistor", id: "__shunt", a: stripOf(probes.red), b: stripOf(probes.black), ohms: 0.05, maxWatts: 1e9 });
   }
@@ -299,7 +354,10 @@ export function stepBoard(board: Board, mem: SimMemory, t: number, dt: number, p
     else if (c.kind === "inductor") mem.il[c.id] = r.components[c.id].current;
   }
   keepOp(r);
-  const s = stateOf(board, r);
+  const next: Record<string, boolean> = {};
+  for (const p of board.parts) if (p.kind === "relay") next[p.id] = relayNext(p, relayCoilV(p, r.voltages), !!relays[p.id]);
+  relayMem.set(mem, next);
+  const s = stateOf(board, r, relays);
   const sh = r.components.__shunt;
   if (sh) s.parts.__shunt = { current: sh.current, voltage: sh.voltage, power: sh.power };
   return s;
@@ -346,10 +404,9 @@ export function measure(board: Board, mode: MeterMode, red: HoleId, black: HoleI
   }
   if (mode === "A") {
     // Le multimètre en ampèremètre est un fil de 0,05 Ω entre les sondes.
-    const comps = netlist(board);
-    if (!comps.some((c) => c.kind === "source") || nr === nb) return { value: 0, display: "0,0 mA" };
-    comps.push({ kind: "resistor", id: "__shunt", a: nr, b: nb, ohms: 0.05, maxWatts: 1e9 });
-    const r = solve(comps, "T-");
+    if (nr === nb) return { value: 0, display: "0,0 mA" };
+    const { r } = solveRelays(board, [{ kind: "resistor", id: "__shunt", a: nr, b: nb, ohms: 0.05, maxWatts: 1e9 }]);
+    if (!r) return { value: 0, display: "0,0 mA" };
     const i = r.components.__shunt.current;
     if (Math.abs(i) > 0.4) {
       return { value: NaN, display: "FUSE", fuseBlown: true, warning: `${fr(Math.abs(i), 1)} A à travers le multimètre : son fusible a fondu. Un ampèremètre se branche en série, jamais aux bornes d'un composant.` };

@@ -27,7 +27,7 @@ describe("AOP DIP-8 sur la breadboard", () => {
     const b = board([]);
     expect(canPlaceOpamp(b, "e10")).toBeNull();
     expect(canPlaceOpamp(b, "a10")).not.toBeNull();
-    expect(canPlaceOpamp(b, "e28")).not.toBeNull();
+    expect(canPlaceOpamp(b, "e38")).not.toBeNull();
   });
 
   it("suiveur sur pile 9 V : la sortie recopie le pont", () => {
