@@ -5,9 +5,9 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { animate, buildCharacter, type Character } from "../etabli/opponent";
-import { buildPoste, decorBg } from "../etabli/poste";
+import { buildPoste, DECOR_BG } from "../etabli/poste";
 import { buildTrophees } from "../etabli/trophees";
-import { setupOf, type Look, type Setup } from "@/content/boutique";
+import type { Look, Setup } from "@/content/boutique";
 
 const CHAR_SCALE = 0.62;
 type Cadre = "perso" | "poste" | "corps";
@@ -72,7 +72,7 @@ export function Apercu({ look, setup, name, cadre, trophees }: { look: Look; set
       }
       scene.add(poste);
       showTable();
-      const bg = decorBg(setupOf(s).decor);
+      const bg = DECOR_BG;
       scene.background = new THREE.Color(bg);
       scene.fog = new THREE.Fog(bg, 160, 320);
     };

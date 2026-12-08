@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 4.29.0
+
+- **Le maximum d'images par seconde** : l'établi et le versus n'ont plus d'ombres portées ni de reflets. Les matières des composants sont plus simples : elles restent colorées et éclairées, sans calcul de reflets métalliques. La définition reste pleine, et les textes restent nets. Les paliers automatiques de la v4.28 disparaissent : tout est léger d'office.
+- **Fin des décors** : les décors de salle quittent la boutique et le jeu. Le mur du fond est sobre, avec un liseré jaune, et ne porte plus que le tableau des certificats, badges et étoiles. La plaque, le tapis et la table restent personnalisables. Le badge « Mon atelier » compte maintenant ces trois-là.
+- Le compteur (Maj + F) affiche seulement les images/s.
+
 ## 4.28.1
 
 - **Accueil sans gel au chargement** : le personnage 3D se monte quand le navigateur est libre, compile ses shaders en tâche de fond, puis apparaît en fondu. Il n'a plus de carte d'environnement à calculer : la lumière d'ambiance la remplace. La plus longue tâche bloquante du chargement passe d'environ 1,8 s à moins de 0,3 s (mesure en rendu logiciel).

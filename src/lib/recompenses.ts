@@ -196,7 +196,7 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "cr-1000", cat: "versus", name: "Bourse pleine", description: "Avoir 1 000 crédits en poche", prog: (p) => n(p.credits?.solde ?? 0, 1000) },
   { id: "bq-1", cat: "versus", name: "Premier achat", description: "Acheter un article en boutique", prog: (p) => n(p.avatar?.owned.length ?? 0, 1) },
   { id: "bq-look", cat: "versus", name: "Tenue complète", description: "Porter une coupe, un vêtement, un couvre-chef et des lunettes achetés", prog: (p) => n(["coupe", "haut", "tete", "yeux"].filter((s) => { const id = (p.avatar?.look as Record<string, string> | undefined)?.[s]; return !!id && !!p.avatar?.owned.includes(id); }).length, 4) },
-  { id: "bq-poste", cat: "versus", name: "Mon atelier", description: "Changer la plaque, le tapis, la table et le décor de ton poste", prog: (p) => n(["plaque", "tapis", "table", "decor"].filter((s) => { const id = (p.avatar?.setup as Record<string, string> | undefined)?.[s]; return !!id && !!p.avatar?.owned.includes(id); }).length, 4) },
+  { id: "bq-poste", cat: "versus", name: "Mon atelier", description: "Changer la plaque, le tapis et la table de ton poste", prog: (p) => n(["plaque", "tapis", "table"].filter((s) => { const id = (p.avatar?.setup as Record<string, string> | undefined)?.[s]; return !!id && !!p.avatar?.owned.includes(id); }).length, 3) },
   { id: "bq-legende", cat: "versus", name: "Légendaire", description: "Acheter un article légendaire", prog: (p) => n((p.avatar?.owned ?? []).filter((id) => ITEM[id]?.rarete === "legendaire").length, 1) },
   // Collection.
   { id: "collec-1", cat: "collection", name: "Première carte", description: "Découvrir un composant", prog: (p) => n(cards(p), 1) },

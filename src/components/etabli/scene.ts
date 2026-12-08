@@ -5,7 +5,6 @@
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { COLS, ROWS, RAILS, Q3_REF, Q8_INFO, allHoles, canPlaceOpamp, dipHoles, relayPins, holesOfStrip, isFetQ, parseHole, stripOf, type BoardState, type HoleId, type Part, type Q3, type Q8 } from "@/engine/breadboard";
 
 const Q3_TAG: Record<Q3, string> = { npn: "NPN", pnp: "PNP", nmos: "MOS N", pmos: "MOS P", njfet: "JFET" };
@@ -20,7 +19,7 @@ import type { Look, Setup } from "@/content/boutique";
 /** Les vues de l'établi : la plaque, la fiche de contrôle, l'adversaire, ou tout ton poste. */
 export type View = "board" | "sheet" | "opp" | "poste";
 import { buildTrophees, type Trophees } from "./trophees";
-import { buildDecor, buildPoste, decorBg, plaqueLook, tableMaterial, tapisGrid, tapisGridColor, tapisMaterial } from "./poste";
+import { buildDecor, buildPoste, DECOR_BG, plaqueLook, tableMaterial, tapisGrid, tapisGridColor, tapisMaterial } from "./poste";
 
 /** L'adversaire du mode versus : sa plaque, son humeur, ce qu'il s'apprête à poser. */
 export interface OppInput {
@@ -139,18 +138,8 @@ export class EtabliScene {
   private down = { x: 0, y: 0 };
   private disposed = false;
   // Résolution adaptative : on baisse la définition du rendu tant que l'image n'est pas fluide.
-  /** Les paliers de qualité, du plus beau au plus léger. La définition, elle, ne baisse jamais : les textes restent nets. */
-  private levels: { shadows: boolean; reflets: boolean; details: boolean }[] = [
-    { shadows: true, reflets: true, details: true },
-    { shadows: false, reflets: true, details: true },
-    { shadows: false, reflets: false, details: true },
-    { shadows: false, reflets: false, details: false },
-  ];
-  private level = 0;
-  /** Paliers qui ont ramé, et quand : on n'y remonte qu'après 30 s (un à-coup passager ne bride pas tout le match). */
-  private banned = new Map<number, number>();
-  private hemi!: THREE.HemisphereLight;
-  private envMap: THREE.Texture | null = null;
+  /** Matières allégées : chaque matière PBR est remplacée une fois par son équivalent Lambert (partagée si elle l'était). */
+  private liteCache = new WeakMap<THREE.Material, THREE.Material>();
   private aniso = 4;
   private perf = { frames: 0, since: performance.now(), last: performance.now(), good: 0, fps: 0 };
   private meter: HTMLDivElement | null = null;
@@ -191,10 +180,9 @@ export class EtabliScene {
     // du décor), jamais de la netteté.
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.aniso = this.renderer.capabilities.getMaxAnisotropy();
-    this.renderer.shadowMap.enabled = true;
-    // Ombres calculées une seule fois par image (pas pour l'incrustation de l'adversaire), filtrage PCF simple.
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.shadowMap.autoUpdate = false;
+    // Choix de Michel : le maximum d'images par seconde. Pas d'ombres portées, pas de reflets, matières simples ;
+    // seule la définition reste pleine, pour des textes nets.
+    this.renderer.shadowMap.enabled = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     host.appendChild(this.renderer.domElement);
     (this.renderer.domElement as HTMLCanvasElement & { etabli?: EtabliScene }).etabli = this;
@@ -209,12 +197,9 @@ export class EtabliScene {
     this.controls.maxDistance = 160;
 
     this.scene.background = new THREE.Color(0x0f0f10);
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = this.envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.5;
     this.scene.fog = new THREE.Fog(0x0f0f10, 110, 200);
-    this.hemi = new THREE.HemisphereLight(0xffffff, 0x303034, 1.4);
-    this.scene.add(this.hemi);
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x303034, 2.1));
     const sun = new THREE.DirectionalLight(0xffffff, 2.2);
     sun.position.set(-20, 40, 18);
     sun.castShadow = true;
@@ -346,40 +331,35 @@ export class EtabliScene {
     p.frames = 0;
     p.since = now;
     p.fps = fps;
-    // On vise au moins 50 images/s (l'écran en affiche 60, ou plus sur un écran 120/144 Hz).
-    if (fps < 50 && this.level < this.levels.length - 1) {
-      this.banned.set(this.level, now);
-      this.setLevel(this.level + 1);
-      p.good = 0;
-    } else if (fps >= 57 && this.level > 0 && now - (this.banned.get(this.level - 1) ?? -Infinity) > 30_000) {
-      if (++p.good >= 4) { this.setLevel(this.level - 1); p.good = 0; }
-    } else p.good = 0;
-    this.applyDetails(); // un poste ou un décor reconstruit depuis : on lui applique le palier
     this.paintMeter();
   }
 
   private paintMeter() {
-    if (!this.meter) return;
-    const l = this.levels[this.level], yn = (b: boolean) => (b ? "oui" : "non");
-    this.meter.textContent = `${Math.round(this.perf.fps)} img/s · ombres ${yn(l.shadows)} · reflets ${yn(l.reflets)} · décor ${yn(l.details)}`;
+    if (this.meter) this.meter.textContent = `${Math.round(this.perf.fps)} img/s`;
   }
 
-  private applyDetails() {
-    const on = this.levels[this.level].details;
-    this.scene.traverse((o) => { if (o.userData.detail) o.visible = on; });
-  }
-
-  private setLevel(n: number) {
-    const l = this.levels[n];
-    this.level = n;
-    if (l.shadows !== this.renderer.shadowMap.enabled) {
-      this.renderer.shadowMap.enabled = l.shadows;
-      this.scene.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) m.needsUpdate = true; });
-    }
-    // Sans reflets, la lumière d'ambiance compense pour garder les mêmes couleurs.
-    this.scene.environment = l.reflets ? this.envMap : null;
-    this.hemi.intensity = l.reflets ? 1.4 : 2.1;
-    this.applyDetails();
+  /** Remplace les matières PBR (MeshStandard) par des Lambert : bien moins de calcul par pixel, et sans carte de reflets les métaux ne virent plus au noir. */
+  private lite(root: THREE.Object3D) {
+    const conv = (m: THREE.Material): THREE.Material => {
+      if (!(m as THREE.MeshStandardMaterial).isMeshStandardMaterial) return m;
+      let n = this.liteCache.get(m);
+      if (!n) {
+        const s = m as THREE.MeshStandardMaterial;
+        n = new THREE.MeshLambertMaterial({
+          color: s.color, map: s.map, emissive: s.emissive, emissiveIntensity: s.emissiveIntensity, emissiveMap: s.emissiveMap,
+          transparent: s.transparent, opacity: s.opacity, side: s.side, depthWrite: s.depthWrite, depthTest: s.depthTest,
+          alphaTest: s.alphaTest, vertexColors: s.vertexColors, toneMapped: s.toneMapped, polygonOffset: s.polygonOffset,
+          polygonOffsetFactor: s.polygonOffsetFactor, polygonOffsetUnits: s.polygonOffsetUnits, visible: s.visible,
+        });
+        n.userData = s.userData;
+        this.liteCache.set(m, n);
+      }
+      return n;
+    };
+    root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
+    });
   }
 
   /** Affiche ou masque le compteur d'images par seconde (Maj + F). */
@@ -407,6 +387,7 @@ export class EtabliScene {
     if (this.disposed) return;
     this.frame = requestAnimationFrame(this.loop);
     this.adapt(performance.now());
+    this.lite(this.scene); // les pièces neuves (montage, adversaire, poste) passent en matières légères
     if (this.camGoal) {
       this.camera.position.lerp(this.camGoal.pos, 0.12);
       this.controls.target.lerp(this.camGoal.target, 0.12);
@@ -447,7 +428,6 @@ export class EtabliScene {
     this.fx.tick();
     if (this.stamp) (this.stamp.material as THREE.MeshStandardMaterial).emissiveIntensity = this.input?.sheet.canValidate ? 0.5 + Math.sin(t * 4) * 0.35 : 0;
     this.controls.update();
-    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
     // Versus : l'adversaire en direct, en incrustation en haut à droite (sauf quand on le regarde déjà en grand).
     if (this.opp && this.current !== "opp") {
@@ -521,7 +501,7 @@ export class EtabliScene {
   private setHoverObj(o: THREE.Object3D | null) {
     if (o === this.hoverObj) return;
     const glow = (obj: THREE.Object3D | null, on: boolean) => obj?.traverse((m) => {
-      if (m instanceof THREE.Mesh && m.material instanceof THREE.MeshStandardMaterial && !m.userData.keepEmissive) {
+      if (m instanceof THREE.Mesh && "emissive" in m.material && !m.userData.keepEmissive) {
         m.material.emissive.setHex(on ? 0x332a00 : obj === this.selected ? 0x5a4600 : 0x000000);
       }
     });
@@ -1752,7 +1732,7 @@ export class EtabliScene {
     this.me = { char, key };
   }
 
-  /** Habille le poste du joueur : table, tapis, breadboard et décor du fond. */
+  /** Habille le poste du joueur : table, tapis et breadboard. */
   setSetup(setup: Setup) {
     const key = JSON.stringify(setup);
     if (key === this.deco.key) return;
@@ -1769,10 +1749,11 @@ export class EtabliScene {
     this.holeIds.forEach((id, i) => { if (!this.highlighted.includes(id)) this.holes.setColorAt(i, this.holeBase); });
     if (this.holes.instanceColor) this.holes.instanceColor.needsUpdate = true;
     this.paintHoles();
-    if (d.wall) this.scene.remove(d.wall);
-    d.wall = buildDecor(setup.decor);
-    this.scene.add(d.wall);
-    this.bg = decorBg(setup.decor);
+    if (!d.wall) {
+      d.wall = buildDecor();
+      this.scene.add(d.wall);
+    }
+    this.bg = DECOR_BG;
     this.scene.background = new THREE.Color(this.bg);
     this.scene.fog = this.opp ? new THREE.Fog(this.bg, 220, 420) : new THREE.Fog(this.bg, 110, 200);
     if (this.troph) d.wall.add(this.troph.group);
@@ -1811,7 +1792,7 @@ export class EtabliScene {
     const o = action ? this.tools.find((t) => t.userData.action === action) ?? null : null;
     if (o === this.selected) return;
     const glow = (obj: THREE.Object3D | null, hex: number) => obj?.traverse((m) => {
-      if (m instanceof THREE.Mesh && m.material instanceof THREE.MeshStandardMaterial && !m.userData.keepEmissive) m.material.emissive.setHex(hex);
+      if (m instanceof THREE.Mesh && "emissive" in m.material && !m.userData.keepEmissive) m.material.emissive.setHex(hex);
     });
     glow(this.selected, 0x000000);
     this.selected = o;
