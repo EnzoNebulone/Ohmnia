@@ -14,9 +14,9 @@ const everything = {
   quiz: Object.fromEntries(QUIZ.map((q, i) => [i, q.answer])),
   quizPassed: COURS[1].chapitres.map((_, c) => c + 1),
   badges: ["lumiere"],
-  missions: Object.fromEntries(CONCEPTIONS.filter((m) => m.difficulty !== "difficile").map((m) => [m.id, m.id === "escalier" ? 3 : 2])),
+  missions: Object.fromEntries(CONCEPTIONS.filter((m) => m.difficulty !== "difficile" || ["circuit-accorde", "detecteur-am", "radio-complete"].includes(m.id)).map((m) => [m.id, m.id === "escalier" ? 3 : 2])),
   montages: Object.fromEntries(MONTAGES.filter((m) => m.difficulty !== "difficile").map((m) => [m.id, 2])),
-  defiRecords: { courant: 7, tension: 8, led: 7, assoc: 9, diviseur: 7, autonomie: 10, puissance: 7, rc: 7, eclair: 6, signaux: 7, alim: 7, filtres: 7, depannage: 7, radio: 7 },
+  defiRecords: { courant: 7, tension: 8, led: 7, assoc: 9, diviseur: 7, autonomie: 10, puissance: 7, rc: 7, eclair: 6, signaux: 7, alim: 7, filtres: 7, depannage: 7, radio: 7, bobines: 7, passifs: 7, couleurs: 7, resistance: 7 },
 };
 
 describe("fil conducteur", () => {
@@ -33,7 +33,7 @@ describe("fil conducteur", () => {
   it("verrouille ce qui n'est pas atteint et dit ce qui le débloque", () => {
     const a = access(EMPTY_PROGRESS, "mission", "veilleuse");
     expect(a.open).toBe(false);
-    if (!a.open) expect(a.after.id).toBe("defi-led");
+    if (!a.open) expect(a.after.id).toBe("defi-courant");
     expect(access(EMPTY_PROGRESS, "cours", "1").open).toBe(true);
     expect(access(EMPTY_PROGRESS, "cours", "2").open).toBe(false);
     expect(access(EMPTY_PROGRESS, "defi", "expert").open).toBe(false);
@@ -59,16 +59,25 @@ describe("arbre", () => {
     expect(open.length).toBeGreaterThanOrEqual(4);
     expect(new Set(open.map((n) => n.branch)).size).toBeGreaterThanOrEqual(3);
     expect(unlockedBy(upTo(1), "cours-1").map((n) => n.id)).toEqual(expect.arrayContaining(["mission-sch-torche", "mission-cabane", "mission-ventilo", "cours-2"]));
-    expect(unlockedBy(upTo(2), "cours-2").map((n) => n.id)).toEqual(expect.arrayContaining(["defi-led", "defi-courant", "montage-premiere-led", "cours-3"]));
+    expect(unlockedBy(upTo(2), "cours-2").map((n) => n.id)).toEqual(expect.arrayContaining(["defi-resistance", "defi-courant", "cours-3"]));
   });
   it("un palier moyen demande quelques réussites du palier facile", () => {
-    const p = upTo(4);
-    const a = access(p, "mission", "sch-sonnette");
+    const p = { ...upTo(4), defiRecords: { courant: 9 } };
+    const a = access(p, "mission", "sch-reference");
     expect(a.open).toBe(false);
-    if (!a.open) expect(a.reason).toMatch(/Encore 3 étapes faciles/);
-    const q = { ...p, missions: { "sch-torche": 2, cabane: 2, ventilo: 3 } };
-    expect(access(q, "mission", "sch-sonnette").open).toBe(true);
-    expect(access(q, "mission", "va-et-vient").open).toBe(false);
+    if (!a.open) expect(a.reason).toMatch(/Encore 2 étapes faciles/);
+    const q = { ...p, defiRecords: { courant: 9 }, missions: { veilleuse: 2, temoin: 3 } };
+    expect(access(q, "mission", "sch-reference").open).toBe(true);
+    expect(access(q, "mission", "pont-mesure").open).toBe(false);
+  });
+  it("chaque section a sa leçon, puis ses épreuves ; la radio complète ferme le niveau", () => {
+    const n1 = levelNodes(1);
+    const ids = [...CONCEPTIONS.filter((m) => (m.level ?? 1) === 1).map((m) => `mission-${m.id}`), ...MONTAGES.filter((m) => (m.level ?? 1) === 1).map((m) => `montage-${m.id}`)];
+    for (const id of ids) expect(n1.filter((n) => n.id === id).length, id).toBe(1);
+    const fin = n1.find((n) => n.ref === "radio-complete")!;
+    expect(fin.optional).toBe(false);
+    expect(fin.after).toContain("mission-detecteur-am");
+    expect(n1.find((n) => n.id === "certif")!.href).toContain("radio-complete");
   });
   it("les sommets difficiles sont facultatifs pour la certification", () => {
     const req = PARCOURS.find((n) => n.id === "certif")!.after;

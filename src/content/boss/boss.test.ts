@@ -122,12 +122,10 @@ describe("les pièges des boss", () => {
     const bad = play(mo, [{ parts: (ps) => [...ps, R("r", "T+:3", "T-:4", 1000)], scope: ["T+:8", "T-:9"], power: true, run: 0.12 }]);
     expect(bad.filter((c) => !c.ok).map((c) => c.label)).toContain("Crête d'au moins 15 V à l'écran");
   });
-  it("le banc de résistances : une seule résistance brûle", () => {
+  it("la façade : le témoin hors interrupteur général reste allumé", () => {
     const mi = B("boss-1-9-m").mission, v = mi.variants[0];
-    const pile = (a: Pt, b: Pt) => ({ kind: "pile" as const, a, b });
-    const w = (a: Pt, b: Pt) => ({ kind: "fil" as const, a, b });
-    const parts = [pile([0, 2], [0, 6]), w([0, 0], [0, 2]), w([0, 6], [0, 8]), w([0, 0], [2, 0]), { kind: "resistance" as const, a: [2, 0] as Pt, b: [2, 2] as Pt, ohms: 47 }, { kind: "resistance" as const, a: [2, 2] as Pt, b: [2, 4] as Pt, ohms: 47 }, w([2, 4], [2, 8]), w([0, 8], [2, 8])];
-    expect(fails(mi, parts, v).join(" ")).toMatch(/brûlerait|chauffe/);
+    const parts = BOSS_SOL["boss-1-9-m"](v, 0).map((p) => (p.kind === "resistance" ? { ...p, a: [0, 0] as Pt } : p));
+    expect(fails(mi, parts, v).length).toBeGreaterThan(0);
   });
   it("polarisation fixe : le point de repos suit le β", () => {
     const mi = B("boss-2-5-m").mission, v = mi.variants[0];

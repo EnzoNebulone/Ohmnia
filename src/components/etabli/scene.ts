@@ -46,7 +46,7 @@ export interface SceneInput {
   /** Oscilloscope sur la table : où sont la pointe et la pince de masse. */
   scope?: { tip: HoleId | null; gnd: HoleId | null } | null;
   /** Contenu de la fiche de contrôle posée sur la table. */
-  sheet: { title: string; brief: string; checks: { label: string; ok: boolean }[]; footer: string; canValidate: boolean; done: number | null };
+  sheet: { title: string; radio?: string; brief: string; checks: { label: string; ok: boolean }[]; footer: string; canValidate: boolean; done: number | null };
 }
 
 export interface SceneEvents {
@@ -1033,9 +1033,15 @@ export class EtabliScene {
     x.font = "bold 40px sans-serif";
     let y = 80;
     for (const line of wrap(x, s.title, 540)) { x.fillText(line, 30, y); y += 46; }
+    y += 6;
+    if (s.radio) {
+      x.font = "italic 22px sans-serif";
+      x.fillStyle = "#8a6a00";
+      for (const line of wrap(x, s.radio, 540)) { x.fillText(line, 30, y); y += 28; }
+      y += 10;
+    }
     x.font = "24px sans-serif";
     x.fillStyle = "#444";
-    y += 6;
     for (const line of wrap(x, s.brief, 540)) { x.fillText(line, 30, y); y += 32; }
     y += 20;
     x.fillStyle = "#1a1a1c";

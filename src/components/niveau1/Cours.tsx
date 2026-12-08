@@ -180,7 +180,7 @@ function LeconView({ level, i, auto }: { level: number; i: number; auto: boolean
 
   return (
     <div className="lecon-col">
-    {level === 1 && <RadioPanel level={level} />}
+    {level === 1 && <RadioPanel />}
     <article className="fiche lecon-card">
       <p className="kicker">Section {f.chapitre} · {CHAPITRES[f.chapitre - 1]} · {f.minutes} min{done && <span className="done"> · faite ✓</span>}</p>
       <h2><span className="lp-ref">{ref}</span> {f.title}</h2>
@@ -207,19 +207,24 @@ function LeconView({ level, i, auto }: { level: number; i: number; auto: boolean
   );
 }
 
-/** Fil rouge du niveau 1 : chaque section terminée installe un module de la radio AM. */
-function RadioPanel({ level }: { level: number }) {
+/** Fil rouge du niveau 1 : battre le boss d'une section installe un module de la radio AM ; les dix réunis ouvrent la certification. */
+function RadioPanel() {
   const { progress } = useProgress();
-  const { fiches: FICHES } = COURS[level];
-  const read = courseOf(progress, level).read;
-  const fait = (s: number) => FICHES.every((x, k) => x.chapitre !== s || read.includes(k));
+  const fait = (s: number) => !!progress.bosses?.[`1.${s}`];
   const n = RADIO_MODULES.filter((m) => fait(m.section)).length;
+  const certif = !!progress.certificates.niveau1;
   return (
     <section className="radio-panel" aria-label="Ta radio AM">
-      <h3>Ta radio AM · {n}/{RADIO_MODULES.length} modules installés</h3>
-      <div className="radio-mods">
-        {RADIO_MODULES.map((m) => <span key={m.section} className={fait(m.section) ? "on" : undefined}>{m.section}. {m.nom}</span>)}
+      <div className="radio-head">
+        <h3>Ta radio AM <span>{n}/{RADIO_MODULES.length} modules</span></h3>
+        <p className="muted small">Bats le boss d'une section pour installer son module. Les dix réunis ouvrent la certification : assembler la radio complète.</p>
       </div>
+      <div className="radio-mods">
+        {RADIO_MODULES.map((m) => <Link key={m.section} href={`/niveau/1/boss?c=${m.section}`} className={fait(m.section) ? "on" : undefined}><b>{m.section}</b>{m.nom}</Link>)}
+      </div>
+      <Link className={`btn${n === RADIO_MODULES.length && !certif ? " pri" : ""}`} href="/niveau/1/missions?m=radio-complete">
+        {certif ? "Radio assemblée · niveau 1 certifié ✓" : n === RADIO_MODULES.length ? "Assembler ta radio · certification" : `Certification : encore ${RADIO_MODULES.length - n} module${RADIO_MODULES.length - n > 1 ? "s" : ""}`}
+      </Link>
     </section>
   );
 }

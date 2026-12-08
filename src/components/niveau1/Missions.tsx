@@ -60,7 +60,7 @@ export function MissionList({ level = 1 }: { level?: number }) {
   const items: DiffItem[] = CONCEPTIONS.filter((m) => (m.level ?? 1) === level).map((m) => {
     const a = access(progress, "mission", m.id);
     return {
-      id: m.id, title: m.title, client: m.client, meta: m.specs(m.variants[0])[0], difficulty: m.difficulty,
+      id: m.id, title: m.title, client: m.client, meta: m.radio ?? m.specs(m.variants[0])[0], difficulty: m.difficulty,
       stars: progress.missions[m.id] ?? 0, href: `/niveau/${level}/missions?m=${m.id}`, lock: a.open ? { open: true } : { open: false, reason: a.reason },
     };
   });

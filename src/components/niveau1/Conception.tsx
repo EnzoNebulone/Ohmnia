@@ -351,6 +351,7 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
       {briefOpen && (
         <div className="hud hud-brief">
           <p className="muted small">Client : {m.client}</p>
+          {m.radio && <p className="radio-why">{m.radio}</p>}
           <p>{m.brief(v)}</p>
           <ul className="specs">{m.specs(v).map((s, i) => <li key={i}>{s}</li>)}</ul>
           {boss && <p className="small boss-warn">Chaque mise sous tension qui ne remplit pas tout le cahier des charges coûte une vie.</p>}

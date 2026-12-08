@@ -5,6 +5,7 @@
  */
 import type { Check, ConceptionMission, Ctx, Variant } from "./conceptions";
 import { formatFarads, formatHenries, formatHz, measureSignal, simulate } from "./schema";
+import type { Wave } from "./circuit";
 
 const XP = { facile: 40, moyen: 60, difficile: 90 } as const;
 const fV = (x: number, d = 2) => `${x.toLocaleString("fr-FR", { maximumFractionDigits: d })} V`;
@@ -37,6 +38,12 @@ const needScope = (c: Ctx, ch: 1 | 2, kind: string, what: string): Check =>
 const across = (c: Ctx, kind: string) => {
   const p = c.of(kind as never)[0];
   return p ? c.time().across(p.id) : [];
+};
+
+/** Les deux stations de la radio du niveau 1, à l'échelle du simulateur. */
+export const RADIO: { labo: Wave; lingua: Wave } = {
+  labo: { shape: "sine", peak: 6, freq: 10700, am: { freq: 500, depth: 0.6 } },
+  lingua: { shape: "sine", peak: 6, freq: 19300, am: { freq: 250, depth: 0.6 } },
 };
 
 export const AVANCEES: ConceptionMission[] = [
@@ -380,6 +387,45 @@ export const AVANCEES: ConceptionMission[] = [
     hint: "Série = ET, parallèle = OU : le siège en série avec les deux portes mises en parallèle.",
     variants: [{ volts: 12, min: 8, max: 15 }, { volts: 9, min: 8, max: 15 }],
     xpPerStar: XP.moyen,
+  },
+  // ——— Certification du niveau 1 : la radio complète ———
+  {
+    id: "radio-complete", title: "Assemble ta radio AM", client: "Certification · Fondements", difficulty: "difficile", chapitre: 10,
+    brief: (v) => `L'épreuve finale du niveau 1. L'antenne capte deux stations à la fois : Radio Labo (porteuse ${formatHz(RADIO.labo.freq)}, un son à ${RADIO.labo.am!.freq} Hz) et Radio Lingua (porteuse ${formatHz(RADIO.lingua.freq)}, un son à ${RADIO.lingua.am!.freq} Hz). Les fréquences sont ramenées à l'échelle du simulateur, mais tout fonctionne comme sur la vraie bande AM. Assemble les modules de ta radio pour écouter ${v.p!.cible === 1 ? "Radio Labo" : "Radio Lingua"} : une résistance d'antenne, le circuit d'accord LC, la diode, le filtre R1·C2, et le voyant de marche sur la pile.`,
+    specs: (v) => [
+      `Accord : LC parallèle vers la masse, résonance sur ${formatHz(v.p!.cible === 1 ? RADIO.labo.freq : RADIO.lingua.freq)} (une résistance en série depuis l'antenne).`,
+      "Détecteur : diode, puis R1 et C2 en parallèle ; 1 période de porteuse ≪ R1·C2 ≪ 1 période du son.",
+      `Voie 1 de l'oscilloscope sur la sortie : on entend ${v.p!.cible === 1 ? "Radio Labo" : "Radio Lingua"} au moins 4 fois plus fort que l'autre station, sans reste de porteuse.`,
+      `Voyant : la LED rouge s'allume avec l'interrupteur, entre ${v.min} et ${v.max} mA.`,
+    ],
+    palette: { secteur: () => ({ label: "Antenne", wave: { ...RADIO.labo, others: [RADIO.lingua] } }), bobine: 1, condensateur: 2, diode: 1, oscillo: 1, resistances: 3, led: ["rouge"], inter: 1 },
+    need: { pile: 1, gbf: 1, bobine: 1, condensateur: 2, diode: 1, oscillo: 1, "led:rouge": 1, inter: 1 }, minR: 3, range: true,
+    logics: [(s) => ({ "led:rouge": s[0] })],
+    time: () => ({ tEnd: 0.016, dt: 1e-6 }),
+    variants: [{ volts: 9, min: 2, max: 10, p: { cible: 1 } }, { volts: 9, min: 2, max: 10, p: { cible: 2 } }],
+    extra: (c) => {
+      const cible = c.v.p!.cible === 1 ? RADIO.labo : RADIO.lingua, autre = c.v.p!.cible === 1 ? RADIO.lingua : RADIO.labo;
+      const sim = c.time();
+      const s = sim.scopes[0];
+      if (!s) return [needScope(c, 1, "condensateur", "sur la sortie du détecteur")];
+      const amp = (f: number) => {
+        let re = 0, im = 0, n = 0;
+        for (let k = 0; k < sim.t.length; k++) {
+          const t = sim.t[k];
+          if (t < 0.004) continue;
+          re += s.v[k] * Math.cos(2 * Math.PI * f * t); im += s.v[k] * Math.sin(2 * Math.PI * f * t); n++;
+        }
+        return n ? (2 * Math.hypot(re, im)) / n : 0;
+      };
+      const son = amp(cible.am!.freq), parasite = amp(autre.am!.freq), porteuse = Math.max(amp(cible.freq), amp(autre.freq));
+      const f2 = (x: number) => `${x.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} V`;
+      return [
+        chk(son >= 0.15, `On entend la station visée (${f2(son)} de son).`, `Le son de la station visée est trop faible (${f2(son)}). Vérifie l'accord LC et le sens de la diode.`),
+        chk(son >= 4 * parasite, `L'autre station est bien rejetée (${f2(parasite)}).`, `L'autre station passe aussi (${f2(parasite)} contre ${f2(son)}) : l'accord n'est pas sur la bonne fréquence, ou la résistance d'antenne est trop faible pour un pic fin.`),
+        chk(porteuse <= 0.3 * Math.max(son, 0.05), "La porteuse est lissée.", `Il reste de la porteuse (${f2(porteuse)}) : allonge R1·C2.`),
+      ];
+    },
+    xpPerStar: XP.difficile,
   },
   // ——— Chapitres 13 et 14 : circuit accordé, radio AM ———
   {

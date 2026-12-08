@@ -507,54 +507,47 @@ export const BOSS_1: BossContent[] = [
       xpPerStar: 90,
     },
   },
-  // ——— 1.9 Autres composants passifs ———
+  // ——— 1.9 Autres composants passifs : interrupteurs, relais, voyants, composants variables ———
   {
-    level: 1, chapter: 9, name: "Le Ferrailleur", pitch: "Son bac déborde de pièces mal assorties. Avec lui, on fabrique la valeur et la puissance qui manquent.",
+    level: 1, chapter: 9, name: "Le Commutateur", pitch: "Il garde la façade de ta radio : contacts, relais, voyants et réglages. Une erreur de logique, et la radio reste muette.",
     quiz: [
-      { question: "Un fusible de 1 A « temporisé » (T) sert surtout à :", options: ["Laisser passer les pointes de démarrage sans fondre", "Fondre plus vite", "Protéger contre la foudre", "Limiter la tension"], answer: 0, explain: "Un moteur ou un transfo appelle un fort courant au démarrage : le fusible T le tolère un court instant." },
-      { question: "Un potentiomètre de 10 kΩ en diviseur sur 5 V, curseur au quart. Tension au curseur (sans charge) ?", options: ["1,25 V", "2,5 V", "3,75 V", "0,5 V"], answer: 0, explain: "Le curseur prend le quart de la piste : 5 × 0,25 = 1,25 V." },
-      { question: "Quatre résistances 0,25 W de 100 Ω en 2 × 2 (série-parallèle) forment :", options: ["100 Ω et 1 W", "400 Ω et 0,25 W", "25 Ω et 1 W", "100 Ω et 0,25 W"], answer: 0, explain: "Deux branches de 200 Ω en parallèle : 100 Ω. La puissance se répartit sur quatre : 1 W." },
-      { question: "Une thermistance CTN voit sa résistance, quand la température monte :", options: ["Diminuer", "Augmenter", "Rester fixe", "S'annuler"], answer: 0, explain: "CTN : coefficient de température négatif." },
-      { question: "Un quartz de montre oscille à 32 768 Hz car :", options: ["2¹⁵ divisions par deux donnent exactement 1 Hz", "C'est la fréquence la plus stable", "C'est la note la plus aiguë audible", "Le hasard"], answer: 0, explain: "32 768 = 2¹⁵ : quinze bascules divisent par deux jusqu'à une seconde." },
-      { question: "Un relais de 12 V, bobine de 240 Ω, consomme :", options: ["50 mA", "20 mA", "2,9 A", "5 mA"], answer: 0, explain: "I = 12 / 240 = 0,05 A." },
-      { question: "Une varistance en parallèle sur l'entrée secteur protège contre :", options: ["Les surtensions brèves", "Les surintensités durables", "Les inversions de polarité", "Les parasites radio"], answer: 0, explain: "Au-delà de sa tension de seuil, elle conduit fortement et écrase la pointe." },
-      { question: "Un interrupteur « 2 A 250 V~ » coupe sans problème en continu :", options: ["Bien moins que 250 V (l'arc continu ne s'éteint pas seul)", "250 V", "500 V", "N'importe quelle tension"], answer: 0, explain: "En alternatif l'arc s'éteint au passage par zéro, pas en continu : les calibres continus sont bien plus faibles." },
-      { question: "Le pouvoir de coupure d'un fusible indique :", options: ["Le courant maximal qu'il peut interrompre sans exploser", "Son courant nominal", "Sa tension de fusion", "Sa résistance"], answer: 0, explain: "Au-delà, l'arc peut persister ou le corps exploser : on vérifie le courant de court-circuit possible." },
-      { question: "Il manque une 1,5 kΩ. 2,2 kΩ ∥ 4,7 kΩ donnent :", options: ["≈ 1,5 kΩ", "6,9 kΩ", "≈ 1,1 kΩ", "≈ 3,4 kΩ"], answer: 0, explain: "2,2 × 4,7 / 6,9 ≈ 1,498 kΩ." },
-      { question: "Un potentiomètre « log » (B ou A selon les marques) sert surtout pour :", options: ["Le volume audio", "Un diviseur de précision", "Un capteur de position", "Un fusible"], answer: 0, explain: "L'oreille perçoit le volume de façon logarithmique : la piste suit cette loi." },
+      { question: "Un interrupteur « DPDT » commande :", options: ["Deux circuits, chacun vers deux positions", "Un circuit, deux positions", "Deux circuits, une position", "Un seul contact momentané"], answer: 0, explain: "Double Pole (deux circuits commandés ensemble), Double Throw (deux positions chacun)." },
+      { question: "Un poussoir « NC » est :", options: ["Fermé au repos, ouvert quand on appuie", "Ouvert au repos, fermé quand on appuie", "Toujours fermé", "Un inverseur"], answer: 0, explain: "NC = normalement fermé : l'appui ouvre le contact." },
+      { question: "Lampe commandée depuis quatre endroits. Il faut :", options: ["Deux inverseurs et deux permutateurs (DPDT croisés)", "Quatre inverseurs", "Quatre interrupteurs en parallèle", "Deux relais"], answer: 0, explain: "Exercice 1.36 : deux SPDT aux extrémités et N − 2 DPDT câblés en croisement entre les navettes." },
+      { question: "Siège en série avec deux portes en parallèle. Le buzzer sonne pour :", options: ["Siège ET (porte G OU porte D)", "Siège OU porte G OU porte D", "Siège ET porte G ET porte D", "Porte G ET porte D seulement"], answer: 0, explain: "Série = ET, parallèle = OU : c'est l'exemple de l'alarme de portière du livre." },
+      { question: "Un relais 24 V a une bobine de 480 Ω. Courant de commande ?", options: ["50 mA", "20 mA", "5 mA", "0,5 A"], answer: 0, explain: "I = 24 / 480 = 0,05 A." },
+      { question: "Le principal avantage d'un relais statique (SSR) sur un relais à contacts :", options: ["Pas de rebond, commutation au zéro de tension", "Il isole mieux", "Il coûte moins cher", "Il supporte mieux les surcharges"], answer: 0, explain: "Le SSR commute sans rebond et, en alternatif, au passage par zéro." },
+      { question: "Voyant bleu (3,4 V) sur 5 V à 8 mA. Résistance ?", options: ["200 Ω", "625 Ω", "425 Ω", "68 Ω"], answer: 0, explain: "R = (5 − 3,4) / 0,008 = 200 Ω." },
+      { question: "Il te faut 47,5 kΩ précis et réglables. Le meilleur choix :", options: ["Une 46,4 kΩ à 1 % en série avec un ajustable de 2 kΩ", "Un potentiomètre de 100 kΩ", "Un ajustable de 50 kΩ seul", "Deux potentiomètres en série"], answer: 0, explain: "La résistance fixe porte presque tout : l'ajustable ne règle que le reste, stable et fin." },
+      { question: "Ton interrupteur à contacts argentés commute un signal de 10 mV et grésille. Pourquoi ?", options: ["Sans courant suffisant, l'oxyde des contacts n'est pas nettoyé", "Le signal est trop fort", "Il faut un interrupteur plus gros", "Les contacts sont magnétisés"], answer: 0, explain: "La commutation sèche de faibles signaux demande des contacts dorés." },
+      { question: "Une diode en inverse utilisée comme condensateur commandé en tension s'appelle :", options: ["Une varicap (varactor)", "Une zener", "Une Schottky", "Une LED"], answer: 0, explain: "La capacité de jonction dépend de la tension inverse : c'est la varicap des récepteurs à accord électronique." },
+      { question: "Un variomètre a deux bobines de 10 µH couplées. Plage d'inductance ?", options: ["De 0 à 40 µH", "De 10 à 20 µH", "De 0 à 20 µH", "De 5 à 10 µH"], answer: 0, explain: "Couplage parfait : L + L ± 2M, avec M = L. De 4L dans un sens à zéro dans l'autre." },
+      { question: "Un autotransformateur variable (Variac) en sortie :", options: ["N'est pas isolé du secteur", "Est isolé comme un transfo", "Donne du continu", "Ne dépasse jamais 50 V"], answer: 0, explain: "Un seul enroulement : la sortie reste reliée au secteur." },
     ],
     mission: {
-      id: "boss-1-9-m", level: 1, title: "Le banc de résistances", client: "Le Ferrailleur", difficulty: "difficile", chapitre: 9,
-      brief: (v) => `Une charge de test doit dissiper entre ${fW(v.p!.pmin)} et ${fW(v.p!.pmax)} sur la pile de ${v.volts} V. Le Ferrailleur n'a que des résistances de 0,25 W : partage la puissance entre plusieurs (jusqu'à six).`,
-      specs: (v) => [`Puissance totale entre ${fW(v.p!.pmin)} et ${fW(v.p!.pmax)}.`, "Aucune résistance au-delà de 0,25 W.", "Série et parallèle se combinent : chaque résistance ne prend qu'une part de la puissance."],
-      palette: { resistances: 6 }, need: {}, minR: 2, logics: [() => ({})],
-      variants: [{ volts: 9, min: 0, max: 0, p: { pmin: 0.7, pmax: 0.9 } }, { volts: 12, min: 0, max: 0, p: { pmin: 1.2, pmax: 1.45 } }, { volts: 5, min: 0, max: 0, p: { pmin: 0.4, pmax: 0.6 } }],
-      extra: (c) => {
-        const s = c.dc();
-        const p = (c.v.volts * s.sourceMA) / 1000;
-        const worst = Math.max(0, ...c.of("resistance").map((r) => ((s.currents[r.id] ?? 0) / 1000) ** 2 * (r.ohms ?? 1000)));
-        return [
-          chk(p >= c.v.p!.pmin && p <= c.v.p!.pmax, `La charge dissipe ${fW(p)}.`, `La charge dissipe ${fW(p)}, hors de ${fW(c.v.p!.pmin)} à ${fW(c.v.p!.pmax)}.`),
-          chk(worst <= 0.25, `La plus chargée dissipe ${fW(worst)}.`, `Une résistance dissipe ${fW(worst)} pour 0,25 W : elle brûlerait. Répartis sur plus de résistances.`),
-        ];
-      },
+      id: "boss-1-9-m", level: 1, title: "L'interrupteur général de la façade", client: "Le Commutateur", difficulty: "difficile", chapitre: 9,
+      brief: (v) => `La façade de ta radio, sur ${v.volts} V : un interrupteur général S, un témoin vert « sous tension », et la lampe de cadran commandée en va-et-vient depuis deux inverseurs K1 et K2. Interrupteur général ouvert, tout est éteint, quelle que soit la position des inverseurs.`,
+      specs: (v) => ["S ouvert : lampe et témoin éteints.", "S fermé : le témoin vert est allumé, et K1 ou K2 change toujours l'état de la lampe.", `Témoin entre ${v.min} et ${v.max} mA.`],
+      palette: { lampe: 1, led: ["vert"], inter: 1, inverseur: 2, resistances: 2 }, need: { lampe: 1, "led:vert": 1, inter: 1, inverseur: 2 }, range: true,
+      logics: [(s, k) => ({ lampe: s[0] && k[0] === k[1], "led:vert": s[0] }), (s, k) => ({ lampe: s[0] && k[0] !== k[1], "led:vert": s[0] })],
+      variants: [{ volts: 12, min: 8, max: 15 }, { volts: 9, min: 6, max: 12 }, { volts: 24, min: 8, max: 15 }],
       xpPerStar: XP.difficile,
     },
     montage: {
       id: "boss-1-9-e", level: 1, difficulty: "difficile", chapitre: 9,
-      title: "La 1,5 kΩ qui manque", client: "Le Ferrailleur",
-      brief: "Il faut 1,5 kΩ (±3 %) et le bac n'en a pas. Fabrique-la avec plusieurs résistances, prouve sa valeur à l'ohmmètre hors tension, puis utilise-la pour une LED rouge : 4,4 à 4,9 mA.",
+      title: "Deux voyants au même courant", client: "Le Commutateur",
+      brief: "La façade a deux voyants en parallèle sur la pile 9 V : un rouge « marche » et un bleu « cadran ». Ils doivent briller pareil : chacun entre 4,3 et 5,5 mA, avec sa propre résistance. Prouve ensuite au voltmètre que la LED bleue a bien sa tension de seuil (2,8 à 3,3 V).",
       tips: [],
       start: [],
-      tray: { resistors: [1000, 2200, 4700], leds: ["rouge"] },
+      tray: { resistors: [680, 1000, 1200, 1500, 2200], leds: ["rouge", "bleu"] },
       checks: (c) => {
-        const d = litLeds(c).find((p) => p.color === "rouge");
-        const i = d ? mA(c, d.id) : 0;
+        const lit = litLeds(c);
+        const ok = (col: string) => lit.some((p) => p.color === col && mA(c, p.id) >= 4.3 && mA(c, p.id) <= 5.5);
         return [
-          mc("1,5 kΩ mesurés à l'ohmmètre, hors tension (1 455 à 1 545 Ω)", measured(c, "ohm", (v, _a, _b, p) => !p && v >= 1455 && v <= 1545)),
-          mc("Au moins deux résistances", alive(c, "resistor").length >= 2),
-          mc("LED rouge entre 4,4 et 4,9 mA", i >= 4.4 && i <= 4.9),
-          mc("Aucune LED grillée", noDead(c)),
+          mc("LED rouge entre 4,3 et 5,5 mA", ok("rouge")),
+          mc("LED bleue entre 4,3 et 5,5 mA", ok("bleu")),
+          mc("Tension de la LED bleue mesurée sous tension (2,8 à 3,3 V)", measured(c, "V", (v, _a, _b, p) => p && Math.abs(v) >= 2.8 && Math.abs(v) <= 3.3)),
+          mc("Aucune LED grillée", lit.length > 0 && noDead(c)),
         ];
       },
       xpPerStar: 90,
