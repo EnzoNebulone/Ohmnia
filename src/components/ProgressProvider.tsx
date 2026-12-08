@@ -9,7 +9,10 @@ import { badgeName, newAutoBadges } from "@/lib/recompenses";
 import { cloudConfigured, supabase } from "@/lib/supabase";
 import { LAST_LEVEL, NODE_XP, PARCOURS, currentIndex, nodeDone, unlockedBy } from "@/lib/parcours";
 import { stepOf } from "@/lib/nextStep";
-import { LEVELS, levelOf, titleOf } from "@/lib/progress";
+import { LEVELS, TITLES, addXpTo, titleOf } from "@/lib/progress";
+import { CARNET_XP, corriger, noter, type NouvelleErreur } from "@/lib/carnet";
+import { carteNom, cartesMeritees, decouvrir } from "@/lib/collection";
+import { CARTE_XP, COLLECTION_IDS } from "@/content/composants";
 import Link from "next/link";
 import { choose, fetchRemote, pushRemote } from "@/lib/sync";
 
@@ -36,6 +39,12 @@ interface Ctx {
   badge: (id: string) => void;
   bump: (stat: keyof Stats, by?: number) => void;
   toast: (msg: string) => void;
+  /** Note une erreur au carnet (une fois par clé, recomptée ensuite). */
+  erreur: (key: string, e: NouvelleErreur) => void;
+  /** Corrige une erreur du carnet ; rejouée depuis le carnet, elle rapporte de l'XP. */
+  corrige: (key: string, fromCarnet?: boolean) => void;
+  /** Composants posés : les nouveaux entrent dans la collection. */
+  decouvre: (ids: string[]) => void;
   certCriteria: Criterion[];
   cloud: CloudState;
   /** Mode test : tout est ouvert, les essais se font sur une copie qui n'est jamais enregistrée. */
@@ -54,9 +63,7 @@ export function useProgress(): Ctx {
 }
 
 /** Ajoute de l'XP en la rangeant dans sa catégorie. */
-export function addXp(p: Progress, xp: number, src: XpSource): Progress {
-  return { ...p, xp: p.xp + xp, xpBy: { ...(p.xpBy ?? {}), [src]: (p.xpBy?.[src] ?? 0) + xp } };
-}
+export const addXp = addXpTo;
 
 function withBadge(p: Progress, id: string, today: string): Progress {
   if (p.badges.includes(id)) return p;
@@ -90,7 +97,6 @@ function settle(next: Progress, prev: Progress): { p: Progress; events: string[]
   }
   // Les badges calculés d'après tout le contenu (sections, séries, étoiles, XP…).
   for (const id of newAutoBadges(p)) { p = withBadge(p, id, today); events.push(`badge:${id}`); }
-  if (levelOf(p.xp) > levelOf(prev.xp)) events.push(`level:${levelOf(p.xp)}`);
   if (titleOf(p.xp).index > titleOf(prev.xp).index) events.push(`title:${titleOf(p.xp).name}`);
   return { p, events };
 }
@@ -110,6 +116,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     // Les badges calculés déjà mérités (progression d'avant la v4.11) sont accordés dès l'arrivée.
     const today = dayKey();
     for (const id of newAutoBadges(p)) p = withBadge(p, id, today);
+    // Collection (v4.12) : les composants des missions déjà réussies sont acquis.
+    p = decouvrir(p, cartesMeritees(p), today).p;
     setProgress(p);
     try { if (localStorage.getItem(TEST_KEY) === "1") setSandbox({ ...p, sandbox: true }); } catch { /* stockage indisponible */ }
     setLoaded(true);
@@ -137,7 +145,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const announce = useCallback(
     (events: string[]) => {
       const node = events.findLast((e) => e.startsWith("node:"));
-      const level = events.find((e) => e.startsWith("level:"));
+      const title = events.find((e) => e.startsWith("title:"));
       const cert = events.find((e) => e.startsWith("cert:"));
       if (cert) {
         const n = Number(cert.slice("cert:niveau".length));
@@ -149,15 +157,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           ...(next && built ? { href: `/niveau/${n + 1}/cours`, cta: `Entrer dans le niveau ${n + 1}` } : {}),
         });
       }
-      else if (node) setParty({ kind: "node", id: node.slice(5), level: level ? +level.slice(6) : null });
-      else if (level) {
-        const n = +level.slice(6);
-        setParty((prev) => (prev?.kind === "node" ? { ...prev, level: n } : { kind: "level", title: `Niveau ${n} atteint`, sub: "Continue sur ta lancée : chaque étape rapporte de l'XP." }));
+      else if (node) setParty({ kind: "node", id: node.slice(5), title: title ? title.slice(6) : null });
+      else if (title) {
+        const name = title.slice(6);
+        const motto = TITLES.find((t) => t.name === name)?.motto ?? "";
+        setParty((prev) => (prev?.kind === "node" ? { ...prev, title: name } : { kind: "level", title: `Nouveau titre : ${name}`, sub: motto }));
       }
       const badges = events.filter((e) => e.startsWith("badge:")).map((e) => badgeName(e.slice(6))).filter(Boolean);
       if (badges.length) setTimeout(() => toast(badges.length === 1 ? `Badge débloqué : ${badges[0]}` : `${badges.length} badges débloqués : ${badges.join(", ")}`), 900);
-      const title = events.find((e) => e.startsWith("title:"));
-      if (title) setTimeout(() => toast(`Nouveau titre : ${title.slice(6)}`), 2400);
     },
     [toast],
   );
@@ -316,9 +323,41 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [update],
   );
 
+  const shown = useRef(progress);
+  shown.current = sandbox ?? progress;
+
+  const erreur = useCallback(
+    (key: string, e: NouvelleErreur) => update((p) => noter(p, key, e, dayKey())),
+    [update],
+  );
+
+  const corrige = useCallback(
+    (key: string, fromCarnet = false) => {
+      const e = shown.current.erreurs?.[key];
+      if (!e || e.ok) return;
+      update((p) => {
+        const q = corriger(p, key, dayKey());
+        return fromCarnet && q !== p ? addXpTo(q, CARNET_XP, "carnet") : q;
+      });
+      if (fromCarnet) toast(`+${CARNET_XP} XP · erreur corrigée`);
+    },
+    [update, toast],
+  );
+
+  const decouvre = useCallback(
+    (ids: string[]) => {
+      const fresh = ids.filter((id) => COLLECTION_IDS.has(id) && !shown.current.composants?.[id]);
+      if (!fresh.length) return;
+      update((p) => decouvrir(p, fresh, dayKey()).p);
+      const names = [...new Set(fresh)].map(carteNom);
+      toast(names.length === 1 ? `Nouvelle carte : ${names[0]} · +${CARTE_XP} XP` : `${names.length} nouvelles cartes : ${names.join(", ")}`);
+    },
+    [update, toast],
+  );
+
   return (
     <ProgressContext.Provider
-      value={{ progress: sandbox ?? progress, loaded, update, replace, award, badge, bump, toast, certCriteria: criteriaLevel1(sandbox ?? progress), cloud, testMode: sandbox !== null, setTestMode }}
+      value={{ progress: sandbox ?? progress, loaded, update, replace, award, badge, bump, toast, erreur, corrige, decouvre, certCriteria: criteriaLevel1(sandbox ?? progress), cloud, testMode: sandbox !== null, setTestMode }}
     >
       {children}
       {party && <Celebration party={party} progress={sandbox ?? progress} close={() => setParty(null)} />}
@@ -329,7 +368,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   );
 }
 
-type Party = { kind: "node"; id: string; level: number | null } | { kind: "level" | "cert"; title: string; sub: string; href?: string; cta?: string };
+type Party = { kind: "node"; id: string; title: string | null } | { kind: "level" | "cert"; title: string; sub: string; href?: string; cta?: string };
 
 const CONFETTI = Array.from({ length: 36 }, (_, i) => i);
 
@@ -349,7 +388,7 @@ function Celebration({ party, progress, close }: { party: Party; progress: Progr
     const i = PARCOURS.findIndex((n) => n.id === party.id);
     const done = PARCOURS[i];
     title = "Étape validée !";
-    sub = `${done?.title ?? ""} · +${NODE_XP} XP${party.level ? ` · Niveau ${party.level} atteint` : ""}`;
+    sub = `${done?.title ?? ""} · +${NODE_XP} XP${party.title ? ` · Nouveau titre : ${party.title}` : ""}`;
     const cur = currentIndex(progress);
     if (cur < PARCOURS.length) {
       const st = stepOf(progress, PARCOURS[cur]);

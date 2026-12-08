@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useProgress } from "./ProgressProvider";
-import { XP_PER_LEVEL, levelOf, streak } from "@/lib/progress";
+import { streak, titleOf } from "@/lib/progress";
 import { nextStep } from "@/lib/nextStep";
 import { Chemin } from "./Chemin";
 import { LAST_LEVEL, currentLevel, pathState } from "@/lib/parcours";
@@ -14,6 +14,7 @@ export function Dashboard() {
   const { progress } = useProgress();
   const step = nextStep(progress);
   const days = streak(progress.activeDays);
+  const title = titleOf(progress.xp);
   const name = progress.profile?.name;
   const level = currentLevel(progress);
   const all = pathState(progress);
@@ -37,8 +38,8 @@ export function Dashboard() {
 
         <dl className="dash-kpis">
           <div><dt>Étapes du niveau {level}</dt><dd>{done}/{states.length}</dd></div>
-          <div><dt>Niveau</dt><dd>{levelOf(progress.xp)}</dd></div>
-          <div><dt>Prochain niveau dans</dt><dd>{XP_PER_LEVEL - (progress.xp % XP_PER_LEVEL)} XP</dd></div>
+          <div><dt>Titre</dt><dd>{title.name}</dd></div>
+          <div><dt>{title.next ? `${title.next.name} dans` : "XP"}</dt><dd>{title.next ? title.next.xp - progress.xp : progress.xp} XP</dd></div>
           <div><dt>Série</dt><dd>{days} jour{days > 1 ? "s" : ""}</dd></div>
         </dl>
 

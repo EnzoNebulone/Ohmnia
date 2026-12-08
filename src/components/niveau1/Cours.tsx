@@ -15,6 +15,7 @@ import { access, chapterOpen } from "@/lib/parcours";
 import { Lock, Locked } from "../Locked";
 import { Schema } from "../schemas";
 import { Player, type Resultat } from "../lecons/Player";
+import { cle, qcmEcran } from "@/lib/carnet";
 import { Stars } from "./ui";
 
 type View = number | { quiz: number };
@@ -201,7 +202,7 @@ function LeconView({ level, i, auto }: { level: number; i: number; auto: boolean
         <button className="btn pri big" onClick={() => setOpen(true)}>{done ? "Refaire la leçon" : "Commencer la leçon"} · plein écran</button>
       </div>
       {done && <p className="muted" style={{ textAlign: "right" }}><Link href={sameCh ? href(after) : href({ quiz: f.chapitre })}>{sameCh ? `Passer à ${FICHES[after].ref} ${FICHES[after].title}` : "Passer au quiz de la section"} →</Link></p>}
-      {open && <Player key={i} lecon={{ ref, section: f.chapitre, title: f.title, minutes: f.minutes, goal: f.goal, ecrans }} onClose={() => setOpen(false)} onFinish={finish} next={next} libre={!!progress.sandbox} />}
+      {open && <Player key={i} lecon={{ ref, section: f.chapitre, title: f.title, minutes: f.minutes, goal: f.goal, ecrans }} onClose={() => setOpen(false)} onFinish={finish} next={next} libre={!!progress.sandbox} href={href(i)} />}
     </article>
     </div>
   );
@@ -289,7 +290,7 @@ function FicheView({ level, i }: { level: number; i: number }) {
 }
 
 function Quiz({ level, ch }: { level: number; ch: number }) {
-  const { progress, update, award, badge, toast } = useProgress();
+  const { progress, update, award, badge, toast, erreur, corrige } = useProgress();
   const { chapitres: CHAPITRES } = COURS[level];
   const passed = quizPassed(progress, level, ch);
   const [run, setRun] = useState<{ qs: QuizQuestion[]; given: number[]; n: number } | null>(null);
@@ -308,8 +309,12 @@ function Quiz({ level, ch }: { level: number; ch: number }) {
     const given = [...run.given, j];
     setRun({ ...run, given });
     const q = run.qs[current];
-    if (j === q.answer) { if (!passed) award(10, "bonne réponse", "cours"); }
-    else toast("Raté : l'essai est perdu, mais lis bien l'explication");
+    const key = `quiz:${level}.${ch}:${cle(q.question)}`;
+    if (j === q.answer) { if (!passed) award(10, "bonne réponse", "cours"); corrige(key); }
+    else {
+      toast("Raté : l'essai est perdu, mais lis bien l'explication");
+      erreur(key, { kind: "lecon", titre: `Quiz ${level}.${ch} · ${CHAPITRES[ch - 1]}`, detail: q.question, fix: `${q.options[q.answer]}. ${q.explain}`, href: hrefOf(level)({ quiz: ch }), ecran: qcmEcran(q) });
+    }
     if (given.length === total) {
       const perfect = run.qs.every((x, i) => given[i] === x.answer);
       if (perfect && !passed) {

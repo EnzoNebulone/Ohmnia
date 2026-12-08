@@ -10,6 +10,7 @@ import { Lock } from "../Locked";
 import { COURS } from "@/content/cours";
 import type { QuizQuestion } from "@/content/niveau-1/cours";
 import { dayKey } from "@/lib/progress";
+import { cle, qcmEcran } from "@/lib/carnet";
 import {
   BOSS_LIVES, BOSS_MONTAGE_SECONDS, BOSS_QUIZ_N, BOSS_QUIZ_SECONDS, BOSS_SCHEMA_SECONDS, ROUNDS, ROUND_NAMES,
   advance, bossCount, bossOf, bossOpen, bossQuiz, bossRecord, fmtClock, hit, newFight, recordWin, type BossFight as Fight,
@@ -51,7 +52,7 @@ const Hearts = ({ n }: { n: number }) => (
  * Plus de vies : le boss gagne, tout est à refaire avec un nouveau tirage.
  */
 export function BossFight({ level, chapter }: { level: number; chapter: number }) {
-  const { progress, update, award, badge, toast } = useProgress();
+  const { progress, update, award, badge, toast, erreur, corrige } = useProgress();
   const b = bossOf(level, chapter);
   const gate = bossOpen(progress, level, chapter);
   const rec = bossRecord(progress, level, chapter);
@@ -86,12 +87,16 @@ export function BossFight({ level, chapter }: { level: number; chapter: number }
     setFlash(why);
     if (ko) setPhase("ko");
     else toast(`Une vie perdue : ${why}`);
-  }, [toast]);
+    if (b && why !== "mauvaise réponse au quiz" && why !== "temps écoulé sur une question") {
+      erreur(`boss:${level}.${chapter}`, { kind: "boss", titre: `${b.name} · boss ${level}.${chapter}`, detail: `Vie perdue : ${why}.`, href: `/niveau/${level}/boss?c=${chapter}` });
+    }
+  }, [toast, erreur, b, level, chapter]);
 
   const win = useCallback((f: Fight) => {
     if (!b) return;
     const seconds = Math.round((Date.now() - started.current) / 1000);
     const res = recordWin(progress, level, chapter, f.lives, seconds, dayKey());
+    corrige(`boss:${level}.${chapter}`);
     update((p) => recordWin(p, level, chapter, f.lives, seconds, dayKey()).p);
     if (res.xp > 0) award(res.xp, `boss ${b.name}`, "boss");
     badge("boss");
@@ -100,7 +105,7 @@ export function BossFight({ level, chapter }: { level: number; chapter: number }
     if (c.beaten === c.total) badge("boss-niveau");
     setResult({ seconds, xp: res.xp, lives: f.lives });
     setPhase("won");
-  }, [b, level, chapter, progress, update, award, badge]);
+  }, [b, level, chapter, progress, update, award, badge, corrige]);
 
   const next = useCallback(() => {
     const f = advance(fightRef.current);
@@ -185,7 +190,10 @@ export function BossFight({ level, chapter }: { level: number; chapter: number }
     const answer = (j: number) => {
       if (given !== null) return;
       setGiven(j);
-      if (j !== q.answer) lose("mauvaise réponse au quiz");
+      if (j !== q.answer) {
+        lose("mauvaise réponse au quiz");
+        erreur(`bossq:${level}.${chapter}:${cle(q.question)}`, { kind: "boss", titre: `${b.name} · quiz`, detail: q.question, fix: `${q.options[q.answer]}. ${q.explain}`, href: `/niveau/${level}/boss?c=${chapter}`, ecran: qcmEcran(q) });
+      }
     };
     const go = () => {
       if (qi + 1 >= quiz.length) { setQi(0); setGiven(null); next(); return; }

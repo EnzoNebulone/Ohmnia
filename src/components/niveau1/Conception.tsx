@@ -102,7 +102,7 @@ export interface ChallengeHooks {
 }
 
 export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; boss?: BossHooks; challenge?: ChallengeHooks }) {
-  const { progress, update, award, badge, bump } = useProgress();
+  const { progress, update, award, badge, bump, erreur, corrige, decouvre } = useProgress();
   const [sheet, setSheet] = useState<Sheet>({ parts: [] });
   const [history, setHistory] = useState<Sheet[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -291,6 +291,7 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
       else part.rails = pal.aopSupply ?? [-12, 12];
     }
     edit({ parts: [...sheet.parts, part] });
+    decouvre([kind]);
     if (kind === "fil") setPending(pt); // les fils s'enchaînent : chaque clic prolonge le tracé
     else {
       setPending(null);
@@ -328,6 +329,16 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
     setSelected(null);
     if (boss) { boss.onPower(g.stars >= 2); return; }
     challenge?.onGrade?.(g.stars);
+    const key = `mission:${m.id}`;
+    if (g.stars >= 1) corrige(key);
+    else {
+      const fails = g.checks.filter((c) => !c.ok);
+      erreur(key, {
+        kind: "mission", titre: m.title,
+        detail: fails.filter((c) => c.hard).map((c) => c.text).join(" ") || fails.map((c) => c.text).join(" "),
+        fix: m.hint, href: challenge?.exit ?? `/niveau/${m.level ?? 1}/missions?m=${m.id}`,
+      });
+    }
     const prev = progress.missions[m.id] ?? 0;
     update((p) => ({ ...p, tries: { ...p.tries, [m.id]: (p.tries[m.id] ?? 0) + 1 }, missions: { ...p.missions, [m.id]: Math.max(p.missions[m.id] ?? 0, g.stars) } }));
     if (g.stars > prev) award((g.stars - prev) * m.xpPerStar, `schéma ${m.title}`, challenge ? "challenge" : "mission");
@@ -565,7 +576,7 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
   );
 }
 
-function ToolIcon({ kind, color }: { kind: SKind; color?: LedColor }) {
+export function ToolIcon({ kind, color }: { kind: SKind; color?: LedColor }) {
   return (
     <svg viewBox="-22 -14 44 28" className="tool-ico" aria-hidden="true">
       <Symbol kind={kind} color={color ? LEDS[color].hex : undefined} small len={44} />
@@ -574,7 +585,7 @@ function ToolIcon({ kind, color }: { kind: SKind; color?: LedColor }) {
 }
 
 /** Le symbole d'un composant, dessiné à l'horizontale autour de l'origine, borne a à gauche. */
-function Symbol({ kind, closed, pos, lit, glow, color, burnt, small, len }: { kind: SKind; closed?: boolean; pos?: 0 | 1; lit?: boolean; glow?: number; color?: string; burnt?: boolean; small?: boolean; len: number }) {
+export function Symbol({ kind, closed, pos, lit, glow, color, burnt, small, len }: { kind: SKind; closed?: boolean; pos?: 0 | 1; lit?: boolean; glow?: number; color?: string; burnt?: boolean; small?: boolean; len: number }) {
   const s = small ? 0.6 : 1;
   const sw = 2 / s;
   const g = (children: React.ReactNode) => <g transform={`scale(${s})`}>{children}</g>;

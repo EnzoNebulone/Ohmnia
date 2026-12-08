@@ -1,0 +1,69 @@
+/**
+ * La collection de composants : une carte par composant du niveau 1, débloquée la première fois
+ * qu'on le pose dans un schéma ou sur l'établi (ou qu'on réussit une mission qui l'utilise).
+ */
+import type { SKind } from "@/engine/schema";
+
+export type Rarete = "commun" | "rare" | "epique" | "legendaire";
+export const RARETES: Record<Rarete, string> = { commun: "Commun", rare: "Rare", epique: "Épique", legendaire: "Légendaire" };
+
+export interface CarteComposant {
+  id: SKind;
+  nom: string;
+  /** Section du niveau 1 où il entre en scène. */
+  section: number;
+  rarete: Rarete;
+  role: string;
+  valeurs: string;
+  /** Sens de branchement, brochage, repère. */
+  sens: string;
+  piege: string;
+  /** À quoi il sert dans ta radio AM. */
+  radio: string;
+}
+
+export const COMPOSANTS: CarteComposant[] = [
+  { id: "pile", nom: "Pile", section: 1, rarete: "commun", role: "La source : elle impose une tension entre ses bornes et fournit le courant que le circuit demande.", valeurs: "1,5 V (AA), 9 V (6LR61), 4,5 V. Une pile 9 V tient environ 500 mAh.", sens: "Le grand trait du symbole est le +. Sur la pile 9 V, la borne la plus petite est le +.", piege: "Elle n'est pas parfaite : sa résistance interne fait chuter la tension quand on tire du courant, et elle s'use.", radio: "Elle alimente le voyant et le module audio." },
+  { id: "resistance", nom: "Résistance", section: 1, rarete: "commun", role: "Elle limite le courant et crée une chute de tension : U = R × I.", valeurs: "Série E12 : 10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82 × 10ⁿ Ω. Puissance courante 0,25 W.", sens: "Aucun sens. Les anneaux donnent la valeur, le doré ou l'argenté se lit à droite.", piege: "Sa puissance P = U × I doit rester sous sa limite, sinon elle chauffe et noircit.", radio: "Partout : limitation des LED, ponts diviseurs, résistance d'antenne, charge du détecteur." },
+  { id: "led", nom: "LED", section: 1, rarete: "commun", role: "Une diode qui éclaire quand le courant la traverse dans le bon sens.", valeurs: "Seuil de 1,8 V (rouge) à 3 V (bleue, blanche). 5 à 20 mA suffisent.", sens: "Patte longue = anode (+). Côté plat du boîtier = cathode (−).", piege: "Jamais sans résistance en série : sans limitation, le courant monte et elle grille.", radio: "Le voyant de marche de la façade." },
+  { id: "inter", nom: "Interrupteur", section: 1, rarete: "commun", role: "Il ouvre ou ferme un circuit : fermé, il laisse passer ; ouvert, plus rien ne circule.", valeurs: "Calibre en courant et en tension, par exemple 2 A sous 250 V.", sens: "Aucun sens pour un interrupteur simple.", piege: "Monté en parallèle sur la charge, il la court-circuite au lieu de l'allumer.", radio: "La mise en marche de la radio." },
+  { id: "inverseur", nom: "Inverseur", section: 1, rarete: "rare", role: "Un interrupteur à trois bornes : le commun bascule d'une sortie à l'autre.", valeurs: "Même calibre qu'un interrupteur ; on le dit SPDT.", sens: "La borne du milieu est le commun.", piege: "Deux inverseurs reliés par deux fils font le va-et-vient : se tromper de borne commune casse tout.", radio: "Le choix entre deux sources ou deux voyants." },
+  { id: "lampe", nom: "Lampe", section: 1, rarete: "commun", role: "Un filament qui chauffe et éclaire ; il se comporte à peu près comme une résistance.", valeurs: "Repérée par sa tension et sa puissance : 6 V 0,3 A, 12 V 5 W.", sens: "Aucun sens.", piege: "Froide, sa résistance est bien plus faible : le courant d'allumage est un pic.", radio: "La lampe frontale du club, pour travailler la nuit." },
+  { id: "moteur", nom: "Moteur", section: 1, rarete: "commun", role: "Il transforme le courant en rotation ; inverser le courant inverse le sens.", valeurs: "Tension nominale et courant à vide ou bloqué.", sens: "Le sens de branchement choisit le sens de rotation.", piege: "C'est une bobine : à la coupure, il renvoie une surtension. Prévois une diode de roue libre.", radio: "Le ventilateur de la baie et le moteur d'antenne." },
+  { id: "voltmetre", nom: "Voltmètre", section: 1, rarete: "commun", role: "Il mesure la tension entre deux points.", valeurs: "Très grande résistance d'entrée, 10 MΩ sur un multimètre.", sens: "En parallèle, aux bornes de ce qu'on mesure. Fil rouge côté +.", piege: "En série, il coupe le circuit : sa résistance énorme bloque le courant.", radio: "Contrôler chaque tension du montage." },
+  { id: "amperemetre", nom: "Ampèremètre", section: 1, rarete: "commun", role: "Il mesure le courant qui le traverse.", valeurs: "Résistance presque nulle, protégé par un fusible interne.", sens: "En série : on ouvre le circuit pour le faire passer par l'appareil.", piege: "En parallèle sur la pile, il fait un court-circuit et grille son fusible.", radio: "Prouver la consommation de chaque module." },
+  { id: "condensateur", nom: "Condensateur", section: 4, rarete: "rare", role: "Un réservoir de charges : il stocke de l'énergie et s'oppose aux variations rapides de tension.", valeurs: "Du pF au mF. Q = C × U ; constante de temps τ = R × C.", sens: "Céramique : aucun sens. Électrolytique : la bande indique le −.", piege: "Un électrolytique à l'envers ou au-delà de sa tension gonfle, voire éclate.", radio: "Liaison, filtrage, lissage de l'alimentation et charge du détecteur." },
+  { id: "diode", nom: "Diode", section: 6, rarete: "rare", role: "Un clapet : elle laisse passer le courant dans un seul sens.", valeurs: "Seuil d'environ 0,6 V (1N4148, 1N4007).", sens: "La bague marque la cathode, la pointe du symbole.", piege: "Elle mange toujours environ 0,6 V de tension.", radio: "Le détecteur AM qui récupère le son." },
+  { id: "zener", nom: "Diode zener", section: 6, rarete: "epique", role: "Montée à l'envers, elle tient une tension fixe : c'est une référence simple.", valeurs: "3,3 V, 5,1 V, 9,1 V… avec une résistance série qui limite son courant.", sens: "Cathode (bague) côté +, contrairement à une diode normale.", piege: "Sans résistance série, rien ne limite son courant et elle grille.", radio: "Une tension stable pour le module audio." },
+  { id: "schottky", nom: "Diode Schottky", section: 6, rarete: "epique", role: "Une diode rapide au seuil bas, environ 0,3 V.", valeurs: "1N5819 : 1 A, 40 V.", sens: "Comme une diode : la bague marque la cathode.", piege: "Elle fuit plus qu'une diode normale en inverse, surtout à chaud.", radio: "La protection contre l'inversion de pile, sans perdre de tension." },
+  { id: "bobine", nom: "Bobine", section: 5, rarete: "rare", role: "Elle stocke l'énergie dans un champ magnétique et s'oppose aux variations du courant.", valeurs: "Du µH au H. τ = L / R ; son fil a une petite résistance.", sens: "Aucun sens.", piege: "Couper brusquement son courant crée une surtension énorme.", radio: "La bobine d'antenne du circuit d'accord LC." },
+  { id: "transfo", nom: "Transformateur", section: 5, rarete: "epique", role: "Deux bobines couplées : il abaisse ou élève une tension alternative.", valeurs: "Rapport de transformation, par exemple 230 V vers 12 V.", sens: "Primaire côté secteur, secondaire côté montage.", piege: "Il ne marche qu'en alternatif : en continu, le primaire n'est qu'un fil qui chauffe.", radio: "L'alimentation sur secteur de la radio." },
+  { id: "gbf", nom: "Générateur de fonctions", section: 3, rarete: "rare", role: "Il produit un signal : sinus, carré ou triangle, à la fréquence et à l'amplitude choisies.", valeurs: "Du Hz au MHz, quelques volts crête, sortie 50 Ω.", sens: "La masse du GBF est reliée à celle du montage.", piege: "Amplitude crête ou crête à crête : un facteur 2 d'écart selon l'affichage.", radio: "Il simule l'antenne et les stations pendant les essais." },
+  { id: "oscillo", nom: "Oscilloscope", section: 3, rarete: "epique", role: "Il trace la tension en fonction du temps : on voit enfin le signal.", valeurs: "Calibres en volts par division et en temps par division.", sens: "La pince de masse va sur la masse du montage, toujours.", piege: "Masse mal placée : on court-circuite une partie du montage par la terre.", radio: "Vérifier l'accord, le détecteur et la porteuse lissée." },
+  { id: "pot", nom: "Potentiomètre", section: 9, rarete: "rare", role: "Une résistance à curseur : c'est un pont diviseur réglable.", valeurs: "1 kΩ à 1 MΩ, linéaire (B) ou logarithmique (A) pour le volume.", sens: "Patte du milieu = curseur.", piege: "Monté en résistance variable sans butée, il peut laisser passer trop de courant en bout de course.", radio: "Le bouton de volume." },
+  { id: "ctn", nom: "Thermistance CTN", section: 9, rarete: "rare", role: "Sa résistance baisse quand la température monte.", valeurs: "10 kΩ à 25 °C ; environ 2,5 kΩ à 60 °C.", sens: "Aucun sens.", piege: "Elle n'est pas linéaire : la loi est exponentielle.", radio: "L'alarme de surchauffe du module." },
+  { id: "ldr", nom: "Photorésistance", section: 9, rarete: "rare", role: "Sa résistance chute à la lumière.", valeurs: "Environ 1 MΩ dans le noir, quelques centaines d'ohms en plein soleil.", sens: "Aucun sens.", piege: "Elle est lente à réagir, de l'ordre de 100 ms.", radio: "La radio qui s'allume à la nuit tombée." },
+  { id: "relais", nom: "Relais", section: 5, rarete: "epique", role: "Une bobine qui actionne un contact : un petit courant commande un gros circuit, isolé.", valeurs: "Tension de bobine : 5, 9, 12 ou 24 V. Il colle vers 70 % et relâche sous 30 %.", sens: "Bobine sur deux broches, contact COM, NO et NC sur les autres.", piege: "Sans diode de roue libre sur la bobine, la coupure crée un pic qui détruit ce qui la commande.", radio: "Le moteur d'antenne et l'alarme." },
+  { id: "ecouteur", nom: "Écouteur", section: 8, rarete: "rare", role: "Il transforme le courant audio en son.", valeurs: "32 Ω (casque courant) ou 2 kΩ (écouteur cristal à haute impédance).", sens: "Aucun sens pour le son.", piege: "Un écouteur de 32 Ω écrase la sortie d'un détecteur de radio à galène : il faut une haute impédance.", radio: "Écouter la station." },
+  { id: "fusible", nom: "Fusible", section: 10, rarete: "rare", role: "Il fond et coupe le circuit quand le courant dépasse son calibre.", valeurs: "100 mA, 500 mA, 1 A… rapide (F) ou temporisé (T).", sens: "Toujours côté +, au plus près de la source.", piege: "Un fusible trop gros ne protège rien ; trop petit, il fond en marche normale.", radio: "La protection du module d'alimentation." },
+  { id: "buzzer", nom: "Buzzer", section: 9, rarete: "commun", role: "Un sonneur actif : sous tension, il sonne tout seul.", valeurs: "3 à 12 V, quelques dizaines de mA.", sens: "Polarisé : patte longue ou repère + côté +.", piege: "Un buzzer passif, lui, ne sonne pas en continu : il lui faut un signal.", radio: "L'alarme de portière et l'alarme de surchauffe." },
+];
+
+/** Composants de l'éditeur de schéma qui comptent pour la collection. */
+export const COLLECTION_IDS = new Set<string>(COMPOSANTS.map((c) => c.id));
+
+/** Composant de la collection d'une pièce de l'établi 3D. */
+export function carteEtabli(p: { kind: string; role?: string; zener?: number; schottky?: boolean }): SKind | null {
+  switch (p.kind) {
+    case "resistor": return p.role === "pot" ? "pot" : p.role === "ctn" ? "ctn" : p.role === "ldr" ? "ldr" : p.role === "fusible" ? "fusible" : p.role === "buzzer" ? "buzzer" : p.role === "ecouteur" ? "ecouteur" : "resistance";
+    case "led": return "led";
+    case "capacitor": return "condensateur";
+    case "inductor": return "bobine";
+    case "diode": return p.zener ? "zener" : p.schottky ? "schottky" : "diode";
+    case "relay": return "relais";
+    default: return null;
+  }
+}
+
+/** XP de chaque carte découverte. */
+export const CARTE_XP = 25;

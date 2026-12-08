@@ -2,6 +2,7 @@
  * Les récompenses : étoiles des défis et des boss, badges gagnés d'après tout le contenu du niveau 1,
  * et statistiques du profil. Tout se calcule à partir de la progression enregistrée.
  */
+import { COMPOSANTS } from "@/content/composants";
 import { LECONS_1 } from "@/content/lecons/niveau-1";
 import { CONCEPTIONS } from "@/engine/conceptions";
 import { MONTAGES } from "@/content/niveau-1/montages";
@@ -59,10 +60,10 @@ export function challengeStars(p: Progress, level?: number): { stars: number; to
 
 // ——— Badges ———
 
-export type BadgeCat = "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "challenge" | "regularite" | "xp" | "divers";
+export type BadgeCat = "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "challenge" | "regularite" | "xp" | "carnet" | "collection" | "divers";
 export const BADGE_CATS: Record<BadgeCat, string> = {
   radio: "Fil rouge · la radio AM", cours: "Cours", schema: "Missions de schéma", etabli: "Établi 3D", defi: "Défis", boss: "Boss",
-  challenge: "Challenges", regularite: "Régularité", xp: "Expérience", divers: "Coulisses de l'atelier",
+  challenge: "Challenges", regularite: "Régularité", xp: "Expérience", carnet: "Carnet d'erreurs", collection: "Collection de composants", divers: "Coulisses de l'atelier",
 };
 
 export interface AutoBadge extends Badge {
@@ -174,7 +175,21 @@ export const AUTO_BADGES: AutoBadge[] = [
   // Coulisses.
   { id: "tetu", cat: "divers", name: "Têtu", description: "50 mises sous tension de schéma", prog: (p) => n(p.stats.missionAttempts, 50) },
   { id: "pyromane", cat: "divers", name: "Pyromane repenti", description: "Griller 10 LED (on apprend en grillant)", prog: (p) => n(p.stats.ledsBurnt, 10) },
+  // Carnet d'erreurs : une erreur corrigée est une notion acquise.
+  { id: "carnet-1", cat: "carnet", name: "On apprend de ses erreurs", description: "Corriger une erreur du carnet", prog: (p) => n(fixed(p), 1) },
+  { id: "carnet-10", cat: "carnet", name: "Correcteur", description: "Corriger 10 erreurs du carnet", prog: (p) => n(fixed(p), 10) },
+  { id: "carnet-30", cat: "carnet", name: "Plus jamais ça", description: "Corriger 30 erreurs du carnet", prog: (p) => n(fixed(p), 30) },
+  { id: "carnet-tetu", cat: "carnet", name: "Revanche", description: "Corriger une erreur faite au moins 3 fois", prog: (p) => n(Object.values(p.erreurs ?? {}).some((e) => e.ok && e.n >= 3) ? 1 : 0, 1) },
+  // Collection.
+  { id: "collec-1", cat: "collection", name: "Première carte", description: "Découvrir un composant", prog: (p) => n(cards(p), 1) },
+  { id: "collec-8", cat: "collection", name: "Tiroir bien rempli", description: "Découvrir 8 composants", prog: (p) => n(cards(p), 8) },
+  { id: "collec-16", cat: "collection", name: "Collectionneur", description: "Découvrir 16 composants", prog: (p) => n(cards(p), 16) },
+  { id: "collec-all", cat: "collection", name: "Collection complète", description: "Découvrir tous les composants du niveau 1", prog: (p) => n(cards(p), COMPOSANTS.length) },
+  { id: "collec-epique", cat: "collection", name: "Pièces rares", description: "Découvrir toutes les cartes épiques", prog: (p) => n(COMPOSANTS.filter((c) => c.rarete === "epique" && p.composants?.[c.id]).length, COMPOSANTS.filter((c) => c.rarete === "epique").length) },
 ];
+
+function fixed(p: Progress) { return Object.values(p.erreurs ?? {}).filter((e) => e.ok).length; }
+function cards(p: Progress) { return COMPOSANTS.filter((c) => p.composants?.[c.id]).length; }
 
 /** Catégorie des badges historiques, gagnés sur le moment. */
 const EVENT_CAT: Record<string, BadgeCat> = {

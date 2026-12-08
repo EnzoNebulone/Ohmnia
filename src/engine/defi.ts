@@ -846,6 +846,15 @@ function build(t: Tpl, rand: Rand): DefiQuestion {
   return { ...t.make(ctxOf(rand)), palier: t.palier, tpl: t.id };
 }
 
+/** Une nouvelle variante d'un modèle de question (carnet d'erreurs : rejouer une erreur avec d'autres valeurs). */
+export function questionFromTpl(tpl: string, rand: Rand = Math.random): DefiQuestion | null {
+  for (const list of Object.values(T) as Tpl[][]) {
+    const t = list.find((x) => x.id === tpl);
+    if (t) return build(t, rand);
+  }
+  return null;
+}
+
 export const defisOf = (level: number) => DEFIS.filter((d) => (d.level ?? 1) === level);
 
 /**
