@@ -178,7 +178,7 @@ export function BossFight({ level, chapter }: { level: number; chapter: number }
         <p className="boss-stars"><Stars n={result.lives} /> <span className="muted small">une étoile par vie gardée</span></p>
         <p className="lead">{result.xp > 0 ? `+${result.xp} XP. Le trophée du chapitre est à toi.` : "Le trophée était déjà à toi : seul le record compte encore."}{result.lives === BOSS_LIVES ? " Sans perdre une vie : intouchable." : ""}</p>
         <div className="boss-actions">
-          <Link className="btn pri big" href="/">Retour au chemin</Link>
+          <Link className="btn pri big" href="/fil-rouge">Retour au chemin</Link>
           <button className="btn big" onClick={() => { setFight(newFight()); setPhase("intro"); }}>Rejouer pour le record</button>
         </div>
       </section>

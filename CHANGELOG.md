@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.16.0
+
+Nouvelle navigation : plus de menu latéral, un en-tête épuré et une vraie page d'accueil.
+
+- **En-tête** : le logo Ω d'Ohmnia à gauche ramène à l'accueil. À droite, la bourse (elle ouvre la boutique) puis la carte de profil : avatar, niveau en cours, XP, titre et barre vers le titre suivant. Elle ouvre le profil.
+- **Accueil** : six grandes tuiles, Fil rouge, Challenges, Révision, Carnet, Versus et Collection, chacune avec son illustration et son état du moment (étoiles, questions du jour, erreurs à revoir, victoires, cartes). Elles sont séparées par des éclairs qui courent en continu. Au survol, la tuile se soulève et s'incline en 3D sous la souris, son illustration flotte au-dessus, un reflet suit le pointeur et les éclairs voisins s'allument. Au clic, la tuile s'enfonce, un éclair la traverse, elle pivote et bondit vers toi avant d'ouvrir la page. Sur téléphone, les tuiles s'empilent, un éclair entre chacune. Le mouvement est coupé si le système demande moins d'animations.
+- **Fil rouge** (page /fil-rouge) : la prochaine étape, la radio vivante et la grande route. Un petit fil vertical à gauche remplace le menu : une borne par niveau, cerclée de son avancement, et les sections du niveau ouvert (cours, missions, défi, établi 3D, boss) en perles le long du fil. Au survol, le fil se déplie par-dessus la page avec les noms et les scores. Il suit aussi toutes les pages d'un niveau.
+- Boutique et profil ne passent plus que par l'en-tête. Le boss vaincu ramène au fil rouge.
+
 ## 4.15.0
 
 Personnalisation du personnage et de son poste, et la boutique pour dépenser ses crédits.

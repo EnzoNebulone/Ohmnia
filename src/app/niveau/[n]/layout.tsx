@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Level } from "@/components/Level";
+import { FilFrame } from "@/components/FilRail";
 import { LEVELS } from "@/lib/progress";
 import { LAST_LEVEL } from "@/lib/parcours";
 
@@ -20,12 +21,12 @@ export default async function NiveauLayout({ children, params }: { children: Rea
   if (!(n >= 1 && n <= LAST_LEVEL)) notFound();
   return (
     <main className="band">
-      <div className="wrap">
+      <FilFrame>
         <Suspense>
           <Level level={n} />
         </Suspense>
         {children}
-      </div>
+      </FilFrame>
     </main>
   );
 }

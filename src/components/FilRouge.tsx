@@ -2,18 +2,17 @@
 
 import Link from "next/link";
 import { useProgress } from "./ProgressProvider";
-import { dayKey, streak, titleOf } from "@/lib/progress";
-import { REVISION_TAILLE, XP_BONNE, XP_FINIE, XP_PARFAITE, revisionFaite, serieRevision } from "@/lib/revision";
-import { nbOuvertes } from "@/lib/carnet";
+import { streak, titleOf } from "@/lib/progress";
 import { RadioVivante } from "./RadioVivante";
 import { nextStep } from "@/lib/nextStep";
 import { Chemin } from "./Chemin";
+import { FilFrame } from "./FilRail";
 import { LAST_LEVEL, currentLevel, pathState } from "@/lib/parcours";
 
 const LEVEL_LIST = Array.from({ length: LAST_LEVEL }, (_, i) => i + 1);
 
-/** Tableau de bord : la prochaine étape conseillée, puis le grand fil rouge, de niveau en niveau. */
-export function Dashboard() {
+/** Le fil rouge : la prochaine étape conseillée, la radio, puis la grande route de niveau en niveau. */
+export function FilRouge() {
   const { progress } = useProgress();
   const step = nextStep(progress);
   const days = streak(progress.activeDays);
@@ -27,8 +26,9 @@ export function Dashboard() {
 
   return (
     <main className="band">
-      <div className="wrap">
-        <h1>{name ? `Bonjour ${name}` : "Ton parcours d'électricien"}</h1>
+      <FilFrame>
+        <p className="kicker">Fil rouge · niveau {level}</p>
+        <h1>{name ? `En route, ${name}` : "Ton parcours d'électricien"}</h1>
 
         <section className="hero-step">
           <div>
@@ -46,21 +46,6 @@ export function Dashboard() {
           <div><dt>Série</dt><dd>{days} jour{days > 1 ? "s" : ""}</dd></div>
         </dl>
 
-        <div className="dash-daily">
-          <Link href="/revision" className={`daily-card${revisionFaite(progress) ? " done" : ""}`}>
-            <small>Révision du jour</small>
-            <b>{revisionFaite(progress) ? `Faite · ${progress.revision!.jours[dayKey()].ok}/${progress.revision!.jours[dayKey()].n}` : `${REVISION_TAILLE} questions · 5 minutes`}</b>
-            <span className="muted small">{revisionFaite(progress) ? `Série de ${serieRevision(progress)} jour${serieRevision(progress) > 1 ? "s" : ""}. Reviens demain pour la suivante.` : `${nbOuvertes(progress)} erreur${nbOuvertes(progress) > 1 ? "s" : ""} au carnet, et des rappels de ce que tu as vu. Jusqu'à ${REVISION_TAILLE * XP_BONNE + XP_FINIE + XP_PARFAITE} XP.`}</span>
-            <span className="daily-go">{revisionFaite(progress) ? "Revoir" : "Réviser →"}</span>
-          </Link>
-          <Link href="/carnet" className="daily-card">
-            <small>Carnet d&apos;erreurs</small>
-            <b>{nbOuvertes(progress)} à revoir</b>
-            <span className="muted small">Chaque erreur, avec sa correction. Rejoue-la pour la corriger.</span>
-            <span className="daily-go">Ouvrir →</span>
-          </Link>
-        </div>
-
         <RadioVivante />
 
         <section className="dash-fil" aria-label="Le fil rouge, de niveau en niveau">
@@ -73,7 +58,7 @@ export function Dashboard() {
           </div>
           <Chemin levels={LEVEL_LIST} />
         </section>
-      </div>
+      </FilFrame>
     </main>
   );
 }
