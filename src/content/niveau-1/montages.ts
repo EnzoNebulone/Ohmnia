@@ -2,7 +2,7 @@
  * Les montages de l'établi 3D : un vrai câblage sur breadboard, contrôlé au multimètre.
  */
 import type { Board, BoardState, Generator, HoleId, MeterMode, Part, Q3, Q8 } from "@/engine/breadboard";
-import { bobineOhms, simulate, stripOf } from "@/engine/breadboard";
+import { bobineOhms, relayPins, simulate, stripOf } from "@/engine/breadboard";
 import { LiveBench } from "@/engine/live";
 import type { LedColor } from "@/engine/leds";
 import type { LiveEvents, ScopeStats } from "@/engine/live";
@@ -1090,7 +1090,63 @@ export const MONTAGES: Montage[] = [
     },
     xpPerStar: 60,
   },
+  {
+    id: "relais-etabli", difficulty: "moyen", chapitre: 5,
+    title: "La sirène sur relais", client: "Radio-club",
+    brief: "Le local veut une sirène commandée par relais : la pile alimente la bobine, le contact du relais (COM et NO) ferme le circuit du buzzer. Prends dans le bac le relais fait pour 9 V, ajoute la diode de roue libre aux bornes de la bobine, puis mets sous tension. Le relais se pose à cheval sur la tranchée : bobine à gauche, contact trois colonnes plus loin.",
+    tips: ["Un relais colle à 70 % de sa tension nominale, et sa bobine grille au-delà d'une fois et demie.", "Bobine et contact sont isolés l'un de l'autre : deux circuits séparés, chacun relié à la pile.", "La diode de roue libre se monte en inverse aux bornes de la bobine : cathode côté +. Elle ne conduit jamais en marche normale."],
+    start: [],
+    tray: { resistors: [470, 1000], leds: ["rouge"], diodes: true, extras: ["relais:5", "relais:9", "relais:24", "buzzer"] },
+    checks: (c) => relaisChecks(c),
+    xpPerStar: 60,
+  },
+  {
+    id: "alarme-chaud-etabli", difficulty: "difficile", chapitre: 10,
+    title: "L'alarme de surchauffe", client: "Radio-club",
+    brief: "L'émetteur chauffe trop : il faut une alarme qui se tait à 25 °C et sonne à 60 °C, sans transistor. Une thermistance CTN en série avec la bobine du relais, sur la pile 9 V ; le contact du relais commande le buzzer. N'oublie pas la diode de roue libre. Clique la CTN mains libres pour la chauffer.",
+    tips: ["La bobine d'un relais 9 V fait environ 200 Ω : il colle dès que 6,3 V lui arrivent.", "Une CTN de 10 kΩ ne laisse presque rien à la bobine, même chaude. Il faut une CTN du même ordre que la bobine.", "Une CTN de 100 Ω tombe vers 25 Ω à 60 °C : calcule la tension qui reste à la bobine dans chaque cas."],
+    start: [],
+    tray: { resistors: [100, 220], leds: [], diodes: true, extras: ["ctn:100", "ctn:10000", "relais:5", "relais:9", "relais:24", "buzzer"] },
+    checks: (c) => {
+      const at = (temp: number, open = false) => simulate({ ...c.board, power: true, temp, parts: open ? c.board.parts.map((p) => (p.kind === "relay" ? { ...p, rating: 1e6 } : p)) : c.board.parts });
+      const bz = c.board.parts.find((p) => p.role === "buzzer");
+      const k = c.board.parts.find((p) => p.kind === "relay" && !p.dead);
+      const ctn = c.board.parts.find((p) => p.role === "ctn");
+      const sings = (s: ReturnType<typeof simulate>) => !!bz && (s.parts[bz.id]?.voltage ?? 0) >= 3;
+      const cold = at(25), hot = at(60);
+      return [
+        { label: "La CTN est en série avec la bobine du relais", ok: !!k && !!ctn && Math.abs(hot.parts[ctn.id]?.current ?? 0) > 0.005 && Math.abs(Math.abs(hot.parts[ctn.id]?.current ?? 0) - Math.abs(hot.parts[k.id]?.current ?? 0)) < 0.002 },
+        { label: "À 25 °C, l'alarme se tait", ok: !!k && !!bz && !sings(cold) },
+        { label: "À 60 °C, le relais colle et le buzzer sonne", ok: !!k && !!hot.parts[k.id]?.closed && sings(hot) && !hot.parts[k.id]?.burnt },
+        { label: "C'est le contact du relais qui commande le buzzer", ok: !!k && sings(hot) && !sings(at(60, true)) },
+        { label: "Diode de roue libre aux bornes de la bobine, cathode côté +", ok: !!k && flyback(c, k, hot) },
+        { label: "Aucun relais grillé", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 80,
+  },
 ];
+
+/** La diode de roue libre : en inverse aux bornes de la bobine (cathode sur la broche la plus positive). */
+function flyback(c: MontageCtx, k: Part, sim: BoardState) {
+  const net = nets(c.board), q = relayPins(k);
+  const v = sim.parts[k.id]?.voltage ?? 0;
+  const [plus, minus] = v >= 0 ? [q.c1, q.c2] : [q.c2, q.c1];
+  return net(plus) !== net(minus) && c.board.parts.some((p) => p.kind === "diode" && !p.zener && !p.dead && net(p.b) === net(plus) && net(p.a) === net(minus));
+}
+
+function relaisChecks(c: MontageCtx): Check[] {
+  const k = c.board.parts.find((p) => p.kind === "relay" && !p.dead);
+  const bz = c.board.parts.find((p) => p.role === "buzzer");
+  const sings = (s: BoardState) => !!bz && (s.parts[bz.id]?.voltage ?? 0) >= 3;
+  const open = simulate({ ...c.board, power: true, parts: c.board.parts.map((p) => (p.kind === "relay" ? { ...p, rating: 1e6 } : p)) });
+  return [
+    { label: "Le relais colle sous tension", ok: c.board.power && !!k && !!c.sim.parts[k.id]?.closed },
+    { label: "Le buzzer sonne par le contact du relais", ok: c.board.power && !!k && sings(c.sim) && !sings(open) },
+    { label: "Diode de roue libre aux bornes de la bobine, cathode côté +", ok: c.board.power && !!k && flyback(c, k, c.sim) },
+    { label: "Aucun relais grillé", ok: noDead(c) },
+  ];
+}
 
 /** Accord sur l'établi : on fait jouer chaque station seule et on compare ce que voit l'oscilloscope. */
 const selCache = new Map<string, { labo: number; ratio: number }>();

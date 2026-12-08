@@ -34,6 +34,8 @@ const SOLUTIONS: Record<string, Step[]> = {
   "accord-etabli": [{ parts: add(R("r", "T+:3", "a8", 10000), { id: "l", kind: "inductor", a: "b8", b: "b12", henries: 0.1 }, C("c", "c8", "c12", 68e-9), W("w", "d12", "T-:14")), scope: ["e8", "T-:20"], power: true, run: 0.12 }],
   "ctn-etabli": [{ parts: add({ id: "t", kind: "resistor", role: "ctn", ohms: 10000, a: "T+:3", b: "a8" }, R("r", "b8", "T-:9", 4700)), power: true, m: ["V", "c8", "T-:14"] }],
   "ldr-etabli": [{ parts: add(R("r", "T+:3", "a8", 47000), { id: "l", kind: "resistor", role: "ldr", a: "b8", b: "T-:9" }), power: true, m: ["V", "c8", "T-:14"] }],
+  "relais-etabli": [{ parts: add({ id: "k", kind: "relay", a: "e10", b: "f10", rating: 9 }, W("w1", "T+:2", "a10"), W("w2", "T-:3", "j10"), D("d", "h10", "c10"), W("w3", "T+:4", "a13"), { id: "bz", kind: "resistor", role: "buzzer", a: "j13", b: "T-:13" }), power: true }],
+  "alarme-chaud-etabli": [{ parts: add({ id: "k", kind: "relay", a: "e10", b: "f10", rating: 9 }, { id: "t", kind: "resistor", role: "ctn", ohms: 100, a: "T+:2", b: "a10" }, W("w2", "T-:3", "j10"), D("d", "h10", "c10"), W("w3", "T+:4", "a13"), { id: "bz", kind: "resistor", role: "buzzer", a: "j13", b: "T-:13" }), power: true }],
   "pot-etabli": [{ parts: add(W("w1", "T+:2", "a2"), { id: "p", kind: "resistor", role: "pot", ohms: 10000, ratio: 0.5, a: "b2", b: "b4" }, R("r", "c3", "c8", 470), L("d", "d8", "d12", "rouge"), W("w2", "e12", "T-:14")), power: true }],
   "fusible-etabli": [{ parts: add({ id: "f", kind: "resistor", role: "fusible", rating: 0.1, a: "T+:3", b: "a3" }, { id: "bz", kind: "resistor", role: "buzzer", a: "b3", b: "T-:4" }, R("r", "c3", "c8", 470), L("d", "d8", "d12", "rouge"), W("w2", "e12", "T-:14")), power: true }],
   ohmmetre: [{ m: ["ohm", "a4", "a9"] }, { m: ["ohm", "j14", "j20"] }],
@@ -159,6 +161,25 @@ describe("montages de l'établi", () => {
     expect(failing("condo-remanence", [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 1000), L("d", "c7", "c11", "rouge"), W("w2", "d11", "T-:11")), power: true, run: 0.3 }, { power: false, run: 0.3 }])).toContain("Elle reste allumée après la coupure");
     // Constante de temps trop courte : la charge est instantanée à l'écran.
     expect(failing("rc-oscillo", [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b8", 1000), C("c", "c8", "T-:9", 10e-6)), scope: ["d8", "T-:20"] }, { power: true, run: 1 }])).toContain("Courbe de charge vue à l'écran");
+  });
+  it("pièges du relais sur l'établi", () => {
+    const fail = (id: string, parts: Part[]) => {
+      const mo = MONTAGES.find((x) => x.id === id)!;
+      const board: Board = { parts, power: true, volts: 9, supply: true };
+      return mo.checks({ board, sim: simulate(board), log: [] }).filter((c) => !c.ok).map((c) => c.label);
+    };
+    const k = (rating: number): Part => ({ id: "k", kind: "relay", a: "e10", b: "f10", rating });
+    const bz: Part = { id: "bz", kind: "resistor", role: "buzzer", a: "j13", b: "T-:13" };
+    const cmd = [W("w2", "T-:3", "j10"), W("w3", "T+:4", "a13"), bz];
+    // Sans diode de roue libre, ou avec un relais 24 V qui ne colle pas.
+    expect(fail("relais-etabli", [k(9), W("w1", "T+:2", "a10"), ...cmd])).toEqual(["Diode de roue libre aux bornes de la bobine, cathode côté +"]);
+    expect(fail("relais-etabli", [k(24), W("w1", "T+:2", "a10"), D("d", "h10", "c10"), ...cmd])).toContain("Le relais colle sous tension");
+    // Buzzer branché directement sur la pile : il sonne, mais pas par le contact.
+    expect(fail("relais-etabli", [k(9), W("w1", "T+:2", "a10"), D("d", "h10", "c10"), W("w2", "T-:3", "j10"), { ...bz, a: "T+:13" }])).toContain("Le buzzer sonne par le contact du relais");
+    // Alarme : une CTN de 10 kΩ ne fait jamais coller le relais ; sans CTN, il colle déjà à 25 °C.
+    const ctn = (ohms: number): Part => ({ id: "t", kind: "resistor", role: "ctn", ohms, a: "T+:2", b: "a10" });
+    expect(fail("alarme-chaud-etabli", [k(9), ctn(10000), D("d", "h10", "c10"), ...cmd])).toContain("À 60 °C, le relais colle et le buzzer sonne");
+    expect(fail("alarme-chaud-etabli", [k(9), W("w1", "T+:2", "a10"), D("d", "h10", "c10"), ...cmd])).toContain("À 25 °C, l'alarme se tait");
   });
   it("pièges des AOP sur l'établi", () => {
     const pw = [W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13")];
