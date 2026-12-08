@@ -129,10 +129,11 @@ export const MIN_SPAN: Record<SKind, number> = {
   condensateur: 2, diode: 2, zener: 2, bobine: 2, gbf: 2, oscillo: 2, transfo: 2, charge: 2, npn: 1, pnp: 1, nmos: 1, pmos: 1, njfet: 1, aop: 2,
   pot: 2, ctn: 2, ldr: 2, relais: 2, ecouteur: 2, fusible: 2, schottky: 2, buzzer: 2,
 };
-const inGrid = (c: Pt) => c[0] >= 0 && c[1] >= 0 && c[0] < GRID.cols && c[1] < GRID.rows;
+export interface Grid { cols: number; rows: number }
 
 /** Peut-on poser cette pièce entre a et b ? Renvoie la raison sinon. */
-export function canPlace(kind: SKind, a: Pt, b: Pt): string | null {
+export function canPlace(kind: SKind, a: Pt, b: Pt, grid: Grid = GRID): string | null {
+  const inGrid = (c: Pt) => c[0] >= 0 && c[1] >= 0 && c[0] < grid.cols && c[1] < grid.rows;
   if (same(a, b)) return "Choisis un second point différent du premier.";
   if (a[0] !== b[0] && a[1] !== b[1]) return "Trace à l'horizontale ou à la verticale.";
   const len = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);

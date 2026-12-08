@@ -1251,13 +1251,17 @@ export class EtabliScene {
     this.trayKey = key;
     this.tools = this.tools.filter((t) => !this.trayGroup.children.includes(t));
     this.clear(this.trayGroup);
-    const base = new THREE.Mesh(new THREE.BoxGeometry(34, 0.8, 11), new THREE.MeshStandardMaterial({ color: 0x2c2c31, roughness: 0.8 }));
-    base.position.set(0, FRONT_Y + 0.4, 17.5);
+    const deep = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0) + (tray.extras?.length ?? 0) > 10 ? 4 : 0;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(34, 0.8, 11 + deep), new THREE.MeshStandardMaterial({ color: 0x2c2c31, roughness: 0.8 }));
+    base.position.set(0, FRONT_Y + 0.4, 17.5 + deep / 2);
     base.receiveShadow = true;
     this.trayGroup.add(base);
     const y0 = FRONT_Y + 0.8;
     const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0) + (tray.extras?.length ?? 0);
-    const rowX = (i: number) => (items <= 5 ? 4 + i * 2.4 : -2 + i * Math.min(2.4, 18 / items));
+    // Un grand bac (challenges) : les pièces se rangent sur deux rangées, les résistances reculent d'autant.
+    const two = items > 10, perRow = two ? Math.ceil(items / 2) : items, back = two ? 4 : 0;
+    const rowX = (i: number) => (items <= 5 ? 4 + i * 2.4 : -2 + (i % perRow) * Math.min(2.4, 18 / perRow));
+    const rowZ = (i: number) => (two && i >= perRow ? 4 : 0);
     // Bobines de fil.
     WIRE_COLORS.forEach(([c, name], i) => {
       const g = new THREE.Group();
@@ -1283,7 +1287,7 @@ export class EtabliScene {
       }
       g.add(cyl, dome);
       g.rotation.z = Math.PI / 2.4;
-      g.position.set(rowX(i), y0 + 0.6, 14.6);
+      g.position.set(rowX(i), y0 + 0.6, 14.6 + rowZ(i));
       this.trayGroup.add(this.tool(g, `tool:led:${col}`, `LED ${LEDS[col].name.toLowerCase()} : clique-la, puis l'anode (+) et la cathode`));
     });
     // Condensateurs et diodes, à la suite des LED.
@@ -1304,10 +1308,10 @@ export class EtabliScene {
         disc.position.y = 0.7;
         g.add(disc);
       }
-      const x = rowX(tray.leds.length + i);
-      g.position.set(x, y0, 14.2);
+      const k = tray.leds.length + i, x = rowX(k), dz = rowZ(k);
+      g.position.set(x, y0, 14.2 + dz);
       g.children.forEach((m) => (m.castShadow = true));
-      const tag = this.label(formatFarads(f).replace(" ", ""), x, 16.4, 1.9, "#f2f2f2");
+      const tag = this.label(formatFarads(f).replace(" ", ""), x, 16.4 + dz, 1.9, "#f2f2f2");
       tag.position.y = y0 + 0.02;
       this.trayGroup.add(tag);
       this.trayGroup.add(this.tool(g, `tool:capacitor:${f}`, `Condensateur ${formatFarads(f)}${f >= 1e-6 ? " électrolytique : borne + d'abord, puis la borne − (bande claire)" : " céramique : clique-le, puis deux trous"}`));
@@ -1323,10 +1327,10 @@ export class EtabliScene {
         ring.position.y = 0.2 + k * 0.25;
         g.add(ring);
       }
-      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + i);
-      g.position.set(x, y0, 14.4);
+      const k = tray.leds.length + (tray.caps?.length ?? 0) + i, x = rowX(k), dz = rowZ(k);
+      g.position.set(x, y0, 14.4 + dz);
       g.children.forEach((m) => (m.castShadow = true));
-      const tag = this.label(formatHenries(h).replace(" ", ""), x, 16.4, 1.9, "#f2f2f2");
+      const tag = this.label(formatHenries(h).replace(" ", ""), x, 16.4 + dz, 1.9, "#f2f2f2");
       tag.position.y = y0 + 0.02;
       this.trayGroup.add(tag);
       this.trayGroup.add(this.tool(g, `tool:inductor:${h}`, `Bobine ${formatHenries(h)} : clique-la, puis deux trous (pas de sens)`));
@@ -1340,9 +1344,9 @@ export class EtabliScene {
       ring.position.x = 0.45;
       g.add(body, ring);
       g.rotation.y = Math.PI / 2;
-      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + i);
-      g.position.set(x, y0 + 0.4, 14.6);
-      const tag = this.label(`Z${String(vz).replace(".", ",")}V`, x, 16.4, 2.2, "#f2f2f2");
+      const k = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + i, x = rowX(k), dz = rowZ(k);
+      g.position.set(x, y0 + 0.4, 14.6 + dz);
+      const tag = this.label(`Z${String(vz).replace(".", ",")}V`, x, 16.4 + dz, 2.2, "#f2f2f2");
       tag.position.y = y0 + 0.02;
       this.trayGroup.add(tag);
       this.trayGroup.add(this.tool(g, `tool:zener:${vz}`, `Zener ${String(vz).replace(".", ",")} V : clique l'anode, puis la cathode (bague noire)`));
@@ -1358,9 +1362,9 @@ export class EtabliScene {
       lead.rotation.z = Math.PI / 2;
       g.add(body, ring, lead);
       g.rotation.y = Math.PI / 2;
-      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0));
-      g.position.set(x, y0 + 0.4, 14.6);
-      const tag = this.label("1N4007", x, 16.4, 2.2, "#f2f2f2");
+      const k = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0), x = rowX(k), dz = rowZ(k);
+      g.position.set(x, y0 + 0.4, 14.6 + dz);
+      const tag = this.label("1N4007", x, 16.4 + dz, 2.2, "#f2f2f2");
       tag.position.y = y0 + 0.02;
       this.trayGroup.add(tag);
       this.trayGroup.add(this.tool(g, "tool:diode", "Diode 1N4007 : clique l'anode, puis la cathode (bague grise)"));
@@ -1377,9 +1381,9 @@ export class EtabliScene {
         lead.position.set(dx, 0.3, 0);
         g.add(lead);
       }
-      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + i);
-      g.position.set(x, y0, 14.6);
-      const tag = this.label(Q3_TAG[t], x, 16.4, 2.2, "#f2f2f2");
+      const k = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + i, x = rowX(k), dz = rowZ(k);
+      g.position.set(x, y0, 14.6 + dz);
+      const tag = this.label(Q3_TAG[t], x, 16.4 + dz, 2.2, "#f2f2f2");
       tag.position.y = y0 + 0.02;
       this.trayGroup.add(tag);
       this.trayGroup.add(this.tool(g, `tool:transistor:${t}`, isFetQ(t)
@@ -1397,10 +1401,10 @@ export class EtabliScene {
         lead.position.set(dx, 0.3, dz);
         g.add(lead);
       }
-      const x = rowX(tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + i);
-      g.position.set(x, y0, 14.6);
+      const k = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + i, x = rowX(k), dz = rowZ(k);
+      g.position.set(x, y0, 14.6 + dz);
       const info = Q8_INFO[t];
-      const tag = this.label(info.ref, x, 16.4, 2.2, info.vmax < 9 ? "#ff8a6a" : "#f2f2f2");
+      const tag = this.label(info.ref, x, 16.4 + dz, 2.2, info.vmax < 9 ? "#ff8a6a" : "#f2f2f2");
       tag.position.y = y0 + 0.02;
       this.trayGroup.add(tag);
       this.trayGroup.add(this.tool(g, `tool:opamp:${t}`, `${info.ref}, ${info.name} : clique le trou de la broche 1 sur la rangée e.`));
@@ -1422,9 +1426,9 @@ export class EtabliScene {
       else if (kind === "ecouteur") { m(new THREE.SphereGeometry(0.6, 16, 12), 0x1c1c1f).position.y = 0.6; tag = `HP${ohm(value)}`; tip = `Écouteur ${formatOhms(Number(value))}`; }
       else if (kind === "relais") { m(new THREE.BoxGeometry(1.5, 1.2, 1.3), 0x1c1c20, { transparent: true, opacity: 0.8 }).position.y = 0.6; m(new THREE.CylinderGeometry(0.3, 0.3, 0.8, 12), 0xb8692a, { metalness: 0.5 }).position.set(-0.3, 0.6, 0); tag = `K${value}V`; tip = `Relais ${value} V : bobine à gauche, contact COM et NO à droite. Il colle à 70 % de sa tension nominale ; clique un trou de la rangée e`; }
       else if (kind === "schottky") { const c = m(new THREE.CapsuleGeometry(0.3, 0.9, 6, 12), 0x23262e); c.rotation.z = Math.PI / 2; c.position.y = 0.4; const r = m(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 14), 0xf2f2f2); r.rotation.z = Math.PI / 2; r.position.set(0.45, 0.4, 0); tag = "1N5819"; tip = "Diode Schottky 1N5819 : seuil 0,3 V ; clique l'anode, puis la cathode (bague claire)"; }
-      const x = rowX(extra0 + i);
-      g.position.set(x, y0, 14.6);
-      const t = this.label(tag, x, 16.4, 2.2, "#f2f2f2");
+      const k = extra0 + i, x = rowX(k), dz = rowZ(k);
+      g.position.set(x, y0, 14.6 + dz);
+      const t = this.label(tag, x, 16.4 + dz, 2.2, "#f2f2f2");
       t.position.y = y0 + 0.02;
       this.trayGroup.add(t);
       this.trayGroup.add(this.tool(g, `tool:${spec}`, tip));
@@ -1447,9 +1451,9 @@ export class EtabliScene {
       lead.rotation.z = Math.PI / 2;
       g.add(lead);
       g.rotation.y = Math.PI / 2;
-      g.position.set(-15.5 + step / 2 + i * step, y0 + 0.4, 19.3);
+      g.position.set(-15.5 + step / 2 + i * step, y0 + 0.4, 19.3 + back);
       if (!tray.hideValues) {
-        const tag = this.label(formatOhms(ohms).replace(" ", ""), g.position.x, 21.6, Math.min(2.4, step * 0.95), "#f2f2f2");
+        const tag = this.label(formatOhms(ohms).replace(" ", ""), g.position.x, 21.6 + back, Math.min(2.4, step * 0.95), "#f2f2f2");
         tag.position.y = y0 + 0.02;
         this.trayGroup.add(tag);
       }
