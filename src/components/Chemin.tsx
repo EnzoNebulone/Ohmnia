@@ -48,10 +48,8 @@ export function Chemin({ levels }: { levels: number[] }) {
   const all = useMemo(() => pathState(progress), [progress]);
   const states = useMemo(() => new Map(all.map((s) => [s.node.id, { status: s.status, ratio: s.ratio } as St])), [all]);
   const lp = levelProgress(progress);
-  const step = nextStep(progress);
   const ci = currentIndex(progress);
   const nextId = ci < PARCOURS.length ? PARCOURS[ci].id : undefined;
-  const [sel, setSel] = useState<string | null>(null);
   const [banner, setBanner] = useState(0);
   const [arrow, setArrow] = useState<"down" | "up" | null>(null);
   const secRefs = useRef<(HTMLElement | null)[]>([]);
@@ -92,13 +90,6 @@ export function Chemin({ levels }: { levels: number[] }) {
     return () => io.disconnect();
   }, [flat]);
 
-  useEffect(() => {
-    if (!sel) return;
-    const close = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest(".hex-wrap, .hex-pop")) setSel(null); };
-    document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
-  }, [sel]);
-
   const goNext = () => nextId && document.getElementById(`hex-${nextId}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   const cur = flat[banner];
   let k = -1;
@@ -111,7 +102,6 @@ export function Chemin({ levels }: { levels: number[] }) {
             <small>Niveau {cur.level} · Chapitre {cur.level}.{cur.chapter}</small>
             <b>{cur.title}</b>
           </div>
-          <Link className="btn" href={step.href}>{step.cta}</Link>
         </div>
       )}
       {blocks.map(({ level, sections }) => {
@@ -124,7 +114,7 @@ export function Chemin({ levels }: { levels: number[] }) {
               k++;
               const i = k;
               return (
-                <Troncon key={`${level}.${sec.chapter}`} sec={sec} states={states} nextId={nextId} sel={sel} setSel={setSel} refCb={(el) => { secRefs.current[i] = el; }} />
+                <Troncon key={`${level}.${sec.chapter}`} sec={sec} states={states} nextId={nextId} refCb={(el) => { secRefs.current[i] = el; }} />
               );
             })}
             {certif && (
@@ -161,7 +151,7 @@ function Porte({ level, open, pct, certified, soon, first }: { level: number; op
   const l = LEVELS[level - 1];
   const cls = `porte-wrap${soon ? " soon" : open ? " open" : " locked"}${certified ? " certified" : ""}${first ? " first" : ""}`;
   return (
-    <div className={cls}>
+    <div className={cls} id={`niveau-${level}`}>
       <div className="porte">
         <span className="porte-num">{level}</span>
         <div className="porte-txt">
@@ -178,8 +168,8 @@ function Porte({ level, open, pct, certified, soon, first }: { level: number; op
 }
 
 /** Un chapitre : ses étapes en lignes qui serpentent, puis son boss. */
-function Troncon({ sec, states, nextId, sel, setSel, refCb }: {
-  sec: PathSection; states: Map<string, St>; nextId?: string; sel: string | null; setSel: (f: (s: string | null) => string | null) => void; refCb: (el: HTMLElement | null) => void;
+function Troncon({ sec, states, nextId, refCb }: {
+  sec: PathSection; states: Map<string, St>; nextId?: string; refCb: (el: HTMLElement | null) => void;
 }) {
   const { progress } = useProgress();
   const step = nextStep(progress);
@@ -232,8 +222,8 @@ function Troncon({ sec, states, nextId, sel, setSel, refCb }: {
           const p = pos(ri, i, r.length);
           const st = stOf(n);
           const early = st.status === "locked" && nodeDone(progress, n);
-          return <Hex key={n.id} node={n} st={st} x={p.x} y={p.y} next={n.id === nextId} open={sel === n.id} early={early} toggle={() => setSel((s) => (s === n.id ? null : n.id))}
-            href={st.status === "current" && n.id === nextId ? step.href : stepOf(progress, n).href} reason={st.status === "locked" ? lockReason(progress, n) : ""} sandbox={!!progress.sandbox} />;
+          return <Hex key={n.id} node={n} st={st} x={p.x} y={p.y} next={n.id === nextId} early={early}
+            href={st.status === "current" && n.id === nextId ? step.href : stepOf(progress, n).href} reason={st.status === "locked" ? lockReason(progress, n) : ""} />;
         }))}
         {(() => {
           const cls = `hex-wrap trophy${beaten ? " done" : bossOpenNow ? " open" : ""}`;
@@ -257,28 +247,20 @@ function Troncon({ sec, states, nextId, sel, setSel, refCb }: {
   );
 }
 
-function Hex({ node, st, x, y, next, open, early, toggle, href, reason, sandbox }: {
-  node: PathNode; st: St; x: number; y: number; next: boolean; open: boolean; early: boolean; toggle: () => void; href: string; reason: string; sandbox: boolean;
+function Hex({ node, st, x, y, next, early, href, reason }: {
+  node: PathNode; st: St; x: number; y: number; next: boolean; early: boolean; href: string; reason: string;
 }) {
-  const cls = `hex-wrap ${st.status}${next ? " hex-next" : ""}${node.optional ? " sommet" : ""}${node.module ? " module" : ""}${open ? " sel" : ""}`;
+  const cls = `hex-wrap ${st.status}${next ? " hex-next" : ""}${node.optional ? " sommet" : ""}${node.module ? " module" : ""}`;
   const face = st.status === "done" ? "✓" : st.status === "locked" ? <Lock /> : KIND[node.kind][0];
+  const kind = `${KIND[node.kind][1]}${node.difficulty ? ` · ${DIFFICULTES[node.difficulty].label}` : ""}${node.optional ? " · facultatif" : ""}`;
+  const tip = st.status === "locked" ? (early ? "Déjà réussie une fois : elle s'allumera quand le fil arrivera ici." : reason) : node.goal;
   return (
     <div className={cls} id={`hex-${node.id}`} style={{ left: `${(x / W) * 100}%`, top: y }}>
-      <button className="hex" onClick={toggle} aria-label={`${node.title} : ${st.status === "done" ? "fait" : st.status === "locked" ? "verrouillé" : "ouvert"}`}>
+      <Link className="hex" href={href} title={`${kind} · ${node.title}\n${tip}`} aria-label={`${node.title} : ${st.status === "done" ? "fait" : st.status === "locked" ? "verrouillé" : "ouvert"}`}>
         <span className="hex-face">{face}</span>
-      </button>
+      </Link>
       <i className="gnd" aria-hidden />
       <span className="hex-label">{node.module && <small>Module</small>}{node.title}</span>
-      {open && (
-        <div className="hex-pop" role="dialog">
-          <small>{KIND[node.kind][1]}{node.difficulty ? ` · ${DIFFICULTES[node.difficulty].label}` : ""}{node.optional ? " · facultatif" : ""}{node.module ? " · épreuve du module, exigée avant le boss" : ""}</small>
-          <b>{node.title}</b>
-          <p>{st.status === "locked" ? reason : node.goal}</p>
-          {early && <p className="early">Déjà réussie une fois : elle s&apos;allumera quand le fil arrivera ici.</p>}
-          {st.status === "current" && st.ratio > 0 && <span className="meter thin"><i style={{ width: `${st.ratio * 100}%` }} /></span>}
-          {st.status !== "locked" || sandbox || early ? <Link className="btn pri" href={href}>{st.status === "done" || early ? "Refaire" : "Commencer"}</Link> : null}
-        </div>
-      )}
     </div>
   );
 }
