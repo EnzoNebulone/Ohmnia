@@ -33,6 +33,8 @@ export interface OppInput {
   sub: string;
   mood: Mood;
   next: Part | null;
+  /** Son mur des trophées, accroché à son décor, derrière lui. */
+  trophees?: Trophees;
 }
 /** L'établi d'en face, à cette distance (son centre), tourné vers le joueur. */
 const OPP_Z = -100;
@@ -245,12 +247,12 @@ export class EtabliScene {
     if (this.me) this.me.char.root.visible = name === "poste";
     if (name === "poste") {
       // De trois quarts face : le joueur assis à son établi, sa plaque et le décor du fond.
-      this.camGoal = { pos: new THREE.Vector3(-84, 50, -84), target: new THREE.Vector3(4, 26, 26) };
+      this.camGoal = { pos: new THREE.Vector3(-46, 64, -128), target: new THREE.Vector3(-4, 32, 40) };
     }
     this.placeWall();
     if (name === "poste") return;
     if (name === "opp") {
-      this.camGoal = { pos: new THREE.Vector3(0, 34, OPP_Z + 72), target: new THREE.Vector3(0, 13, OPP_Z - 10) };
+      this.camGoal = { pos: new THREE.Vector3(0, 52, OPP_Z + 130), target: new THREE.Vector3(0, 30, OPP_Z - 60) };
       return;
     }
     if (name === "sheet") {
@@ -1555,13 +1557,17 @@ export class EtabliScene {
       char.root.scale.setScalar(CHAR_SCALE);
       root.add(char.root);
       this.scene.add(root);
-      // Le mur de l'adversaire laisse la place au tien.
+      // Son mur, derrière lui, face à toi : son décor, ses certificats, ses badges et ses étoiles.
       const theirs = root.getObjectByName("decor-wall");
-      if (theirs) root.remove(theirs);
+      if (theirs && o.trophees) {
+        const tr = buildTrophees(o.trophees);
+        tr.position.set(0, 40, 4);
+        theirs.add(tr);
+      }
       this.scene.fog = new THREE.Fog(this.bg, 220, 420);
       this.opp = { root, parts, char, key: "", input: o };
-      this.oppCam.position.set(0, 30, OPP_Z + 60);
-      this.oppCam.lookAt(0, 14, OPP_Z - 10);
+      this.oppCam.position.set(0, 40, OPP_Z + 84);
+      this.oppCam.lookAt(0, 22, OPP_Z - 30);
       this.view(this.current);
     }
     this.opp.input = o;
@@ -1576,14 +1582,8 @@ export class EtabliScene {
   private placeWall() {
     const w = this.deco?.wall;
     if (!w) return;
-    if (this.opp) {
-      // Versus : ton décor ferme la salle, derrière l'adversaire, face à toi.
-      w.position.set(0, -2, OPP_Z - 105);
-      w.rotation.y = 0;
-      w.visible = true;
-      return;
-    }
-    const poste = this.current === "poste";
+    // En versus, ton mur passe derrière toi (l'adversaire a le sien en face) : on le voit en vue « Mon poste ».
+    const poste = this.current === "poste" || !!this.opp;
     w.position.set(0, -2, poste ? 78 : -78);
     w.rotation.y = poste ? Math.PI : 0;
     if (!this.opp) this.scene.fog = new THREE.Fog(this.bg, poste ? 150 : 110, poste ? 300 : 200);

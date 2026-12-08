@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 4.23.0
+
+- **Personnage refait de la tête aux pieds** : il a maintenant des jambes et des chaussures et se tient debout derrière la table. Avant, il était assis sur un tabouret, le buste pris dans la table. Il se penche pour atteindre la plaque. Le changement vaut pour l'établi, le versus, la boutique et l'accueil.
+- **Versus, le mur d'en face** : derrière l'adversaire, on voit son décor, avec ses certificats, ses badges et son total d'étoiles. Lucas, Inès et Marc ont chacun leur palmarès. Ton propre mur passe derrière toi, et la vue « Mon poste » le montre.
+- **Ton mur affiche tes étoiles** : le total de tes étoiles et ton nom s'ajoutent à tes certificats et tes badges.
+- **Décors adaptés au mur des trophées** : étagères, outils, néons, tuyaux, transformateurs et arc électrique sont rangés sur les côtés et au-dessus. Le panneau n'est plus caché, et le décor l'encadre.
+
 ## 4.22.0
 
 - **Ton décor en versus** : la salle du match est fermée par ton décor de fond, derrière l'adversaire et face à toi. Avant, il était masqué.

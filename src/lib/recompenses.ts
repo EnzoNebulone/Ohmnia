@@ -287,3 +287,11 @@ export function statsOf(p: Progress): StatGroup[] {
     ] },
   ];
 }
+
+/** Toutes les étoiles gagnées : leçons, missions, montages, défis et boss (3 au plus par épreuve). */
+export function etoilesTotales(p: Progress): number {
+  const sum = (r: Record<string, number> | undefined) => Object.values(r ?? {}).reduce((s, v) => s + Math.min(3, Math.max(0, v || 0)), 0);
+  return sum(p.lecons) + sum(p.missions) + sum(p.montages)
+    + DEFIS.reduce((s, d) => s + defiStars(p, d.id), 0)
+    + Object.values(p.bosses ?? {}).reduce((s, b) => s + Math.min(3, b.lives), 0);
+}

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { monLook, monSetup } from "@/lib/boutique";
 import { LEVELS } from "@/lib/progress";
-import { allBadges } from "@/lib/recompenses";
+import { allBadges, etoilesTotales } from "@/lib/recompenses";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
 import { Stars } from "../niveau1/ui";
@@ -304,6 +304,8 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
   const tropheesKey = JSON.stringify({
     certs: Object.entries(progress.certificates).map(([k, v]) => ({ n: Number(k.replace("niveau", "")), date: v.date })).filter((c) => c.n > 0).sort((a, b) => a.n - b.n).map((c) => ({ ...c, nom: LEVELS[c.n - 1]?.cert ?? "" })),
     badges: allBadges(progress).map((b) => ({ nom: b.name, ok: progress.badges.includes(b.id) })),
+    etoiles: etoilesTotales(progress),
+    nom: progress.profile?.name,
   });
   useEffect(() => { scene.current?.setTrophees(JSON.parse(tropheesKey)); }, [tropheesKey, tick]);
   const lookKey = JSON.stringify(monLook(progress));

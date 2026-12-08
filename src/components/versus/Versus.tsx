@@ -7,6 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { MontageView, type MontageVersus } from "../etabli/Etabli";
 import type { OppInput } from "../etabli/scene";
+import type { Trophees } from "../etabli/trophees";
+import { EMPTY_PROGRESS, LEVELS } from "@/lib/progress";
+import { allBadges } from "@/lib/recompenses";
 import type { Montage } from "@/content/niveau-1/montages";
 import { boardChecks } from "@/content/challenges";
 import { simulate } from "@/engine/breadboard";
@@ -141,7 +144,7 @@ function VersusMatch({ bot, seed, unlocked, onExit, onAgain }: { bot: Bot; seed:
   const mood = phase === "won" ? "lost" : phase === "lost" || phase === "review" ? "won" : phase === "race" ? (bb.next ? "work" : "think") : "idle";
   const opp = useMemo<OppInput>(() => {
     const board = { parts: bb.parts, power: bb.power, volts: 9, supply: true };
-    return { parts: bb.parts, sim: simulate(board), power: bb.power, look: bot.look, setup: bot.setup, name: bot.nom, sub: bot.titre, mood, next: phase === "race" ? bb.next : null };
+    return { parts: bb.parts, sim: simulate(board), power: bb.power, look: bot.look, setup: bot.setup, name: bot.nom, sub: bot.titre, mood, next: phase === "race" ? bb.next : null, trophees: palmaresOf(bot) };
   }, [partsKey, mood, bot, phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const montage = useMemo<Montage | null>(() => sujet && ({
@@ -213,4 +216,15 @@ function VersusMatch({ bot, seed, unlocked, onExit, onAgain }: { bot: Bot; seed:
       )}
     </div>
   );
+}
+
+/** Le mur d'un bot : ses certificats, ses badges (les premiers de la liste) et ses étoiles. */
+function palmaresOf(bot: Bot): Trophees {
+  const { certs, badges, etoiles } = bot.palmares;
+  return {
+    nom: bot.nom,
+    etoiles,
+    certs: Array.from({ length: certs }, (_, i) => ({ n: i + 1, nom: LEVELS[i]?.cert ?? "", date: `2026-1${Math.min(2, i + 1)}-0${i + 2}` })),
+    badges: allBadges(EMPTY_PROGRESS).map((b, i) => ({ nom: b.name, ok: i < badges })),
+  };
 }
