@@ -297,7 +297,8 @@ function TestMode() {
   return (
     <div className="testmode">
       <p className="muted">
-        Ouvre toutes les étapes, tous les niveaux et tous les établis pour les essayer librement.
+        Tout est débloqué et fini à 3 étoiles : cours, missions, défis, établis, boss, challenges, certificats de tous les niveaux,
+        tous les badges, toute la collection, tous les articles de la boutique et 1 000 000 de crédits.
         Rien n&apos;est enregistré : en quittant le mode test, ta vraie progression revient telle quelle.
       </p>
       <button className={testMode ? "btn" : "btn pri"} onClick={() => setTestMode(!testMode)}>

@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 4.22.0
+
+- **Ton décor en versus** : la salle du match est fermée par ton décor de fond, derrière l'adversaire et face à toi. Avant, il était masqué.
+- **Mur des trophées** : sur le décor du fond (établi, vue « Mon poste », versus), un panneau expose tes certificats de niveau obtenus (niveau 1, 2… N, avec la date) et tous les badges : en or ceux que tu as gagnés, en gris ceux qui restent.
+- **Mode test gonflé** : il débloque et termine tout. Tu as les cours, les leçons, les missions, les défis, les montages, les boss et les challenges à 3 étoiles, les certificats de tous les niveaux, tous les badges, toute la collection et tous les articles de la boutique. Tu as aussi 1 000 000 de crédits, beaucoup d'XP et des statistiques bien remplies. Rien n'est enregistré : en quittant le mode test, ta vraie progression revient.
+
 ## 4.21.0
 
 - **Regard du personnage corrigé** : à l'accueil, il tourne maintenant la tête du côté de la souris (il était inversé).

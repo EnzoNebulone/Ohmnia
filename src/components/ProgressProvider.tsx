@@ -15,6 +15,7 @@ import { carteNom, cartesMeritees, decouvrir } from "@/lib/collection";
 import { CARTE_XP, COLLECTION_IDS } from "@/content/composants";
 import Link from "next/link";
 import { choose, fetchRemote, pushRemote } from "@/lib/sync";
+import { toutDebloque } from "@/lib/toutDebloque";
 
 export interface CloudState {
   configured: boolean;
@@ -119,7 +120,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     // Collection (v4.12) : les composants des missions déjà réussies sont acquis.
     p = decouvrir(p, cartesMeritees(p), today).p;
     setProgress(p);
-    try { if (localStorage.getItem(TEST_KEY) === "1") setSandbox({ ...p, sandbox: true }); } catch { /* stockage indisponible */ }
+    try { if (localStorage.getItem(TEST_KEY) === "1") setSandbox(toutDebloque(p, today)); } catch { /* stockage indisponible */ }
     setLoaded(true);
   }, []);
 
@@ -127,7 +128,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   progressRefReal.current = progress;
 
   const setTestMode = useCallback((on: boolean) => {
-    setSandbox(on ? { ...progressRefReal.current, sandbox: true } : null);
+    setSandbox(on ? toutDebloque(progressRefReal.current, dayKey()) : null);
     try { if (on) localStorage.setItem(TEST_KEY, "1"); else localStorage.removeItem(TEST_KEY); } catch { /* stockage indisponible */ }
   }, []);
 

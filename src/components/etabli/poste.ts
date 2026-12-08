@@ -270,6 +270,7 @@ export function buildPoste(setupIds: Partial<Setup> | undefined): { root: THREE.
   root.add(lamp);
   // Le mur, derrière la personne assise (côté +z), tourné vers la plaque.
   const wall = buildDecor(s.decor);
+  wall.name = "decor-wall";
   wall.position.set(0, -2, 105);
   wall.rotation.y = Math.PI;
   root.add(wall);
