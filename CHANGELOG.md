@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 4.25.0
+
+- **Plus de tablier ni de badge** : les trois tabliers quittent la boutique, et le badge jaune n'est plus épinglé sur la poitrine. Un tablier déjà équipé est remplacé par « Rien ». Lucas et Marc n'en portent plus non plus.
+- **Accueil** : ton personnage est allongé sur le côté, à droite du titre, au-dessus des cartes du Parcours. Il est accoudé au sol, la tête dans la main, l'autre main sur la hanche. Il te regarde et suit la souris des yeux.
+
 ## 4.24.0
 
 - **Bas du corps dans la boutique** : 22 pantalons (droit, cargo, short, survêtement, salopette, combinaison), 13 ceintures (cuir, sangle, cloutée, porte-outils, harnais, boucle de champion) et 15 paires de chaussures (baskets, sécurité, montantes, bottes, ville). Les vignettes cadrent les jambes, la taille ou les pieds. Lucas, Inès et Marc ont aussi leur tenue complète.
