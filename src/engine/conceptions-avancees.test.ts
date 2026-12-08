@@ -122,6 +122,17 @@ const SOL: Record<string, (v: Variant) => P[]> = {
     const [l, c] = best(pairs(INDUCTANCES, CAPS), ([a, b]) => Math.abs(1 / (2 * Math.PI * Math.sqrt(a * b)) - v.p!.f0));
     return [{ kind: "bobine", henries: l, a: [2, 2], b: [2, 4] }, { kind: "condensateur", farads: c, a: [4, 2], b: [4, 4] }, wire([2, 2], [4, 2]), wire([2, 4], [4, 4])];
   },
+  "radio-complete": (v) => {
+    const ant: P[] = [{ kind: "gbf", a: [0, 2], b: [0, 6], wave: m("radio-complete").palette.secteur!(v).wave }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8])];
+    const L: El = { kind: "bobine", henries: 0.01, ohms: 50 };
+    return [
+      ...branches(ant, [R(10000)], [[L], [C(v.p!.cible === 1 ? 2.2e-8 : 6.8e-9)]]),
+      place(D, [6, 0], [8, 0]), place(R(100000), [8, 0], [8, 2]), wire([8, 2], [8, 8]), wire([8, 0], [10, 0]),
+      place(C(4.7e-9), [10, 0], [10, 2]), wire([10, 2], [10, 8]), wire([6, 8], [10, 8]), ...scopeOn(10),
+      pile([20, 2], [20, 6]), wire([20, 0], [20, 2]), wire([20, 6], [20, 8]), wire([10, 8], [20, 8]),
+      place(S, [20, 0], [22, 0]), place(R(ledR(v)), [22, 0], [24, 0]), place({ kind: "led", color: "rouge" }, [24, 0], [24, 2]), wire([24, 2], [24, 8]), wire([20, 8], [24, 8]),
+    ];
+  },
   "detecteur-am": (v) => [...branches([{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("detecteur-am", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8])], [D], [[C(47e-9)], [R(10000)]]), ...scopeOn(4)],
 };
 
@@ -141,6 +152,11 @@ describe("missions des chapitres 5 à 14", () => {
 
 describe("les erreurs typiques échouent", () => {
   const v0 = (id: string) => m(id).variants[0];
+  it("radio : accordée sur la mauvaise station, l'autre passe", () => {
+    const mi = m("radio-complete"), v = mi.variants[0];
+    const bad = SOL["radio-complete"]({ ...v, p: { cible: 2 } });
+    expect(fails(mi, bad, v).some((t) => t.includes("autre station passe"))).toBe(true);
+  });
   it("alarme de portière : trois interrupteurs en série, il faut les deux portes ouvertes", () => {
     const v = v0("alarme-portiere");
     expect(fails(m("alarme-portiere"), branches(G, [S, S, S], [[R(ledR(v)), { kind: "led", color: "rouge" }]]), v).length).toBeGreaterThan(0);

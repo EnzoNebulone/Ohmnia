@@ -48,6 +48,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .seg button[aria-pressed=true]{background:var(--c3);border-color:var(--c3);color:var(--on-acc);font-weight:600}
 .btn.pri{background:var(--c3);border-color:var(--c3);color:var(--on-acc);font-weight:700}
 .btn.pri:hover{filter:brightness(1.08)}
+a.btn{color:var(--ink);text-decoration:none}
 .rrow{display:flex;align-items:center;gap:12px}
 .rrow input{flex:1;accent-color:var(--blue);height:44px}
 .rval{font:700 24px var(--font-title),sans-serif;white-space:nowrap;min-width:4.5em;text-align:right}
@@ -745,11 +746,11 @@ a.tree-node:hover{border-color:var(--c3)}
 .lp-chip.k-piege{background:color-mix(in srgb,var(--red) 22%,transparent);color:var(--red)}
 .lp-chip.k-qcm,.lp-chip.k-calcul{background:color-mix(in srgb,var(--c3) 18%,transparent);color:var(--c3)}
 .lp-chip.k-labo{background:var(--c3);color:var(--on-acc)}
-.lp-chip.k-radio{background:#1d3a4a;color:#7fd3ff}
+.lp-chip.k-radio{background:var(--acc);color:#111}
 .lp-chip.k-exemple{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
 .lp-chip.k-bilan{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
 .lp-screen.k-piege .lp-txt{border-left:4px solid var(--red);padding-left:20px}
-.lp-screen.k-radio .lp-txt{border-left:4px solid #7fd3ff;padding-left:20px}
+.lp-screen.k-radio .lp-txt{border-left:4px solid var(--acc);padding-left:20px}
 .lp-formule{margin:1em 0 .2em}
 .lp-vis .schema{margin:0}
 .lp-vis .schema-svg{max-height:56vh}
@@ -808,17 +809,22 @@ a.tree-node:hover{border-color:var(--c3)}
 .lecon b{display:block;font-size:18px}
 .lecon small{color:var(--mut)}
 .lecon.done{border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
-.radio-panel{display:grid;gap:10px;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,#132530,#1a1a1c);border:1px solid #23404f;margin-bottom:16px}
-.radio-panel h3{color:#7fd3ff}
-.radio-mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
-.radio-mods span{padding:6px 10px;border-radius:10px;font-size:13px;border:1px dashed #2e4a5a;color:var(--mut)}
-.radio-mods span.on{border-style:solid;border-color:#7fd3ff;color:#dff4ff;background:#16303d}
+.radio-panel{display:grid;gap:12px;padding:16px 18px;border-radius:16px;background:#121213;border:1px solid var(--line);border-top:3px solid var(--acc);margin-bottom:16px}
+.radio-head h3{display:flex;align-items:baseline;gap:10px;color:var(--ink)}
+.radio-head h3 span{color:var(--acc);font-size:15px}
+.radio-mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
+.radio-mods a{display:flex;gap:8px;align-items:center;padding:7px 10px;border-radius:10px;font-size:13px;border:1px dashed var(--line);color:var(--mut);text-decoration:none}
+.radio-mods a b{display:grid;place-items:center;min-width:22px;height:22px;border-radius:6px;background:#1d1d20;color:var(--mut);font-size:12px}
+.radio-mods a.on{border-style:solid;border-color:var(--acc);color:var(--ink);background:#1f1c0f}
+.radio-mods a.on b{background:var(--acc);color:#111}
+.radio-panel>.btn{justify-self:start;display:inline-flex;align-items:center}
 @media(max-width:900px){.lp-screen.two,.lp-screen.lab{grid-template-columns:1fr}.lp-title{display:none}.ls{grid-template-columns:1fr auto}.ls input{grid-column:1/-1;grid-row:2}}
-.poste{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:#101c22;border:1px solid #23404f;color:var(--mut)}
+.poste{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:#141416;border:1px solid var(--line);color:var(--mut)}
 .poste b{font:700 20px var(--font-title),sans-serif}
-.poste.on{border-color:#7fd3ff;color:#dff4ff;box-shadow:0 0 0 3px #7fd3ff22}
+.poste.on{border-color:var(--acc);color:var(--ink);box-shadow:0 0 0 3px #ffc70022}
 .ltab{border-collapse:collapse;font-size:14px;margin:6px auto 0}
 .ltab th,.ltab td{padding:1px 12px;text-align:center;border-bottom:1px solid var(--line)}
 .ltab th{color:var(--mut);font-weight:600}
 .lv2 .lg{max-height:23vh}
 .lecon-col{min-width:0}
+.radio-why{border-left:3px solid var(--acc);padding:4px 0 4px 10px;color:var(--ink);font-weight:600}

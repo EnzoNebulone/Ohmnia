@@ -129,11 +129,12 @@ const SOL_1: Record<string, (v: Variant, i: number) => P[]> = {
     { kind: "diode", a: [0, 0], b: [2, 0] }, { kind: "condensateur", a: [2, 0], b: [2, 2], farads: 47e-9 }, wire([2, 2], [2, 8]),
     wire([2, 0], [4, 0]), { kind: "resistance", a: [4, 0], b: [4, 2], ohms: 4700 }, wire([4, 2], [4, 8]),
     { kind: "condensateur", a: [4, 0], b: [6, 0], farads: 15e-9 }, { kind: "resistance", a: [6, 0], b: [6, 2], ohms: 100000 }, wire([6, 2], [6, 8]), wire([0, 8], [6, 8]), ...scopeOn(6)],
-  "boss-1-9-m": (_v, i) => [
-    branches(G, [], [[R(100), R(100)], [R(100), R(100)]]),
-    branches(G, [], [[R(68), R(68), R(68)], [R(68), R(68), R(68)]]),
-    branches(G, [], [[R(47), R(47)], [R(47), R(47)]]),
-  ][i],
+  "boss-1-9-m": (v) => firstPass("boss-1-9-m", v, E.map((r) => [
+    { kind: "pile", a: [0, 2], b: [0, 6] }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8]),
+    place({ kind: "inter" }, [0, 0], [2, 0]), { kind: "inverseur", a: [2, 0], b: [4, 0], pos: 0 }, { kind: "inverseur", a: [8, 1], b: [6, 1], pos: 0 },
+    wire([4, 0], [6, 0]), wire([4, 1], [6, 1]), wire([8, 1], [8, 2]), place({ kind: "lampe" }, [8, 2], [8, 4]), wire([8, 4], [8, 8]), wire([0, 8], [8, 8]),
+    place(R(r), [2, 0], [2, 2]), place({ kind: "led", color: "vert" }, [2, 2], [2, 4]), wire([2, 4], [2, 8]),
+  ] as P[])),
   "boss-1-10-m": (v) => [...branches([{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("boss-1-10-m", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8])], [R(v.p!.r)], [[C(v.p!.c)]]), ...scopeOn(4)],
 };
 
@@ -146,7 +147,7 @@ const STEPS_1: Record<string, Step[]> = {
   "boss-1-6-e": [{ parts: add(Cb("c1", "T+:3", "a5", 470e-9), D("d1", "T-:7", "b5"), D("d2", "c5", "a10"), Cb("c2", "b10", "T-:11", 470e-9), Rb("r", "c10", "T-:13", 100000)), scope: ["d10", "T-:20"], power: true, run: 0.12 }],
   "boss-1-7-e": [{ parts: add(Rb("r", "T+:3", "a5", 1500), Cb("c", "b5", "T-:7", 100e-9)), scope: ["c5", "T-:20"], power: true, run: 0.12 }],
   "boss-1-8-e": [{ parts: add(D("d", "T+:3", "a5"), Cb("c", "b5", "T-:7", 100e-9), Rb("r", "c5", "T-:7", 10000)), scope: ["d5", "T-:20"], power: true, run: 0.12 }],
-  "boss-1-9-e": [{ parts: add(W("w1", "T+:2", "a2"), Rb("r1", "b2", "b7", 1000), Rb("r2", "c7", "c12", 1000), Rb("r3", "d7", "d12", 1000), L("d", "a12", "a16", "rouge"), W("w2", "b16", "T-:16")), m: ["ohm", "e2", "e12"] }, { power: true }],
+  "boss-1-9-e": [{ parts: add(W("w1", "T+:2", "a2"), Rb("r1", "b2", "b7", 1500), L("d1", "c7", "c11", "rouge"), W("w2", "d11", "T-:11"), W("w3", "T+:14", "a14"), Rb("r2", "b14", "b19", 1200), L("d2", "c19", "c23", "bleu"), W("w4", "d23", "T-:23")), power: true }, { m: ["V", "e19", "e23"] }],
   "boss-1-10-e": [{ m: ["ohm", "e2", "e7"], parts: add(W("w1", "T+:2", "a2"), Rb("r1", "b2", "b7", 3300), L("d1", "c7", "c11", "rouge"), W("w2", "d11", "T-:11"), W("w3", "T+:14", "a14"), Rb("r2", "b14", "b19", 3300), L("d2", "c19", "c23", "vert"), W("w4", "d23", "T-:23")) }, { power: true }],
 };
 

@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 4.3.0
+
+Le niveau 1 devient une vraie histoire : tu rejoins le radio-club et chaque épreuve sert à construire ta radio AM. Sa mise en service est la certification du niveau.
+
+- **Certification « Assemble ta radio AM »** : une mission de schéma finale. L'antenne capte deux stations à la fois (Radio Labo et Radio Lingua) ; il faut accorder le circuit LC, détecter, filtrer et brancher le voyant de marche pour n'entendre que la bonne. Elle s'ouvre quand les dix modules de la radio sont installés, et sa réussite certifie le niveau 1 et débloque le niveau 2.
+- **Modules de la radio = boss** : battre le boss d'une section installe son module. Le panneau « Ta radio AM » passe en jaune et noir (plus de bleu nulle part).
+- **Parcours refait section par section**, dans l'ordre du cours : leçon, défis, missions et montages faciles, puis moyens, puis difficiles (facultatifs), puis le boss. Chaque mission et chaque montage 3D est rangé dans la section dont il pratique la notion.
+- **Fil rouge partout** : chaque mission et montage 3D dit à quoi il sert dans ta radio (« Ta radio · alimentation », « Radio-club · … »), dans la fiche de mission et sur la feuille de l'établi 3D.
+- **Nouveaux défis** « Bobines et transformateurs » et « Interrupteurs, relais et voyants » (9 modèles chacun), pour que chaque section ait ses calculs.
+- **Boss 1.9 refait** : « Le Commutateur » garde la façade de ta radio. Quiz sur les contacts, relais, voyants et composants variables ; schéma avec interrupteur général, témoin et va-et-vient ; montage de deux voyants rouge et bleu au même courant, avec mesure de la tension de la LED bleue.
+
 ## 4.2.0
 
 Refonte complète des cours du niveau 1 : des leçons interactives en plein écran qui suivent pas à pas le chapitre 1 de *The Art of Electronics*, avec la construction d'une radio AM comme fil rouge.

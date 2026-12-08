@@ -25,7 +25,7 @@ export function MontageList({ level = 1 }: { level?: number }) {
   const items: DiffItem[] = MONTAGES.filter((m) => (m.level ?? 1) === level).map((m) => {
     const a = access(progress, "montage", m.id);
     return {
-      id: m.id, title: m.title, client: m.client, meta: m.brief, difficulty: m.difficulty, stars: progress.montages[m.id] ?? 0,
+      id: m.id, title: m.title, client: m.client, meta: m.radio ?? m.brief, difficulty: m.difficulty, stars: progress.montages[m.id] ?? 0,
       href: `/niveau/${level}/etabli?m=${m.id}`, lock: a.open ? { open: true } : { open: false, reason: a.reason },
     };
   });
@@ -255,6 +255,7 @@ export function MontageView({ m, boss }: { m: Montage; boss?: MontageBoss }) {
 
   const sheet = useMemo(() => ({
     title: m.title,
+    radio: m.radio,
     brief: m.brief,
     checks: m.xpPerStar > 0 ? checks : [{ label: "Montage libre : expérimente, rien à valider", ok: true }],
     footer: boss ? `Incidents : ${incidents}. Chaque incident coûte une vie.` : `Incidents : ${incidents} · ${incidents === 0 ? "3 étoiles possibles" : `${stars} étoile${stars > 1 ? "s" : ""} au mieux`}. Astuce : ${m.tips[0] ?? ""}`,

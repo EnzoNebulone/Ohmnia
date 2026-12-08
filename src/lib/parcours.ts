@@ -81,87 +81,57 @@ const C = (k: number) => CL(1, k);
 const S = (...ids: string[]) => ids.map((i) => `mission-${i}`);
 const MT = (...ids: string[]) => ids.map((i) => `montage-${i}`);
 
-const SCH_FACILES = S("sch-torche", "cabane", "ventilo", "veilleuse", "temoin", "usb", "mesure-courant", "deux-lampes");
-const SCH_MOYENS = S("escalier", "sch-deux-mains", "sch-sonnette", "sch-deux-voyants", "deux-commandes", "moteur-temoin", "marche-arret", "sch-reference");
-const MT_FACILES = MT("mesure-pile", "ohmmetre", "premiere-led", "led-verte", "led-bleue");
-const MT_MOYENS = MT("courant", "rails-bas", "mailles", "deux-serie", "parallele", "diviseur");
-const moyenS = { need: { count: 3, of: SCH_FACILES } };
-const sommetS = { need: { count: 3, of: SCH_MOYENS } };
-const moyenM = { need: { count: 2, of: MT_FACILES } };
-const sommetM = { need: { count: 2, of: MT_MOYENS } };
-
 /**
- * Niveau 1 · Fondements (chapitre 1 du livre, sections 1.1 à 1.10).
- * L'ordre de la liste est l'ordre conseillé (théorie, puis pratique tout de suite) ; les prérequis dessinent l'arbre.
+ * Niveau 1 · Fondements (chapitre 1 du livre, sections 1.1 à 1.10), fil rouge : la radio AM.
+ * Chaque section suit le même rythme : la leçon, ses défis, puis les épreuves faciles,
+ * moyennes (ouvertes après deux faciles de la section) et difficiles (facultatives, après deux moyennes).
+ * Le niveau se termine par l'assemblage de la radio complète, qui vaut certification.
  */
-const NIVEAU_1_NODES: PathNode[] = [
-  cours(1, 1, []),
-  schema("sch-torche", [C(1)]),
-  schema("cabane", [C(1)]),
-  schema("ventilo", [C(1)]),
-  montage("mesure-pile", [C(1)]),
-  montage("ohmmetre", [C(1)]),
-  cours(1, 2, [C(1)]),
-  defi("courant", [C(2)]),
-  defi("led", [C(2)]),
-  schema("veilleuse", ["defi-led"]),
-  schema("temoin", ["defi-led"]),
-  schema("usb", ["defi-led"]),
-  montage("premiere-led", [C(2)]),
-  defi("tension", [C(2)]),
-  schema("mesure-courant", [C(2)]),
-  montage("led-verte", MT("premiere-led")),
-  montage("led-bleue", MT("premiere-led")),
-  montage("courant", [C(2)], moyenM),
-  montage("rails-bas", MT("premiere-led"), moyenM),
-  defi("assoc", [C(2)]),
-  schema("deux-lampes", [C(2)]),
-  schema("escalier", [C(2)], moyenS),
-  schema("sch-deux-mains", [C(2)], moyenS),
-  schema("sch-sonnette", [C(2)], moyenS),
-  schema("sch-deux-voyants", [C(2)], moyenS),
-  schema("deux-commandes", [C(2)], moyenS),
-  schema("moteur-temoin", [C(2)], moyenS),
-  schema("marche-arret", [C(2)], moyenS),
-  montage("mailles", [C(2)], moyenM),
-  montage("deux-serie", [C(2)], moyenM),
-  montage("parallele", [C(2)], moyenM),
-  defi("diviseur", [C(2)]),
-  schema("sch-reference", [C(2)], moyenS),
-  montage("diviseur", [C(2)], moyenM),
-  defi("autonomie", [C(2)]),
-  defi("puissance", [C(2)]),
-  defi("depannage", [C(2)]),
-  cours(1, 3, [C(2)]),
-  defi("signaux", [C(3)]),
-  cours(1, 4, [C(3)]),
-  defi("rc", [C(4)]),
-  cours(1, 5, [C(4)]),
-  cours(1, 6, [C(5)]),
-  defi("alim", [C(6)]),
-  cours(1, 7, [C(6)]),
-  defi("filtres", [C(7)]),
-  cours(1, 8, [C(7)]),
-  defi("radio", [C(8)]),
-  cours(1, 9, [C(8)]),
-  cours(1, 10, [C(9)]),
-  defi("eclair", ["defi-tension", "defi-assoc", "defi-puissance"]),
-  // Les sommets : facultatifs, pour aller plus loin.
-  schema("va-et-vient", [C(2)], sommetS),
-  schema("feu-bicolore", [C(2)], sommetS),
-  schema("presse-pret", [C(2)], sommetS),
-  schema("trois-postes", [C(2)], sommetS),
-  schema("couloir-temoin", S("va-et-vient"), sommetS),
-  schema("pont-mesure", [C(2)], sommetS),
-  schema("sch-guirlande", [C(2)], sommetS),
-  schema("led-24v", [C(2)], sommetS),
-  montage("panne", [C(2)], sommetM),
-  montage("noeuds", [C(2)], sommetM),
-  montage("trois-led", [C(2)], sommetM),
-  montage("blanches-serie", [C(2)], sommetM),
-  montage("led-inversee", [C(2)], sommetM),
-  montage("resistance-court", [C(2)], sommetM),
+interface Section1 { ch: number; defis: string[]; missions: string[]; montages: string[]; /** Épreuves difficiles exigées malgré tout (le cœur de la radio). */ requis?: string[] }
+export const SECTIONS_1: Section1[] = [
+  { ch: 1, defis: [], missions: ["sch-torche", "cabane", "ventilo", "mesure-courant"], montages: ["mesure-pile", "ohmmetre", "courant"] },
+  { ch: 2, defis: ["courant", "resistance", "tension", "puissance", "assoc", "diviseur", "autonomie", "eclair"],
+    missions: ["veilleuse", "temoin", "piles-serie", "deux-lampes", "sch-deux-voyants", "sch-reference", "diviseur-charge", "piles-parallele", "resistance-puissance", "pont-mesure", "sch-guirlande"],
+    montages: ["premiere-led", "rails-bas", "mailles", "deux-serie", "parallele", "diviseur", "noeuds"] },
+  { ch: 3, defis: ["signaux"], missions: ["gbf-efficace", "horloge-carre", "oscillo-deux-voies"], montages: ["gbf-oscillo", "led-clignote"] },
+  { ch: 4, defis: ["rc"], missions: ["rc-tau", "minuterie"], montages: ["condo-remanence", "rc-oscillo"] },
+  { ch: 5, defis: ["bobines"], missions: ["transfo-lampe", "roue-libre"], montages: [] },
+  { ch: 6, defis: ["alim"], missions: ["anti-inversion", "zener-5v", "redresseur", "pont-graetz"], montages: ["redresseur-oscillo"] },
+  { ch: 7, defis: ["filtres"], missions: ["passe-bas", "passe-haut"], montages: ["passe-bas-oscillo"] },
+  { ch: 8, defis: ["radio"], missions: ["circuit-accorde", "detecteur-am"], montages: [], requis: ["circuit-accorde", "detecteur-am"] },
+  { ch: 9, defis: ["led", "passifs"],
+    missions: ["voyant-radio", "usb", "alarme-portiere", "escalier", "sch-deux-mains", "sch-sonnette", "deux-commandes", "moteur-temoin", "marche-arret", "va-et-vient", "couloir-temoin", "feu-bicolore", "presse-pret", "trois-postes", "led-24v"],
+    montages: ["voyant-radio", "led-verte", "led-bleue", "trois-led", "blanches-serie", "led-inversee"] },
+  { ch: 10, defis: ["couleurs", "depannage"], missions: [], montages: ["code-couleur", "panne", "resistance-court"] },
 ];
+/** L'épreuve finale : assembler la radio. Elle vaut certification du niveau 1. */
+export const RADIO_FINALE = "radio-complete";
+
+function niveau1(): PathNode[] {
+  const out: PathNode[] = [];
+  for (const sec of SECTIONS_1) {
+    out.push(cours(1, sec.ch, sec.ch === 1 ? [] : [C(sec.ch - 1)]));
+    const defis = sec.defis.map((id) => (id === "eclair" ? defi(id, ["defi-tension", "defi-assoc", "defi-puissance"]) : defi(id, [C(sec.ch)])));
+    out.push(...defis);
+    const entree = defis.length ? [defis[0].id] : [C(sec.ch)];
+    const items = [
+      ...sec.missions.map((id) => ({ id, key: `mission-${id}`, node: (o: Opts, after: string[]) => schema(id, after, o), d: CONCEPTIONS.find((m) => m.id === id)!.difficulty })),
+      ...sec.montages.map((id) => ({ id, key: `montage-${id}`, node: (o: Opts, after: string[]) => montage(id, after, o), d: MONTAGES.find((m) => m.id === id)!.difficulty })),
+    ];
+    const ids = (d: string) => items.filter((x) => x.d === d).map((x) => x.key);
+    for (const tier of ["facile", "moyen", "difficile"] as const) {
+      const before = tier === "moyen" ? ids("facile") : tier === "difficile" ? (ids("moyen").length ? ids("moyen") : ids("facile")) : [];
+      for (const x of items.filter((y) => y.d === tier)) {
+        const o: Opts = before.length ? { need: { count: Math.min(2, before.length), of: before } } : {};
+        if (sec.requis?.includes(x.id)) o.optional = false;
+        out.push(x.node(o, entree));
+      }
+    }
+  }
+  const requis = out.filter((n) => !n.optional).map((n) => n.id);
+  out.push(schema(RADIO_FINALE, requis, { optional: false }));
+  return out;
+}
 
 /**
  * Les missions et montages rattachés à une section (champ `chapitre`) s'insèrent d'eux-mêmes
@@ -196,14 +166,15 @@ function practice(level: number, tiers?: { moyenS: Opts; sommetS: Opts; moyenM: 
   ];
 }
 
-const NIVEAU_1_ALL = withChapters(1, NIVEAU_1_NODES, practice(1, { moyenS, sommetS, moyenM, sommetM }));
+const NIVEAU_1_ALL = niveau1();
 
 const certif = (level: number, title: string, nodes: PathNode[]): PathNode => ({
-  id: level === 1 ? "certif" : `n${level}-certif`, level, kind: "certif", ref: `niveau${level}`, title, goal: "Toutes les étapes du niveau validées, sommets facultatifs",
-  href: "/profil", after: nodes.filter((n) => !n.optional).map((n) => n.id), branch: "certif",
+  id: level === 1 ? "certif" : `n${level}-certif`, level, kind: "certif", ref: `niveau${level}`, title,
+  goal: level === 1 ? "Assembler ta radio AM : elle doit capter la bonne station" : "Toutes les étapes du niveau validées, sommets facultatifs",
+  href: level === 1 ? `/niveau/1/missions?m=${RADIO_FINALE}` : "/profil", after: nodes.filter((n) => !n.optional).map((n) => n.id), branch: "certif",
 });
 
-const NIVEAU_1: PathNode[] = [...NIVEAU_1_ALL, certif(1, "Certification · Fondements", NIVEAU_1_ALL)];
+const NIVEAU_1: PathNode[] = [...NIVEAU_1_ALL, certif(1, "Certification · Ta radio AM", NIVEAU_1_ALL)];
 
 /** Niveau 2 · Transistors bipolaires (chapitre 2 du livre, sections 2.1 à 2.6). */
 const C2 = (k: number) => CL(2, k);
@@ -338,6 +309,11 @@ export function blocker(p: Progress, n: PathNode): PathNode | null {
   if (n.need && n.need.of.filter((id) => passed(p, BY_ID.get(id)!)).length < n.need.count) {
     return BY_ID.get(n.need.of.find((id) => !passed(p, BY_ID.get(id)!))!)!;
   }
+  // La radio complète demande ses dix modules : chaque module s'installe en battant le boss de sa section.
+  if (n.level === 1 && n.ref === RADIO_FINALE) {
+    const ch = SECTIONS_1.find((s) => !p.bosses?.[`1.${s.ch}`])?.ch;
+    if (ch) return { id: `boss-1-${ch}`, level: 1, kind: "cours", ref: `1.${ch}`, title: `Boss de la section 1.${ch}`, goal: "", href: `/niveau/1/boss?c=${ch}`, after: [], branch: "cours" };
+  }
   return null;
 }
 
@@ -347,6 +323,7 @@ export const isOpen = (p: Progress, n: PathNode) => blocker(p, n) === null;
 export function lockReason(p: Progress, n: PathNode): string {
   const b = blocker(p, n);
   if (!b) return "";
+  if (b.id.startsWith("boss-1-")) return `Bats le boss de la section ${b.ref} : il installe le module de ta radio`;
   const after = n.after.map((id) => BY_ID.get(id)!).filter((m) => !passed(p, m));
   if (after.length) return `Après « ${after[0].title} »${after.length > 1 ? ` et ${after.length - 1} autre${after.length > 2 ? "s" : ""}` : ""}`;
   const need = n.need!;
@@ -422,7 +399,8 @@ function chapterOf(n: PathNode, memo = new Map<string, number>()): number {
 /** Le chemin d'un niveau, chapitre par chapitre, comme une route qui serpente. */
 export function pathSections(level: number): PathSection[] {
   const memo = new Map<string, number>();
-  const nodes = levelNodes(level).filter((n) => n.kind !== "certif");
+  // L'assemblage de la radio est l'épreuve de certification : il est montré avec elle, au bout du chemin.
+  const nodes = levelNodes(level).filter((n) => n.kind !== "certif" && n.ref !== RADIO_FINALE);
   const byCh = new Map<number, PathNode[]>();
   for (const n of nodes) {
     const ch = chapterOf(n, memo);

@@ -6,6 +6,7 @@ import { simulate, stripOf } from "@/engine/breadboard";
 import type { LedColor } from "@/engine/leds";
 import type { LiveEvents, ScopeStats } from "@/engine/live";
 import { MONTAGES_BJT } from "../niveau-2/montages";
+import { MONTAGES_RADIO } from "./fil-rouge";
 import { MONTAGES_FET } from "../niveau-3/montages";
 import { MONTAGES_AOP } from "../niveau-4/montages";
 
@@ -34,6 +35,8 @@ export interface Montage {
   chapitre?: number;
   title: string;
   client: string;
+  /** Fil rouge : à quoi sert l'épreuve pour la radio du niveau 1. */
+  radio?: string;
   brief: string;
   /** Conseils de méthode, affichés repliés. */
   tips: string[];
@@ -738,6 +741,8 @@ export const MONTAGES: Montage[] = [
   },
 ];
 
+// Le fil rouge du niveau 1 : chaque montage sert la radio, son titre et son client le disent.
+for (const m of MONTAGES) { const f = MONTAGES_RADIO[m.id]; if (f) Object.assign(m, f); }
 MONTAGES.push(...MONTAGES_BJT, ...MONTAGES_FET, ...MONTAGES_AOP);
 
 /** Ordre d'affichage et du parcours : par difficulté. */

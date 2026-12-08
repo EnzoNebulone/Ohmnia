@@ -17,6 +17,8 @@ export interface Wave {
   offset?: number;
   /** Modulation d'amplitude : la crête suit 1 + depth × sin(2π × freq × t). */
   am?: { freq: number; depth: number };
+  /** Autres signaux superposés (plusieurs stations captées par la même antenne, par exemple). */
+  others?: Wave[];
 }
 
 export type Component =
@@ -168,7 +170,7 @@ export function waveAt(w: Wave, t: number): number {
   const ph = (t * w.freq) % 1;
   const f = w.shape === "sine" ? Math.sin(2 * Math.PI * ph) : w.shape === "square" ? (ph < 0.5 ? 1 : -1) : ph < 0.25 ? 4 * ph : ph < 0.75 ? 2 - 4 * ph : 4 * ph - 4;
   const env = w.am ? 1 + w.am.depth * Math.sin(2 * Math.PI * w.am.freq * t) : 1;
-  return (w.offset ?? 0) + w.peak * env * f;
+  return (w.offset ?? 0) + w.peak * env * f + (w.others ?? []).reduce((acc, o) => acc + waveAt(o, t), 0);
 }
 const sourceVolts = (c: Extract<Component, { kind: "source" }>, t: number) => (c.wave ? waveAt(c.wave, t) : c.volts);
 const switchClosed = (c: Extract<Component, { kind: "switch" }>, t: number | undefined) => (c.toggleAt !== undefined && t !== undefined && t >= c.toggleAt ? !c.closed : c.closed);

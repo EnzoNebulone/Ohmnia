@@ -11,7 +11,7 @@ import { DEFIS_FET, T_FET, type FetKind } from "./defi-fet";
 import { DEFIS_AOP, T_AOP, type AopKind } from "./defi-aop";
 
 export type DefiKind = "courant" | "resistance" | "tension" | "led" | "puissance" | "couleurs" | "serie" | "parallele" | "diviseur" | "autonomie" | "rc"
-  | "signal" | "oscillo" | "filtre" | "alim" | "depannage" | "radio"
+  | "signal" | "oscillo" | "filtre" | "alim" | "depannage" | "radio" | "bobine" | "passifs"
   | BjtKind | FetKind | AopKind;
 
 export type Palier = 1 | 2 | 3;
@@ -46,7 +46,7 @@ export interface DefiDef {
   level?: number;
 }
 
-const ALL_1: DefiKind[] = ["courant", "resistance", "tension", "led", "puissance", "couleurs", "serie", "parallele", "diviseur", "autonomie", "rc", "signal", "oscillo", "filtre", "alim", "depannage", "radio"];
+const ALL_1: DefiKind[] = ["courant", "resistance", "tension", "led", "puissance", "couleurs", "serie", "parallele", "diviseur", "autonomie", "rc", "signal", "oscillo", "filtre", "alim", "depannage", "radio", "bobine", "passifs"];
 
 export const DEFIS: DefiDef[] = [
   { id: "eclair", title: "Calcul éclair", pitch: "Loi d'Ohm, LED et puissance mélangées, 60 secondes chrono. C'est le défi qui compte pour la certification.", kinds: ["courant", "resistance", "tension", "led", "puissance"], mode: "chrono" },
@@ -64,6 +64,8 @@ export const DEFIS: DefiDef[] = [
   { id: "alim", title: "Alimentation", pitch: "Transformateur, pont de diodes, condensateur de lissage.", kinds: ["alim"], mode: "serie" },
   { id: "filtres", title: "Filtres", pitch: "Fréquence de coupure, réactance, et le bon filtre pour le bon problème.", kinds: ["filtre"], mode: "serie" },
   { id: "depannage", title: "Dépannage", pitch: "Une mesure, un symptôme : trouve la panne.", kinds: ["depannage"], mode: "serie" },
+  { id: "bobines", title: "Bobines et transformateurs", pitch: "Constante L/R, réactance, rapport de transformation, découpage : de la bobine d'antenne au transfo d'alimentation de ta radio.", kinds: ["bobine"], mode: "serie" },
+  { id: "passifs", title: "Interrupteurs, relais et voyants", pitch: "Logique de contacts, bobines de relais, voyants à LED, potentiomètres et ajustables : la façade de ta radio.", kinds: ["passifs"], mode: "serie" },
   { id: "radio", title: "Atelier radio AM", pitch: "Le fil rouge du niveau : accord LC, détecteur, voyant, câble qui désaccorde. Toute la radio en calculs.", kinds: ["radio"], mode: "serie" },
   { id: "expert", title: "Fondamentaux complets", pitch: "Tout le niveau 1 mélangé, 60 secondes chrono. Pour viser plus haut que le Calcul éclair.", kinds: ALL_1, mode: "chrono" },
   ...DEFIS_BJT,
@@ -502,6 +504,73 @@ const T: Record<DefiKind, Tpl[]> = {
       const r = Math.sqrt(cmax / cmin);
       return numq(`Condensateur variable de ${cmin} à ${cmax} pF. Rapport entre la plus haute et la plus basse fréquence d'accord ?`, "", r, `f varie comme 1/√C : rapport = √(${cmax} / ${cmin}) = ${fr(r)}.`);
     } },
+  ],
+  bobine: [
+    { id: "bo-tau", palier: 1, make: ({ pick }) => {
+      const l = pick([10, 47, 100]), r = pick([10, 47, 100]);
+      return numq(`Bobine de ${l} mH en série avec ${r} Ω. Constante de temps L/R, en ms ?`, "ms", l / r, `τ = L / R = ${fr(l / 1000, 3)} / ${r} = ${fr(l / r)} ms.`);
+    } },
+    { id: "bo-xl", palier: 1, make: ({ pick }) => {
+      const l = pick([1, 10, 100]), f = pick([50, 1000, 10000]);
+      const x = 2 * Math.PI * f * l / 1000;
+      return numq(`Réactance d'une bobine de ${l} mH à ${f} Hz ?`, "Ω", x, `XL = 2π f L = 6,28 × ${f} × ${fr(l / 1000, 3)} = ${fr(x)} Ω.`);
+    } },
+    { id: "bo-n2", palier: 1, make: ({ pick }) => {
+      const u2 = pick([6, 9, 12, 24]);
+      return numq(`Transformateur 230 V vers ${u2} V. Rapport de transformation n2/n1 ?`, "", u2 / 230, `m = U2 / U1 = ${u2} / 230 = ${fr(u2 / 230, 3)}.`);
+    } },
+    { id: "bo-i1", palier: 2, make: ({ pick }) => {
+      const u2 = pick([12, 24]), i2 = pick([1, 2, 5]);
+      const i1 = (u2 * i2) / 230;
+      return numq(`Transformateur parfait 230 V / ${u2} V, le secondaire débite ${i2} A. Courant au primaire, en mA ?`, "mA", i1 * 1000, `La puissance se conserve : I1 = U2 × I2 / U1 = ${u2} × ${i2} / 230 = ${fr(i1 * 1000)} mA.`);
+    } },
+    { id: "bo-coupure", palier: 2, make: (c) => choice(c, "On ouvre brusquement l'interrupteur qui alimente une bobine de relais. Que se passe-t-il ?", "Une surtension de plusieurs centaines de volts aux bornes du contact", ["Rien, le courant s'arrête net", "La bobine se décharge comme un condensateur, en douceur", "La tension s'inverse à −12 V exactement"], "Une bobine s'oppose à toute variation brusque du courant : V = L dI/dt devient énorme. D'où la diode de roue libre.") },
+    { id: "bo-wheeler", palier: 2, make: ({ pick }) => {
+      const d = pick([2, 3]), n = pick([50, 80, 100]), l = pick([4, 5]);
+      const L = (0.395 * d * d * n * n) / (18 * d + 40 * l);
+      return numq(`Bobine à air : diamètre ${d} cm, longueur ${l} cm, ${n} spires. Inductance par la formule de Wheeler, en µH ? (L = 0,395 d² n² / (18 d + 40 l), cm)`, "µH", L, `L = 0,395 × ${d}² × ${n}² / (18 × ${d} + 40 × ${l}) = ${fr(L)} µH.`);
+    } },
+    { id: "bo-spires", palier: 3, make: ({ pick }) => {
+      const n1 = pick([100, 150]), facteur = pick([2, 3]);
+      return numq(`Ta bobine d'antenne a ${n1} spires. Combien de spires pour multiplier son inductance par ${facteur} (même forme) ?`, "spires", n1 * Math.sqrt(facteur), `L varie comme n² : n = ${n1} × √${facteur} = ${fr(n1 * Math.sqrt(facteur))} spires.`);
+    } },
+    { id: "bo-buck", palier: 3, make: ({ pick }) => {
+      const vin = pick([9, 12, 24]), vout = pick([3.3, 5]);
+      return numq(`Convertisseur abaisseur (buck) idéal de ${vin} V vers ${fr(vout)} V. Rapport cyclique, en % ?`, "%", (100 * vout) / vin, `D = Vout / Vin = ${fr(vout)} / ${vin} = ${fr((100 * vout) / vin)} %.`);
+    } },
+    { id: "bo-diode", palier: 3, make: ({ pick }) => {
+      const i = pick([50, 100, 200]);
+      return numq(`Relais 12 V, bobine traversée par ${i} mA, avec une diode de roue libre. Juste après la coupure, quel courant passe dans la diode, en mA ?`, "mA", i, `Le courant de la bobine ne peut pas changer instantanément : il continue dans la diode, ${i} mA, puis décroît.`);
+    } },
+  ],
+  passifs: [
+    { id: "pa-relais", palier: 1, make: ({ pick }) => {
+      const v = pick([5, 12, 24]), r = pick([70, 120, 400]);
+      return numq(`Bobine de relais ${v} V de ${r} Ω. Courant de commande, en mA ?`, "mA", (1000 * v) / r, `I = U / R = ${v} / ${r} = ${fr((1000 * v) / r)} mA.`);
+    } },
+    { id: "pa-logique", palier: 1, make: (c) => {
+      const [q, good, why] = c.pick([
+        ["Deux interrupteurs en série commandent une lampe. Elle s'allume si :", "A ET B sont fermés", "en série, le courant doit traverser les deux"],
+        ["Deux interrupteurs en parallèle commandent une lampe. Elle s'allume si :", "A OU B est fermé", "en parallèle, un seul chemin suffit"],
+      ] as const);
+      return choice(c, q, good, ["A ET B sont fermés", "A OU B est fermé", "A est fermé et B ouvert", "Jamais"], `${good} : ${why}.`);
+    } },
+    { id: "pa-led", palier: 1, make: ({ pick }) => {
+      const v = pick([5, 9, 12]), i = pick([5, 10]);
+      return numq(`Voyant rouge (1,8 V) sur ${v} V, à ${i} mA. Résistance série, en Ω ?`, "Ω", (v - 1.8) / (i / 1000), `R = (${v} − 1,8) / ${fr(i / 1000, 3)} = ${fr((v - 1.8) / (i / 1000))} Ω.`);
+    } },
+    { id: "pa-spdt", palier: 2, make: (c) => choice(c, "Pour allumer une lampe depuis deux portes d'une pièce, il faut :", "Deux inverseurs (SPDT) reliés par deux navettes", ["Deux interrupteurs simples en série", "Deux interrupteurs simples en parallèle", "Un relais et une diode"], "C'est le va-et-vient : la lampe s'allume quand les deux inverseurs sont du même côté.") },
+    { id: "pa-trim", palier: 2, make: ({ pick }) => {
+      const [cible, fixe] = pick([[23.4, 22.6], [10.5, 10], [4.9, 4.75]] as const);
+      return numq(`Il te faut ${fr(cible)} kΩ réglables. Tu mets ${fr(fixe)} kΩ à 1 % en série avec un ajustable. Quelle valeur l'ajustable doit-il au moins atteindre, en kΩ ?`, "kΩ", cible - fixe, `${fr(cible)} − ${fr(fixe)} = ${fr(cible - fixe)} kΩ : on prend l'ajustable normalisé au-dessus, qui couvre la plage.`);
+    } },
+    { id: "pa-pot", palier: 2, make: ({ pick }) => {
+      const v = pick([5, 9, 12]), x = pick([0.25, 0.4, 0.75]);
+      return numq(`Potentiomètre de volume sur ${v} V, curseur aux ${fr(x * 100)} % de la piste (sans charge). Tension au curseur ?`, "V", v * x, `Le curseur prend une part de la piste : ${v} × ${fr(x)} = ${fr(v * x)} V.`);
+    } },
+    { id: "pa-dore", palier: 3, make: (c) => choice(c, "Ton interrupteur commute un signal de quelques millivolts et devient capricieux. Pourquoi ?", "Ses contacts ont besoin de courant pour se nettoyer : il faut un modèle à contacts dorés", ["Il est sous-dimensionné en courant", "Un signal faible use les contacts", "Il faut un relais statique"], "Pour la « commutation sèche » de faibles signaux, on choisit des contacts dorés.") },
+    { id: "pa-majorite", palier: 3, make: (c) => choice(c, "Trois interrupteurs A, B, C. Le voyant doit s'allumer si au moins deux sont fermés. Quel câblage ?", "Trois branches en parallèle : A–B, B–C et A–C, chacune en série", ["A, B et C en série", "A, B et C en parallèle", "A en série avec (B ou C)"], "Chaque paire en série donne un ET, les trois paires en parallèle donnent le OU : c'est la fonction majorité.") },
+    { id: "pa-variac", palier: 3, make: (c) => choice(c, "Pourquoi ne faut-il pas toucher la sortie « 0 V » d'un autotransformateur variable ?", "Il n'a qu'un enroulement : sa sortie n'est pas isolée du secteur", ["Elle est trop chaude", "Elle est à 135 V en permanence", "Elle stocke une charge comme un condensateur"], "Un Variac n'isole pas : un point de sa sortie peut être relié à la phase.") },
   ],
   alim: [
     { id: "al-n2", palier: 1, make: ({ pick }) => {
