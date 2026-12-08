@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "./ProgressProvider";
+import { setFilAt, takeFilAt } from "@/lib/origine";
 import { Lock } from "./Locked";
 import { nextStep, stepOf, levelOpen } from "@/lib/nextStep";
 import { LAST_LEVEL, PARCOURS, currentIndex, lockReason, nodeDone, pathSections, pathState, type NodeKind, type NodeStatus, type PathNode, type PathSection } from "@/lib/parcours";
@@ -77,7 +78,10 @@ export function Chemin({ levels }: { levels: number[] }) {
   useEffect(() => {
     if (landed.current || !nextId || !loaded) return;
     landed.current = true;
-    const el = document.getElementById(`hex-${nextId}`);
+    // Au retour d'un élément, on revient sur sa bulle ; sinon sur l'étape en cours.
+    const back = takeFilAt();
+    const el = document.getElementById(`hex-${back ?? nextId}`);
+    if (back && el) { el.scrollIntoView({ block: "center" }); return; }
     if (el && el.getBoundingClientRect().top > window.innerHeight * 0.9) el.scrollIntoView({ block: "center" });
   }, [nextId, loaded]);
 
@@ -91,19 +95,10 @@ export function Chemin({ levels }: { levels: number[] }) {
   }, [flat]);
 
   const goNext = () => nextId && document.getElementById(`hex-${nextId}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-  const cur = flat[banner];
   let k = -1;
 
   return (
     <div className="chemin" ref={root}>
-      {cur && (
-        <div className="chemin-banner">
-          <div>
-            <small>Niveau {cur.level} · Chapitre {cur.level}.{cur.chapter}</small>
-            <b>{cur.title}</b>
-          </div>
-        </div>
-      )}
       {blocks.map(({ level, sections }) => {
         const certif = all.find((s) => s.node.level === level && s.node.kind === "certif");
         const req = certif ? all.filter((s) => certif.node.after.includes(s.node.id)) : [];
@@ -230,9 +225,9 @@ function Troncon({ sec, states, nextId, refCb }: {
           const title = beaten ? "Boss vaincu : rejouer pour le record" : bossOpenNow ? "Le boss du chapitre t'attend" : `${required.filter((n) => stOf(n).status === "done").length}/${required.length} étapes exigées avant le boss`;
           const face = <span className="hex-face">{beaten ? "🏆" : bossOpenNow ? "⚔" : <Lock />}</span>;
           return (
-            <div className={cls} style={{ left: "50%", top: trophyY }}>
+            <div className={cls} id={`hex-boss-${level}-${sec.chapter}`} style={{ left: "50%", top: trophyY }}>
               {boss ? (
-                <Link className="hex" href={`/niveau/${level}/boss?c=${sec.chapter}`} title={title} aria-label={`Boss du chapitre ${level}.${sec.chapter} : ${boss.name}. ${title}`}>{face}</Link>
+                <Link className="hex" href={`/niveau/${level}/boss?c=${sec.chapter}`} onClick={() => setFilAt(`boss-${level}-${sec.chapter}`)} title={title} aria-label={`Boss du chapitre ${level}.${sec.chapter} : ${boss.name}. ${title}`}>{face}</Link>
               ) : <span className="hex" title={title}>{face}</span>}
               <i className="gnd" aria-hidden />
               <span className="boss-tag">
@@ -256,7 +251,7 @@ function Hex({ node, st, x, y, next, early, href, reason }: {
   const tip = st.status === "locked" ? (early ? "Déjà réussie une fois : elle s'allumera quand le fil arrivera ici." : reason) : node.goal;
   return (
     <div className={cls} id={`hex-${node.id}`} style={{ left: `${(x / W) * 100}%`, top: y }}>
-      <Link className="hex" href={href} title={`${kind} · ${node.title}\n${tip}`} aria-label={`${node.title} : ${st.status === "done" ? "fait" : st.status === "locked" ? "verrouillé" : "ouvert"}`}>
+      <Link className="hex" href={href} onClick={() => setFilAt(node.id)} title={`${kind} · ${node.title}\n${tip}`} aria-label={`${node.title} : ${st.status === "done" ? "fait" : st.status === "locked" ? "verrouillé" : "ouvert"}`}>
         <span className="hex-face">{face}</span>
       </Link>
       <i className="gnd" aria-hidden />

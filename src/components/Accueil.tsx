@@ -134,6 +134,28 @@ function IcoBoss() {
   );
 }
 
+function IcoBoutique() {
+  return (
+    <svg viewBox="0 0 120 90" aria-hidden="true">
+      <path className="ic-sheet c1" d="M22 30h76l-6 52H28z" />
+      <path className="ic-hand" d="M44 30v-6a16 16 0 0 1 32 0v6" />
+      <circle className="ic-star" cx="60" cy="56" r="13" />
+      <path d="M60 48v16M55 52h8a3 3 0 0 1 0 6h-6a3 3 0 0 0 0 6h8" stroke="#0f0f10" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+function IcoJoueur() {
+  return (
+    <svg viewBox="0 0 120 90" aria-hidden="true">
+      <circle className="ic-sheet" cx="34" cy="30" r="13" />
+      <path className="ic-sheet" d="M12 80c0-16 10-26 22-26s22 10 22 26z" />
+      <circle className="ic-sheet" cx="86" cy="30" r="13" />
+      <path className="ic-sheet" d="M64 80c0-16 10-26 22-26s22 10 22 26z" />
+      <path className="ic-star" d="M64 22 54 46h8l-4 20 14-26h-8z" />
+    </svg>
+  );
+}
+
 /* ---------- Les éclairs qui séparent les tuiles ---------- */
 
 function Bolt({ dir, col, row, hot }: { dir: "v" | "h" | "x"; col: number; row: number; hot: boolean }) {
@@ -154,15 +176,15 @@ function Bolt({ dir, col, row, hot }: { dir: "v" | "h" | "x"; col: number; row: 
 }
 
 /** Le nombre de colonnes de tuiles selon la largeur de l'écran (1 : tuiles empilées). */
-function useCols(): number {
-  const [cols, setCols] = useState(4);
+function useWide(): "xl" | "md" | "sm" {
+  const [w, setW] = useState<"xl" | "md" | "sm">("xl");
   useEffect(() => {
-    const pick = () => setCols(window.innerWidth > 1180 ? 4 : window.innerWidth > 900 ? 3 : window.innerWidth > 600 ? 2 : 1);
+    const pick = () => setW(window.innerWidth > 1000 ? "xl" : window.innerWidth > 600 ? "md" : "sm");
     pick();
     window.addEventListener("resize", pick);
     return () => window.removeEventListener("resize", pick);
   }, []);
-  return cols;
+  return w;
 }
 
 /**
@@ -199,28 +221,34 @@ function layout(spans: number[], cols: number) {
   return { place, bolts, rows };
 }
 
-/* ---------- Une tuile en 3D : elle suit le pointeur, s'enfonce au clic, puis bondit vers toi. ---------- */
+/* ---------- Une tuile en 3D : elle suit le pointeur ; au clic, un choc électrique la fend en deux. ---------- */
 
 interface TileProps {
   href: string;
-  i: number;
   kicker: string;
   title: string;
   stat: ReactNode;
   line: string;
   hot?: boolean;
   icon: ReactNode;
-  onHot: (i: number | null) => void;
   big?: boolean;
-  at: { col: number; row: number; span: number };
+  /** Pas encore ouverte : grisée, sans lien. */
+  soon?: boolean;
 }
 
-function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, at }: TileProps) {
+/** La fissure : une ligne brisée de haut en bas, et les deux éclats qu'elle découpe. */
+const CRACK = [[54, 0], [46, 18], [58, 36], [43, 55], [57, 74], [47, 100]];
+const SHARD_A = `polygon(0 0, ${CRACK.map(([x, y]) => `${x}% ${y}%`).join(", ")}, 0 100%)`;
+const SHARD_B = `polygon(100% 0, ${CRACK.map(([x, y]) => `${x}% ${y}%`).join(", ")}, 100% 100%)`;
+const CRACK_D = CRACK.map(([x, y], k) => `${k ? "L" : "M"}${x} ${y}`).join(" ");
+const ZAP_MS = 680;
+
+function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon, at }: TileProps & { i: number; onHot: (i: number | null) => void; at: { col: number; row: number; span: number } }) {
   const router = useRouter();
   const ref = useRef<HTMLAnchorElement>(null);
   const [zap, setZap] = useState(false);
 
-  const move = (e: PointerEvent<HTMLAnchorElement>) => {
+  const move = (e: PointerEvent<HTMLElement>) => {
     const el = ref.current;
     if (!el || e.pointerType === "touch") return;
     const r = el.getBoundingClientRect();
@@ -232,7 +260,7 @@ function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, at }:
   };
   const leave = () => {
     const el = ref.current;
-    if (el) { el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); }
+    if (el && !zap) { el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); }
     onHot(null);
   };
   const click = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -243,11 +271,34 @@ function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, at }:
     setZap(true);
     onHot(i);
     router.prefetch(href);
-    window.setTimeout(() => router.push(href), 520);
+    window.setTimeout(() => router.push(href), ZAP_MS);
   };
 
+  const face = (
+    <span className="tile-face">
+      <span className="tile-stripe" aria-hidden="true" />
+      <span className="tile-ico">{icon}</span>
+      <span className="tile-txt">
+        <small>{kicker}</small>
+        <b>{title}</b>
+        <span className="tile-stat">{stat}</span>
+        <span className="tile-line">{line}</span>
+      </span>
+      {soon ? <span className="tile-soon">Bientôt</span> : <span className="tile-go" aria-hidden="true">→</span>}
+      <span className="tile-glare" aria-hidden="true" />
+    </span>
+  );
+  const slot = { gridColumn: `${2 * at.col + 1} / span ${2 * at.span - 1}`, gridRow: 2 * at.row + 1, "--d": `${i * 60}ms` } as CSSProperties;
+
+  if (soon) {
+    return (
+      <div className={`tile-slot${big ? " big" : ""}`} style={slot}>
+        <div className="tile is-soon" aria-disabled="true">{face}</div>
+      </div>
+    );
+  }
   return (
-    <div className={`tile-slot${big ? " big" : ""}`} style={{ gridColumn: `${2 * at.col + 1} / span ${2 * at.span - 1}`, gridRow: 2 * at.row + 1 }}>
+    <div className={`tile-slot${big ? " big" : ""}`} style={slot}>
       <Link
         ref={ref}
         href={href}
@@ -260,31 +311,53 @@ function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, at }:
         onFocus={() => onHot(i)}
         onBlur={() => onHot(null)}
         onClick={click}
-        style={{ "--d": `${i * 70}ms` } as CSSProperties}
       >
-        <span className="tile-face">
-          <span className="tile-stripe" aria-hidden="true" />
-          <span className="tile-ico">{icon}</span>
-          <span className="tile-txt">
-            <small>{kicker}</small>
-            <b>{title}</b>
-            <span className="tile-stat">{stat}</span>
-            <span className="tile-line">{line}</span>
+        {face}
+        {zap && (
+          <span className="tile-break" aria-hidden="true">
+            <span className="shard a" style={{ clipPath: SHARD_A }}>{face}</span>
+            <span className="shard b" style={{ clipPath: SHARD_B }}>{face}</span>
+            <svg className="crack" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <path className="crack-glow" d={CRACK_D} />
+              <path className="crack-core" d={CRACK_D} />
+            </svg>
+            <span className="tile-flash" />
           </span>
-          <span className="tile-go" aria-hidden="true">→</span>
-          <span className="tile-glare" aria-hidden="true" />
-          <span className="tile-flash" aria-hidden="true" />
-        </span>
+        )}
       </Link>
     </div>
   );
 }
 
-/** L'accueil : des tuiles séparées par des éclairs, vers chaque grande partie d'Ohmnia. */
+/** Une grille de tuiles, avec ses éclairs : survoler une tuile allume les éclairs qui la touchent. */
+function TileGrid({ tiles, cols, label }: { tiles: TileProps[]; cols: number; label: string }) {
+  const [hot, setHot] = useState<number | null>(null);
+  const { place, bolts, rows } = layout(tiles.map((x) => (x.big ? 2 : 1)), cols);
+  const grid = {
+    gridTemplateColumns: Array.from({ length: cols }, () => "minmax(0,1fr)").join(" 40px "),
+    gridTemplateRows: Array.from({ length: rows }, () => "auto").join(" 40px "),
+  } as CSSProperties;
+  return (
+    <div className="acc-grid" style={grid} aria-label={label}>
+      {tiles.map((tile, i) => <Tile key={tile.href + tile.title} {...tile} i={i} at={place[i]} onHot={setHot} />)}
+      {bolts.map((b) => <Bolt key={`${b.dir}${b.col}.${b.row}`} dir={b.dir} col={b.col} row={b.row} hot={hot !== null && b.near.includes(hot)} />)}
+    </div>
+  );
+}
+
+function Cat({ kicker, title, children, className = "" }: { kicker: string; title: string; children: ReactNode; className?: string }) {
+  return (
+    <section className={`acc-cat ${className}`}>
+      <header className="acc-cat-head"><span className="acc-cat-bolt" aria-hidden="true">ϟ</span><div><small>{kicker}</small><h2>{title}</h2></div></header>
+      {children}
+    </section>
+  );
+}
+
+/** L'accueil, en catégories : le parcours, le versus, le quotidien et la personnalisation. */
 export function Accueil() {
   const { progress, loaded } = useProgress();
-  const [hot, setHot] = useState<number | null>(null);
-  const cols = useCols();
+  const wide = useWide();
   const t = titleOf(progress.xp);
   const level = currentLevel(progress);
   const lp = levelProgress(progress);
@@ -302,62 +375,33 @@ export function Accueil() {
   const def = starsOfLevel(progress, level, "defi");
   const eta = sectionStatus(progress, "etabli", level);
   const bo = bossCount(progress, level);
+  const achats = progress.avatar?.owned.length ?? 0;
   const nv = `Niveau ${level}`;
 
-  const tiles: Omit<TileProps, "onHot" | "i" | "at">[] = [
-    {
-      href: "/fil-rouge", kicker: `${nv} · ${Math.round((lp[level - 1] ?? 0) * 100)} %`, title: "Fil rouge",
-      stat: LEVELS[level - 1]?.name ?? "", line: `Prochaine étape : ${step.title}`, icon: <IcoFil />, big: true,
-    },
-    {
-      href: "/cours", kicker: nv, title: "Cours",
-      stat: <>{lus}<em>/{cours.fiches.length} fiches lues</em></>, line: "Les leçons de chaque niveau, chapitre par chapitre.", icon: <IcoCours />,
-    },
-    {
-      href: "/missions", kicker: nv, title: "Missions",
-      stat: <>{mis.label.replace(" ★", "")}<em> ★</em></>, line: "Un cahier des charges, une feuille blanche, ton schéma.", icon: <IcoMissions />,
-    },
-    {
-      href: "/defis", kicker: nv, title: "Défis",
-      stat: <>{def.stars}<em>/{def.total} ★</em></>, line: "Calculs et réflexes, en série ou contre la montre.", icon: <IcoDefis />,
-    },
-    {
-      href: "/etabli", kicker: nv, title: "Établi 3D",
-      stat: <>{eta.label.replace(" ★", "")}<em> ★</em></>, line: "Les pièces dans les bacs, la plaque, le multimètre.", icon: <IcoEtabli />,
-    },
-    {
-      href: "/boss", kicker: nv, title: "Boss",
-      stat: <>{bo.beaten}<em>/{bo.total} battus</em></>, line: "Quiz, schéma et établi, trois vies pour tout.", icon: <IcoBoss />,
-    },
-    {
-      href: "/challenges", kicker: "Cahiers des charges", title: "Challenges",
-      stat: <>{ch.stars}<em>/{ch.total} ★</em></>, line: "Un vrai client, un schéma, puis le câblage en bac libre.", icon: <IcoChallenge />,
-    },
-    {
-      href: "/revision", kicker: rev ? "Faite aujourd'hui" : "À faire aujourd'hui", title: "Révision",
-      stat: rev ? <>✓<em> série de {serieRevision(progress)} j</em></> : <>{REVISION_TAILLE}<em> questions</em></>, hot: !rev,
-      line: "Cinq minutes pour garder en tête ce que tu as appris.", icon: <IcoRevision />,
-    },
-    {
-      href: "/carnet", kicker: "Carnet d'erreurs", title: "Carnet",
-      stat: err ? <>{err}<em> à revoir</em></> : <>✓<em> à jour</em></>, hot: err > 0,
-      line: "Chaque erreur avec sa correction. Rejoue-la pour la barrer.", icon: <IcoCarnet />,
-    },
-    {
-      href: "/versus", kicker: "Contre un bot", title: "Versus",
-      stat: <>{vs?.gagnes ?? 0}<em>/{vs?.joues ?? 0} gagnés</em></>, line: `Le premier qui finit gagne des crédits. Bourse : ${fmtCr(solde(progress))}.`, icon: <IcoVersus />,
-    },
-    {
-      href: "/collection", kicker: "Cartes de composants", title: "Collection",
-      stat: <>{cartes}<em>/{COMPOSANTS.length}</em></>, line: "Débloque chaque composant en le maîtrisant.", icon: <IcoCollection />,
-    },
+  const parcours: TileProps[] = [
+    { href: "/fil-rouge", kicker: `${nv} · ${Math.round((lp[level - 1] ?? 0) * 100)} %`, title: "Fil rouge", stat: LEVELS[level - 1]?.name ?? "", line: `Prochaine étape : ${step.title}`, icon: <IcoFil />, big: true },
+    { href: "/cours", kicker: nv, title: "Cours", stat: <>{lus}<em>/{cours.fiches.length} fiches lues</em></>, line: "Les leçons de chaque niveau, chapitre par chapitre.", icon: <IcoCours /> },
+    { href: "/missions", kicker: nv, title: "Missions", stat: <>{mis.label.replace(" ★", "")}<em> ★</em></>, line: "Un cahier des charges, une feuille blanche, ton schéma.", icon: <IcoMissions /> },
+    { href: "/defis", kicker: nv, title: "Défis", stat: <>{def.stars}<em>/{def.total} ★</em></>, line: "Calculs et réflexes, en série ou contre la montre.", icon: <IcoDefis /> },
+    { href: "/etabli", kicker: nv, title: "Établi 3D", stat: <>{eta.label.replace(" ★", "")}<em> ★</em></>, line: "Les pièces dans les bacs, la plaque, le multimètre.", icon: <IcoEtabli /> },
+    { href: "/boss", kicker: nv, title: "Boss", stat: <>{bo.beaten}<em>/{bo.total} battus</em></>, line: "Quiz, schéma et établi, trois vies pour tout.", icon: <IcoBoss /> },
+    { href: "/challenges", kicker: "Cahiers des charges", title: "Challenges", stat: <>{ch.stars}<em>/{ch.total} ★</em></>, line: "Un vrai client, un schéma, puis le câblage en bac libre.", icon: <IcoChallenge /> },
+  ];
+  const versus: TileProps[] = [
+    { href: "/versus", kicker: "Lucas, Inès, Marc", title: "Contre un bot", stat: <>{vs?.gagnes ?? 0}<em>/{vs?.joues ?? 0} gagnés</em></>, line: "Le premier qui finit gagne des crédits.", icon: <IcoVersus /> },
+    { href: "#joueur", kicker: "À venir", title: "Contre un joueur", stat: <em>en préparation</em>, line: "Affronte un autre électricien en direct.", icon: <IcoJoueur />, soon: true },
+  ];
+  const quotidien: TileProps[] = [
+    { href: "/revision", kicker: rev ? "Faite aujourd'hui" : "À faire aujourd'hui", title: "Révision", stat: rev ? <>✓<em> série de {serieRevision(progress)} j</em></> : <>{REVISION_TAILLE}<em> questions</em></>, hot: !rev, line: "Cinq minutes pour garder en tête ce que tu as appris.", icon: <IcoRevision /> },
+    { href: "/carnet", kicker: "Carnet d'erreurs", title: "Carnet", stat: err ? <>{err}<em> à revoir</em></> : <>✓<em> à jour</em></>, hot: err > 0, line: "Chaque erreur avec sa correction. Rejoue-la pour la barrer.", icon: <IcoCarnet /> },
+  ];
+  const perso: TileProps[] = [
+    { href: "/collection", kicker: "Cartes et radio", title: "Collection", stat: <>{cartes}<em>/{COMPOSANTS.length}</em></>, line: "Tes cartes de composants et ta radio AM.", icon: <IcoCollection /> },
+    { href: "/boutique", kicker: `Bourse : ${fmtCr(solde(progress))}`, title: "Boutique", stat: <>{achats}<em> achat{achats > 1 ? "s" : ""}</em></>, line: "Tenues, coiffures, breadboards et décors.", icon: <IcoBoutique /> },
   ];
 
-  const { place, bolts, rows } = layout(tiles.map((x) => (x.big ? 2 : 1)), Math.max(cols, 2));
-  const grid = {
-    gridTemplateColumns: Array.from({ length: Math.max(cols, 2) }, () => "minmax(0,1fr)").join(" 40px "),
-    gridTemplateRows: Array.from({ length: rows }, () => "auto").join(" 40px "),
-  } as CSSProperties;
+  const big = wide === "xl" ? 4 : 2;
+  const small = wide === "xl" ? 1 : 2;
 
   return (
     <main className="band accueil">
@@ -370,13 +414,14 @@ export function Accueil() {
           </div>
         </section>
 
-        <div className="acc-grid" style={grid}>
-          {tiles.map((tile, i) => (
-            <Tile key={tile.href} {...tile} i={i} at={place[i]} onHot={setHot} />
-          ))}
-          {bolts.map((b) => (
-            <Bolt key={`${b.dir}${b.col}.${b.row}`} dir={b.dir} col={b.col} row={b.row} hot={hot !== null && b.near.includes(hot)} />
-          ))}
+        <Cat kicker="Apprendre et s'entraîner" title="Parcours">
+          <TileGrid tiles={parcours} cols={big} label="Parcours" />
+        </Cat>
+
+        <div className="acc-trio">
+          <Cat kicker="Une fois par jour" title="Au quotidien"><TileGrid tiles={quotidien} cols={small} label="Au quotidien" /></Cat>
+          <Cat kicker="Affronter" title="Versus"><TileGrid tiles={versus} cols={small} label="Versus" /></Cat>
+          <Cat kicker="À ton image" title="Personnalisation"><TileGrid tiles={perso} cols={small} label="Personnalisation" /></Cat>
         </div>
       </div>
     </main>

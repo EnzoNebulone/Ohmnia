@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 4.18.0
+
+Chaque élément s'ouvre seul, avec sa flèche retour, et l'accueil se range par catégories.
+
+- **Plus d'onglets dans les niveaux** : les boutons Cours, Missions, Défi, Établi 3D et Boss en haut des pages de niveau sont supprimés. On ouvre un élément depuis le fil rouge ou depuis sa page globale ; une ancienne adresse de liste (/niveau/1/missions…) renvoie vers la page globale.
+- **Flèche retour** sur chaque élément lancé (cours, mission, défi, montage, boss) : elle ramène au fil rouge si l'élément a été ouvert depuis le fil rouge (en revenant sur sa bulle), sinon à la page globale d'où on vient, au bon niveau.
+- **Cours en plein écran** : la leçon occupe tout l'écran, avec le suivi à gauche (retour, niveau, fiches lues, sommaire par chapitre, quiz).
+- **Fil rouge** : le bandeau du chapitre ne suit plus le défilement ; la flèche flottante ramène à l'étape en cours.
+- **Accueil par catégories** : Parcours (le grand Fil rouge, Cours, Missions, Défis, Établi 3D, Boss, Challenges), Au quotidien (Révision, Carnet), Versus (contre un bot, et contre un joueur, à venir) et Personnalisation (Collection et une nouvelle carte Boutique).
+- **Clic sur une carte** : un choc électrique la secoue, une fissure lumineuse la traverse et la carte se fend en deux éclats avant d'ouvrir la page.
+
 ## 4.17.0
 
 Accueil complet, une page par type d'épreuve, fil rouge épuré.

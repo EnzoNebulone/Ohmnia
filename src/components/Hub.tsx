@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+import { setOrigine } from "@/lib/origine";
 import { useProgress } from "./ProgressProvider";
 import { LEVELS, courseOf, quizPassed } from "@/lib/progress";
 import { LAST_LEVEL, chapterOpen, currentLevel } from "@/lib/parcours";
@@ -71,6 +73,7 @@ export function Hub({ kind }: { kind: HubKind }) {
   const level = asked >= 1 && asked <= LAST_LEVEL ? asked : currentLevel(progress);
   const open = levelOpen(progress, level) || !!progress.sandbox;
   const h = HUBS[kind];
+  useEffect(() => setOrigine({ href: `/${kind}?n=${level}`, label: h.title }), [kind, level, h.title]);
 
   return (
     <main className="band">

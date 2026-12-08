@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+import { HUB_OF, hubOrigine, useOrigine } from "@/lib/origine";
 import { useProgress } from "./ProgressProvider";
 import { defisOf } from "@/engine/defi";
 import { Cours } from "./niveau1/Cours";
@@ -35,6 +37,12 @@ export function Level({ level }: { level: number }) {
   const defi = tab === "defi" ? defisOf(level).find((d) => d.id === params.get("d")) : undefined;
   const { progress } = useProgress();
 
+  const router = useRouter();
+  const hasItem = tab === "cours" || (tab === "boss" ? Number(params.get("c")) >= 1 : tab === "defi" ? !!params.get("d") : !!params.get("m"));
+  // Les listes d'un niveau vivent désormais dans les pages globales (/missions, /defis…).
+  useEffect(() => { if (!hasItem) router.replace(hubOrigine(tab, level).href); }, [hasItem, tab, level, router]);
+  if (!hasItem) return null;
+
   let body: React.ReactNode;
   if (tab === "cours") body = <Cours level={level} />;
   else if (tab === "missions") {
@@ -57,24 +65,14 @@ export function Level({ level }: { level: number }) {
 
   return (
     <>
-      <div className="head">
-        <div>
-          <p className="kicker">Niveau {level} · chapitre {level} de The Art of Electronics</p>
-          <h1 className="h-level">{LEVELS[level - 1].name}</h1>
-          <p className="muted small">{COURS[level].chapitres.map((c, i) => `${level}.${i + 1} ${c}`).join(" · ")}</p>
-        </div>
-        <nav className="tabs" aria-label={`Sections du niveau ${level}`}>
-          {TABS.map(([k, t]) => {
-            const open = k === "boss" ? true : sectionOpen(progress, k, level);
-            return (
-              <Link key={k} href={`/niveau/${level}/${k}`} aria-current={tab === k ? "page" : undefined} className={open ? "" : "is-locked"}>
-                {!open && <Lock />}{t}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
+      {tab === "boss" && <BackArrow level={level} section={tab} />}
       {body}
     </>
   );
+}
+
+/** La flèche retour : vers le fil rouge ou la page globale, selon d'où l'élément a été lancé. */
+export function BackArrow({ level, section }: { level: number; section: keyof typeof HUB_OF }) {
+  const o = useOrigine(hubOrigine(section, level));
+  return <Link href={o.href} className="back-arrow" aria-label={`Retour : ${o.label}`}><span aria-hidden>←</span> {o.label}</Link>;
 }

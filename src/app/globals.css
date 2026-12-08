@@ -1254,7 +1254,6 @@ button.ccard:hover{transform:translateY(-3px);border-color:var(--acc)}
 .tile-line{font-size:14px;color:var(--mut);line-height:1.35}
 .tile-go{position:absolute;right:18px;top:18px;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;border:1px solid #3a3a40;color:var(--c3);font-weight:800;transform:translateZ(36px);transition:background .2s,color .2s,transform .3s}
 .tile-glare{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(420px circle at var(--gx) var(--gy),rgba(255,199,0,.16),transparent 45%);opacity:0;transition:opacity .25s;pointer-events:none}
-.tile-flash{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at var(--gx) var(--gy),#fff8d0,#ffc700 30%,transparent 70%);opacity:0;pointer-events:none;mix-blend-mode:screen}
 .tile:hover,.tile:focus-visible{--lift:18px}
 .tile:hover .tile-face,.tile:focus-visible .tile-face{border-color:var(--c3);box-shadow:0 8px 0 #0a0a0b,0 30px 50px rgba(0,0,0,.65),0 0 0 1px var(--c3),0 0 34px rgba(255,199,0,.18)}
 .tile:hover .tile-glare,.tile:focus-visible .tile-glare{opacity:1}
@@ -1265,11 +1264,39 @@ button.ccard:hover{transform:translateY(-3px);border-color:var(--acc)}
 @keyframes blink{50%{opacity:0}}
 .tile-slot.big .tile-face{background:linear-gradient(160deg,#2b2510,#151517 75%);border-color:#6b5a1d}
 .tile-slot.big .tile-stripe{opacity:1}
-/* Le clic : la tuile s'enfonce, l'éclair la traverse, puis elle bondit vers toi. */
-.tile[data-zap]{animation:tile-zap .52s cubic-bezier(.3,.1,.3,1) forwards}
-.tile[data-zap] .tile-flash{animation:tile-flash .52s ease-out forwards}
-@keyframes tile-zap{0%{transform:rotateX(var(--rx)) rotateY(var(--ry)) translateZ(18px)}25%{transform:rotateX(0) rotateY(0) translateZ(-40px) scale(.96)}55%{transform:rotateX(-8deg) rotateY(180deg) translateZ(40px) scale(1.02)}100%{transform:rotateX(0) rotateY(360deg) translateZ(220px) scale(1.12);opacity:0}}
-@keyframes tile-flash{0%,15%{opacity:0}30%{opacity:.95}100%{opacity:0}}
+/* Le clic : un choc électrique secoue la tuile, une fissure la traverse, puis elle se fend en deux. */
+.tile[data-zap]{animation:tile-shock .16s steps(2) 3;transform:none;transform-style:flat}
+.tile[data-zap]>.tile-face{visibility:hidden}
+.tile-break{position:absolute;inset:0;pointer-events:none}
+.shard{position:absolute;inset:0;will-change:transform,opacity}
+.shard .tile-face *{transform:none!important}
+.shard .tile-face{height:100%;border-color:#ffc700}
+.shard.a{animation:shard-a .68s cubic-bezier(.45,0,.7,.4) forwards}
+.shard.b{animation:shard-b .68s cubic-bezier(.45,0,.7,.4) forwards}
+@keyframes tile-shock{0%{translate:-3px 1px}50%{translate:3px -1px}100%{translate:0 0}}
+@keyframes shard-a{0%,28%{transform:none;opacity:1}100%{transform:translate(-60px,34px) rotate(-11deg) scale(.94);opacity:0}}
+@keyframes shard-b{0%,28%{transform:none;opacity:1}100%{transform:translate(60px,-24px) rotate(10deg) scale(.94);opacity:0}}
+.crack{position:absolute;inset:-4% 0;width:100%;height:108%;overflow:visible;z-index:2}
+.crack path{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.crack-glow{stroke:rgba(255,199,0,.75);stroke-width:18;filter:blur(5px);animation:crack-in .68s ease-out forwards}
+.crack-core{stroke:#fffbe0;stroke-width:4;stroke-dasharray:200;stroke-dashoffset:200;animation:crack-draw .68s ease-out forwards}
+@keyframes crack-draw{0%{stroke-dashoffset:200}22%{stroke-dashoffset:0;opacity:1}40%{opacity:.4}48%{opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes crack-in{0%{opacity:0}20%,45%{opacity:1}100%{opacity:0}}
+.tile-flash{position:absolute;inset:-20%;border-radius:30px;background:radial-gradient(circle at 50% 50%,rgba(255,251,224,.9),rgba(255,199,0,.45) 30%,transparent 65%);opacity:0;mix-blend-mode:screen;animation:tile-flash .68s ease-out forwards}
+@keyframes tile-flash{0%,8%{opacity:0}18%{opacity:1}30%{opacity:.2}38%{opacity:.8}100%{opacity:0}}
+.tile.is-soon{cursor:not-allowed;animation:tile-in .6s cubic-bezier(.2,.9,.3,1.2) both}
+.tile.is-soon .tile-face{background:repeating-linear-gradient(135deg,#17171a 0 14px,#1b1b1f 14px 28px);border-style:dashed;filter:grayscale(.7);opacity:.75}
+.tile-soon{position:absolute;right:16px;top:18px;padding:4px 10px;border-radius:8px;border:1px dashed var(--c3);color:var(--c3);font:700 12px var(--font-title),sans-serif;letter-spacing:.08em;text-transform:uppercase}
+
+/* Catégories de l'accueil */
+.acc-cat{margin-top:clamp(18px,3vw,30px)}
+.acc-cat-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.acc-cat-head small{font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.acc-cat-head h2{font-size:clamp(24px,2.4vw,30px)}
+.acc-cat-bolt{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#ffc700;color:#0f0f10;font:800 22px var(--font-title),sans-serif;box-shadow:0 4px 0 #8a6b00}
+.acc-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(18px,2.6vw,36px);position:relative}
+.acc-trio .tile{min-height:210px}
+@media(max-width:1000px){.acc-trio{grid-template-columns:minmax(0,1fr)}}
 
 /* Les éclairs */
 .bolt{position:relative;display:block;pointer-events:none;min-width:0;min-height:0}
@@ -1355,3 +1382,21 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .hub-level-title{display:flex;align-items:baseline;gap:12px;margin:8px 0 16px;padding-top:16px;border-top:1px solid var(--line);font-size:clamp(24px,2.6vw,32px)}
 .hub-level-title span{color:var(--c3)}
 .collec-radio{margin:22px 0 26px}
+.back-arrow{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 10px;margin-bottom:14px;border-radius:12px;border:1px solid var(--line);background:var(--c1);color:var(--ink);font-weight:700;text-decoration:none}
+.back-arrow span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--c3);color:#0f0f10}
+.back-arrow:hover{border-color:var(--c3)}
+
+/* v4.18 : le cours en plein écran, le suivi à gauche */
+.cours-full{position:fixed;inset:0;z-index:40;display:grid;grid-template-columns:300px minmax(0,1fr);gap:0;background:var(--c0)}
+.cours-full .toc{position:static;height:100vh;max-height:none;overflow:auto;padding:16px 12px 24px;background:var(--c1);border-right:1px solid var(--line)}
+.cours-full .toc .back-arrow{margin-bottom:12px}
+.toc-level{margin:4px 10px 2px;font:700 20px var(--font-title),sans-serif}
+.toc-meter{display:block;margin:0 10px 14px}
+.cours-main{height:100vh;overflow:auto;padding:clamp(16px,3vw,40px);position:relative}
+.cours-full .lp{left:300px}
+@media(max-width:860px){
+  .cours-full{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .cours-full .toc{height:auto;max-height:34vh;border-right:0;border-bottom:1px solid var(--line)}
+  .cours-main{height:auto}
+  .cours-full .lp{left:0}
+}

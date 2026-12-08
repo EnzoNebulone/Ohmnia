@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { hubOrigine, useOrigine } from "@/lib/origine";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { E12, formatOhms } from "@/engine/e12";
@@ -103,6 +104,7 @@ export interface ChallengeHooks {
 
 export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; boss?: BossHooks; challenge?: ChallengeHooks }) {
   const { progress, update, award, badge, bump, erreur, corrige, decouvre } = useProgress();
+  const origine = useOrigine(hubOrigine("missions", m.level ?? 1));
   const [sheet, setSheet] = useState<Sheet>({ parts: [] });
   const [history, setHistory] = useState<Sheet[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -395,7 +397,7 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
 
       {/* En-tête flottant : retour, mission, plein écran. */}
       <div className="hud hud-top">
-        <Link href={boss?.exit ?? challenge?.exit ?? `/niveau/${m.level ?? 1}/missions`} className="hud-btn" aria-label={boss ? "Abandonner le combat" : challenge ? "Retour au challenge" : "Toutes les missions"}>←</Link>
+        <Link href={boss?.exit ?? challenge?.exit ?? origine.href} className="hud-btn" aria-label={boss ? "Abandonner le combat" : challenge ? "Retour au challenge" : `Retour : ${origine.label}`} title={boss ? undefined : challenge ? undefined : `Retour : ${origine.label}`}>←</Link>
         <button className="hud-title" onClick={() => setBrief(!briefOpen)} aria-expanded={briefOpen}>
           {boss ? <span className="diff diff-difficile">Boss · manche 2</span> : challenge ? <span className="diff diff-difficile">Challenge · schéma</span> : <span className={`diff diff-${m.difficulty}`}>{DIFFICULTES[m.difficulty].label} {idx + 1}/{same.length}</span>}
           <b>{m.title}</b>

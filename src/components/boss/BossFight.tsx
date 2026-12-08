@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { hubOrigine } from "@/lib/origine";
 import { Stars } from "../niveau1/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
@@ -66,7 +67,7 @@ export function BossFight({ level, chapter }: { level: number; chapter: number }
   const started = useRef(0);
   const fightRef = useRef(fight);
   useEffect(() => { fightRef.current = fight; }, [fight]);
-  const exit = `/niveau/${level}/boss`;
+  const exit = hubOrigine("boss", level).href;
   const round = ROUNDS[fight.round];
 
   const start = useCallback(() => {
