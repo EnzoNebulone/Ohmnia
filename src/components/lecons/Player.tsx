@@ -33,13 +33,13 @@ export function ecranErreur(x: Extract<Ecran, { k: "qcm" | "calcul" }>, titre: s
 }
 
 /** Rejoue un écran de question ou de calcul (carnet d'erreurs). */
-export function EcranRejoue({ e, onSolved }: { e: Ecran; onSolved: () => void }) {
+export function EcranRejoue({ e, onSolved, onError = () => {} }: { e: Ecran; onSolved: () => void; onError?: () => void }) {
   const [solved, setSolved] = useState(false);
   const solve = () => { setSolved(true); onSolved(); };
   if (e.k !== "qcm" && e.k !== "calcul") return null;
   return (
     <div className={e.schema ? "carnet-replay two" : "carnet-replay"}>
-      <div>{e.k === "qcm" ? <Qcm e={e} solved={solved} onSolved={solve} onError={() => {}} /> : <Calcul e={e} solved={solved} onSolved={solve} onError={() => {}} />}</div>
+      <div>{e.k === "qcm" ? <Qcm e={e} solved={solved} onSolved={solve} onError={onError} /> : <Calcul e={e} solved={solved} onSolved={solve} onError={onError} />}</div>
       {e.schema && <Visual schema={e.schema} legende={e.legende} />}
     </div>
   );

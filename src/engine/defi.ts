@@ -855,6 +855,11 @@ export function questionFromTpl(tpl: string, rand: Rand = Math.random): DefiQues
   return null;
 }
 
+/** Les modèles de question des familles données (révision du jour). */
+export function tplIdsOf(kinds: DefiKind[]): string[] {
+  return kinds.flatMap((k) => T[k].map((t) => t.id));
+}
+
 export const defisOf = (level: number) => DEFIS.filter((d) => (d.level ?? 1) === level);
 
 /**

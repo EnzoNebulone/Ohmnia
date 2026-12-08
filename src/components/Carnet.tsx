@@ -110,7 +110,7 @@ function Entree({ id, e, onReplay }: { id: string; e: Erreur; onReplay: () => vo
 }
 
 /** Une variante neuve du même modèle de question de défi. */
-function DefiRejoue({ tpl, onSolved }: { tpl: string; onSolved: () => void }) {
+export function DefiRejoue({ tpl, onSolved, onFail, retry = true }: { tpl: string; onSolved: () => void; onFail?: () => void; retry?: boolean }) {
   const [n, setN] = useState(0);
   const q = useMemo<DefiQuestion | null>(() => questionFromTpl(tpl), [tpl, n]); // eslint-disable-line react-hooks/exhaustive-deps
   const [input, setInput] = useState("");
@@ -121,7 +121,7 @@ function DefiRejoue({ tpl, onSolved }: { tpl: string; onSolved: () => void }) {
     const ok = checkAnswer(q, v);
     if (ok === null) return;
     setRes(ok);
-    if (ok) onSolved();
+    if (ok) onSolved(); else onFail?.();
   };
   const digits = Math.abs(q.answer) >= 100 ? 0 : Math.abs(q.answer) >= 10 ? 1 : 2;
   const right = q.options ? q.options[q.answer] : `${fr(q.answer, digits)} ${q.unit}`;
@@ -152,7 +152,7 @@ function DefiRejoue({ tpl, onSolved }: { tpl: string; onSolved: () => void }) {
           {res ? "Juste : l'erreur est corrigée. " : `Raté : c'était ${right}. `}{q.explain}
         </p>
       )}
-      {res === false && <button type="button" className="btn" onClick={() => { setN(n + 1); setInput(""); setRes(null); }}>Une autre variante</button>}
+      {res === false && retry && <button type="button" className="btn" onClick={() => { setN(n + 1); setInput(""); setRes(null); }}>Une autre variante</button>}
     </form>
   );
 }

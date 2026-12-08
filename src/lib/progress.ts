@@ -78,6 +78,8 @@ export interface Progress {
   erreurs?: Record<string, Erreur>;
   /** v4.12 : composants de la collection débloqués, avec leur date (AAAA-MM-JJ). */
   composants?: Record<string, string>;
+  /** v4.13 : révision du jour. Boîtes de répétition espacée par question, et score de chaque jour de révision. */
+  revision?: { boxes: Record<string, { b: number; due: string }>; jours: Record<string, { ok: number; n: number }> };
 }
 
 export type ErreurKind = "defi" | "lecon" | "mission" | "etabli" | "boss";
@@ -314,10 +316,10 @@ export function addXpTo(p: Progress, xp: number, src: XpSource): Progress {
 }
 
 /** D'où vient l'XP : chaque épreuve compte dans sa catégorie. */
-export type XpSource = "cours" | "mission" | "defi" | "etabli" | "boss" | "challenge" | "certif" | "etape" | "carnet" | "collection";
+export type XpSource = "cours" | "mission" | "defi" | "etabli" | "boss" | "challenge" | "certif" | "etape" | "carnet" | "collection" | "revision";
 export const XP_SOURCES: Record<XpSource, string> = {
   cours: "Cours", mission: "Missions de schéma", defi: "Défis", etabli: "Établi 3D", boss: "Boss", challenge: "Challenges", certif: "Certifications", etape: "Étapes du fil rouge",
-  carnet: "Erreurs corrigées", collection: "Collection de composants",
+  carnet: "Erreurs corrigées", collection: "Collection de composants", revision: "Révision du jour",
 };
 
 export interface Badge {
