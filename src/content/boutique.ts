@@ -5,7 +5,7 @@
  * les bots du versus s'habillent dans le même catalogue, ce qui permet de voir leurs choix en face.
  */
 
-export type SlotPerso = "peau" | "cheveux" | "coupe" | "haut" | "tete" | "yeux" | "visage" | "cou";
+export type SlotPerso = "peau" | "cheveux" | "coupe" | "haut" | "tete" | "yeux" | "visage" | "cou" | "pantalon" | "ceinture" | "chaussures";
 export type SlotPoste = "plaque" | "tapis" | "table" | "decor";
 export type Slot = SlotPerso | SlotPoste;
 export type Rarete = "commun" | "rare" | "epique" | "legendaire";
@@ -25,7 +25,7 @@ export interface Item {
   desc?: string;
 }
 
-export interface Look { peau: string; cheveux: string; coupe: string; haut: string; tete: string; yeux: string; visage: string; cou: string }
+export interface Look { peau: string; cheveux: string; coupe: string; haut: string; tete: string; yeux: string; visage: string; cou: string; pantalon: string; ceinture: string; chaussures: string }
 export interface Setup { plaque: string; tapis: string; table: string; decor: string }
 
 export const SLOTS_PERSO: { slot: SlotPerso; nom: string }[] = [
@@ -37,6 +37,9 @@ export const SLOTS_PERSO: { slot: SlotPerso; nom: string }[] = [
   { slot: "yeux", nom: "Lunettes" },
   { slot: "visage", nom: "Barbe et moustache" },
   { slot: "cou", nom: "Accessoire" },
+  { slot: "pantalon", nom: "Pantalon" },
+  { slot: "ceinture", nom: "Ceinture" },
+  { slot: "chaussures", nom: "Chaussures" },
 ];
 export const SLOTS_POSTE: { slot: SlotPoste; nom: string }[] = [
   { slot: "plaque", nom: "Breadboard" },
@@ -147,6 +150,62 @@ export const ITEMS: Item[] = [
   it("cou", "casque-cou", "Casque autour du cou", 150, "rare", { style: "casque-cou", color: "#1f1f22", color2: "#ffc700" }),
   it("cou", "medaille", "Médaille d'or", 500, "legendaire", { style: "medaille", color: "#e0b43a", desc: "Champion de l'établi." }),
 
+  // Pantalons (style lu par le moteur 3D : droit, cargo, short, salopette, survet).
+  it("pantalon", "noir", "Pantalon noir", 0, "commun", { style: "droit", color: "#2b2b30" }),
+  it("pantalon", "gris", "Pantalon gris", 0, "commun", { style: "droit", color: "#55555c" }),
+  it("pantalon", "jean-brut", "Jean brut noir", 60, "commun", { style: "droit", color: "#1c1c20", color2: "#c9a227" }),
+  it("pantalon", "jean-delave", "Jean gris délavé", 60, "commun", { style: "droit", color: "#7a7a80", color2: "#c9a227" }),
+  it("pantalon", "chino-beige", "Chino beige", 70, "commun", { style: "droit", color: "#b8a27a" }),
+  it("pantalon", "chino-olive", "Chino olive", 70, "commun", { style: "droit", color: "#5a5a32" }),
+  it("pantalon", "velours", "Velours bordeaux", 90, "commun", { style: "droit", color: "#5e2230" }),
+  it("pantalon", "cargo-kaki", "Cargo kaki", 110, "rare", { style: "cargo", color: "#6b6a3a" }),
+  it("pantalon", "cargo-noir", "Cargo noir", 110, "rare", { style: "cargo", color: "#1f1f22" }),
+  it("pantalon", "cargo-sable", "Cargo sable", 110, "rare", { style: "cargo", color: "#a8946a" }),
+  it("pantalon", "travail-gris", "Pantalon de travail gris", 140, "rare", { style: "cargo", color: "#4a4a50", color2: "#ffc700" }),
+  it("pantalon", "travail-noir", "Pantalon de travail renforcé", 160, "rare", { style: "cargo", color: "#1a1a1c", color2: "#ffc700" }),
+  it("pantalon", "short-noir", "Short noir", 50, "commun", { style: "short", color: "#2b2b30" }),
+  it("pantalon", "short-kaki", "Short kaki", 50, "commun", { style: "short", color: "#6b6a3a" }),
+  it("pantalon", "short-jaune", "Short jaune", 80, "rare", { style: "short", color: "#ffc700" }),
+  it("pantalon", "survet-noir", "Survêtement noir", 90, "commun", { style: "survet", color: "#1a1a1c", color2: "#f2f2f2" }),
+  it("pantalon", "survet-jaune", "Survêtement à bandes jaunes", 120, "rare", { style: "survet", color: "#1a1a1c", color2: "#ffc700" }),
+  it("pantalon", "survet-rouge", "Survêtement rouge", 120, "rare", { style: "survet", color: "#8a2a24", color2: "#f2f2f2" }),
+  it("pantalon", "salopette-grise", "Salopette grise", 180, "epique", { style: "salopette", color: "#55555c" }),
+  it("pantalon", "salopette-jaune", "Salopette jaune", 220, "epique", { style: "salopette", color: "#ffc700" }),
+  it("pantalon", "cuir", "Pantalon en cuir", 260, "epique", { style: "droit", color: "#20160f", color2: "#6b4226" }),
+  it("pantalon", "or", "Pantalon doré", 650, "legendaire", { style: "droit", color: "#c9a227", desc: "Assorti au bleu de chauffe doré." }),
+
+  // Ceintures.
+  it("ceinture", "aucun", "Sans ceinture", 0, "commun"),
+  it("ceinture", "noire", "Ceinture noire", 0, "commun", { style: "simple", color: "#141416", color2: "#9a9aa0" }),
+  it("ceinture", "marron", "Ceinture en cuir marron", 40, "commun", { style: "simple", color: "#5a3a22", color2: "#c9a227" }),
+  it("ceinture", "tressee", "Ceinture tressée", 60, "commun", { style: "simple", color: "#8a6a44", color2: "#9a9aa0" }),
+  it("ceinture", "toile-jaune", "Sangle jaune", 70, "commun", { style: "simple", color: "#ffc700", color2: "#1a1a1c" }),
+  it("ceinture", "toile-rouge", "Sangle rouge", 70, "commun", { style: "simple", color: "#c0392b", color2: "#1a1a1c" }),
+  it("ceinture", "rayee", "Sangle rayée jaune et noir", 100, "rare", { style: "rayee", color: "#ffc700", color2: "#1a1a1c" }),
+  it("ceinture", "cloutee", "Ceinture cloutée", 130, "rare", { style: "cloutee", color: "#141416", color2: "#c8ccd2" }),
+  it("ceinture", "multimetre", "Étui à multimètre", 180, "rare", { style: "etui", color: "#1a1a1c", color2: "#ffc700" }),
+  it("ceinture", "porte-outils", "Porte-outils d'électricien", 220, "epique", { style: "outils", color: "#6b4226", color2: "#c8ccd2" }),
+  it("ceinture", "porte-outils-noir", "Porte-outils noir", 220, "epique", { style: "outils", color: "#1a1a1c", color2: "#ffc700" }),
+  it("ceinture", "harnais", "Harnais de sécurité", 280, "epique", { style: "harnais", color: "#ffc700", color2: "#1a1a1c" }),
+  it("ceinture", "champion", "Ceinture de champion", 700, "legendaire", { style: "champion", color: "#c9a227", color2: "#1a1a1c", desc: "Grande boucle dorée, pour les invaincus." }),
+
+  // Chaussures (style : basket, securite, botte, ville, montante).
+  it("chaussures", "basket-noire", "Baskets noires", 0, "commun", { style: "basket", color: "#141416", color2: "#3a3a40" }),
+  it("chaussures", "basket-blanche", "Baskets blanches", 0, "commun", { style: "basket", color: "#e8e6e0", color2: "#c8c6c0" }),
+  it("chaussures", "basket-grise", "Baskets grises", 40, "commun", { style: "basket", color: "#6a6a70", color2: "#e8e6e0" }),
+  it("chaussures", "basket-jaune", "Baskets jaunes", 80, "commun", { style: "basket", color: "#ffc700", color2: "#1a1a1c" }),
+  it("chaussures", "basket-rouge", "Baskets rouges", 80, "commun", { style: "basket", color: "#c0392b", color2: "#f2f2f2" }),
+  it("chaussures", "securite", "Chaussures de sécurité", 100, "commun", { style: "securite", color: "#1a1a1c", color2: "#ffc700" }),
+  it("chaussures", "securite-marron", "Sécurité en cuir", 120, "rare", { style: "securite", color: "#5a3a22", color2: "#2a2a2e" }),
+  it("chaussures", "montante", "Montantes de chantier", 150, "rare", { style: "montante", color: "#7a5a32", color2: "#1a1a1c" }),
+  it("chaussures", "montante-noire", "Montantes noires", 150, "rare", { style: "montante", color: "#1a1a1c", color2: "#ffc700" }),
+  it("chaussures", "botte", "Bottes isolantes", 180, "rare", { style: "botte", color: "#1f1f22", color2: "#ffc700", desc: "Isolées jusqu'à 1000 V." }),
+  it("chaussures", "botte-jaune", "Bottes jaunes", 200, "epique", { style: "botte", color: "#ffc700", color2: "#1a1a1c" }),
+  it("chaussures", "ville-noire", "Chaussures de ville", 160, "rare", { style: "ville", color: "#141416", color2: "#3a2a1a" }),
+  it("chaussures", "ville-marron", "Richelieus marron", 160, "rare", { style: "ville", color: "#5a3a22", color2: "#2a1a10" }),
+  it("chaussures", "neon", "Baskets néon", 300, "epique", { style: "basket", color: "#1a1a1c", color2: "#ffc700" }),
+  it("chaussures", "or", "Baskets dorées", 650, "legendaire", { style: "basket", color: "#c9a227", color2: "#f2f2f2" }),
+
   // Breadboards.
   it("plaque", "blanche", "Blanche classique", 0, "commun", { color: "#f1efe8", color2: "#1b1b1e" }),
   it("plaque", "noire", "Noire mate", 150, "rare", { color: "#202024", color2: "#6a6a70" }),
@@ -188,7 +247,7 @@ export const ITEMS: Item[] = [
 export const ITEM: Record<string, Item> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export const itemsOf = (slot: Slot) => ITEMS.filter((i) => i.slot === slot);
 
-export const LOOK_DEFAUT: Look = { peau: "peau-2", cheveux: "cheveux-chatain", coupe: "coupe-courte", haut: "haut-tshirt-noir", tete: "tete-aucun", yeux: "yeux-aucun", visage: "visage-aucun", cou: "cou-tablier-noir" };
+export const LOOK_DEFAUT: Look = { peau: "peau-2", cheveux: "cheveux-chatain", coupe: "coupe-courte", haut: "haut-tshirt-noir", tete: "tete-aucun", yeux: "yeux-aucun", visage: "visage-aucun", cou: "cou-tablier-noir", pantalon: "pantalon-noir", ceinture: "ceinture-noire", chaussures: "chaussures-basket-noire" };
 export const SETUP_DEFAUT: Setup = { plaque: "plaque-blanche", tapis: "tapis-gris", table: "table-chene", decor: "decor-atelier" };
 
 /** Un article d'un emplacement, ou celui par défaut si l'id est inconnu (sauvegarde ancienne). */

@@ -1,7 +1,7 @@
 "use client";
 /**
  * Ton personnage sur l'accueil, en haut à droite : le même modèle 3D que la boutique et le versus, avec ta tenue.
- * Il passe la tête et les épaules derrière le coin des cartes, respire, et suit la souris des yeux.
+ * Il se tient debout, en entier, sur le coin des cartes, respire, et suit la souris des yeux.
  */
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
@@ -46,10 +46,10 @@ export function Personnage() {
     c.tag.visible = false;
     scene.add(c.root);
 
-    // En buste, face au personnage (il regarde −z) : la tête et les épaules, le reste est caché par la carte.
-    const cam = new THREE.PerspectiveCamera(24, 1, 1, 900);
-    cam.position.set(-14, 54, -76);
-    cam.lookAt(0, 46, 86);
+    // En pied, face au personnage (il regarde −z) : de la tête aux chaussures, debout sur le bord de la carte.
+    const cam = new THREE.PerspectiveCamera(24, 1, 1, 1200);
+    cam.position.set(-36, 6, -300);
+    cam.lookAt(0, -12, 86);
 
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight;
@@ -76,7 +76,7 @@ export function Personnage() {
     const t0 = performance.now();
     const loop = () => {
       const time = (performance.now() - t0) / 1000;
-      animate(c, still ? 0 : time, "idle", null);
+      animate(c, still ? 0 : time, "stand", null);
       // animate() vise le joueur ; on corrige vers la souris.
       c.head.rotation.y += (mouse.x * 0.55 - c.head.rotation.y) * 0.12; // il te fait face : ta droite est sa gauche
       c.head.rotation.x += (-mouse.y * 0.28 - c.head.rotation.x) * 0.12;

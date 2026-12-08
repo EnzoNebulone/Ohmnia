@@ -24,6 +24,8 @@ export const FLOOR = -95;
 export const HIP = 4;
 export const BODY_Z = 86;
 export const TABLE_EDGE = 72;
+/** Longueur du bras tendu, de l'épaule à la main. */
+const REACH = 56;
 /** Mains au repos : posées sur le bord de la table, devant lui. */
 const restHand = (side: number) => new THREE.Vector3(side * 13, 1.2, TABLE_EDGE - 8);
 
@@ -60,32 +62,112 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
   const longSleeves = haut.style !== "tshirt" && haut.style !== "gilet";
 
   // Debout derrière la table : les jambes, du bassin (y = HIP) jusqu'au sol (y = FLOOR).
-  const pants = std(haut.style === "combinaison" ? haut.color! : "#2b2b30", { roughness: 0.85 });
-  const shoe = std("#141416", { roughness: 0.5 });
-  const sole = std("#3a3a40", { roughness: 0.9 });
+  const pant = I("pantalon"), belt = I("ceinture"), feet = I("chaussures");
+  const combi = haut.style === "combinaison";
+  const pants = std(combi ? haut.color! : pant.color!, { roughness: 0.85 });
+  const pantStyle = combi ? "droit" : pant.style ?? "droit";
+  const accent = pant.color2 ? std(pant.color2, { roughness: 0.6 }) : null;
+  const shoe = std(feet.color!, { roughness: feet.style === "ville" ? 0.3 : 0.6 });
+  const shoe2 = std(feet.color2 ?? "#3a3a40", { roughness: 0.8 });
   const pelvis = new THREE.Mesh(new THREE.CapsuleGeometry(11, 6, 6, 18), pants);
   pelvis.scale.set(1.3, 1, 0.8);
   pelvis.position.set(0, HIP, BODY_Z);
   pelvis.castShadow = true;
   root.add(pelvis);
   const KNEE = (HIP + FLOOR) / 2 + 2;
+  const add3 = (m: THREE.Mesh, x: number, y: number, z: number) => { m.position.set(x, y, z); m.castShadow = true; root.add(m); return m; };
   for (const side of [-1, 1]) {
     const x = side * 7.5;
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 4.6, HIP - KNEE, 14), pants);
-    thigh.position.set(x, (HIP + KNEE) / 2, BODY_Z);
-    const knee = new THREE.Mesh(new THREE.SphereGeometry(4.7, 12, 10), pants);
-    knee.position.set(x, KNEE, BODY_Z);
-    const shin = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 3.8, KNEE - FLOOR - 6, 14), pants);
-    shin.position.set(x, (KNEE + FLOOR + 6) / 2, BODY_Z);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(8, 5, 15), shoe);
-    foot.position.set(x, FLOOR + 3.6, BODY_Z - 3);
-    const toe = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), shoe);
-    toe.scale.set(1, 0.9, 1.1);
-    toe.position.set(x, FLOOR + 1.2, BODY_Z - 10);
-    const sol = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.4, 19), sole);
-    sol.position.set(x, FLOOR + 0.7, BODY_Z - 4.5);
-    for (const m of [thigh, knee, shin, foot, toe]) m.castShadow = true;
-    root.add(thigh, knee, shin, foot, toe, sol);
+    add3(new THREE.Mesh(new THREE.CylinderGeometry(5.6, 4.6, HIP - KNEE, 14), pants), x, (HIP + KNEE) / 2, BODY_Z);
+    const short = pantStyle === "short";
+    add3(new THREE.Mesh(new THREE.SphereGeometry(short ? 4.2 : 4.7, 12, 10), short ? skin : pants), x, KNEE, BODY_Z);
+    const shinLen = KNEE - FLOOR - 6;
+    if (short) {
+      // Le short s'arrête au-dessus du genou : le bas de la cuisse et le mollet sont nus.
+      add3(new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.3, 10, 14), skin), x, KNEE + 5, BODY_Z);
+      add3(new THREE.Mesh(new THREE.CylinderGeometry(4, 3.3, shinLen, 14), skin), x, (KNEE + FLOOR + 6) / 2, BODY_Z);
+    } else add3(new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.1, shinLen, 14), pants), x, (KNEE + FLOOR + 6) / 2, BODY_Z);
+    if (pantStyle === "cargo") {
+      // Poches sur les cuisses, et genouillères renforcées pour le pantalon de travail.
+      add3(new THREE.Mesh(new THREE.BoxGeometry(2.4, 11, 9), pants), x + side * 5.2, (HIP + KNEE) / 2 - 4, BODY_Z);
+      if (accent) add3(new THREE.Mesh(new THREE.BoxGeometry(7, 7, 1.2), accent), x, KNEE, BODY_Z - 4.4);
+    }
+    if (pantStyle === "survet" && accent) {
+      // Deux bandes sur le côté, de la hanche à la cheville.
+      add3(new THREE.Mesh(new THREE.BoxGeometry(0.8, HIP - FLOOR - 8, 1.6), accent), x + side * 5.1, (HIP + FLOOR + 8) / 2, BODY_Z);
+    }
+    if (pantStyle === "droit" && accent && pant.id.includes("jean")) {
+      // Surpiqûres dorées du jean.
+      add3(new THREE.Mesh(new THREE.BoxGeometry(0.4, HIP - FLOOR - 10, 0.4), accent), x + side * 4.6, (HIP + FLOOR + 10) / 2, BODY_Z - 1.5);
+    }
+    // Chaussures.
+    const fx = x, fz = BODY_Z - 3;
+    if (feet.style === "botte" || feet.style === "montante") {
+      const tall = feet.style === "botte" ? 26 : 12;
+      add3(new THREE.Mesh(new THREE.CylinderGeometry(5, 5.2, tall, 14), shoe), fx, FLOOR + tall / 2 + 2, BODY_Z);
+      if (feet.style === "botte") add3(new THREE.Mesh(new THREE.CylinderGeometry(5.3, 5.3, 1.6, 14), shoe2), fx, FLOOR + tall + 1.6, BODY_Z);
+      else for (let k = 0; k < 3; k++) add3(new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 0.5), shoe2), fx, FLOOR + 6 + k * 3, BODY_Z - 5);
+    }
+    const low = feet.style === "ville" ? 4 : 5.4;
+    add3(new THREE.Mesh(new THREE.BoxGeometry(8, low, 15), shoe), fx, FLOOR + 1.4 + low / 2, fz);
+    const toe = add3(new THREE.Mesh(new THREE.SphereGeometry(4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), feet.style === "securite" ? std(feet.color2!, { metalness: 0.5, roughness: 0.4 }) : shoe), fx, FLOOR + 1.4, fz - 7.2);
+    toe.scale.set(1, feet.style === "ville" ? 0.6 : 0.95, 1.15);
+    add3(new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.6, 19.5), feet.style === "basket" ? std(feet.color2 ?? "#e8e6e0", { roughness: 0.7 }) : shoe2), fx, FLOOR + 0.8, fz - 1.6);
+    if (feet.style === "basket") add3(new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.6, 6), shoe2), fx, FLOOR + 1.4 + low, fz - 2);
+  }
+  // Salopette : un plastron et deux bretelles sur le buste (ajoutés plus bas, avec le buste).
+  const salopette = pantStyle === "salopette";
+
+  // La ceinture, à la taille.
+  const beltParts: THREE.Mesh[] = [];
+  if (belt.style && !combi) {
+    const bm = std(belt.color!, { roughness: 0.6, ...(belt.style === "champion" ? { metalness: 0.8, roughness: 0.3 } : {}) });
+    const metal = std(belt.color2 ?? "#9a9aa0", { metalness: 0.8, roughness: 0.3 });
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(14.6, 14.6, belt.style === "champion" ? 4.5 : 2.6, 28, 1, true), bm);
+    band.scale.set(1.0, 1, 0.82);
+    band.position.set(0, HIP + 1.5, BODY_Z);
+    beltParts.push(band);
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(belt.style === "champion" ? 11 : 4, belt.style === "champion" ? 8 : 3.2, 1), belt.style === "champion" ? std("#e0b43a", { metalness: 0.9, roughness: 0.2 }) : metal);
+    buckle.position.set(0, HIP + 1.5, BODY_Z - 12.3);
+    beltParts.push(buckle);
+    if (belt.style === "rayee") for (let k = -4; k <= 4; k++) {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.7, 0.4), metal);
+      st.position.set(k * 2.8, HIP + 1.5, BODY_Z - 12 + Math.abs(k) * 0.25);
+      st.rotation.z = 0.5;
+      beltParts.push(st);
+    }
+    if (belt.style === "cloutee") for (let k = -5; k <= 5; k++) {
+      if (!k) continue;
+      const c = new THREE.Mesh(new THREE.SphereGeometry(0.55, 6, 5), metal);
+      c.position.set(k * 2.2, HIP + 1.5, BODY_Z - 12 + Math.abs(k) * 0.22);
+      beltParts.push(c);
+    }
+    if (belt.style === "etui") {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(6, 10, 4), std(belt.color2!, { roughness: 0.5 }));
+      box.position.set(14, HIP - 3, BODY_Z - 4);
+      beltParts.push(box);
+    }
+    if (belt.style === "outils") {
+      for (const side of [-1, 1]) {
+        const pouch = new THREE.Mesh(new THREE.BoxGeometry(7, 10, 5), bm);
+        pouch.position.set(side * 14.5, HIP - 4, BODY_Z - 3);
+        beltParts.push(pouch);
+        for (const dz of [-1.2, 1.2]) {
+          const tool = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 6, 6), metal);
+          tool.position.set(side * 14.5 + dz, HIP + 3, BODY_Z - 3);
+          beltParts.push(tool);
+        }
+      }
+    }
+    if (belt.style === "harnais") {
+      for (const side of [-1, 1]) {
+        const leg = new THREE.Mesh(new THREE.TorusGeometry(6, 0.8, 6, 20), bm);
+        leg.rotation.x = Math.PI / 2;
+        leg.position.set(side * 7.5, HIP - 10, BODY_Z);
+        beltParts.push(leg);
+      }
+    }
+    for (const m of beltParts) { m.castShadow = true; root.add(m); }
   }
 
   // Le buste : il se penche vers la plaque. Le devant regarde −z.
@@ -147,14 +229,26 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
   }
   // Accessoire au cou ou sur le buste.
   if (cou.style === "tablier") {
-    const apron = new THREE.Mesh(new THREE.CylinderGeometry(15.5, 16.5, 26, 24, 1, true, -1.1, 2.2), std(cou.color!, { side: THREE.DoubleSide }));
-    apron.position.y = 18;
-    apron.rotation.y = -Math.PI / 2;
-    apron.scale.set(1.05, 1, 0.78);
+    // Le tablier couvre le devant (−z) : de la poitrine jusqu'au milieu des cuisses.
+    const apron = new THREE.Mesh(new THREE.CylinderGeometry(13.6, 15.5, 44, 24, 1, true, Math.PI - 0.95, 1.9), std(cou.color!, { side: THREE.DoubleSide, roughness: 0.8 }));
+    apron.position.y = 12;
+    apron.scale.set(1.28, 1, 0.84);
     torso.add(apron);
+    for (const sx of [-1, 1]) {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(1.6, 12, 0.6), std(cou.color!));
+      strap.position.set(sx * 5, 38, -9.6);
+      strap.rotation.z = sx * 0.35;
+      torso.add(strap);
+    }
   }
-  const badge = front(4, 5, 0.6, 7, 30, std("#ffc700", { roughness: 0.4 }), -11.5);
+  // Le badge Ohmnia, épinglé sur la poitrine (sur le tablier s'il y en a un).
+  const badge = front(3.6, 4.6, 0.5, 6.5, 31, std("#ffc700", { roughness: 0.4 }), cou.style === "tablier" ? -11.9 : -10.9);
   badge.visible = haut.style !== "blouse";
+  if (salopette) {
+    front(18, 16, 0.8, 0, 12, pants, -10.8);
+    for (const sx of [-1, 1]) { const st = front(2.2, 22, 0.8, sx * 6.5, 30, pants, -10.4); st.rotation.z = sx * -0.12; }
+    for (const sx of [-1, 1]) front(1.6, 1.6, 0.6, sx * 6.5, 20, std("#c8ccd2", { metalness: 0.8, roughness: 0.3 }), -11.4);
+  }
   root.add(torso);
 
   // La tête.
@@ -449,13 +543,14 @@ function between(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3) {
   for (const c of m.children) c.scale.set(1, 1 / len, 1);
 }
 
-export type Mood = "work" | "think" | "won" | "lost" | "idle";
+/** « stand » : debout, bras le long du corps (accueil, sans table). */
+export type Mood = "work" | "think" | "won" | "lost" | "idle" | "stand";
 
 /** Anime le personnage : respiration, regard vers la main, bras qui vont chercher la cible. */
 export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3 | null) {
   const breathe = Math.sin(t * 1.6) * 0.6;
   // Debout : il se penche franchement pour atteindre la plaque.
-  const lean = mood === "work" ? 0.42 : mood === "think" ? 0.22 : mood === "lost" ? 0.4 : mood === "won" ? -0.12 : 0.12;
+  const lean = mood === "work" ? 0.55 : mood === "think" ? 0.22 : mood === "lost" ? 0.4 : mood === "won" ? -0.12 : mood === "stand" ? 0 : 0.12;
   c.torso.rotation.x += (-lean - c.torso.rotation.x) * 0.08;
   c.torso.position.y = HIP + breathe * 0.4 + (mood === "won" ? Math.abs(Math.sin(t * 6)) * 2.5 : 0);
   // Les épaules suivent le buste (pivot à sa base).
@@ -470,18 +565,22 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
     const sh = shoulderOf(a.shoulder);
     let goal: THREE.Vector3;
     if (mood === "won") goal = new THREE.Vector3(a.elbowOut * 24, HIP + 74 + Math.sin(t * 6 + i) * 3, BODY_Z - 6);
+    else if (mood === "stand") goal = new THREE.Vector3(a.elbowOut * 19, HIP - 8 + Math.sin(t * 1.6 + i) * 0.6, BODY_Z - 1);
     else if (mood === "lost") goal = new THREE.Vector3(a.elbowOut * 10, 1.5, TABLE_EDGE - 6);
     else if (i === worker && work) goal = work.clone().add(new THREE.Vector3(Math.sin(t * 5) * 0.8, 2.5 + Math.abs(Math.sin(t * 4)) * 2.5, Math.cos(t * 3) * 0.8));
     else goal = restHand(a.elbowOut).add(new THREE.Vector3(Math.sin(t * 0.7 + i) * 1.5, 0, 0));
+    // Un bras a une longueur : au-delà, la main s'arrête au bout du bras tendu (il se penche déjà au maximum).
+    const reach = goal.clone().sub(sh);
+    if (reach.length() > REACH) goal = sh.clone().add(reach.setLength(REACH));
     a.cur.lerp(goal, mood === "work" ? 0.07 : 0.05);
     // Coude : au milieu, poussé vers l'extérieur et vers le bas.
-    const mid = sh.clone().lerp(a.cur, 0.5).add(new THREE.Vector3(a.elbowOut * 7, -6, 4));
+    const mid = sh.clone().lerp(a.cur, 0.5).add(mood === "stand" ? new THREE.Vector3(a.elbowOut * 1.5, 0, 1.5) : new THREE.Vector3(a.elbowOut * 7, -6, 4));
     between(a.upper, sh, mid);
     between(a.fore, mid, a.cur);
     a.hand.position.copy(a.cur);
   });
   // La tête regarde la main droite, ou l'adversaire (le joueur) quand le match est fini.
-  const look = mood === "won" || mood === "idle" ? new THREE.Vector3(0, 30, -200) : c.arms[worker].cur;
+  const look = mood === "won" || mood === "idle" || mood === "stand" ? new THREE.Vector3(0, 30, -200) : c.arms[worker].cur;
   const hp = new THREE.Vector3(0, 53, 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), c.torso.rotation.x).add(c.torso.position);
   const d = look.clone().sub(hp);
   const yaw = Math.atan2(-d.x, -d.z);

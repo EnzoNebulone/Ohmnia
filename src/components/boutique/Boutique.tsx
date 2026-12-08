@@ -7,13 +7,17 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { Apercu } from "./Apercu";
-import { Portrait } from "./Portrait";
+import { Portrait, type Zone } from "./Portrait";
 import { ITEM, RARETES, SLOTS_PERSO, SLOTS_POSTE, itemsOf, type Item, type Look, type Setup, type Slot } from "@/content/boutique";
 import { acheter, equiper, monLook, monSetup, possede, refusAchat } from "@/lib/boutique";
 import { fmtCr, solde } from "@/lib/credits";
 import { dayKey } from "@/lib/progress";
+import { mesTrophees } from "@/lib/mur";
 
 type Rayon = "perso" | "poste";
+/** Où regarder l'article : les jambes pour un pantalon, la taille pour une ceinture, les pieds pour des chaussures. */
+const ZONE_OF: Partial<Record<Slot, Zone>> = { pantalon: "jambes", ceinture: "taille", chaussures: "pieds" };
+
 const isPerso = (slot: Slot) => SLOTS_PERSO.some((s) => s.slot === slot);
 
 export function Boutique() {
@@ -60,7 +64,7 @@ export function Boutique() {
 
       <div className="bq-grid">
         <div className="bq-stage">
-          <Apercu look={vu.l} setup={vu.s} name={progress.profile?.name ?? "Toi"} cadre={rayon} />
+          <Apercu look={vu.l} setup={vu.s} name={progress.profile?.name ?? "Toi"} cadre={rayon === "perso" && ZONE_OF[slot] ? "corps" : rayon} trophees={JSON.stringify(mesTrophees(progress))} />
           <div className="bq-stage-bar">
             {essaye ? (
               <>
@@ -92,7 +96,7 @@ export function Boutique() {
               return (
                 <li key={x.id} className={`bq-item r-${x.rarete}${essai === x.id ? " sel" : ""}${on ? " on" : ""}`}>
                   <button className="bq-try" onClick={() => setEssai(essai === x.id ? null : x.id)} aria-label={`Essayer ${x.nom}`}>
-                    {isPerso(x.slot) ? <Portrait look={{ ...look, [x.slot]: x.id }} className="bq-pic" /> : <Swatch x={x} />}
+                    {isPerso(x.slot) ? <Portrait look={{ ...look, [x.slot]: x.id }} className="bq-pic" zone={ZONE_OF[x.slot] ?? "tete"} /> : <Swatch x={x} />}
                     <span className="bq-name">{x.nom}</span>
                     <small className="bq-rar">{RARETES[x.rarete]}</small>
                   </button>
