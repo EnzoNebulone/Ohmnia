@@ -38,6 +38,8 @@ export interface MeshRig {
   face: { jaw: number; mouth: [THREE.Vector3, THREE.Vector3]; brow: number };
   /** La normale de la paume au repos (repère du modèle), par côté. */
   palm: Record<"L" | "R", THREE.Vector3>;
+  /** Rotation de repos des os des jambes (pieds ramenés sous les hanches). */
+  legRest: Record<string, THREE.Euler>;
 }
 
 /** Une bande du buste (haut du dessus, rayure, liseré) : sa hauteur dans le repère du buste et son ouverture devant. */
@@ -544,7 +546,9 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
       palm[s] = tips.dot(n) >= 0 ? n : n.negate();
     }
   }
-  return { scene, bones, restPos, restLocal, face, palm };
+  const legRest: Record<string, THREE.Euler> = {};
+  for (const s of ["L", "R"]) for (const b of ["upperleg", "lowerleg", "foot"]) legRest[`${b}.${s}`] = bones[`${b}.${s}`].rotation.clone();
+  return { scene, bones, restPos, restLocal, face, palm, legRest };
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -555,6 +559,21 @@ function pivotAbout(rig: MeshRig, name: string, q: THREE.Quaternion, pivot: THRE
   b.quaternion.copy(q);
   b.position.copy(rig.restLocal[name]).add(d).sub(d.clone().applyQuaternion(q));
   if (extra) b.position.add(extra);
+}
+
+/**
+ * Les jambes croisées (k de 0 à 1), pour le personnage allongé sur le flanc droit : la jambe du dessus (gauche, −x)
+ * passe devant l'autre, genou un peu plié, le pied posé devant ; celle du dessous plie légèrement le genou.
+ * Repère des os = repère du modèle : rotation.x > 0 avance la jambe (−z), rotation.z > 0 la porte vers +x.
+ */
+export function poseLegs(rig: MeshRig, k: number) {
+  const set = (n: string, x: number, z = 0) => { const r = rig.legRest[n]; rig.bones[n].rotation.set(r.x + x * k, r.y, r.z + z * k); };
+  set("upperleg.L", 0.55, 0.17);
+  set("lowerleg.L", -0.5);
+  set("foot.L", 0.1, -0.2);
+  set("upperleg.R", 0.12);
+  set("lowerleg.R", -0.22);
+  set("foot.R", 0.1);
 }
 
 /**
