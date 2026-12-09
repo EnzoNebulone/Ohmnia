@@ -1,7 +1,6 @@
 /**
  * Tableau blanc de l'établi : ce que le joueur y dessine ou écrit, en traits vectoriels (net à toute taille),
- * gardé par montage dans le navigateur. Façon Paint à main levée : feutre et texte. Le même dessin sert à l'éditeur, à l'aperçu pendant le câblage et au
- * tableau 3D posé à côté du joueur.
+ * gardé par montage dans le navigateur. Façon Paint à main levée : feutre et texte. Le même dessin sert à l'éditeur et à l'aperçu pendant le câblage.
  */
 
 /** Taille logique du tableau : toutes les coordonnées sont dans ce repère. */

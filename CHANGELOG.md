@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 4.31.2
+
+- **Plus de tableau 3D sur pied** : le tableau blanc vit dans l'aperçu « Mon tableau » en haut à gauche, visible dans toutes les vues (aussi « Mon poste »). Un clic l'ouvre en grand.
+
 ## 4.31.1
 
 - **Tableau blanc à main levée** : plus de symboles de composants, le tableau reste un « Paint » à la main (feutre, texte, gomme). Les symboles déjà posés disparaissent.
