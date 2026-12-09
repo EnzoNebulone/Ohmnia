@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import type { Item } from "@/content/boutique";
-import { EYE_CLEAR_Y, FACE, HEAD_Y, HX, HY, HZ, decal, skullGeometry, deg, facePt, glow, headN, headPt, headShell, keysPhi, metal, onFace, orient, std, torsoPatch } from "./corps";
+import { EAR_X, EYE_CLEAR_Y, FACE, HEAD_Y, HEAD_Z, HX, HY, HZ, decal, skullGeometry, deg, facePt, glow, headN, headPt, headShell, keysPhi, metal, onFace, orient, std, torsoPatch } from "./corps";
 import type { Fx } from "./fx";
 
 export interface HeadItems { coupe: Item; cheveux: Item; peau: Item; regard: Item; expression: Item; visage: Item; marque: Item; yeux: Item; tete: Item; oreilles: Item }
@@ -32,7 +32,7 @@ const TALL = new Set(["afro", "iroquoise", "brosse", "chignon", "macarons", "pic
 
 export function buildHead(it: HeadItems, skin: THREE.Material) {
   const head = new THREE.Group();
-  head.position.set(0, HEAD_Y, 0);
+  head.position.set(0, HEAD_Y, HEAD_Z);
   const torsoHair = new THREE.Group();
   const fx: Fx[] = [];
   const hairColor = it.cheveux.color ?? "#3a2a1a";
@@ -45,12 +45,13 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
   const shade = (k: number, to = "#5a2a22") => std(skinHex.clone().lerp(new THREE.Color(to), k), { roughness: 0.6 });
   const skull = new THREE.Mesh(skullGeometry(), skin);
   skull.castShadow = true;
+  skull.userData.base = true;
   head.add(skull);
   const innerEar = shade(0.28);
   for (const s of [-1, 1]) {
     // L'oreille : une coque aplatie, inclinée vers l'arrière, avec son creux plus sombre.
     const ear = new THREE.Group();
-    ear.position.set(s * (HX - 0.55), FACE.earY, 0.9);
+    ear.position.set(s * EAR_X, FACE.earY, 0.9);
     ear.rotation.set(0, s * 0.35, s * -0.12);
     const shellE = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), skin);
     shellE.scale.set(0.55, 2.45, 1.45);
@@ -61,10 +62,12 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
     hollow.position.set(s * 0.32, 0.25, -0.15);
     hollow.scale.set(0.3, 1.6, 0.85);
     ear.add(shellE, lobeE, hollow);
+    ear.userData.base = true;
     head.add(ear);
   }
   // Le nez : l'arête part d'entre les yeux, la pointe et les ailes se posent au-dessus de la bouche.
   const noseG = new THREE.Group();
+  noseG.userData.base = true;
   head.add(noseG);
   {
     // Un seul volume : étroit à l'arête, plus large et plus saillant vers la pointe.
@@ -93,6 +96,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
 
   // ── Les yeux : globe en amande, iris de la couleur choisie, pupille, reflet, paupières et cils ──
   const regard = slot("regard");
+  regard.userData.base = true;
   const irisM = std(it.regard.color ?? "#5a3a22", { roughness: 0.35, ...(it.regard.style === "lumineux" ? { emissive: it.regard.color!, emissiveIntensity: 0.9 } : {}) });
   const white = std("#ece8e0", { roughness: 0.3 });
   const black = std("#0f0f10", { roughness: 0.2 });
@@ -159,6 +163,9 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
    */
   const MY = FACE.mouthY;
   const lips = (o: { smile?: number; open?: number; w?: number; tilt?: number; teeth?: boolean; tongue?: boolean; pout?: number } = {}) => {
+    const lipG = new THREE.Group();
+    lipG.userData.base = true;
+    exprG.add(lipG);
     const smile = o.smile ?? 0, open = o.open ?? 0, w = o.w ?? 4.6, tilt = o.tilt ?? 0, pout = o.pout ?? 0;
     const line = (dy: number, sag: number, n = 10) => {
       const pts: THREE.Vector3[] = [];
@@ -175,21 +182,21 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       const n = 16;
       for (let k = 0; k <= n; k++) { const u = (k / n) * 2 - 1; const x = u * w / 2 * 0.92; const y = smile * u * u + tilt * Math.max(0, u) ** 2 + open * 0.5 * (1 - u * u); k ? sh.lineTo(x, y) : sh.moveTo(x, y); }
       for (let k = n; k >= 0; k--) { const u = (k / n) * 2 - 1; const x = u * w / 2 * 0.92; sh.lineTo(x, smile * u * u + tilt * Math.max(0, u) ** 2 - open * (1 - u * u)); }
-      exprG.add(onFace(new THREE.Mesh(new THREE.ShapeGeometry(sh), decal("#3a1210", { roughness: 0.9 })), 0, MY, mouthOff + 0.05));
+      lipG.add(onFace(new THREE.Mesh(new THREE.ShapeGeometry(sh), decal("#3a1210", { roughness: 0.9 })), 0, MY, mouthOff + 0.05));
       if (o.teeth) {
         const tw = w * 0.72;
         const t = onFace(new THREE.Mesh(new THREE.PlaneGeometry(tw, Math.min(0.75, open * 0.55)), decal("#f0ece2", { roughness: 0.3 })), 0, MY + open * 0.42 - Math.min(0.75, open * 0.55) / 2 + smile * 0.15, mouthOff + 0.09);
-        exprG.add(t);
+        lipG.add(t);
       }
       if (o.tongue) {
         const tg = new THREE.SphereGeometry(1, 12, 8);
         tg.scale(1.2, 0.9, 0.45);
-        exprG.add(onFace(new THREE.Mesh(tg, std("#c8606a", { roughness: 0.5 })), 0, MY - open * 0.7, mouthOff + 0.15));
+        lipG.add(onFace(new THREE.Mesh(tg, std("#c8606a", { roughness: 0.5 })), 0, MY - open * 0.7, mouthOff + 0.15));
       }
     }
-    exprG.add(new THREE.Mesh(tube(line(open * 0.5 + 0.28, 0.06), 0.3, false, 6), lipM));
-    exprG.add(new THREE.Mesh(tube(line(-open - 0.36, -0.12), 0.4, false, 6), lipM));
-    if (!open) exprG.add(new THREE.Mesh(tube(line(0, 0), 0.09, false, 4), lipDark));
+    lipG.add(new THREE.Mesh(tube(line(open * 0.5 + 0.28, 0.06), 0.3, false, 6), lipM));
+    lipG.add(new THREE.Mesh(tube(line(-open - 0.36, -0.12), 0.4, false, 6), lipM));
+    if (!open) lipG.add(new THREE.Mesh(tube(line(0, 0), 0.09, false, 4), lipDark));
   };
   switch (expr) {
     case "neutre": lips({ smile: 0.05 }); break;
@@ -212,7 +219,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
     marque.add(onFace(new THREE.Mesh(geo, decal(color, o)), x, y, 0.06));
   switch (mk.style) {
     case "rousseur":
-      for (const s of [-1, 1]) for (const [dx, dy] of [[0, 0], [1.2, 0.5], [2.2, -0.3], [0.7, -1.1], [1.8, -1.4], [-0.6, -0.6]]) flat(new THREE.CircleGeometry(0.28, 8), mk.color!, s * (4 + dx), -2 + dy);
+      for (const s of [-1, 1]) for (const [dx, dy] of [[0, 0], [1.2, 0.5], [2.2, -0.3], [0.7, -1.1], [1.8, -1.4], [-0.6, -0.6]]) flat(new THREE.CircleGeometry(0.28, 8), mk.color!, s * (4 + dx), -2.5 + dy);
       break;
     case "joues": for (const s of [-1, 1]) flat(new THREE.CircleGeometry(1.8, 20), mk.color!, s * 5.2, -3.1, { transparent: true, opacity: 0.45 }); break;
     case "eclair": {
@@ -455,16 +462,16 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       break;
     }
     case "bouc": {
-      vis.add(new THREE.Mesh(headShell({ phi0: -deg(26), phi1: deg(26), thA: () => deg(126), thB: () => deg(150), nPhi: 12, nTh: 10, thick: (u, w) => 1.1 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      vis.add(new THREE.Mesh(headShell({ skin: true, phi0: -deg(26), phi1: deg(26), thA: () => deg(126), thB: () => deg(150), nPhi: 12, nTh: 10, thick: (u, w) => 1.1 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       break;
     }
     case "mousquetaire": {
       stache(4, 0.6);
-      vis.add(new THREE.Mesh(headShell({ phi0: -deg(14), phi1: deg(14), thA: () => deg(127), thB: () => deg(150), nPhi: 8, nTh: 10, thick: (u, w) => 1.4 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      vis.add(new THREE.Mesh(headShell({ skin: true, phi0: -deg(14), phi1: deg(14), thA: () => deg(127), thB: () => deg(150), nPhi: 8, nTh: 10, thick: (u, w) => 1.4 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       break;
     }
     case "pointe": {
-      vis.add(new THREE.Mesh(headShell({ phi0: -deg(22), phi1: deg(22), thA: () => deg(128), thB: () => deg(150), nPhi: 10, nTh: 10, thick: (u, w) => 1 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      vis.add(new THREE.Mesh(headShell({ skin: true, phi0: -deg(22), phi1: deg(22), thA: () => deg(128), thB: () => deg(150), nPhi: 10, nTh: 10, thick: (u, w) => 1 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       const a = facePt(0, -9.2, 0.8).p, b = a.clone().add(new THREE.Vector3(0, -4.5, -2.5));
       const cone = along(new THREE.Mesh(new THREE.ConeGeometry(1.6, a.distanceTo(b), 10), hairM), a, b);
       cone.quaternion.setFromUnitVectors(UP, a.clone().sub(b).normalize());
@@ -473,11 +480,11 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       break;
     }
     case "rouflaquettes":
-      for (const s of [-1, 1]) vis.add(new THREE.Mesh(headShell({ phi0: s > 0 ? deg(58) : -deg(100), phi1: s > 0 ? deg(100) : -deg(58), thA: () => deg(78), thB: () => deg(128), nPhi: 12, nTh: 12, thick: (u, w) => 1.3 * Math.sin(Math.PI * u) ** 0.4 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      for (const s of [-1, 1]) vis.add(new THREE.Mesh(headShell({ skin: true, phi0: s > 0 ? deg(58) : -deg(100), phi1: s > 0 ? deg(100) : -deg(58), thA: () => deg(78), thB: () => deg(128), nPhi: 12, nTh: 12, thick: (u, w) => 1.3 * Math.sin(Math.PI * u) ** 0.4 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       stache(4.4);
       break;
     case "favoris":
-      for (const s of [-1, 1]) vis.add(new THREE.Mesh(headShell({ phi0: s > 0 ? deg(68) : -deg(98), phi1: s > 0 ? deg(98) : -deg(68), thA: () => deg(80), thB: () => deg(116), nPhi: 10, nTh: 10, thick: (u, w) => 0.9 * Math.sin(Math.PI * u) ** 0.4 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      for (const s of [-1, 1]) vis.add(new THREE.Mesh(headShell({ skin: true, phi0: s > 0 ? deg(68) : -deg(98), phi1: s > 0 ? deg(98) : -deg(68), thA: () => deg(80), thB: () => deg(116), nPhi: 10, nTh: 10, thick: (u, w) => 0.9 * Math.sin(Math.PI * u) ** 0.4 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       break;
     case "collier": beard([[0, 136], [50, 128], [80, 112], [100, 96]], 0.8, 100, hairM, 148); break;
     case "troisjours": beard([[0, 106], [40, 104], [70, 98], [100, 88]], 0.22, 100, std(hairColor, { roughness: 1, transparent: true, opacity: 0.55 })); break;
@@ -635,7 +642,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
   if (it.oreilles.style) {
     const os = it.oreilles.style;
     const om = os === "diode" ? glow(it.oreilles.color!, 1.1) : metal(it.oreilles.color!, 0.25);
-    const lobe = (s: number) => new THREE.Vector3(s * (HX + 0.1), FACE.earY - 2.1, 0.9);
+    const lobe = (s: number) => new THREE.Vector3(s * (EAR_X + 0.65), FACE.earY - 2.1, 0.9);
     const sides = os === "crayon" || os === "oreillette" ? [1] : [-1, 1];
     for (const s of sides) {
       const l = lobe(s);
@@ -674,7 +681,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
         }
         case "ecarteur": { const r = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.35, 8, 16), om); r.position.copy(l).add(new THREE.Vector3(s * 0.1, -0.3, 0)); r.rotation.y = Math.PI / 2; oreilles.add(r); break; }
         case "crayon": {
-          const p = new THREE.Vector3(s * (HX + 1.1), FACE.earY + 2.6, 0.6);
+          const p = new THREE.Vector3(s * (EAR_X + 1.65), FACE.earY + 2.6, 0.6);
           const c = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 9, 6), std(it.oreilles.color!));
           c.position.copy(p);
           c.rotation.x = Math.PI / 2 - 0.25;
@@ -687,14 +694,14 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
         }
         case "oreillette": {
           const b = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 10), std(it.oreilles.color!, { roughness: 0.3 }));
-          b.position.set(s * (HX + 0.9), FACE.earY, 0.2);
+          b.position.set(s * (EAR_X + 1.45), FACE.earY, 0.2);
           oreilles.add(b);
           const stem = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 3.2, 4, 8), std(it.oreilles.color!, { roughness: 0.3 }));
-          stem.position.set(s * (HX + 0.9), FACE.earY - 2.4, -0.8);
+          stem.position.set(s * (EAR_X + 1.45), FACE.earY - 2.4, -0.8);
           stem.rotation.x = 0.35;
           oreilles.add(stem);
           const led = new THREE.Mesh(new THREE.SphereGeometry(0.3, 6, 6), glow("#ffc700"));
-          led.position.set(s * (HX + 2.1), FACE.earY + 0.2, 0.2);
+          led.position.set(s * (EAR_X + 2.65), FACE.earY + 0.2, 0.2);
           oreilles.add(led);
           break;
         }
@@ -826,11 +833,11 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
         const out = Math.max(1.6, hairTop(Math.PI / 2, Math.PI / 2) + 1.4);
         for (const s of [-1, 1]) {
           const cup = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.8, 2.6, 20), std(it.tete.color2 ?? "#ffc700"));
-          cup.position.set(s * (HX + out), FACE.earY, 0.4);
+          cup.position.set(s * (EAR_X + 0.55 + out), FACE.earY, 0.4);
           cup.rotation.z = Math.PI / 2;
           tete.add(cup);
           const pad = new THREE.Mesh(new THREE.TorusGeometry(3, 0.8, 8, 20), hm);
-          pad.position.set(s * (HX + out - 1), FACE.earY, 0.4);
+          pad.position.set(s * (EAR_X - 0.45 + out), FACE.earY, 0.4);
           pad.rotation.y = Math.PI / 2;
           tete.add(pad);
         }
@@ -929,7 +936,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       case "cache-oreilles": {
         arch(0.7, std("#1a1a1c"));
         const out = Math.max(1.3, hairTop(Math.PI / 2, Math.PI / 2) + 1.2);
-        for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.SphereGeometry(3.6, 14, 12), std(it.tete.color!, { roughness: 1 })); f.position.set(s * (HX + out), FACE.earY, 0.6); f.scale.set(0.7, 1, 1); tete.add(f); }
+        for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.SphereGeometry(3.6, 14, 12), std(it.tete.color!, { roughness: 1 })); f.position.set(s * (EAR_X + 0.55 + out), FACE.earY, 0.6); f.scale.set(0.7, 1, 1); tete.add(f); }
         break;
       }
       case "helice": {

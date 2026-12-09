@@ -62,6 +62,7 @@ export function dressHand(hand: THREE.Mesh, side: number, skin: THREE.Material, 
     const gm = std(gants.color!, { roughness: gs === "dore" ? 0.25 : gs === "nitrile" ? 0.35 : 0.75, metalness: gs === "dore" ? 0.8 : 0 });
     // Le gant enveloppe la main (un peu plus large) et remonte sur le poignet.
     const glove = new THREE.Mesh(handGeometry(side, gs === "isolant" || gs === "soudeur" ? 0.45 : 0.25), gm);
+    glove.userData.base = "glove";
     gG.add(glove);
     const cuffLen = gs === "isolant" ? 9 : gs === "soudeur" ? 8 : gs === "travail" ? 3.6 : gs === "dore" ? 4.5 : 1.6;
     const flare = gs === "isolant" || gs === "soudeur" ? 1.2 : 0.3;
@@ -78,6 +79,7 @@ export function dressHand(hand: THREE.Mesh, side: number, skin: THREE.Material, 
   } else if (gs === "mitaines") {
     // Mitaines : la paume couverte, les doigts nus.
     const m = new THREE.Mesh(handGeometry(side, 0.25, false), std(gants.color!, { roughness: 0.9 }));
+    m.userData.base = "mitaine";
     gG.add(m);
     const cuff = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 2.4, 14, 1, true), std(gants.color2 ?? gants.color!, { roughness: 0.9, side: THREE.DoubleSide }));
     cuff.position.y = -HAND_R;

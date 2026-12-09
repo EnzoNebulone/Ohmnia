@@ -10,6 +10,7 @@ import { buildHead } from "./perso/tete";
 import { BODY_Z, FLOOR, HIP, buildBody } from "./perso/tenue";
 import { dressHand, handGeometry } from "./perso/mains";
 import { stepFx, type Fx } from "./perso/fx";
+import { ARM_L1, ARM_L2, HIDDEN, buildMeshRig, loadPerso, persoReady, poseMeshRig, restBone, type Band, type MeshRig } from "./perso/mesh";
 
 export { BODY_Z, FLOOR, HIP };
 
@@ -21,7 +22,14 @@ export interface Character {
   tag: THREE.Sprite;
   /** Les cosmétiques animés (hélice, étincelles, drone…). */
   fx: Fx[];
+  /** Le vrai modèle (maillage articulé), une fois chargé ; sinon le personnage de secours en primitives. */
+  mesh: MeshRig | null;
+  /** Se résout quand le personnage a son vrai modèle (ou tout de suite s'il ne peut pas l'avoir). */
+  ready: Promise<void>;
 }
+
+/** Distance du poignet au creux de la main (la main en primitives est placée par son centre). */
+const PALM = 4;
 
 /**
  * Repères du personnage, dans son repère local (échelle CHAR_SCALE dans la scène) : la plaque est vers −z,
@@ -92,6 +100,7 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
     const hand = new THREE.Mesh(handGeometry(side), skin);
     dressHand(hand, side, skin, it.mains, it.poignet);
     upper.castShadow = fore.castShadow = hand.castShadow = true;
+    for (const m of [upper, fore, elbow, hand, ...upper.children]) m.userData.base = true;
     root.add(upper, fore, hand);
     const rest = restHand(side);
     arms.push({ shoulder: new THREE.Vector3(side * 15.9, HIP + 38.6, BODY_Z), upper, fore, hand, elbowOut: side, target: rest.clone(), cur: rest.clone() });
@@ -102,7 +111,38 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
   tag.visible = !!name;
   root.add(tag);
   root.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
-  return { root, torso, head: h.head, arms, tag, fx };
+  const c: Character = { root, torso, head: h.head, arms, tag, fx, mesh: null, ready: Promise.resolve() };
+  const upgrade = () => {
+    const g = persoReady();
+    if (!g || c.mesh) return;
+    let glove: THREE.Material | null = null, mitaine: THREE.Material | null = null, collar: { m: THREE.Material; h: number } | null = null;
+    const bands: Band[] = [];
+    root.traverse((o) => {
+      if (o instanceof THREE.Mesh && !o.userData.base && o.visible && o.geometry.userData.band) {
+        bands.push({ m: o.material as THREE.Material, ...o.geometry.userData.band });
+        o.userData.base = "band";
+      }
+      if (o.userData.base === "collar") collar = { m: (o as THREE.Mesh).material as THREE.Material, h: o.userData.h };
+      if (o.userData.base === "glove") glove = (o as THREE.Mesh).material as THREE.Material;
+      if (o.userData.base === "mitaine") mitaine = (o as THREE.Mesh).material as THREE.Material;
+    });
+    // Le personnage de secours s'efface : ses parties de base (peau, haut, manches, pantalon, chaussures) sont
+    // remplacées par le modèle ; les cosmétiques qui y sont accrochés restent.
+    const hide = (o: THREE.Object3D) => {
+      if (o instanceof THREE.Mesh && o.children.length) o.material = HIDDEN;
+      else o.visible = false;
+    };
+    root.traverse((o) => {
+      if (o.userData.base) hide(o);
+      if (o.name === "slot-pantalon") for (const m of o.children) if (!m.userData.keep) hide(m);
+    });
+    c.mesh = buildMeshRig(g, it, { skin, shirt: body.mats.shirt, sleeveUpper: body.sleeves.upper, sleeveFore: body.sleeves.fore, pants: body.mats.pants, shoe: body.mats.shoe, sole: body.mats.sole, pantStyle: body.mats.pantStyle, collar, bands, glove, mitaine }, BODY_Z);
+    root.add(c.mesh.scene);
+    for (const a of arms) a.shoulder.copy(restBone(a.elbowOut < 0 ? "upperarm.L" : "upperarm.R", BODY_Z));
+  };
+  if (persoReady()) upgrade();
+  else c.ready = loadPerso().then(upgrade);
+  return c;
 }
 
 /** Profils (rayon, position le long du segment de −0.5 à 0.5) du bras et de l'avant-bras. */
@@ -122,6 +162,20 @@ function between(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3) {
   m.scale.set(1, len, 1);
   // Le coude (enfant) ne doit pas s'étirer avec le segment ; la manche, si.
   for (const c of m.children) if (c.name === "joint") c.scale.set(1, 1 / len, 1);
+}
+
+const ROOT_Z = new THREE.Vector3(0, 0, BODY_Z);
+/** Coude d'un bras à deux segments (l1, l2) de l'épaule s à la main w, plié vers le point pole. */
+function ik(s: THREE.Vector3, w: THREE.Vector3, l1: number, l2: number, pole: THREE.Vector3): THREE.Vector3 {
+  const d = w.clone().sub(s);
+  const len = Math.min(Math.max(d.length(), Math.abs(l1 - l2) + 0.01), l1 + l2 - 0.01);
+  const dir = d.normalize();
+  const a = (l1 * l1 - l2 * l2 + len * len) / (2 * len);
+  const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  const p = pole.clone().sub(s);
+  const perp = p.sub(dir.clone().multiplyScalar(p.dot(dir)));
+  if (perp.lengthSq() < 1e-6) perp.set(0, -1, 0);
+  return s.clone().addScaledVector(dir, a).addScaledVector(perp.normalize(), h);
 }
 
 /** « stand » : debout, bras le long du corps (accueil, sans table). */
@@ -146,6 +200,7 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
   };
   // La main la plus proche de la pièce à poser travaille ; l'autre reste posée.
   const worker = work && work.x < 0 ? 0 : 1;
+  const poses: Parameters<typeof poseMeshRig>[3] = [];
   c.arms.forEach((a, i) => {
     const sh = shoulderOf(a.shoulder);
     let goal: THREE.Vector3;
@@ -172,6 +227,13 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
     a.cur.lerp(goal, mood === "work" ? 0.07 : mood === "couche" ? 0.2 : 0.05);
     // Coude : au milieu, poussé vers l'extérieur et vers le bas.
     const mid = elbow ?? sh.clone().lerp(a.cur, 0.5).add(mood === "stand" ? new THREE.Vector3(a.elbowOut * 1.5, 0, 1.5) : new THREE.Vector3(a.elbowOut * 7, -6, 4));
+    if (c.mesh) {
+      // Le vrai bras a ses longueurs : coude placé par cinématique inverse, plié du côté indiqué par mid.
+      const e = ik(sh, a.cur, ARM_L1, ARM_L2 + PALM, mid);
+      mid.copy(e);
+      const wrist = e.clone().add(a.cur.clone().sub(e).setLength(ARM_L2));
+      poses.push({ shoulder: sh.clone().sub(ROOT_Z), elbow: e.clone().sub(ROOT_Z), wrist: wrist.sub(ROOT_Z), side: a.elbowOut, handDir: null });
+    }
     between(a.upper, sh, mid);
     between(a.fore, mid, a.cur);
     a.hand.position.copy(a.cur);
@@ -187,6 +249,7 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
   c.head.rotation.y += (yaw - c.head.rotation.y) * 0.1;
   const wantX = Math.max(-0.38, Math.min(0.3, pitch - c.torso.rotation.x)) - (mood === "lost" ? 0.4 : 0);
   c.head.rotation.x += (wantX - c.head.rotation.x) * 0.1;
+  if (c.mesh) poseMeshRig(c.mesh, c.torso, c.head, poses, HIP);
   c.tag.position.y = 90 + Math.sin(t * 2) * 0.6;
   stepFx(c.fx, t);
 }

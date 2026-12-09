@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import * as THREE from "three";
 import { animate, buildCharacter } from "../etabli/opponent";
+import { loadPerso } from "../etabli/perso/mesh";
 import { lookOf, type Look } from "@/content/boutique";
 
 const cache = new Map<string, string>();
@@ -47,7 +48,8 @@ function render(look: Look, zone: Zone): string {
   cam.lookAt(...ZONES[zone].at);
   renderer.render(scene, cam);
   const url = renderer.domElement.toDataURL("image/png");
-  scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); } });
+  // Le vrai modèle partage sa géométrie entre tous les personnages : on ne libère que le reste.
+  scene.traverse((o) => { if (o instanceof THREE.Mesh && !(o instanceof THREE.SkinnedMesh)) o.geometry.dispose(); });
   cache.set(key, url);
   return url;
 }
@@ -56,6 +58,11 @@ export function Portrait({ look, className, zone = "tete" }: { look: Partial<Loo
   const full = lookOf(look);
   const key = JSON.stringify(full);
   const [src, setSrc] = useState<string | null>(() => cache.get(JSON.stringify([full, zone])) ?? null);
-  useEffect(() => { try { setSrc(render(JSON.parse(key), zone)); } catch { setSrc(null); } }, [key, zone]);
+  useEffect(() => {
+    let live = true;
+    // Attendre le vrai modèle avant la vignette (sinon elle montrerait le personnage de secours).
+    loadPerso().then(() => { if (!live) return; try { setSrc(render(JSON.parse(key), zone)); } catch { setSrc(null); } });
+    return () => { live = false; };
+  }, [key, zone]);
   return <span className={`portrait ${className ?? ""}`} aria-hidden="true">{src && <img src={src} alt="" />}</span>;
 }

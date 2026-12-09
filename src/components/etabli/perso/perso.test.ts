@@ -31,7 +31,7 @@ function vertices(c: Character, slot: string, frame: THREE.Object3D): THREE.Vect
 }
 const inEyes = (v: THREE.Vector3) => Math.abs(v.x) < EYE_BOX.x && v.y > EYE_BOX.y0 && v.y < EYE_BOX.y1 && v.z < EYE_BOX.z;
 /** Ce qui se pose sur le haut du corps (buste, cou, tête). */
-const UPPER: SlotPerso[] = ["coupe", "regard", "expression", "visage", "marque", "haut", "tete", "yeux", "oreilles", "cou", "poitrine", "dos", "epaule"];
+const UPPER: SlotPerso[] = ["coupe", "visage", "marque", "haut", "tete", "yeux", "oreilles", "cou", "poitrine", "dos", "epaule"];
 
 describe("personnage : cosmétiques", () => {
   it("chaque emplacement est rangé dans un rayon, chaque article a un emplacement connu", () => {
