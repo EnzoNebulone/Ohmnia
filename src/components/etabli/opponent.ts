@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import { itemFor, lookOf, SLOTS_PERSO, type Item, type Look, type SlotPerso } from "@/content/boutique";
-import { FOOT_DROP, FOOT_SCALE, HEAD_Y, setForme, statureOf, std, type Forme } from "./perso/corps";
+import { FOOT_DROP, FOOT_SCALE, HEAD_Y, setForme, torsoPt, statureOf, std, type Forme } from "./perso/corps";
 import { buildHead } from "./perso/tete";
 import { BODY_Z, FLOOR, HIP, buildBody } from "./perso/tenue";
 import { dressHand, handGeometry } from "./perso/mains";
@@ -240,6 +240,7 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
   const worker = work && work.x < 0 ? 0 : 1;
   const poses: Parameters<typeof poseMeshRig>[3] = [];
   c.arms.forEach((a, i) => {
+    let hipHand: { dir: THREE.Vector3; palm: THREE.Vector3 } | null = null;
     const sh = shoulderOf(a.shoulder);
     let goal: THREE.Vector3;
     let elbow: THREE.Vector3 | null = null;
@@ -251,8 +252,16 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
         elbow = new THREE.Vector3(12, sh.y + 4, sh.z - 8);
       } else {
         // L'autre main sur la hanche, le coude bien sorti : la pose.
-        goal = new THREE.Vector3(-15, HIP + 1, BODY_Z - 4);
-        elbow = sh.clone().lerp(goal, 0.5).add(new THREE.Vector3(-15, -2, -4));
+        // Le poignet se pose sur le flanc, un peu en arrière, à la surface du corps réglé : les doigts
+        // reposent sur la hanche au lieu de s'enfoncer dans le ventre.
+        // La paume se pose à plat sur le flanc (le côté du dessus), doigts vers l'avant : le flanc s'arrondit
+        // vers le ventre, les doigts restent donc hors du corps, quel que soit le réglage de la silhouette.
+        const phi = -Math.PI / 2 + 0.3, y = 5;
+        const p = torsoPt(phi, y, 1.7), n = torsoPt(phi, y, 1).sub(torsoPt(phi, y));
+        const fwd = torsoPt(phi + 0.05, y).sub(torsoPt(phi - 0.05, y)).normalize();
+        goal = inTorso(p.x, p.y, p.z);
+        hipHand = { dir: fwd.applyEuler(c.torso.rotation), palm: n.negate().normalize().applyEuler(c.torso.rotation) };
+        elbow = sh.clone().lerp(goal, 0.5).add(new THREE.Vector3(-15, -2, 2));
       }
     } else if (mood === "won") goal = new THREE.Vector3(a.elbowOut * 24, HIP + 74 + Math.sin(t * 6 + i) * 3, BODY_Z - 6);
     else if (mood === "stand") goal = new THREE.Vector3(a.elbowOut * 18.5, HIP - 15 + Math.sin(t * 1.6 + i) * 0.6, BODY_Z - 1);
@@ -276,6 +285,7 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
     // Sur la table : la paume ne passe jamais sous le plateau, et la main se pose à plat (ou pointe vers la pièce).
     const onTable = mood !== "won" && mood !== "stand" && mood !== "couche";
     let handDir: THREE.Vector3 | null = null, palmDir: THREE.Vector3 | undefined;
+    if (hipHand) { handDir = hipHand.dir; palmDir = hipHand.palm; }
     if (onTable) {
       const flat = a.cur.clone().sub(sh).setY(0).normalize();
       const working = i === worker && !!work && mood === "work";

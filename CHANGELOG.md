@@ -5,7 +5,7 @@
 - **Éditeur de personnage** (`/personnage`) : à la création du profil, on règle son personnage de la tête aux pieds avec des curseurs, sans jamais parler de genre. Visage (largeur, hauteur et forme de la tête, mâchoire, menton, yeux, sourcils, nez, bouche, lèvres, oreilles, cou), corps (silhouette « en sablier » à « en V », corpulence, musculature, taille, carrure, épaules, torse, pectoraux, poitrine, tour de taille, hanches, jambes, pieds) et style (teinte de peau, coupe, couleur des cheveux et des yeux). Chacun féminise ou masculinise son personnage à son gré. Boutons « Au hasard » et « Tout au milieu », double-clic pour remettre un curseur au centre. L'éditeur se rouvre à tout moment depuis le profil ou la boutique.
 - **Un seul modèle qui se déforme** : `perso.glb` porte 31 réglages (cibles MakeHuman, domaine public) mélangés en continu. Le squelette, le gabarit, les vêtements taillés dans le corps, les chaussures et les cosmétiques suivent chaque réglage.
 - Le choix « Silhouette » masculine/féminine disparaît du profil et de la boutique. Inès et Marc, en versus, ont leurs propres réglages.
-- Accueil : le personnage 3D ne déborde plus sur le message de bienvenue, quelle que soit la longueur du pseudo (le titre passe à la ligne avant d'atteindre le personnage).
+- Accueil : le message de bienvenue reste sur une ligne et ne touche plus le personnage 3D ; avec un long pseudo, sa police rétrécit. La main posée sur la hanche du personnage allongé se pose à plat sur le flanc, sans traverser le ventre, quelle que soit la silhouette.
 
 ## 4.34.0 (2026-12-09)
 
