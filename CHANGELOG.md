@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 4.31.1
+
+- **Tableau blanc à main levée** : plus de symboles de composants, le tableau reste un « Paint » à la main (feutre, texte, gomme). Les symboles déjà posés disparaissent.
+- L'aperçu du tableau n'apparaît plus en vue « Mon poste ».
+
 ## 4.31.0
 
 - **Tableau blanc dans l'établi 3D** : un tableau sur pied se trouve à côté de toi (visible en vue « Mon poste »). Clique-le pour écrire dessus en grand. Tu peux dessiner au feutre (noir, rouge, vert, orange, 3 épaisseurs), écrire du texte et poser des symboles (résistance, LED, diode, pile, condensateur, interrupteur, transistor NPN, masse ; R pour les pivoter). La gomme efface un trait entier. Tu peux aussi annuler ou rétablir (Ctrl+Z, Ctrl+Y) et tout effacer.
