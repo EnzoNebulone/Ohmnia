@@ -133,10 +133,12 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
   }
   if (pantStyle === "jupe") {
     // La jupe : un tronc de cône du bassin aux genoux, plissé si color2.
-    const sk = new THREE.Mesh(new THREE.CylinderGeometry(15, 19.5, 34, 24, 1, true), std(pant.color!, { roughness: 0.85, side: THREE.DoubleSide, flatShading: !!pant.color2 }));
-    sk.scale.set(1, 1, 0.78);
-    add3(legsG, sk, 0, HIP - 14, BODY_Z).userData.keep = true;
-    if (pant.color2) add3(legsG, (() => { const h = new THREE.Mesh(new THREE.CylinderGeometry(19.6, 19.6, 1.6, 24, 1, true), std(pant.color2!, { side: THREE.DoubleSide })); h.scale.set(1, 1, 0.78); return h; })(), 0, HIP - 30.5, BODY_Z).userData.keep = true;
+    // Assez profonde pour couvrir les fesses du vrai modèle (le bassin est en arrière du centre du buste).
+    const SKZ = 0.98, SKDZ = 2;
+    const sk = new THREE.Mesh(new THREE.CylinderGeometry(15.5, 19.5, 34, 28, 1, true), std(pant.color!, { roughness: 0.85, side: THREE.DoubleSide, flatShading: !!pant.color2 }));
+    sk.scale.set(1, 1, SKZ);
+    add3(legsG, sk, 0, HIP - 14, BODY_Z + SKDZ).userData.keep = true;
+    if (pant.color2) add3(legsG, (() => { const h = new THREE.Mesh(new THREE.CylinderGeometry(19.6, 19.6, 1.6, 28, 1, true), std(pant.color2!, { side: THREE.DoubleSide })); h.scale.set(1, 1, SKZ); return h; })(), 0, HIP - 30.5, BODY_Z + SKDZ).userData.keep = true;
   }
   legsG.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
 
