@@ -12,7 +12,7 @@ import type { Look, Setup } from "@/content/boutique";
 const CHAR_SCALE = 0.62;
 type Cadre = "perso" | "poste" | "corps" | "dos";
 const CADRES: Record<Cadre, { pos: [number, number, number]; target: [number, number, number] }> = {
-  perso: { pos: [22, 30, -42], target: [0, 10, 53] },
+  perso: { pos: [30, 40, -56], target: [0, 18, 53] },
   poste: { pos: [0, 72, -112], target: [0, 16, 30] },
   // De dos, côté allée : rien ne cache le pantalon, la ceinture et les chaussures.
   corps: { pos: [58, 0, -112], target: [0, -8, 53] },
@@ -63,6 +63,7 @@ export function Apercu({ look, setup, name, cadre, trophees }: { look: Look; set
       const p = buildPoste(s);
       poste = p.root;
       char = buildCharacter(l, n, "Toi");
+      char.tag.visible = false; // le titre de la boutique occupe déjà ce coin
       char.root.scale.setScalar(CHAR_SCALE);
       poste.add(char.root);
       // Le mur des trophées, accroché au décor derrière lui.

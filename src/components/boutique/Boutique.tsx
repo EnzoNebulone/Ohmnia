@@ -57,20 +57,12 @@ export function Boutique() {
 
   return (
     <section className="bq">
-      <header className="pick-head bq-head">
-        <div>
-          <p className="kicker">Boutique · personnalisation</p>
-          <h1>Boutique</h1>
-          <p className="muted">
-            Dépense tes crédits pour ton personnage et ton poste de travail. Tout ce que tu portes se voit dans la simu 3D,
-            et en versus ton adversaire a lui aussi sa tenue et son établi. Clique un article pour l&apos;essayer sur l&apos;aperçu.
-          </p>
-        </div>
-        <div className="bq-bourse"><small>Ta bourse</small><b>{fmtCr(bourse)}</b><Link href="/versus" className="small">Gagner des crédits en versus →</Link></div>
-      </header>
-
       <div className="bq-grid">
         <div className="bq-stage">
+          <div className="bq-title">
+            <p className="kicker">Boutique</p>
+            <h1>Ton personnage, ton poste</h1>
+          </div>
           <Apercu look={vu.l} setup={vu.s} name={progress.profile?.name ?? "Toi"} cadre={rayon === "poste" ? "poste" : CADRE_OF[slot] ?? "perso"} trophees={JSON.stringify(mesTrophees(progress))} />
           <div className="bq-stage-bar">
             {essaye ? (
@@ -83,6 +75,10 @@ export function Boutique() {
         </div>
 
         <div className="bq-shop">
+          <div className="bq-bourse">
+            <span><small>Ta bourse</small><b>{fmtCr(bourse)}</b></span>
+            <Link href="/versus" className="small">Gagner des crédits en versus →</Link>
+          </div>
           <div className="seg bq-rayons" role="tablist">
             {RAYONS.map(({ r, nom }) => (
               <button key={r} role="tab" aria-selected={rayon === r} className={`btn${rayon === r ? " pri" : ""}`} onClick={() => { setRayon(r); setSlot(firstSlot(r)); setEssai(null); }}>
@@ -101,7 +97,7 @@ export function Boutique() {
             {items.map((x) => {
               const own = possede(progress, x.id), on = equipe(x), manque = refusAchat(progress, x.id) === "solde";
               return (
-                <li key={x.id} className={`bq-item r-${x.rarete}${essai === x.id ? " sel" : ""}${on ? " on" : ""}`}>
+                <li key={x.id} title={x.desc} className={`bq-item r-${x.rarete}${essai === x.id ? " sel" : ""}${on ? " on" : ""}`}>
                   <button className="bq-try" onClick={() => setEssai(essai === x.id ? null : x.id)} aria-label={`Essayer ${x.nom}`}>
                     {isPerso(x.slot) ? <Portrait look={{ ...look, [x.slot]: x.id }} className="bq-pic" zone={ZONE_OF[x.slot] ?? "tete"} /> : <Swatch x={x} />}
                     <span className="bq-name">{x.nom}</span>
@@ -112,7 +108,6 @@ export function Boutique() {
                       : own ? <button className="btn" onClick={() => porte(x)}>Équiper</button>
                       : <button className="btn pri" disabled={manque} title={manque ? `Il te manque ${fmtCr(x.prix - bourse)}` : undefined} onClick={() => achete(x)}>{fmtCr(x.prix)}</button>}
                   </div>
-                  {x.desc && <p className="muted small bq-desc">{x.desc}</p>}
                 </li>
               );
             })}

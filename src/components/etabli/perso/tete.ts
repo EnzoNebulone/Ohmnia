@@ -28,7 +28,7 @@ const degKeys = (k: [number, number][]) => { const f = keysPhi(k); return (phi: 
 
 /** Les couvre-chefs qui écrasent la chevelure (les coupes hautes repassent en courte dessous). */
 const HATTED = new Set(["casquette", "envers", "bonnet", "chantier", "chapeau", "couronne", "bob", "beret", "soudure", "haut-de-forme", "bandana", "helice"]);
-const TALL = new Set(["afro", "iroquoise", "brosse", "chignon", "macarons", "pics", "boucles", "banane", "dreads"]);
+const TALL = new Set(["afro", "iroquoise", "brosse", "chignon", "macarons", "pics", "boucles", "banane", "dreads", "herisson", "queue-haute"]);
 
 export function buildHead(it: HeadItems, skin: THREE.Material) {
   const head = new THREE.Group();
@@ -74,8 +74,8 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
   const beardy = ["barbe", "barbe-longue", "viking", "troisjours", "collier"].includes(it.visage.style ?? "");
   const lipM = std("#8a3a2e", { roughness: 0.5 });
   const mouthOff = beardy && it.visage.style !== "troisjours" ? 1.25 : 0.12;
-  const browUp = expr === "etonne" ? 0.9 : 0;
-  const browTilt = expr === "concentre" || expr === "determine" ? -0.32 : expr === "etonne" ? 0.18 : 0.1;
+  const browUp = expr === "etonne" ? 0.9 : expr === "rieur" ? 0.6 : expr === "boude" ? -0.2 : 0;
+  const browTilt = expr === "concentre" || expr === "determine" || expr === "boude" ? -0.32 : expr === "etonne" ? 0.18 : 0.1;
   for (const s of [-1, 1]) {
     const b = onFace(new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 2.3, 4, 8), hairM), s * FACE.eyeX, FACE.browY + browUp, 0.35);
     b.rotateZ(Math.PI / 2 + s * browTilt);
@@ -108,6 +108,14 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       mouth(new THREE.Mesh(new THREE.PlaneGeometry(4.3, 0.16), std("#4a1a16")), 0, 0, FACE.mouthY, 0.1);
       break;
     }
+    case "rieur": {
+      mouth(new THREE.Mesh(new THREE.CircleGeometry(2.8, 20, Math.PI, Math.PI), std("#4a1a16")), 0, 0, FACE.mouthY + 1);
+      mouth(new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.8), std("#f4f2ec")), 0, 0, FACE.mouthY + 0.6);
+      mouth(new THREE.Mesh(new THREE.CircleGeometry(1, 12, Math.PI, Math.PI), std("#d86a78")), 0, 0, FACE.mouthY - 0.6, 0.04);
+      break;
+    }
+    case "bisou": mouth(new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.42, 8, 14), lipM), 0, 0.3); break;
+    case "boude": mouth(new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.42, 6, 14, Math.PI), lipM), 0, 0, FACE.mouthY - 0.8); break;
     default: mouth(new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.45, 6, 14, Math.PI), lipM), Math.PI);
   }
 
@@ -222,6 +230,30 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       }
       break;
     }
+    case "chignon-bas": shell([[0, 50], [35, 53], [60, 64], [95, 80], [140, 106], [180, 112]], 1.3, 0.25); lump(new THREE.SphereGeometry(3.8, 16, 12), headPt(deg(100), Math.PI, 2.8)); break;
+    case "queue-haute": {
+      shell([[0, 50], [35, 53], [60, 64], [95, 80], [140, 106], [180, 112]], 1.3, 0.25);
+      const start = headPt(deg(32), Math.PI, 1.6);
+      lump(new THREE.TorusGeometry(1.7, 0.7, 8, 14), start).rotation.x = 1.2;
+      const end = start.clone().add(new THREE.Vector3(0, -11, 7));
+      along(lump(new THREE.CapsuleGeometry(2.2, 9, 6, 12), start.clone().lerp(end, 0.5)), start, end);
+      break;
+    }
+    case "ondulee": shell(K_LONG, 2.2, 0.35, { extra: (u, phi) => 0.6 * Math.max(0, Math.sin(phi * 9)) * u }); backHair(24, 18, 0.75); break;
+    case "herisson": {
+      shell(K_COURT, 1.4, 0.25);
+      for (let th = 8; th <= 96; th += 11) for (let ph = -180; ph < 180; ph += 360 / Math.max(4, Math.round(14 * Math.sin(deg(th))))) {
+        if (Math.abs(ph) < 70 && th > 40) continue;
+        const base = headPt(deg(th), deg(ph), 1);
+        const n = headN(base);
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(1.1, 3.6, 5), hairM);
+        sp.position.copy(base).addScaledVector(n, 1.8);
+        sp.quaternion.setFromUnitVectors(UP, n);
+        hair.add(sp);
+      }
+      hairTop = () => 4;
+      break;
+    }
     case "chignon": shell(K_COURT, 1.3, 0.25); lump(new THREE.SphereGeometry(4.4, 18, 14), headPt(deg(38), Math.PI, 3.4)); break;
     case "macarons": shell(K_COURT, 1.3, 0.25); for (const s of [-1, 1]) lump(new THREE.SphereGeometry(3.4, 16, 12), headPt(deg(34), s * deg(70), 2.9)); break;
     case "tresse": {
@@ -324,6 +356,19 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       vis.add(new THREE.Mesh(headShell({ phi0: -deg(14), phi1: deg(14), thA: () => deg(127), thB: () => deg(150), nPhi: 8, nTh: 10, thick: (u, w) => 1.4 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       break;
     }
+    case "pointe": {
+      vis.add(new THREE.Mesh(headShell({ phi0: -deg(22), phi1: deg(22), thA: () => deg(128), thB: () => deg(150), nPhi: 10, nTh: 10, thick: (u, w) => 1 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      const a = facePt(0, -9.2, 0.8).p, b = a.clone().add(new THREE.Vector3(0, -4.5, -2.5));
+      const cone = along(new THREE.Mesh(new THREE.ConeGeometry(1.6, a.distanceTo(b), 10), hairM), a, b);
+      cone.quaternion.setFromUnitVectors(UP, a.clone().sub(b).normalize());
+      vis.add(cone);
+      stache(4.2, 0.6);
+      break;
+    }
+    case "rouflaquettes":
+      for (const s of [-1, 1]) vis.add(new THREE.Mesh(headShell({ phi0: s > 0 ? deg(58) : -deg(100), phi1: s > 0 ? deg(100) : -deg(58), thA: () => deg(78), thB: () => deg(128), nPhi: 12, nTh: 12, thick: (u, w) => 1.3 * Math.sin(Math.PI * u) ** 0.4 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      stache(4.4);
+      break;
     case "favoris":
       for (const s of [-1, 1]) vis.add(new THREE.Mesh(headShell({ phi0: s > 0 ? deg(68) : -deg(98), phi1: s > 0 ? deg(98) : -deg(68), thA: () => deg(80), thB: () => deg(116), nPhi: 10, nTh: 10, thick: (u, w) => 0.9 * Math.sin(Math.PI * u) ** 0.4 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       break;
