@@ -2,15 +2,21 @@
 /** Le portrait d'un personnage, rendu une fois en 3D puis gardé en image : la tête, ou la zone de l'article (jambes, taille, pieds). */
 import { useEffect, useState } from "react";
 import * as THREE from "three";
-import { buildCharacter } from "../etabli/opponent";
+import { animate, buildCharacter } from "../etabli/opponent";
 import { lookOf, type Look } from "@/content/boutique";
 
 const cache = new Map<string, string>();
 let renderer: THREE.WebGLRenderer | null = null;
 
-export type Zone = "tete" | "jambes" | "taille" | "pieds";
+export type Zone = "tete" | "buste" | "dos" | "epaule" | "mains" | "poignet" | "aura" | "jambes" | "taille" | "pieds";
 const ZONES: Record<Zone, { pos: [number, number, number]; at: [number, number, number] }> = {
-  tete: { pos: [14, 60, 86 - 62], at: [0, 55, 86] },
+  tete: { pos: [14, 63, 86 - 60], at: [0, 59, 86] },
+  buste: { pos: [16, 46, 86 - 82], at: [0, 38, 86] },
+  dos: { pos: [-20, 46, 86 + 82], at: [0, 34, 86] },
+  epaule: { pos: [42, 68, 86 - 58], at: [9, 55, 86] },
+  mains: { pos: [44, 2, 86 - 40], at: [19, -6, 85] },
+  poignet: { pos: [-46, 9, 86 - 40], at: [-19, 1, 85] },
+  aura: { pos: [80, 30, 86 - 250], at: [0, -2, 86] },
   taille: { pos: [16, 6, 86 - 60], at: [0, 2, 86] },
   jambes: { pos: [26, -28, 86 - 120], at: [0, -40, 86] },
   pieds: { pos: [24, -72, 86 - 52], at: [0, -88, 82] },
@@ -31,9 +37,10 @@ function render(look: Look, zone: Zone): string {
   sun.position.set(20, 40, -40);
   scene.add(sun);
   const c = buildCharacter(look, "", "");
-  c.torso.rotation.x = 0;
   scene.add(c.root);
-  c.arms.forEach((a) => { a.upper.visible = a.fore.visible = a.hand.visible = false; });
+  // Debout, les bras le long du corps : on voit les gants et la montre.
+  for (let i = 0; i < 150; i++) animate(c, i / 60, "stand", null);
+  c.torso.rotation.set(0, 0, 0);
   // Face au personnage (il regarde −z).
   const cam = new THREE.PerspectiveCamera(30, 1, 1, 400);
   cam.position.set(...ZONES[zone].pos);

@@ -8,21 +8,28 @@ import { useMemo, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { Apercu } from "./Apercu";
 import { Portrait, type Zone } from "./Portrait";
-import { ITEM, RARETES, SLOTS_PERSO, SLOTS_POSTE, itemsOf, type Item, type Look, type Setup, type Slot } from "@/content/boutique";
+import { GROUPES, ITEM, RARETES, SLOTS_PERSO, SLOTS_POSTE, itemsOf, type Groupe, type Item, type Look, type Setup, type Slot } from "@/content/boutique";
 import { acheter, equiper, monLook, monSetup, possede, refusAchat } from "@/lib/boutique";
 import { fmtCr, solde } from "@/lib/credits";
 import { dayKey } from "@/lib/progress";
 import { mesTrophees } from "@/lib/mur";
 
-type Rayon = "perso" | "poste";
-/** Où regarder l'article : les jambes pour un pantalon, la taille pour une ceinture, les pieds pour des chaussures. */
-const ZONE_OF: Partial<Record<Slot, Zone>> = { pantalon: "jambes", ceinture: "taille", chaussures: "pieds" };
+type Rayon = Groupe | "poste";
+const RAYONS: { r: Rayon; nom: string }[] = [...GROUPES.map((g) => ({ r: g.groupe as Rayon, nom: g.nom })), { r: "poste", nom: "Poste de travail" }];
+/** Où regarder l'article dans sa vignette : la tête, le buste, le dos, les mains… */
+const ZONE_OF: Partial<Record<Slot, Zone>> = {
+  pantalon: "jambes", ceinture: "taille", chaussures: "pieds", haut: "buste", cou: "buste", poitrine: "buste",
+  dos: "dos", epaule: "epaule", mains: "mains", poignet: "poignet", aura: "aura",
+};
+/** Le cadrage de l'aperçu 3D selon l'emplacement choisi. */
+const CADRE_OF: Partial<Record<Slot, "corps" | "dos">> = { pantalon: "corps", ceinture: "corps", chaussures: "corps", mains: "corps", poignet: "corps", aura: "corps", dos: "dos" };
+const firstSlot = (r: Rayon): Slot => (r === "poste" ? "plaque" : SLOTS_PERSO.find((s) => s.groupe === r)!.slot);
 
 const isPerso = (slot: Slot) => SLOTS_PERSO.some((s) => s.slot === slot);
 
 export function Boutique() {
   const { progress, update, toast } = useProgress();
-  const [rayon, setRayon] = useState<Rayon>("perso");
+  const [rayon, setRayon] = useState<Rayon>("visage");
   const [slot, setSlot] = useState<Slot>("coupe");
   const [essai, setEssai] = useState<string | null>(null);
   const look = monLook(progress), setup = monSetup(progress);
@@ -43,7 +50,7 @@ export function Boutique() {
     setEssai(null);
   };
   const porte = (x: Item) => { update((p) => equiper(p, x.id)); setEssai(null); };
-  const slots = rayon === "perso" ? SLOTS_PERSO : SLOTS_POSTE;
+  const slots = rayon === "poste" ? SLOTS_POSTE : SLOTS_PERSO.filter((s) => s.groupe === rayon);
   const items = itemsOf(slot);
   const nbPossedes = (s: Slot) => itemsOf(s).filter((x) => possede(progress, x.id)).length;
   const essaye = essai ? ITEM[essai] : null;
@@ -64,7 +71,7 @@ export function Boutique() {
 
       <div className="bq-grid">
         <div className="bq-stage">
-          <Apercu look={vu.l} setup={vu.s} name={progress.profile?.name ?? "Toi"} cadre={rayon === "perso" && ZONE_OF[slot] ? "corps" : rayon} trophees={JSON.stringify(mesTrophees(progress))} />
+          <Apercu look={vu.l} setup={vu.s} name={progress.profile?.name ?? "Toi"} cadre={rayon === "poste" ? "poste" : CADRE_OF[slot] ?? "perso"} trophees={JSON.stringify(mesTrophees(progress))} />
           <div className="bq-stage-bar">
             {essaye ? (
               <>
@@ -77,9 +84,9 @@ export function Boutique() {
 
         <div className="bq-shop">
           <div className="seg bq-rayons" role="tablist">
-            {(["perso", "poste"] as const).map((r) => (
-              <button key={r} role="tab" aria-selected={rayon === r} className={`btn${rayon === r ? " pri" : ""}`} onClick={() => { setRayon(r); setSlot(r === "perso" ? "coupe" : "plaque"); setEssai(null); }}>
-                {r === "perso" ? "Personnage" : "Poste de travail"}
+            {RAYONS.map(({ r, nom }) => (
+              <button key={r} role="tab" aria-selected={rayon === r} className={`btn${rayon === r ? " pri" : ""}`} onClick={() => { setRayon(r); setSlot(firstSlot(r)); setEssai(null); }}>
+                {nom}
               </button>
             ))}
           </div>
