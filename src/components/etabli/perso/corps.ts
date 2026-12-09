@@ -7,6 +7,17 @@
  * la tête un groupe posé dans le buste à y = HEAD_Y.
  */
 import * as THREE from "three";
+import { FACE_NX, FACE_NY, FACE_S, FACE_X, FACE_Y, GABARITS, SKULL_NP, SKULL_NT, TORSO_NP, TORSO_NY, TORSO_Y0, TORSO_YS, type Gabarit, type Profil } from "./gabarit";
+export type { Profil } from "./gabarit";
+
+// ─── Le profil actif ─────────────────────────────────────────────────────────────────────────────────────────
+// Toutes les fonctions de surface lisent le gabarit du profil actif (masculin ou féminin). buildCharacter et
+// animate le règlent avant de travailler ; les valeurs exportées ci-dessous (let) suivent ce réglage.
+let G: Gabarit = GABARITS.h;
+let profilActif: Profil = "h";
+let TORSO_RAD = G.TORSO_RAD, SKULL = G.SKULL, SKIN = G.SKIN, FACE_Z = G.FACE_Z;
+export let BONES = G.BONES;
+let HEAD_C = G.HEAD_C, HEAD_EXT = G.HEAD_EXT, EYE = G.EYE;
 
 export const std = (color: THREE.ColorRepresentation, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
 /** Un matériau posé à plat sur une surface (motif, maquillage, logo) : il passe devant sans scintiller. */
@@ -16,51 +27,63 @@ export const glow = (color: THREE.ColorRepresentation, k = 1.2) => std(color, { 
 export const metal = (color: THREE.ColorRepresentation, rough = 0.3) => std(color, { metalness: 0.85, roughness: rough });
 
 // ─── Le buste ───────────────────────────────────────────────────────────────────────────────────────────────
-/** Le buste est un tour (lathe) d'ellipses : largeur ×SX, profondeur ×SZ. */
-export const SX = 1.25, SZ = 0.78;
-/** Profil du buste (rayon, hauteur) : bassin, taille, poitrine, épaules, base du cou. */
-const PROFILE: [number, number][] = [[9.6, -3], [11, 0], [10.7, 9], [11.4, 18], [12.4, 27], [12.7, 33], [12.2, 38], [10.2, 42.5], [6.8, 45.4], [4.7, 46.6]];
-const SPLINE = new THREE.SplineCurve(PROFILE.map(([r, y]) => new THREE.Vector2(r, y)));
-/** Le profil lissé, échantillonné du bas vers le haut. */
-export const TORSO_PTS: THREE.Vector2[] = SPLINE.getPoints(60);
-export const TORSO_TOP = 46.6, TORSO_BOT = -3;
-/** Le rayon du buste à la hauteur y (repère du buste). Sous la taille, il s'évase pour couvrir le bassin (vestes longues). */
-export function R(y: number): number {
-  if (y <= TORSO_PTS[0].y) return Math.max(TORSO_PTS[0].x, 11.8 + Math.max(0, -y) * 0.08);
-  for (let i = 1; i < TORSO_PTS.length; i++) {
-    const a = TORSO_PTS[i - 1], b = TORSO_PTS[i];
-    if (y <= b.y) {
-      const r = a.x + ((y - a.y) / (b.y - a.y || 1)) * (b.x - a.x);
-      return y < 2 ? Math.max(r, 11.8 + Math.max(0, -y) * 0.08) : r;
-    }
-  }
-  return TORSO_PTS[TORSO_PTS.length - 1].x;
-}
 /**
- * Un point du buste : phi = 0 devant (−z), phi > 0 vers +x, phi = π dans le dos. off écarte de la surface.
+ * Le buste est celui du vrai modèle (gabarit.ts) : un rayon horizontal mesuré depuis l'axe, pour chaque hauteur et
+ * chaque direction. SX et SZ ne servent plus qu'aux formes approchées (manteau long, aplomb d'une normale).
  */
-export function torsoPt(phi: number, y: number, off = 0): THREE.Vector3 {
-  const r = R(y) + off;
-  return new THREE.Vector3(r * SX * Math.sin(phi), y, -r * SZ * Math.cos(phi));
+export const SX = 1.25, SZ = 0.82;
+export const TORSO_TOP = 44, TORSO_BOT = -3;
+/** Le rayon du vrai buste en (phi, y) : phi = 0 devant (−z), > 0 vers +x ; y dans le repère du buste. */
+export function torsoRad(phi: number, y: number): number {
+  const fy = Math.max(0, Math.min(TORSO_NY - 1.001, (y - TORSO_Y0) / TORSO_YS));
+  const a = ((((phi / (Math.PI * 2)) % 1) + 1) % 1) * TORSO_NP;
+  const iy = Math.floor(fy), ty = fy - iy, ip = Math.floor(a) % TORSO_NP, tp = a - Math.floor(a), ip2 = (ip + 1) % TORSO_NP;
+  const g = (r: number, c: number) => TORSO_RAD[r * TORSO_NP + c];
+  return (g(iy, ip) * (1 - tp) + g(iy, ip2) * tp) * (1 - ty) + (g(iy + 1, ip) * (1 - tp) + g(iy + 1, ip2) * tp) * ty;
 }
-/** La normale (horizontale) du buste en phi. */
-export function torsoN(phi: number): THREE.Vector3 {
-  return new THREE.Vector3(Math.sin(phi) / SX, 0, -Math.cos(phi) / SZ).normalize();
+/** Un rayon moyen, pour les formes approchées : largeur ≈ R·SX, profondeur ≈ R·SZ. */
+export function R(y: number): number {
+  return ((torsoRad(Math.PI / 2, y) + torsoRad(-Math.PI / 2, y)) / 2 / SX + (torsoRad(0, y) + torsoRad(Math.PI, y)) / 2 / SZ) / 2;
+}
+/** Un point du buste : phi = 0 devant (−z), phi > 0 vers +x, phi = π dans le dos. off écarte de la surface. */
+export function torsoPt(phi: number, y: number, off = 0): THREE.Vector3 {
+  const r = torsoRad(phi, y) + off;
+  return new THREE.Vector3(r * Math.sin(phi), y, -r * Math.cos(phi));
+}
+/** La normale (horizontale) du buste en phi, à la hauteur y. */
+export function torsoN(phi: number, y = 26): THREE.Vector3 {
+  const e = 0.02;
+  const t = torsoPt(phi + e, y).sub(torsoPt(phi - e, y));
+  return new THREE.Vector3(-t.z, 0, t.x).normalize();
 }
 /** L'angle phi du point du buste d'abscisse x, sur la face avant. */
-export const phiOfX = (x: number, y: number, off = 0) => Math.asin(Math.max(-1, Math.min(1, x / ((R(y) + off) * SX))));
+export function phiOfX(x: number, y: number, off = 0): number {
+  let lo = -Math.PI / 2, hi = Math.PI / 2;
+  for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if ((torsoRad(m, y) + off) * Math.sin(m) < x) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
 
-/** Le buste lui-même (la peau ou le haut qui le couvre). */
+/** Le buste lui-même (la peau ou le haut qui le couvre), éventuellement ouvert devant sur phiGap. */
 export function torsoGeometry(off = 0, y0 = TORSO_BOT, y1 = TORSO_TOP, phiGap = 0): THREE.BufferGeometry {
-  const pts: THREE.Vector2[] = [];
-  const n = Math.max(4, Math.round((y1 - y0) / 1.2));
-  for (let i = 0; i <= n; i++) {
-    const y = y0 + ((y1 - y0) * i) / n;
-    pts.push(new THREE.Vector2(R(y) + off, y));
+  const ny = Math.max(4, Math.round((y1 - y0) / 1.2)), np = 48;
+  const pos: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= ny; j++) {
+    const y = y0 + ((y1 - y0) * j) / ny;
+    for (let i = 0; i <= np; i++) {
+      const p = torsoPt(phiGap / 2 + ((Math.PI * 2 - phiGap) * i) / np, y, off);
+      pos.push(p.x, p.y, p.z);
+    }
   }
-  // Le tour de three place phi = 0 vers +z : on centre l'ouverture éventuelle sur le devant (−z, phi = π).
-  const g = new THREE.LatheGeometry(pts, 40, Math.PI + phiGap / 2, Math.PI * 2 - phiGap);
-  g.scale(SX, 1, SZ);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < np; i++) {
+    const a = j * (np + 1) + i, b = a + 1, c = a + np + 1, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  // Sur le vrai modèle, cette bande est refaite à partir du maillage (perso/mesh.ts).
+  g.userData.band = { off, y0, y1, phiGap };
   return g;
 }
 
@@ -106,35 +129,100 @@ export function torsoTube(path: [number, number][], off: number, radius: number,
   return new THREE.TubeGeometry(curve, path.length * 8, radius, 6, closed);
 }
 
-/** Les épaules : deux rondeurs posées au sommet du buste, sous lesquelles partent les bras. */
-export const SHOULDER = { x: 15.2, y: 38.4, r: 4.9 };
-/** Le cou, dans le repère du buste. */
-export const NECK = { r: 4.4, y0: 43, y1: 54 };
+/** Les épaules : la tête de l'os du bras, dans le repère du buste. */
+export let SHOULDER = { x: 0, y: 0, r: 4.6 };
+/** L'encolure d'un haut, dans le repère du buste : basse devant (phi = 0), haute derrière, comme sur un vrai cou. */
+export const neckY = (phi: number) => 42.4 - 2.2 * Math.cos(phi);
+/** Le cou, dans le repère du buste (son axe est un peu en arrière du centre). */
+export const NECK = { r: 5.1, y0: 40, y1: 54, z: 1.2 };
 /** Le centre de la tête, dans le repère du buste. */
-export const HEAD_Y = 55.5;
+export let HEAD_Y = 0, HEAD_Z = 0;
 
 // ─── La tête ────────────────────────────────────────────────────────────────────────────────────────────────
-/** La tête est un ellipsoïde : demi-largeur HX, demi-hauteur HY, demi-profondeur HZ. */
-export const HX = 9.4, HY = 10.6, HZ = 9.8;
-/** Les repères du visage, dans le repère de la tête. */
-export const FACE = { eyeX: 3.6, eyeY: 1.0, eyeR: 1.75, browY: 4.0, noseY: -1.6, mouthY: -4.9, earY: 0.2 };
+/** Le rayon du crâne (lissé : sans le nez ni les oreilles) depuis le centre de la tête, en (theta, phi). */
+export function skullR(theta: number, phi: number, field: number[] = SKULL): number {
+  const ft = Math.max(0, Math.min(SKULL_NT - 1.001, (theta / Math.PI) * (SKULL_NT - 1)));
+  const a = ((((phi / (Math.PI * 2)) % 1) + 1) % 1) * SKULL_NP;
+  const it = Math.floor(ft), tt = ft - it, ip = Math.floor(a) % SKULL_NP, tp = a - Math.floor(a), ip2 = (ip + 1) % SKULL_NP;
+  const g = (r: number, c: number) => field[r * SKULL_NP + c];
+  return (g(it, ip) * (1 - tp) + g(it, ip2) * tp) * (1 - tt) + (g(it + 1, ip) * (1 - tp) + g(it + 1, ip2) * tp) * tt;
+}
+/** Les demi-axes approchés de la tête (crâne lissé) : largeur, hauteur, profondeur. */
+export let HX = 0, HY = 0, HZ = 0;
+/** La demi-largeur aux oreilles (boucles, casques audio). */
+export let EAR_X = 0;
+/** Les repères du visage, dans le repère de la tête (ceux du vrai modèle). */
+export let FACE = { eyeX: 0, eyeY: 0, eyeR: 1.15, browY: 0, noseY: 0, mouthY: 0, earY: 0 };
+/** Règle le profil actif (sans effet s'il l'est déjà). */
+export function setProfil(p: Profil) {
+  if (p === profilActif && HX) return;
+  profilActif = p;
+  G = GABARITS[p];
+  ({ TORSO_RAD, SKULL, SKIN, FACE_Z, BONES, HEAD_C, HEAD_EXT, EYE } = G);
+  SHOULDER = { x: Math.abs(BONES["upperarm.R"][0]) - 2.6, y: BONES["upperarm.R"][1] - 4, r: 4.6 };
+  HEAD_Y = HEAD_C[1] - 4; HEAD_Z = HEAD_C[2];
+  HX = skullR(Math.PI / 2, Math.PI / 2); HY = skullR(0, 0); HZ = skullR(Math.PI / 2, 0);
+  EAR_X = HEAD_EXT[0] - 0.6;
+  FACE = { eyeX: EYE[0], eyeY: EYE[1], eyeR: 1.15, browY: EYE[1] + 2.1, noseY: EYE[1] - 3.2, mouthY: EYE[1] - 6.3, earY: EYE[1] - 0.6 };
+}
+export const profil = () => profilActif;
+setProfil("h");
 /** Plus bas que cette hauteur, rien (cheveux, couvre-chef) ne doit passer devant les yeux. */
-export const EYE_CLEAR_Y = 3.9;
+export const EYE_CLEAR_Y = 3.4;
 
-/** Un point de la tête : theta depuis le sommet (0) jusqu'au menton (π), phi = 0 devant (−z), > 0 vers +x. */
+const dirOf = (theta: number, phi: number) => new THREE.Vector3(Math.sin(theta) * Math.sin(phi), Math.cos(theta), -Math.sin(theta) * Math.cos(phi));
+const angOf = (x: number, y: number, z: number) => { const r = Math.hypot(x, y, z) || 1; return { r, theta: Math.acos(Math.max(-1, Math.min(1, y / r))), phi: Math.atan2(x, -z) }; };
+/** La fonction implicite de la tête : < 1 dedans, 1 sur le crâne. */
+export function headF(x: number, y: number, z: number): number {
+  const { r, theta, phi } = angOf(x, y, z);
+  return (r / skullR(theta, phi)) ** 2;
+}
+/** Un point du crâne : theta depuis le sommet (0) jusqu'au menton (π), phi = 0 devant (−z), > 0 vers +x. */
 export function headPt(theta: number, phi: number, off = 0): THREE.Vector3 {
-  return new THREE.Vector3((HX + off) * Math.sin(theta) * Math.sin(phi), (HY + off) * Math.cos(theta), -(HZ + off) * Math.sin(theta) * Math.cos(phi));
+  return dirOf(theta, phi).multiplyScalar(skullR(theta, phi) + off);
 }
-/** La normale de la tête en un point de sa surface. */
+/** La normale de la tête en un point de sa surface (gradient de headF). */
 export function headN(p: THREE.Vector3): THREE.Vector3 {
-  return new THREE.Vector3(p.x / (HX * HX), p.y / (HY * HY), p.z / (HZ * HZ)).normalize();
+  const e = 0.05, f = headF(p.x, p.y, p.z);
+  return new THREE.Vector3(headF(p.x + e, p.y, p.z) - f, headF(p.x, p.y + e, p.z) - f, headF(p.x, p.y, p.z + e) - f).normalize();
 }
-/** Le point du visage d'abscisse x et de hauteur y (sur le devant), décollé de off le long de la normale. */
+/** La profondeur de la vraie peau du visage en (x, y), ou null hors du visage. */
+function faceZ(x: number, y: number): number | null {
+  const fx = (x + FACE_X) / FACE_S, fy = (y + FACE_Y) / FACE_S;
+  if (fx < 0 || fy < 0 || fx > FACE_NX - 1.001 || fy > FACE_NY - 1.001) return null;
+  const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+  const g = (c: number, r: number) => FACE_Z[r * FACE_NX + c];
+  const v = [g(ix, iy), g(ix + 1, iy), g(ix, iy + 1), g(ix + 1, iy + 1)];
+  if (v.some((z) => z > 50)) return null;
+  return (v[0] * (1 - tx) + v[1] * tx) * (1 - ty) + (v[2] * (1 - tx) + v[3] * tx) * ty;
+}
+/** Le point de la peau du visage d'abscisse x et de hauteur y (devant), décollé de off le long de la normale. */
 export function facePt(x: number, y: number, off = 0): { p: THREE.Vector3; n: THREE.Vector3 } {
-  const k = Math.max(0, 1 - (x / HX) ** 2 - (y / HY) ** 2);
-  const s = new THREE.Vector3(x, y, -HZ * Math.sqrt(k));
-  const n = headN(s);
-  return { p: s.addScaledVector(n, off), n };
+  const z = faceZ(x, y);
+  if (z === null) {
+    // Hors du visage : sur le crâne, dans la direction (x, y) vue de face.
+    const th = Math.acos(Math.max(-1, Math.min(1, y / HY)));
+    const ph = Math.asin(Math.max(-1, Math.min(1, x / (HX * Math.sin(th) || 1))));
+    const p = headPt(th, ph);
+    const n = headN(p);
+    return { p: p.addScaledVector(n, off), n };
+  }
+  const e = 0.3;
+  const hx = ((faceZ(x + e, y) ?? z) - (faceZ(x - e, y) ?? z)) / (2 * e), hy = ((faceZ(x, y + e) ?? z) - (faceZ(x, y - e) ?? z)) / (2 * e);
+  const n = new THREE.Vector3(hx, hy, -1).normalize();
+  return { p: new THREE.Vector3(x, y, z).addScaledVector(n, off), n };
+}
+/** Le crâne lui-même (pour le personnage de secours, avant le chargement du vrai modèle). */
+export function skullGeometry(): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, 48, 34);
+  const pos = g.getAttribute("position");
+  for (let i = 0; i < pos.count; i++) {
+    const { theta, phi } = angOf(pos.getX(i), pos.getY(i), pos.getZ(i));
+    const p = headPt(theta, phi);
+    pos.setXYZ(i, p.x, p.y, p.z);
+  }
+  g.computeVertexNormals();
+  return g;
 }
 const Y_UP = new THREE.Vector3(0, 1, 0);
 /**
@@ -168,6 +256,8 @@ export function headShell(o: {
   thA?: (phi: number) => number; thB: (phi: number) => number;
   thick: (u: number, w: number, phi: number, theta: number) => number;
   nPhi?: number; nTh?: number; clampY?: number;
+  /** Collée à la peau (favoris, barbe) plutôt qu'au crâne lissé. */
+  skin?: boolean;
 }): THREE.BufferGeometry {
   const phi0 = o.phi0 ?? -Math.PI, phi1 = o.phi1 ?? Math.PI, nPhi = o.nPhi ?? 64, nTh = o.nTh ?? 20;
   const pos: number[] = [], idx: number[] = [];
@@ -176,7 +266,7 @@ export function headShell(o: {
     const a = o.thA ? o.thA(phi) : 0, b = o.thB(phi);
     for (let j = 0; j <= nTh; j++) {
       const u = j / nTh, th = a + (b - a) * u;
-      const p = headPt(th, phi, o.thick(u, w, phi, th));
+      const p = o.skin ? headPt(th, phi, o.thick(u, w, phi, th) + skullR(th, phi, SKIN) - skullR(th, phi)) : headPt(th, phi, o.thick(u, w, phi, th));
       if (o.clampY !== undefined && p.y > o.clampY) p.y = o.clampY + (p.y - o.clampY) * 0.08;
       pos.push(p.x, p.y, p.z);
     }
@@ -219,12 +309,12 @@ export const deg = (d: number) => (d * Math.PI) / 180;
 /** Vrai si le point (repère du buste) est dans le buste, le cou ou la tête. Le buste est supposé droit. */
 export function insideUpperBody(p: THREE.Vector3, margin = 0.05): boolean {
   if (p.y >= TORSO_BOT && p.y <= TORSO_TOP) {
-    const r = R(p.y);
-    if ((p.x / (r * SX)) ** 2 + (p.z / (r * SZ)) ** 2 < 1 - margin / r) return true;
+    const phi = Math.atan2(p.x, -p.z);
+    if (Math.hypot(p.x, p.z) < torsoRad(phi, p.y) - margin) return true;
   }
-  if (p.y >= NECK.y0 && p.y <= NECK.y1 && Math.hypot(p.x, p.z) < NECK.r - margin) return true;
-  const h = p.clone().sub(new THREE.Vector3(0, HEAD_Y, 0));
-  if ((h.x / HX) ** 2 + (h.y / HY) ** 2 + (h.z / HZ) ** 2 < 1 - margin / HY) return true;
+  if (p.y >= NECK.y0 && p.y <= NECK.y1 && Math.hypot(p.x, p.z - NECK.z) < NECK.r - margin) return true;
+  const h = p.clone().sub(new THREE.Vector3(0, HEAD_Y, HEAD_Z));
+  if (headF(h.x, h.y, h.z) < 1 - margin / HY) return true;
   for (const s of [-1, 1]) if (p.distanceTo(new THREE.Vector3(s * SHOULDER.x, SHOULDER.y, 0)) < SHOULDER.r - margin) return true;
   return false;
 }

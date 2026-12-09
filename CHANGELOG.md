@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 4.33.0 (2026-12-09)
+
+- Boutique en plein écran : tout tient dans la fenêtre, seule la grille d'articles défile. Cartes plus compactes (6 par ligne), titre posé sur l'aperçu, bourse en bandeau.
+- Aperçu plus large : on voit le personnage en entier, sans l'étiquette de nom.
+- Personnage plus humain : tête sculptée (mâchoire et menton), yeux en amande avec paupières et cils, sourcils effilés, vrai nez, lèvres, oreilles dessinées ; bras galbés, mains avec doigts et pouce, cuisses et mollets, bassin et chaussures arrondis. Gants, moustaches et grande barbe refaits pour suivre ces formes.
+- **Vrai modèle humain** : le personnage est maintenant un maillage réaliste articulé (MakeHuman, domaine public) avec un squelette animé (buste, tête, bras, mâchoire, coins de la bouche, sourcils). Les vêtements de base (haut, col, manches, pantalon, gants, vestes, rayures, tablier) sont taillés dans le corps lui-même et suivent ses mouvements ; chaussures, coiffures, couvre-chefs, lunettes, barbes et accessoires sont recalés sur ses vraies mesures. Les iris prennent la couleur choisie. Le personnage en primitives reste en secours le temps du chargement.
+- **Deux silhouettes** : masculine (épaules larges, carrure en V) ou féminine (taille marquée, hanches, poitrine). Elle se choisit à l'inscription et se change à tout moment dans le profil ou dans la boutique (« Silhouette », gratuite). Chaque silhouette a son propre corps et son propre gabarit ; vêtements et cosmétiques se recalent dessus. Sur la silhouette féminine, le tissu tombe de la poitrine au lieu d'en suivre le pli. Inès, en versus, a la silhouette féminine.
+- **Barbes refaites** : elles sont taillées dans la peau du visage, comme un vêtement, et suivent la mâchoire, le menton et le dessous de la mâchoire jusqu'au pli du cou. Le contour est net et se fond dans la peau, les lèvres restent dégagées, et la barbe suit la bouche quand elle s'ouvre.
+- **Compagnons d'épaule retirés** de la boutique et du personnage.
+- 120 nouveaux cosmétiques (477 articles) dans chaque catégorie : coupes hérisson, chignon bas, queue haute, longue ondulée ; expressions rieur, bisou, boudeur ; barbiche et rouflaquettes ; nouvelles couleurs de cheveux et d'yeux, hauts, bas, ceintures, chaussures, gants, couvre-chefs, lunettes, boucles, cou, poitrine, poignet, dos, effets, plaques, tapis et tables.
+
 ## 4.32.0
 
 - **Personnage refait** : un buste galbé avec de vraies épaules, un cou, une tête ovale, des yeux avec iris, pupille et reflet. Le modèle est construit sur un gabarit qui sert de repère à chaque cosmétique : tout se pose sur la surface du corps au lieu de le traverser.

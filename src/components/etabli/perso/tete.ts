@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import type { Item } from "@/content/boutique";
-import { EYE_CLEAR_Y, FACE, HEAD_Y, HX, HY, HZ, decal, deg, facePt, glow, headN, headPt, headShell, keysPhi, metal, onFace, orient, std, torsoPatch } from "./corps";
+import { EAR_X, EYE_CLEAR_Y, FACE, HEAD_Y, HEAD_Z, HX, HY, HZ, decal, skullGeometry, deg, facePt, glow, headN, headPt, headShell, keysPhi, metal, onFace, orient, std, torsoPatch } from "./corps";
 import type { Fx } from "./fx";
 
 export interface HeadItems { coupe: Item; cheveux: Item; peau: Item; regard: Item; expression: Item; visage: Item; marque: Item; yeux: Item; tete: Item; oreilles: Item }
@@ -28,11 +28,11 @@ const degKeys = (k: [number, number][]) => { const f = keysPhi(k); return (phi: 
 
 /** Les couvre-chefs qui écrasent la chevelure (les coupes hautes repassent en courte dessous). */
 const HATTED = new Set(["casquette", "envers", "bonnet", "chantier", "chapeau", "couronne", "bob", "beret", "soudure", "haut-de-forme", "bandana", "helice"]);
-const TALL = new Set(["afro", "iroquoise", "brosse", "chignon", "macarons", "pics", "boucles", "banane", "dreads"]);
+const TALL = new Set(["afro", "iroquoise", "brosse", "chignon", "macarons", "pics", "boucles", "banane", "dreads", "herisson", "queue-haute"]);
 
 export function buildHead(it: HeadItems, skin: THREE.Material) {
   const head = new THREE.Group();
-  head.position.set(0, HEAD_Y, 0);
+  head.position.set(0, HEAD_Y, HEAD_Z);
   const torsoHair = new THREE.Group();
   const fx: Fx[] = [];
   const hairColor = it.cheveux.color ?? "#3a2a1a";
@@ -40,75 +40,176 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
   const slot = (name: string) => { const g = new THREE.Group(); g.name = `slot-${name}`; head.add(g); return g; };
   const put = (g: THREE.Object3D, m: THREE.Mesh, x = 0, y = 0, z = 0) => { m.position.set(x, y, z); g.add(m); return m; };
 
-  // ── Le crâne, les oreilles, le nez ──
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), skin);
-  skull.scale.set(HX, HY, HZ);
+  // ── Le crâne sculpté, les oreilles, le nez ──
+  const skinHex = new THREE.Color(it.peau.color ?? "#e0b896");
+  const shade = (k: number, to = "#5a2a22") => std(skinHex.clone().lerp(new THREE.Color(to), k), { roughness: 0.6 });
+  const skull = new THREE.Mesh(skullGeometry(), skin);
   skull.castShadow = true;
+  skull.userData.base = true;
   head.add(skull);
+  const innerEar = shade(0.28);
   for (const s of [-1, 1]) {
-    const ear = put(head, new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), skin), s * (HX - 0.3), FACE.earY, 0.6);
-    ear.scale.set(0.9, 2.3, 1.7);
+    // L'oreille : une coque aplatie, inclinée vers l'arrière, avec son creux plus sombre.
+    const ear = new THREE.Group();
+    ear.position.set(s * EAR_X, FACE.earY, 0.9);
+    ear.rotation.set(0, s * 0.35, s * -0.12);
+    const shellE = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), skin);
+    shellE.scale.set(0.55, 2.45, 1.45);
+    const lobeE = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 8), skin);
+    lobeE.position.set(0, -1.9, -0.2);
+    lobeE.scale.set(0.7, 1, 0.9);
+    const hollow = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), innerEar);
+    hollow.position.set(s * 0.32, 0.25, -0.15);
+    hollow.scale.set(0.3, 1.6, 0.85);
+    ear.add(shellE, lobeE, hollow);
+    ear.userData.base = true;
+    head.add(ear);
   }
-  const nose = onFace(new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), skin), 0, FACE.noseY, 0.55);
-  nose.scale.set(1.25, 1.5, 1.3);
-  head.add(nose);
+  // Le nez : l'arête part d'entre les yeux, la pointe et les ailes se posent au-dessus de la bouche.
+  const noseG = new THREE.Group();
+  noseG.userData.base = true;
+  head.add(noseG);
+  {
+    // Un seul volume : étroit à l'arête, plus large et plus saillant vers la pointe.
+    const top = FACE.eyeY - 0.1, bot = FACE.noseY - 1.0, hh = (top - bot) / 2;
+    const g = new THREE.SphereGeometry(1, 20, 16);
+    const pos = g.getAttribute("position");
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const d = (1 - y) / 2; // 0 en haut, 1 en bas
+      const bulb = Math.exp(-(((d - 0.82) / 0.16) ** 2));
+      pos.setXYZ(i, x * (0.42 + 0.5 * d + 0.35 * bulb), y * hh, z * (0.35 + 0.75 * d ** 1.4 + 0.25 * bulb));
+    }
+    g.computeVertexNormals();
+    const nose = onFace(new THREE.Mesh(g, skin), 0, (top + bot) / 2, -0.15);
+    nose.castShadow = true;
+    noseG.add(nose);
+  }
+  for (const s of [-1, 1]) {
+    const wing = onFace(new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8), skin), s * 0.8, FACE.noseY - 0.75, -0.05);
+    wing.scale.set(0.9, 0.75, 0.8);
+    noseG.add(wing);
+    const nostril = onFace(new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), shade(0.6, "#1a0a08")), s * 0.42, FACE.noseY - 1.05, 0.2);
+    nostril.scale.set(1.2, 0.6, 0.6);
+    noseG.add(nostril);
+  }
 
-  // ── Les yeux (blanc, iris de la couleur choisie, pupille, reflet) ──
+  // ── Les yeux : globe en amande, iris de la couleur choisie, pupille, reflet, paupières et cils ──
   const regard = slot("regard");
+  regard.userData.base = true;
   const irisM = std(it.regard.color ?? "#5a3a22", { roughness: 0.35, ...(it.regard.style === "lumineux" ? { emissive: it.regard.color!, emissiveIntensity: 0.9 } : {}) });
-  const white = std("#f4f2ec", { roughness: 0.3 });
+  const white = std("#ece8e0", { roughness: 0.3 });
   const black = std("#0f0f10", { roughness: 0.2 });
+  const lashM = std(new THREE.Color(hairColor).lerp(new THREE.Color("#0f0f10"), 0.6), { roughness: 0.8 });
+  const lidM = shade(0.06);
+  const ER = FACE.eyeR;
   for (const s of [-1, 1]) {
     const x = s * FACE.eyeX, y = FACE.eyeY;
-    const w = onFace(new THREE.Mesh(new THREE.SphereGeometry(FACE.eyeR, 18, 14), white), x, y, -0.3);
-    w.scale.set(1, 1.12, 0.42);
+    const w = onFace(new THREE.Mesh(new THREE.SphereGeometry(ER, 20, 14), white), x, y, -0.45);
+    w.scale.set(1.25, 0.82, 0.5);
     regard.add(w);
-    regard.add(onFace(new THREE.Mesh(new THREE.CircleGeometry(1.0, 20), irisM), x + s * 0.12, y - 0.1, 0.46));
-    regard.add(onFace(new THREE.Mesh(new THREE.CircleGeometry(0.48, 16), black), x + s * 0.12, y - 0.1, 0.48));
-    regard.add(onFace(new THREE.Mesh(new THREE.CircleGeometry(0.3, 10), std("#ffffff", { emissive: "#ffffff", emissiveIntensity: 0.6 })), x + s * 0.12 + 0.4, y + 0.35, 0.5));
+    regard.add(onFace(new THREE.Mesh(new THREE.CircleGeometry(0.66, 22), irisM), x, y - 0.05, 0.13));
+    regard.add(onFace(new THREE.Mesh(new THREE.CircleGeometry(0.3, 16), black), x, y - 0.05, 0.15));
+    regard.add(onFace(new THREE.Mesh(new THREE.CircleGeometry(0.14, 8), std("#ffffff", { emissive: "#ffffff", emissiveIntensity: 0.5 })), x + 0.22, y + 0.2, 0.17));
+    // La paupière supérieure couvre le haut du globe, la ligne des cils la souligne.
+    const lid = onFace(new THREE.Mesh(new THREE.SphereGeometry(ER * 1.08, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.36), lidM), x, y - 0.05, -0.45);
+    lid.scale.set(1.25, 0.9, 0.56);
+    lid.rotateX(-Math.PI / 2);
+    regard.add(lid);
+    const arc = (y0: number, bulge: number, off: number, r: number, m: THREE.Material) => {
+      const pts: THREE.Vector3[] = [];
+      for (let k = 0; k <= 8; k++) {
+        const u = k / 8 * 2 - 1;
+        pts.push(facePt(x + u * ER * 1.3, y0 + bulge * (1 - u * u) + (s * u > 0 ? 0.08 : 0), off).p);
+      }
+      regard.add(new THREE.Mesh(tube(pts, r, false, 5), m));
+    };
+    arc(y + 0.02, 1.0, 0.1, 0.13, lashM);
+    arc(y - 0.04, -0.92, 0.02, 0.08, shade(0.15));
   }
 
-  // ── L'expression : sourcils et bouche ──
+  // ── L'expression : sourcils et lèvres ──
   const expr = it.expression.style ?? "sourire";
   const exprG = slot("expression");
   const beardy = ["barbe", "barbe-longue", "viking", "troisjours", "collier"].includes(it.visage.style ?? "");
-  const lipM = std("#8a3a2e", { roughness: 0.5 });
-  const mouthOff = beardy && it.visage.style !== "troisjours" ? 1.25 : 0.12;
-  const browUp = expr === "etonne" ? 0.9 : 0;
-  const browTilt = expr === "concentre" || expr === "determine" ? -0.32 : expr === "etonne" ? 0.18 : 0.1;
+  const lipM = std(skinHex.clone().lerp(new THREE.Color("#9a3a3a"), 0.5), { roughness: 0.45 });
+  const lipDark = std(skinHex.clone().lerp(new THREE.Color("#5a1a18"), 0.6), { roughness: 0.6 });
+  const mouthOff = beardy && it.visage.style !== "troisjours" ? 1.0 : 0.05;
+  const browUp = expr === "etonne" ? 0.8 : expr === "rieur" ? 0.4 : expr === "boude" ? -0.2 : 0;
+  const browTilt = expr === "concentre" || expr === "determine" || expr === "boude" ? -0.7 : expr === "etonne" ? 0.3 : 0.15;
   for (const s of [-1, 1]) {
-    const b = onFace(new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 2.3, 4, 8), hairM), s * FACE.eyeX, FACE.browY + browUp, 0.35);
-    b.rotateZ(Math.PI / 2 + s * browTilt);
-    exprG.add(b);
+    // Le sourcil suit l'arcade : plus épais côté nez, effilé vers la tempe.
+    const pts: THREE.Vector3[] = [];
+    for (let k = 0; k <= 8; k++) {
+      const u = k / 8;
+      pts.push(facePt(s * (FACE.eyeX - 1.6 + u * 3.4), FACE.browY + browUp + Math.sin(u * Math.PI) * 0.45 + (0.5 - u) * browTilt, 0.12).p);
+    }
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.3, 6);
+    const pos = g.getAttribute("position");
+    const cen = new THREE.CatmullRomCurve3(pts);
+    for (let i = 0; i < pos.count; i++) {
+      const v = new THREE.Vector3().fromBufferAttribute(pos as THREE.BufferAttribute, i);
+      const t = Math.floor(i / 7) / 16;
+      const c = cen.getPoint(t);
+      v.sub(c).multiplyScalar(1.35 - t * 0.7).add(c);
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    g.computeVertexNormals();
+    exprG.add(new THREE.Mesh(g, hairM));
   }
-  const mouth = (m: THREE.Mesh, rot = 0, x = 0, y = FACE.mouthY, dz = 0) => exprG.add(onFace(m, x, y, mouthOff + dz).rotateZ(rot));
+  /**
+   * Les lèvres : deux bourrelets qui suivent le visage. smile > 0 relève les coins, open écarte les lèvres,
+   * w est la largeur, tilt relève un seul coin (sourire en coin).
+   */
+  const MY = FACE.mouthY;
+  const lips = (o: { smile?: number; open?: number; w?: number; tilt?: number; teeth?: boolean; tongue?: boolean; pout?: number } = {}) => {
+    const lipG = new THREE.Group();
+    lipG.userData.base = true;
+    exprG.add(lipG);
+    const smile = o.smile ?? 0, open = o.open ?? 0, w = o.w ?? 4.6, tilt = o.tilt ?? 0, pout = o.pout ?? 0;
+    const line = (dy: number, sag: number, n = 10) => {
+      const pts: THREE.Vector3[] = [];
+      for (let k = 0; k <= n; k++) {
+        const u = (k / n) * 2 - 1;
+        const y = MY + dy * (1 - u * u * 0.85) + smile * u * u + tilt * Math.max(0, u) ** 2 + sag * (1 - u * u);
+        pts.push(facePt(u * w / 2, y, mouthOff + 0.15 * (1 - u * u) + pout * (1 - u * u)).p);
+      }
+      return pts;
+    };
+    if (open > 0) {
+      // L'intérieur de la bouche, les dents du haut, la langue.
+      const sh = new THREE.Shape();
+      const n = 16;
+      for (let k = 0; k <= n; k++) { const u = (k / n) * 2 - 1; const x = u * w / 2 * 0.92; const y = smile * u * u + tilt * Math.max(0, u) ** 2 + open * 0.5 * (1 - u * u); k ? sh.lineTo(x, y) : sh.moveTo(x, y); }
+      for (let k = n; k >= 0; k--) { const u = (k / n) * 2 - 1; const x = u * w / 2 * 0.92; sh.lineTo(x, smile * u * u + tilt * Math.max(0, u) ** 2 - open * (1 - u * u)); }
+      lipG.add(onFace(new THREE.Mesh(new THREE.ShapeGeometry(sh), decal("#3a1210", { roughness: 0.9 })), 0, MY, mouthOff + 0.05));
+      if (o.teeth) {
+        const tw = w * 0.72;
+        const t = onFace(new THREE.Mesh(new THREE.PlaneGeometry(tw, Math.min(0.75, open * 0.55)), decal("#f0ece2", { roughness: 0.3 })), 0, MY + open * 0.42 - Math.min(0.75, open * 0.55) / 2 + smile * 0.15, mouthOff + 0.09);
+        lipG.add(t);
+      }
+      if (o.tongue) {
+        const tg = new THREE.SphereGeometry(1, 12, 8);
+        tg.scale(1.2, 0.9, 0.45);
+        lipG.add(onFace(new THREE.Mesh(tg, std("#c8606a", { roughness: 0.5 })), 0, MY - open * 0.7, mouthOff + 0.15));
+      }
+    }
+    lipG.add(new THREE.Mesh(tube(line(open * 0.5 + 0.28, 0.06), 0.3, false, 6), lipM));
+    lipG.add(new THREE.Mesh(tube(line(-open - 0.36, -0.12), 0.4, false, 6), lipM));
+    if (!open) lipG.add(new THREE.Mesh(tube(line(0, 0), 0.09, false, 4), lipDark));
+  };
   switch (expr) {
-    case "neutre": mouth(new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 3, 4, 8), lipM), Math.PI / 2); break;
-    case "grand": {
-      mouth(new THREE.Mesh(new THREE.CircleGeometry(2.6, 20, Math.PI, Math.PI), std("#4a1a16")), 0, 0, FACE.mouthY + 0.9);
-      mouth(new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.9), std("#f4f2ec")), 0, 0, FACE.mouthY + 0.45);
-      break;
-    }
-    case "coin": mouth(new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.42, 6, 14, Math.PI * 0.6), lipM), Math.PI * 1.25, 0.6); break;
-    case "etonne": mouth(new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.45, 8, 16), lipM)); break;
-    case "concentre": {
-      mouth(new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 2.4, 4, 8), lipM), Math.PI / 2 + 0.12);
-      break;
-    }
-    case "langue": {
-      mouth(new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.45, 6, 14, Math.PI), lipM), Math.PI);
-      const tg = new THREE.SphereGeometry(1.1, 12, 8);
-      tg.scale(1, 1.2, 0.6);
-      mouth(new THREE.Mesh(tg, std("#d86a78")), 0, 0.5, FACE.mouthY - 1.4);
-      break;
-    }
-    case "determine": {
-      mouth(new THREE.Mesh(new THREE.PlaneGeometry(4.8, 2), std("#4a1a16")));
-      mouth(new THREE.Mesh(new THREE.PlaneGeometry(4.3, 1.4), std("#f4f2ec")), 0, 0, FACE.mouthY, 0.06);
-      mouth(new THREE.Mesh(new THREE.PlaneGeometry(4.3, 0.16), std("#4a1a16")), 0, 0, FACE.mouthY, 0.1);
-      break;
-    }
-    default: mouth(new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.45, 6, 14, Math.PI), lipM), Math.PI);
+    case "neutre": lips({ smile: 0.05 }); break;
+    case "grand": lips({ smile: 0.75, open: 1.1, w: 5, teeth: true }); break;
+    case "coin": lips({ smile: 0.05, tilt: 0.75 }); break;
+    case "etonne": lips({ open: 1.3, w: 2.6 }); break;
+    case "concentre": lips({ smile: -0.15, w: 4.2 }); break;
+    case "langue": lips({ smile: 0.5, open: 0.6, w: 4.6, tongue: true }); break;
+    case "determine": lips({ smile: 0.1, open: 0.75, w: 5, teeth: true }); break;
+    case "rieur": lips({ smile: 0.8, open: 1.5, w: 5.2, teeth: true, tongue: true }); break;
+    case "bisou": lips({ w: 2.4, pout: 0.6 }); break;
+    case "boude": lips({ smile: -0.55, w: 4.2, pout: 0.3 }); break;
+    default: lips({ smile: 0.4 });
   }
 
   // ── Les détails du visage (taches de rousseur, peinture, pansement…) ──
@@ -118,7 +219,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
     marque.add(onFace(new THREE.Mesh(geo, decal(color, o)), x, y, 0.06));
   switch (mk.style) {
     case "rousseur":
-      for (const s of [-1, 1]) for (const [dx, dy] of [[0, 0], [1.2, 0.5], [2.2, -0.3], [0.7, -1.1], [1.8, -1.4], [-0.6, -0.6]]) flat(new THREE.CircleGeometry(0.28, 8), mk.color!, s * (4 + dx), -2 + dy);
+      for (const s of [-1, 1]) for (const [dx, dy] of [[0, 0], [1.2, 0.5], [2.2, -0.3], [0.7, -1.1], [1.8, -1.4], [-0.6, -0.6]]) flat(new THREE.CircleGeometry(0.28, 8), mk.color!, s * (4 + dx), -2.5 + dy);
       break;
     case "joues": for (const s of [-1, 1]) flat(new THREE.CircleGeometry(1.8, 20), mk.color!, s * 5.2, -3.1, { transparent: true, opacity: 0.45 }); break;
     case "eclair": {
@@ -191,7 +292,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
     case "raie": {
       const base = degKeys(K_COURT);
       const g = headShell({
-        thB: (phi) => base(phi) + (phi > 0 && phi < deg(70) ? deg(9) * Math.sin((phi / deg(70)) * Math.PI) : 0),
+        thB: (phi) => base(phi) + (phi > 0 && phi < deg(70) ? deg(7) * Math.sin((phi / deg(70)) * Math.PI) : 0),
         thick: (u, _w, phi) => 0.3 + 1.4 * (1 - u ** 3) + (hatted ? 0 : 1.3 * Math.max(0, Math.sin(phi)) * (1 - u) * (u + 0.3)),
       });
       hair.add(new THREE.Mesh(g, hairM));
@@ -220,6 +321,30 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
         const end = start.clone().add(new THREE.Vector3(s * 3.5, -10, 2.5));
         along(lump(new THREE.CapsuleGeometry(2, 7, 6, 10), start), start, end);
       }
+      break;
+    }
+    case "chignon-bas": shell([[0, 50], [35, 53], [60, 64], [95, 80], [140, 106], [180, 112]], 1.3, 0.25); lump(new THREE.SphereGeometry(3.8, 16, 12), headPt(deg(100), Math.PI, 2.8)); break;
+    case "queue-haute": {
+      shell([[0, 50], [35, 53], [60, 64], [95, 80], [140, 106], [180, 112]], 1.3, 0.25);
+      const start = headPt(deg(32), Math.PI, 1.6);
+      lump(new THREE.TorusGeometry(1.7, 0.7, 8, 14), start).rotation.x = 1.2;
+      const end = start.clone().add(new THREE.Vector3(0, -11, 7));
+      along(lump(new THREE.CapsuleGeometry(2.2, 9, 6, 12), start.clone().lerp(end, 0.5)), start, end);
+      break;
+    }
+    case "ondulee": shell(K_LONG, 2.2, 0.35, { extra: (u, phi) => 0.6 * Math.max(0, Math.sin(phi * 9)) * u }); backHair(24, 18, 0.75); break;
+    case "herisson": {
+      shell(K_COURT, 1.4, 0.25);
+      for (let th = 8; th <= 96; th += 11) for (let ph = -180; ph < 180; ph += 360 / Math.max(4, Math.round(14 * Math.sin(deg(th))))) {
+        if (Math.abs(ph) < 70 && th > 40) continue;
+        const base = headPt(deg(th), deg(ph), 1);
+        const n = headN(base);
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(1.1, 3.6, 5), hairM);
+        sp.position.copy(base).addScaledVector(n, 1.8);
+        sp.quaternion.setFromUnitVectors(UP, n);
+        hair.add(sp);
+      }
+      hairTop = () => 4;
       break;
     }
     case "chignon": shell(K_COURT, 1.3, 0.25); lump(new THREE.SphereGeometry(4.4, 18, 14), headPt(deg(38), Math.PI, 3.4)); break;
@@ -301,12 +426,35 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
   // ── Barbe et moustache (couleur des cheveux) ──
   const vis = slot("visage");
   const v = it.visage.style;
+  /** Les parties « coque » de la barbe : remplacées par une barbe taillée dans la peau quand le vrai modèle est chargé. */
+  const beardMesh = (g: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.Mesh(g, m); o.userData.base = "barbe"; return o; };
   /** La barbe : une coque sur le bas du visage, fondue sur les bords. */
   const beard = (top: [number, number][], t: number, phiMax = 100, m: THREE.Material = hairM, bottom = 154) => {
     const g = headShell({ phi0: -deg(phiMax), phi1: deg(phiMax), thA: degKeys(top), thB: () => deg(bottom), nPhi: 40, nTh: 16, thick: (u, w) => t * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.6 + 0.05)), 0.5) * Math.pow(Math.sin(Math.PI * w), 0.35) });
-    vis.add(new THREE.Mesh(g, m));
+    vis.add(beardMesh(g, m));
   };
-  const stache = (w: number, r = 0.85) => vis.add(onFace(new THREE.Mesh(new THREE.CapsuleGeometry(r, w, 4, 10), hairM), 0, FACE.mouthY + 1.55, 0.55 + r * 0.4).rotateZ(Math.PI / 2));
+  /** La moustache : deux ailes qui partent sous le nez, épaisses au centre, effilées et un peu tombantes aux coins. */
+  const stache = (w: number, r = 0.85) => {
+    for (const sd of [-1, 1]) {
+      const pts: THREE.Vector3[] = [];
+      for (let k = 0; k <= 8; k++) {
+        const u = k / 8;
+        pts.push(facePt(sd * (0.15 + u * (w / 2 + 0.6)), FACE.mouthY + 1.45 - 0.55 * u * u, 0.3 + r * 0.55 * (1 - u * 0.5)).p);
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const g = new THREE.TubeGeometry(curve, 16, r, 8);
+      const pos = g.getAttribute("position");
+      for (let i = 0; i < pos.count; i++) {
+        const t = Math.floor(i / 9) / 16, c = curve.getPoint(t);
+        const v = new THREE.Vector3().fromBufferAttribute(pos as THREE.BufferAttribute, i).sub(c);
+        v.multiplyScalar(1 - 0.7 * t * t);
+        v.y *= 0.75;
+        pos.setXYZ(i, c.x + v.x, c.y + v.y, c.z + v.z);
+      }
+      g.computeVertexNormals();
+      vis.add(new THREE.Mesh(g, hairM));
+    }
+  };
   switch (v) {
     case "moustache": stache(4.4); break;
     case "crayon": stache(4.6, 0.35); break;
@@ -316,16 +464,29 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       break;
     }
     case "bouc": {
-      vis.add(new THREE.Mesh(headShell({ phi0: -deg(26), phi1: deg(26), thA: () => deg(126), thB: () => deg(150), nPhi: 12, nTh: 10, thick: (u, w) => 1.1 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      vis.add(beardMesh(headShell({ skin: true, phi0: -deg(26), phi1: deg(26), thA: () => deg(126), thB: () => deg(150), nPhi: 12, nTh: 10, thick: (u, w) => 1.1 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       break;
     }
     case "mousquetaire": {
       stache(4, 0.6);
-      vis.add(new THREE.Mesh(headShell({ phi0: -deg(14), phi1: deg(14), thA: () => deg(127), thB: () => deg(150), nPhi: 8, nTh: 10, thick: (u, w) => 1.4 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      vis.add(beardMesh(headShell({ skin: true, phi0: -deg(14), phi1: deg(14), thA: () => deg(127), thB: () => deg(150), nPhi: 8, nTh: 10, thick: (u, w) => 1.4 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       break;
     }
+    case "pointe": {
+      vis.add(beardMesh(headShell({ skin: true, phi0: -deg(22), phi1: deg(22), thA: () => deg(128), thB: () => deg(150), nPhi: 10, nTh: 10, thick: (u, w) => 1 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      const a = facePt(0, -9.2, 0.8).p, b = a.clone().add(new THREE.Vector3(0, -4.5, -2.5));
+      const cone = along(new THREE.Mesh(new THREE.ConeGeometry(1.6, a.distanceTo(b), 10), hairM), a, b);
+      cone.quaternion.setFromUnitVectors(UP, a.clone().sub(b).normalize());
+      vis.add(cone);
+      stache(4.2, 0.6);
+      break;
+    }
+    case "rouflaquettes":
+      for (const s of [-1, 1]) vis.add(beardMesh(headShell({ skin: true, phi0: s > 0 ? deg(58) : -deg(100), phi1: s > 0 ? deg(100) : -deg(58), thA: () => deg(78), thB: () => deg(128), nPhi: 12, nTh: 12, thick: (u, w) => 1.3 * Math.sin(Math.PI * u) ** 0.4 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      stache(4.4);
+      break;
     case "favoris":
-      for (const s of [-1, 1]) vis.add(new THREE.Mesh(headShell({ phi0: s > 0 ? deg(68) : -deg(98), phi1: s > 0 ? deg(98) : -deg(68), thA: () => deg(80), thB: () => deg(116), nPhi: 10, nTh: 10, thick: (u, w) => 0.9 * Math.sin(Math.PI * u) ** 0.4 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      for (const s of [-1, 1]) vis.add(beardMesh(headShell({ skin: true, phi0: s > 0 ? deg(68) : -deg(98), phi1: s > 0 ? deg(98) : -deg(68), thA: () => deg(80), thB: () => deg(116), nPhi: 10, nTh: 10, thick: (u, w) => 0.9 * Math.sin(Math.PI * u) ** 0.4 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       break;
     case "collier": beard([[0, 136], [50, 128], [80, 112], [100, 96]], 0.8, 100, hairM, 148); break;
     case "troisjours": beard([[0, 106], [40, 104], [70, 98], [100, 88]], 0.22, 100, std(hairColor, { roughness: 1, transparent: true, opacity: 0.55 })); break;
@@ -336,10 +497,15 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       stache(4.4);
       // La grande barbe descend en avançant : elle passe devant la poitrine sans s'y enfoncer.
       const a = facePt(0, -7.6, 1.6).p, b = a.clone().add(new THREE.Vector3(0, -8, -7));
-      const cone = along(new THREE.Mesh(new THREE.ConeGeometry(4.2, a.distanceTo(b), 16), hairM), a, b);
-      cone.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize());
-      cone.rotateX(Math.PI);
-      vis.add(cone);
+      // Une masse arrondie, large sous le menton et qui s'effile en pointe douce.
+      const bg = new THREE.SphereGeometry(1, 18, 14);
+      const bp = bg.getAttribute("position");
+      for (let i = 0; i < bp.count; i++) {
+        const t = (1 - bp.getY(i)) / 2; // 1 côté menton
+        bp.setXYZ(i, bp.getX(i) * 4.3 * (0.3 + 0.7 * Math.sqrt(t)), bp.getY(i) * a.distanceTo(b) * 0.55, bp.getZ(i) * 2.6 * (0.4 + 0.6 * t));
+      }
+      bg.computeVertexNormals();
+      vis.add(along(new THREE.Mesh(bg, hairM), a, b));
       if (v === "viking") for (const s of [-1, 1]) {
         const p0 = facePt(s * 3.2, -8.2, 1.2).p, p1 = p0.clone().add(new THREE.Vector3(s * 0.6, -7.5, -6));
         for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1.05 - k * 0.08, 10, 8), hairM); m.position.copy(p0).lerp(p1, k / 3); vis.add(m); }
@@ -478,7 +644,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
   if (it.oreilles.style) {
     const os = it.oreilles.style;
     const om = os === "diode" ? glow(it.oreilles.color!, 1.1) : metal(it.oreilles.color!, 0.25);
-    const lobe = (s: number) => new THREE.Vector3(s * (HX + 0.5), FACE.earY - 1.9, 0.6);
+    const lobe = (s: number) => new THREE.Vector3(s * (EAR_X + 0.65), FACE.earY - 2.1, 0.9);
     const sides = os === "crayon" || os === "oreillette" ? [1] : [-1, 1];
     for (const s of sides) {
       const l = lobe(s);
@@ -517,7 +683,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
         }
         case "ecarteur": { const r = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.35, 8, 16), om); r.position.copy(l).add(new THREE.Vector3(s * 0.1, -0.3, 0)); r.rotation.y = Math.PI / 2; oreilles.add(r); break; }
         case "crayon": {
-          const p = new THREE.Vector3(s * (HX + 1.1), FACE.earY + 2.6, 0.6);
+          const p = new THREE.Vector3(s * (EAR_X + 1.65), FACE.earY + 2.6, 0.6);
           const c = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 9, 6), std(it.oreilles.color!));
           c.position.copy(p);
           c.rotation.x = Math.PI / 2 - 0.25;
@@ -530,14 +696,14 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
         }
         case "oreillette": {
           const b = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 10), std(it.oreilles.color!, { roughness: 0.3 }));
-          b.position.set(s * (HX + 0.9), FACE.earY, 0.2);
+          b.position.set(s * (EAR_X + 1.45), FACE.earY, 0.2);
           oreilles.add(b);
           const stem = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 3.2, 4, 8), std(it.oreilles.color!, { roughness: 0.3 }));
-          stem.position.set(s * (HX + 0.9), FACE.earY - 2.4, -0.8);
+          stem.position.set(s * (EAR_X + 1.45), FACE.earY - 2.4, -0.8);
           stem.rotation.x = 0.35;
           oreilles.add(stem);
           const led = new THREE.Mesh(new THREE.SphereGeometry(0.3, 6, 6), glow("#ffc700"));
-          led.position.set(s * (HX + 2.1), FACE.earY + 0.2, 0.2);
+          led.position.set(s * (EAR_X + 2.65), FACE.earY + 0.2, 0.2);
           oreilles.add(led);
           break;
         }
@@ -669,11 +835,11 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
         const out = Math.max(1.6, hairTop(Math.PI / 2, Math.PI / 2) + 1.4);
         for (const s of [-1, 1]) {
           const cup = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.8, 2.6, 20), std(it.tete.color2 ?? "#ffc700"));
-          cup.position.set(s * (HX + out), FACE.earY, 0.4);
+          cup.position.set(s * (EAR_X + 0.55 + out), FACE.earY, 0.4);
           cup.rotation.z = Math.PI / 2;
           tete.add(cup);
           const pad = new THREE.Mesh(new THREE.TorusGeometry(3, 0.8, 8, 20), hm);
-          pad.position.set(s * (HX + out - 1), FACE.earY, 0.4);
+          pad.position.set(s * (EAR_X - 0.45 + out), FACE.earY, 0.4);
           pad.rotation.y = Math.PI / 2;
           tete.add(pad);
         }
@@ -772,7 +938,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       case "cache-oreilles": {
         arch(0.7, std("#1a1a1c"));
         const out = Math.max(1.3, hairTop(Math.PI / 2, Math.PI / 2) + 1.2);
-        for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.SphereGeometry(3.6, 14, 12), std(it.tete.color!, { roughness: 1 })); f.position.set(s * (HX + out), FACE.earY, 0.6); f.scale.set(0.7, 1, 1); tete.add(f); }
+        for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.SphereGeometry(3.6, 14, 12), std(it.tete.color!, { roughness: 1 })); f.position.set(s * (EAR_X + 0.55 + out), FACE.earY, 0.6); f.scale.set(0.7, 1, 1); tete.add(f); }
         break;
       }
       case "helice": {
@@ -818,4 +984,4 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
 }
 
 /** Le contrôle des yeux (tests) : aucun sommet de cheveux ou de couvre-chef devant les yeux. */
-export const EYE_BOX = { x: FACE.eyeX + 3, y0: FACE.eyeY - 2.2, y1: EYE_CLEAR_Y, z: -5 };
+export const eyeBox = () => ({ x: FACE.eyeX + 3, y0: FACE.eyeY - 1.6, y1: EYE_CLEAR_Y, z: -5 });

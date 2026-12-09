@@ -4,7 +4,7 @@
  */
 import * as THREE from "three";
 import type { Item } from "@/content/boutique";
-import { HEAD_Y, HY, NECK, R, SHOULDER, SX, SZ, TORSO_TOP, decal, glow, metal, orient, phiOfX, std, torsoGeometry, torsoN, torsoPatch, torsoPt, torsoRing, torsoTube } from "./corps";
+import { HEAD_Y, HY, NECK, neckY, R, SHOULDER, SX, SZ, TORSO_TOP, torsoRad, decal, glow, metal, orient, phiOfX, std, torsoGeometry, torsoN, torsoPatch, torsoPt, torsoRing, torsoTube } from "./corps";
 import type { Fx } from "./fx";
 
 /** Repères du personnage dans son repère local : bassin, profondeur du corps, sol. */
@@ -12,7 +12,7 @@ export const FLOOR = -95;
 export const HIP = 4;
 export const BODY_Z = 86;
 
-export interface BodyItems { haut: Item; pantalon: Item; ceinture: Item; chaussures: Item; cou: Item; poitrine: Item; dos: Item; epaule: Item; aura: Item }
+export interface BodyItems { haut: Item; pantalon: Item; ceinture: Item; chaussures: Item; cou: Item; poitrine: Item; dos: Item; aura: Item }
 
 /** Une texture dessinée (logo, carreaux) ; null hors navigateur (tests), la pièce garde alors sa couleur unie. */
 export function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture | null {
@@ -57,29 +57,46 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
   const pants = std(combi ? haut.color! : pant.color!, { roughness: 0.85 });
   const pantStyle = combi ? "droit" : pant.style ?? "droit";
   const accent = pant.color2 ? std(pant.color2, { roughness: 0.6 }) : null;
-  const pelvis = new THREE.Mesh(new THREE.CapsuleGeometry(11, 6, 6, 18), pants);
-  pelvis.scale.set(1.3, 1, 0.8);
-  pelvis.position.set(0, HIP, BODY_Z);
-  legsG.add(pelvis);
+  // Le bassin : les hanches, puis l'assise qui s'arrondit à peine entre les cuisses.
+  const hips = new THREE.Mesh(new THREE.CylinderGeometry(11.2, 10.8, 9, 28), pants);
+  hips.scale.set(1.22, 1, 0.8);
+  hips.position.set(0, HIP - 1.5, BODY_Z);
+  const seat = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), pants);
+  seat.scale.set(10.8 * 1.22, 4.5, 10.8 * 0.8);
+  seat.position.set(0, HIP - 6, BODY_Z);
+  legsG.add(hips, seat);
+  /** Un volume de révolution le long de la jambe : prof = [rayon, y absolu], du bas vers le haut. */
+  const lathe = (prof: [number, number][], m: THREE.Material, x: number) => {
+    const y0 = prof[0][1];
+    const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y - y0)), 18);
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.set(x, y0, BODY_Z);
+    mesh.castShadow = true;
+    legsG.add(mesh);
+    return mesh;
+  };
   const KNEE = (HIP + FLOOR) / 2 + 2;
   const add3 = (g: THREE.Object3D, m: THREE.Mesh, x: number, y: number, z: number) => { m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
   const shoesG = slot(root, "chaussures");
   const shoe = std(feet.color!, { roughness: feet.style === "ville" ? 0.3 : 0.6 });
   const shoe2 = std(feet.color2 ?? "#3a3a40", { roughness: 0.8 });
+  let soleM: THREE.Material = shoe2;
   for (const side of [-1, 1]) {
     const x = side * 7.5;
     const short = pantStyle === "short";
     const skirt = pantStyle === "jupe";
     const bareLeg = short || skirt;
-    add3(legsG, new THREE.Mesh(new THREE.CylinderGeometry(5.6, 4.6, HIP - KNEE, 14), skirt ? skin : pants), x, (HIP + KNEE) / 2, BODY_Z);
-    add3(legsG, new THREE.Mesh(new THREE.SphereGeometry(bareLeg ? 4.2 : 4.7, 12, 10), bareLeg ? skin : pants), x, KNEE, BODY_Z);
-    const shinLen = KNEE - FLOOR - 6;
+    // La cuisse (galbée, plus large en haut), le genou, puis le mollet qui s'affine jusqu'à la cheville.
+    if (skirt) lathe([[4.2, KNEE], [4.7, KNEE + 10], [5.6, KNEE + 30], [6.0, HIP - 1]], skin, x);
+    else lathe([[4.9, KNEE], [5.3, KNEE + 12], [6.0, KNEE + 32], [6.5, HIP - 1]], pants, x);
+    add3(legsG, new THREE.Mesh(new THREE.SphereGeometry(bareLeg ? 4.25 : 4.95, 14, 10), bareLeg ? skin : pants), x, KNEE, BODY_Z);
     if (short) {
-      add3(legsG, new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.3, 10, 14), skin), x, KNEE + 5, BODY_Z);
-      add3(legsG, new THREE.Mesh(new THREE.CylinderGeometry(4, 3.3, shinLen, 14), skin), x, (KNEE + FLOOR + 6) / 2, BODY_Z);
-    } else if (skirt) {
-      add3(legsG, new THREE.Mesh(new THREE.CylinderGeometry(4, 3.3, shinLen, 14), skin), x, (KNEE + FLOOR + 6) / 2, BODY_Z);
-    } else add3(legsG, new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.1, shinLen, 14), pants), x, (KNEE + FLOOR + 6) / 2, BODY_Z);
+      lathe([[4.3, KNEE], [4.75, KNEE + 6], [5.2, KNEE + 11]], skin, x);
+      // L'ourlet du short.
+      add3(legsG, new THREE.Mesh(new THREE.CylinderGeometry(6.3, 6.6, 2, 18, 1, true), pants), x, KNEE + 11.5, BODY_Z);
+    }
+    if (bareLeg) lathe([[2.5, FLOOR + 5], [2.8, FLOOR + 12], [3.9, KNEE - 18], [4.4, KNEE - 9], [4.1, KNEE]], skin, x);
+    else lathe([[4.4, FLOOR + 5], [4.55, (FLOOR + KNEE) / 2], [4.9, KNEE]], pants, x);
     if (pantStyle === "cargo") {
       add3(legsG, new THREE.Mesh(new THREE.BoxGeometry(2.4, 11, 9), pants), x + side * 5.2, (HIP + KNEE) / 2 - 4, BODY_Z);
       if (accent) add3(legsG, new THREE.Mesh(new THREE.BoxGeometry(7, 7, 1.2), accent), x, KNEE, BODY_Z - 4.4);
@@ -90,23 +107,38 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
     const fx2 = x, fz = BODY_Z - 3;
     if (feet.style === "botte" || feet.style === "montante") {
       const tall = feet.style === "botte" ? 26 : 12;
-      add3(shoesG, new THREE.Mesh(new THREE.CylinderGeometry(5, 5.2, tall, 14), shoe), fx2, FLOOR + tall / 2 + 2, BODY_Z);
+      add3(shoesG, new THREE.Mesh(new THREE.CylinderGeometry(4.9, 4.7, tall, 16), shoe), fx2, FLOOR + tall / 2 + 2, BODY_Z);
       if (feet.style === "botte") add3(shoesG, new THREE.Mesh(new THREE.CylinderGeometry(5.3, 5.3, 1.6, 14), shoe2), fx2, FLOOR + tall + 1.6, BODY_Z);
       else for (let k = 0; k < 3; k++) add3(shoesG, new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 0.5), shoe2), fx2, FLOOR + 6 + k * 3, BODY_Z - 5);
     }
-    const low = feet.style === "ville" ? 4 : 5.4;
-    add3(shoesG, new THREE.Mesh(new THREE.BoxGeometry(8, low, 15), shoe), fx2, FLOOR + 1.4 + low / 2, fz);
-    const toe = add3(shoesG, new THREE.Mesh(new THREE.SphereGeometry(4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), feet.style === "securite" ? std(feet.color2!, { metalness: 0.5, roughness: 0.4 }) : shoe), fx2, FLOOR + 1.4, fz - 7.2);
-    toe.scale.set(1, feet.style === "ville" ? 0.6 : 0.95, 1.15);
-    add3(shoesG, new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.6, 19.5), feet.style === "basket" ? std(feet.color2 ?? "#e8e6e0", { roughness: 0.7 }) : shoe2), fx2, FLOOR + 0.8, fz - 1.6);
-    if (feet.style === "basket") add3(shoesG, new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.6, 6), shoe2), fx2, FLOOR + 1.4 + low, fz - 2);
+    // La chaussure : un dessus galbé (plus haut au cou-de-pied, effilé vers la pointe) sur une semelle ovale.
+    const low = feet.style === "ville" ? 4.6 : 6;
+    const upperG = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+    const up = upperG.getAttribute("position");
+    for (let i = 0; i < up.count; i++) {
+      const vx = up.getX(i), vy = up.getY(i), vz = up.getZ(i);
+      const front = Math.max(0, -vz); // 1 à la pointe
+      up.setXYZ(i, vx * 4.4 * (1 - 0.12 * front), vy * low * (1 - 0.45 * front), vz * 9.4);
+    }
+    upperG.computeVertexNormals();
+    add3(shoesG, new THREE.Mesh(upperG, shoe), fx2, FLOOR + 1.5, fz - 1.4);
+    if (feet.style === "securite") {
+      const toe = add3(shoesG, new THREE.Mesh(new THREE.SphereGeometry(3.9, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), std(feet.color2!, { metalness: 0.5, roughness: 0.4 })), fx2, FLOOR + 1.5, fz - 7.2);
+      toe.scale.set(1.05, 0.85, 0.95);
+    }
+    const sole = add3(shoesG, new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.6, 28), feet.style === "basket" ? std(feet.color2 ?? "#e8e6e0", { roughness: 0.7 }) : shoe2), fx2, FLOOR + 0.8, fz - 1.4);
+    sole.scale.set(4.7, 1, 9.8);
+    soleM = sole.material as THREE.Material;
+    if (feet.style === "basket") for (const sx of [-1, 1]) add3(shoesG, new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.1, 5.5), shoe2), fx2 + sx * 4.15, FLOOR + 3.2, fz - 1);
   }
   if (pantStyle === "jupe") {
     // La jupe : un tronc de cône du bassin aux genoux, plissé si color2.
-    const sk = new THREE.Mesh(new THREE.CylinderGeometry(15, 19.5, 34, 24, 1, true), std(pant.color!, { roughness: 0.85, side: THREE.DoubleSide, flatShading: !!pant.color2 }));
-    sk.scale.set(1, 1, 0.78);
-    add3(legsG, sk, 0, HIP - 14, BODY_Z);
-    if (pant.color2) add3(legsG, (() => { const h = new THREE.Mesh(new THREE.CylinderGeometry(19.6, 19.6, 1.6, 24, 1, true), std(pant.color2!, { side: THREE.DoubleSide })); h.scale.set(1, 1, 0.78); return h; })(), 0, HIP - 30.5, BODY_Z);
+    // Assez profonde pour couvrir les fesses du vrai modèle (le bassin est en arrière du centre du buste).
+    const SKZ = 0.98, SKDZ = 2;
+    const sk = new THREE.Mesh(new THREE.CylinderGeometry(15.5, 19.5, 34, 28, 1, true), std(pant.color!, { roughness: 0.85, side: THREE.DoubleSide, flatShading: !!pant.color2 }));
+    sk.scale.set(1, 1, SKZ);
+    add3(legsG, sk, 0, HIP - 14, BODY_Z + SKDZ).userData.keep = true;
+    if (pant.color2) add3(legsG, (() => { const h = new THREE.Mesh(new THREE.CylinderGeometry(19.6, 19.6, 1.6, 28, 1, true), std(pant.color2!, { side: THREE.DoubleSide })); h.scale.set(1, 1, SKZ); return h; })(), 0, HIP - 30.5, BODY_Z + SKDZ).userData.keep = true;
   }
   legsG.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
 
@@ -153,6 +185,7 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
   if (tex) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(5, 4); }
   const shirt = std(tex ? "#ffffff" : innerColor, { roughness: 0.8, map: tex ?? null });
   const body = new THREE.Mesh(torsoGeometry(), shirt);
+  body.userData.base = "shirt";
   body.castShadow = true;
   hautG.add(body);
   const outerM = std(haut.color!, { roughness: haut.id.includes("cuir") ? 0.45 : 0.8, side: THREE.DoubleSide, ...(hs === "gilet" ? { emissive: haut.color!, emissiveIntensity: 0.15 } : {}) });
@@ -165,12 +198,16 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
   for (const s of [-1, 1]) {
     const sh = new THREE.Mesh(new THREE.SphereGeometry(SHOULDER.r, 16, 12), bare ? skin : sleeveM);
     sh.position.set(s * SHOULDER.x, SHOULDER.y, 0);
+    sh.userData.base = true;
+    sh.scale.set(0.92, 0.95, 0.88);
     sh.castShadow = true;
     hautG.add(sh);
   }
   // Le cou.
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(NECK.r, NECK.r + 0.4, NECK.y1 - NECK.y0, 16), skin);
   neck.position.y = (NECK.y0 + NECK.y1) / 2;
+  neck.position.z = NECK.z;
+  neck.userData.base = true;
   torso.add(neck);
 
   const patch = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D = hautG) => { const p = new THREE.Mesh(g, m); parent.add(p); return p; };
@@ -182,7 +219,15 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
     orient(b, torsoN(phiOfX(x, y)));
     hautG.add(b);
   };
-  const collarRing = (m: THREE.Material, h = 1.2, off = 0.25) => patch(torsoRing(45.4, h, off), m);
+  const collarRing = (m: THREE.Material, h = 1.2, off = 0.25) => {
+    const path: [number, number][] = [];
+    for (let k = 0; k < 40; k++) { const phi = (k / 40) * Math.PI * 2; path.push([phi, neckY(phi) - h * 0.3]); }
+    const ring = patch(torsoTube(path, off + h * 0.35, h * 0.45, true), m);
+    // Sur le vrai modèle, le col est une bande tirée du maillage (perso/mesh.ts).
+    ring.userData.base = "collar";
+    ring.userData.h = h;
+    return ring;
+  };
   const hood = (m: THREE.Material) => {
     const h = new THREE.Mesh(new THREE.TorusGeometry(7.2, 2.6, 10, 22), m);
     h.scale.set(1, 1, 0.8);
@@ -233,7 +278,8 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
     const lowEnd = hs === "blouse" ? -26 : hs === "veste" ? -6 : hs === "tablier" ? -30 : -1;
     if (hs === "tablier") {
       // Le tablier de soudeur : un pan de cuir sur le devant, une sangle derrière le cou.
-      patch(torsoPatch(0, (38 + lowEnd) / 2, 21, 38 - lowEnd, 0.6, { width: (v) => (v > 0.75 ? 1 - (v - 0.75) * 1.9 : 1), nx: 8, ny: 16 }), outerM);
+      const apron = patch(torsoPatch(0, (38 + lowEnd) / 2, 21, 38 - lowEnd, 0.6, { width: (v) => (v > 0.75 ? 1 - (v - 0.75) * 1.9 : 1), nx: 8, ny: 16 }), outerM);
+      apron.geometry.userData.band = { off: 0.6, y0: lowEnd, y1: 38, phiGap: 0, front: 0.95 };
       for (const s of [-1, 1]) patch(torsoTube([[s * 0.42, 38], [s * 0.6, 43.5], [s * 1.7, 45.6], [s * 2.6, 45.6], [s * Math.PI * 0.98, 45.6]], 0.7, 0.45), std(haut.color2 ?? "#1a1a1c"));
     } else {
       const gap = hs === "doudoune" ? 0.1 : hs === "gilet" ? 0.55 : 0.75;
@@ -357,7 +403,7 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
   const ps = it.poitrine.style;
   const PX = 5.6, PY = 32;
   const onChest = (o: THREE.Object3D, x: number, y: number, off: number) => { o.position.copy(torsoPt(phiOfX(x, y, off), y, off)); orient(o, torsoN(phiOfX(x, y, off))); poG.add(o); return o; };
-  const OUT = outer ? (haut.style === "doudoune" ? 2.4 : 1.5) : 0.3;
+  const OUT = outer ? (haut.style === "doudoune" ? 2.4 : 1.5) : 0.6;
   if (ps) {
     const pc = it.poitrine.color!, pc2 = it.poitrine.color2 ?? "#1a1a1c";
     const pocket = () => poG.add(new THREE.Mesh(torsoPatch(PX, PY - 1, 5, 5.5, OUT, { nx: 3, ny: 3 }), std(darker(outer ? haut.color! : innerColor, 0.85))));
@@ -377,7 +423,10 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
         pocket();
         [pc, pc2, "#c0392b"].forEach((c, i) => {
           const p = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 5, 6), std(c));
-          p.position.copy(torsoPt(phiOfX(PX - 1.4 + i * 1.4, PY + 2.4, OUT), PY + 2.4, OUT + 0.6));
+          // Un stylo est droit, la poitrine ne l'est pas : on le pose sur le plus saillant de ses deux bouts.
+          const x = PX - 1.4 + i * 1.4, ends = [PY + 0.2, PY + 4.6].map((y) => torsoPt(phiOfX(x, y, OUT), y, OUT + 1.1));
+          const sgn = Math.sign(torsoPt(phiOfX(x, PY, OUT), PY, OUT + 2).z - ends[0].z);
+          p.position.set(ends[0].x, PY + 2.4, sgn * Math.max(sgn * ends[0].z, sgn * ends[1].z));
           poG.add(p);
         });
         break;
@@ -423,7 +472,7 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
       case "insigne": {
         const sh = new THREE.Shape();
         for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 + Math.PI / 2, r = k % 2 ? 1.2 : 2.8; if (k) sh.lineTo(Math.cos(a) * r, Math.sin(a) * r); else sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
-        onChest(new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: true, bevelSize: 0.2, bevelThickness: 0.2, bevelSegments: 1 }), metal(pc, 0.2)), PX, PY + 2, OUT + 0.2);
+        onChest(new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: true, bevelSize: 0.2, bevelThickness: 0.2, bevelSegments: 1 }), metal(pc, 0.2)), PX, PY + 2, OUT + 0.5);
         break;
       }
     }
@@ -432,7 +481,7 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
   // ── Dans le dos ──
   const dosG = slot(torso, "dos");
   const ds = it.dos.style;
-  const backZ = (y: number, off = 0) => (R(y) + off) * SZ;
+  const backZ = (y: number, off = 0) => torsoRad(Math.PI, y) + off;
   const BOUT = outer ? (haut.style === "doudoune" ? 2.4 : 1.4) : 0.2;
   if (ds) {
     const dc = std(it.dos.color!, { roughness: 0.6 }), dc2 = std(it.dos.color2 ?? "#1a1a1c", { roughness: 0.6 });
@@ -471,10 +520,21 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
         break;
       }
       case "cape": {
-        const pts: THREE.Vector2[] = [];
-        for (let y = 45; y >= -50; y -= 4) pts.push(new THREE.Vector2(R(Math.min(y, 44)) + 1.2 + BOUT + Math.max(0, 20 - y) * 0.09, y));
-        const g = new THREE.LatheGeometry(pts, 24, -1.45, 2.9);
-        g.scale(SX, 1, SZ);
+        // La cape suit le dos réel (gabarit), puis s'évase vers le bas.
+        const g = new THREE.BufferGeometry(), cp: number[] = [], ci: number[] = [];
+        const NY = 25, NP = 24;
+        for (let j = 0; j < NY; j++) {
+          const y = 45 - j * 4;
+          for (let i = 0; i <= NP; i++) {
+            const th = Math.PI - 1.45 + (2.9 * i) / NP;
+            const r = torsoRad(th, Math.max(-6, Math.min(y, 44))) + 1.2 + BOUT + Math.max(0, 20 - y) * 0.09;
+            cp.push(r * Math.sin(th), y, -r * Math.cos(th));
+          }
+        }
+        for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NP; i++) { const a = j * (NP + 1) + i, b = a + 1, c = a + NP + 1, d = c + 1; ci.push(a, c, b, b, c, d); }
+        g.setAttribute("position", new THREE.Float32BufferAttribute(cp, 3));
+        g.setIndex(ci);
+        g.computeVertexNormals();
         const cape = new THREE.Mesh(g, std(it.dos.color!, { side: THREE.DoubleSide, roughness: 0.7 }));
         cape.castShadow = true;
         dosG.add(cape);
@@ -572,84 +632,6 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
           dosG.add(wing);
           fx.push({ o: wing, sway: 0.08 * s, phase: 0 });
         }
-        break;
-      }
-    }
-  }
-
-  // ── Le compagnon, sur l'épaule droite du personnage (+x) ──
-  const epG = slot(torso, "epaule");
-  const es = it.epaule.style;
-  if (es) {
-    const ec = it.epaule.color!, ec2 = it.epaule.color2 ?? "#1a1a1c";
-    const base = new THREE.Group();
-    base.position.set(SHOULDER.x - 0.8, SHOULDER.y + SHOULDER.r + (outer ? 1.4 : 0.4), 0.5);
-    base.rotation.y = -0.35;
-    base.scale.setScalar(1.3);
-    epG.add(base);
-    const legs = (n: number, y: number, len: number, spread = 1.2) => { for (let k = 0; k < n; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, len, 4), metal("#c8ccd2")); l.position.set((k - (n - 1) / 2) * spread, y - len / 2, 0); base.add(l); } };
-    switch (es) {
-      case "robot": {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(4.4, 4, 3.4), std(ec, { roughness: 0.4 })); b.position.y = 2.2; base.add(b);
-        const h = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.4, 3.4), std(ec2, { roughness: 0.4 })); h.position.y = 6; base.add(h);
-        eyesOn(base, 0, 6.2, -1.75, 0.9, 0.45, glow("#ffc700", 1.6));
-        const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2, 4), metal("#c8ccd2")); ant.position.y = 8.6; base.add(ant);
-        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), glow("#d8322a", 1.2)); ball.position.y = 9.7; base.add(ball);
-        fx.push({ o: ball, flicker: 3 });
-        for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 2.2, 4, 6), std(ec2)); a.position.set(s * 2.8, 2.4, 0); a.rotation.z = s * 0.3; base.add(a); }
-        break;
-      }
-      case "ampoule": {
-        const sock = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.4, 2.6, 14), metal("#c8ccd2")); sock.position.y = 1.3; base.add(sock);
-        for (let k = 0; k < 3; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.18, 4, 14), metal("#9a9aa0")); r.rotation.x = Math.PI / 2; r.position.y = 0.5 + k * 0.8; base.add(r); }
-        const glass = new THREE.Mesh(new THREE.SphereGeometry(3.4, 18, 14), std(ec, { emissive: ec, emissiveIntensity: 0.9, transparent: true, opacity: 0.85, roughness: 0.1 }));
-        glass.position.y = 5.6; base.add(glass);
-        const fil = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.12, 4, 12, Math.PI), glow("#ffffff", 2)); fil.position.y = 5.4; base.add(fil);
-        eyesOn(base, 0, 6, -3.2, 1.1, 0.42);
-        break;
-      }
-      case "resistance": {
-        legs(2, 1.2, 2.2, 5.4);
-        const b = new THREE.Mesh(new THREE.CapsuleGeometry(1.7, 4.6, 6, 12), std(ec, { roughness: 0.5 })); b.rotation.z = Math.PI / 2; b.position.y = 2.8; base.add(b);
-        ["#6b3a1a", "#111111", "#c0392b", "#c9a227"].forEach((c, k) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.78, 0.55, 14), std(c)); r.rotation.z = Math.PI / 2; r.position.set(-2 + k * 1.25 + (k === 3 ? 0.6 : 0), 2.8, 0); base.add(r); });
-        eyesOn(base, -0.6, 3.6, -1.55, 0.7, 0.32);
-        break;
-      }
-      case "condo": {
-        legs(2, 0.4, 1.6, 1.4);
-        const b = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 6, 18), std(ec, { roughness: 0.35 })); b.position.y = 3.4; base.add(b);
-        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(2.22, 2.22, 6, 18, 1, true, Math.PI * 0.85, 0.7), std(ec2)); stripe.position.y = 3.4; base.add(stripe);
-        const cap = new THREE.Mesh(new THREE.CircleGeometry(2.2, 18), metal("#c8ccd2")); cap.rotation.x = -Math.PI / 2; cap.position.y = 6.41; base.add(cap);
-        eyesOn(base, 0, 4.4, -2.1, 0.8, 0.36);
-        break;
-      }
-      case "led": {
-        legs(2, 0.4, 2, 1.2);
-        const b = new THREE.Mesh(new THREE.CapsuleGeometry(1.9, 2.6, 6, 14), std(ec, { emissive: ec, emissiveIntensity: 0.8, transparent: true, opacity: 0.9, roughness: 0.15 })); b.position.y = 3.4; base.add(b);
-        const rim = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.6, 16), std(ec, { roughness: 0.3 })); rim.position.y = 1.5; base.add(rim);
-        eyesOn(base, 0, 4, -1.85, 0.7, 0.32);
-        break;
-      }
-      case "transistor": {
-        legs(3, 0.4, 2.2, 1);
-        const b = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 5, 18, 1, false, 0, Math.PI), std(ec, { roughness: 0.4 })); b.position.y = 2.8; b.rotation.y = Math.PI / 2; base.add(b);
-        const t = new THREE.Mesh(new THREE.PlaneGeometry(4, 5), std(ec, { roughness: 0.4 })); t.position.set(0, 2.8, 0); base.add(t);
-        eyesOn(base, 0, 3.8, -2.0, 0.7, 0.34, glow("#ffc700", 1.2));
-        break;
-      }
-      case "drone": {
-        const d = new THREE.Group();
-        d.position.y = 8;
-        base.add(d);
-        const b = new THREE.Mesh(new THREE.BoxGeometry(3, 1.2, 3), std(ec, { roughness: 0.4 })); d.add(b);
-        const cam = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), glow("#d8322a", 1)); cam.position.set(0, -0.6, -1.4); d.add(cam);
-        for (const [x, z] of [[-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4]]) {
-          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 3.4), std(ec2)); arm.position.set(x / 2, 0, z / 2); arm.rotation.y = Math.atan2(x, z); d.add(arm);
-          const rot = new THREE.Group(); rot.position.set(x, 0.5, z); d.add(rot);
-          const blade = new THREE.Mesh(new THREE.BoxGeometry(3, 0.1, 0.5), std("#2a2a2e")); rot.add(blade);
-          fx.push({ o: rot, spin: [0, 30 + x, 0] });
-        }
-        fx.push({ o: d, bob: 1 });
         break;
       }
     }
@@ -753,5 +735,5 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
   const sol = auG.getObjectByName("aura-sol");
   if (sol) { const solG = slot(root, "aura"); sol.position.set(0, FLOOR + 1, BODY_Z); solG.add(sol); }
 
-  return { root, torso, fx, sleeves, topY: TORSO_TOP };
+  return { root, torso, fx, sleeves, topY: TORSO_TOP, mats: { shirt, pants, shoe, sole: soleM, pantStyle } };
 }

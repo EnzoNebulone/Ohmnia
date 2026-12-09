@@ -6,9 +6,9 @@
  */
 
 export type SlotPerso =
-  | "peau" | "cheveux" | "coupe" | "regard" | "expression" | "visage" | "marque"
+  | "corps" | "peau" | "cheveux" | "coupe" | "regard" | "expression" | "visage" | "marque"
   | "haut" | "pantalon" | "ceinture" | "chaussures" | "mains"
-  | "tete" | "yeux" | "oreilles" | "cou" | "poitrine" | "poignet" | "dos" | "epaule" | "aura";
+  | "tete" | "yeux" | "oreilles" | "cou" | "poitrine" | "poignet" | "dos" | "aura";
 export type SlotPoste = "plaque" | "tapis" | "table";
 export type Slot = SlotPerso | SlotPoste;
 export type Rarete = "commun" | "rare" | "epique" | "legendaire";
@@ -34,6 +34,7 @@ export type Look = Record<SlotPerso, string>;
 export interface Setup { plaque: string; tapis: string; table: string }
 
 export const SLOTS_PERSO: { slot: SlotPerso; nom: string; groupe: Groupe }[] = [
+  { slot: "corps", nom: "Silhouette", groupe: "visage" },
   { slot: "coupe", nom: "Coupe", groupe: "visage" },
   { slot: "cheveux", nom: "Couleur de cheveux", groupe: "visage" },
   { slot: "peau", nom: "Teint", groupe: "visage" },
@@ -53,7 +54,6 @@ export const SLOTS_PERSO: { slot: SlotPerso; nom: string; groupe: Groupe }[] = [
   { slot: "poitrine", nom: "Poitrine", groupe: "accessoires" },
   { slot: "poignet", nom: "Poignet", groupe: "accessoires" },
   { slot: "dos", nom: "Dos", groupe: "accessoires" },
-  { slot: "epaule", nom: "Compagnon", groupe: "accessoires" },
   { slot: "aura", nom: "Effet", groupe: "accessoires" },
 ];
 export const GROUPES: { groupe: Groupe; nom: string }[] = [
@@ -72,6 +72,9 @@ export const RARETES: Record<Rarete, string> = { commun: "Commun", rare: "Rare",
 const it = (slot: Slot, id: string, nom: string, prix: number, rarete: Rarete, o: Partial<Item> = {}): Item => ({ id: `${slot}-${id}`, slot, nom, prix, rarete, ...o });
 
 export const ITEMS: Item[] = [
+  // Silhouettes : les deux offertes, choisies à la création du profil et changeables à tout moment.
+  it("corps", "h", "Masculine", 0, "commun", { style: "h", desc: "Épaules larges, carrure marquée." }),
+  it("corps", "f", "Féminine", 0, "commun", { style: "f", desc: "Taille fine, hanches et poitrine." }),
   // Teints : tous offerts.
   ...([["1", "Clair", "#f3d2b8"], ["2", "Rosé", "#f0c9a8"], ["3", "Doré", "#e0b08a"], ["4", "Mat", "#c48a62"], ["5", "Brun", "#a86f4c"], ["6", "Ébène", "#6e4630"]] as const)
     .map(([id, nom, color]) => it("peau", id, nom, 0, "commun", { color })),
@@ -427,16 +430,6 @@ export const ITEMS: Item[] = [
   it("dos", "cape-rouge", "Cape rouge", 350, "epique", { style: "cape", color: "#8a2a24", color2: "#1a1a1c" }),
   it("dos", "tesla", "Bobine Tesla", 800, "legendaire", { style: "tesla", color: "#b87333", desc: "Elle crépite. Ne pas toucher." }),
   it("dos", "ailes", "Ailes de circuit imprimé", 900, "legendaire", { style: "ailes", color: "#2f5a36", color2: "#e0b43a" }),
-  // Compagnons, sur l'épaule.
-  it("epaule", "aucun", "Personne", 0, "commun"),
-  it("epaule", "resistance", "Résistance", 150, "rare", { style: "resistance", color: "#d8c08a" }),
-  it("epaule", "condo", "Condensateur", 150, "rare", { style: "condo", color: "#1a1a1c", color2: "#c8ccd2" }),
-  it("epaule", "led-rouge", "LED rouge", 180, "rare", { style: "led", color: "#d8322a" }),
-  it("epaule", "led-jaune", "LED jaune", 180, "rare", { style: "led", color: "#ffc700" }),
-  it("epaule", "ampoule", "Ampoule", 200, "rare", { style: "ampoule", color: "#fff3c0" }),
-  it("epaule", "transistor", "Transistor", 200, "epique", { style: "transistor", color: "#1a1a1c" }),
-  it("epaule", "robot", "Petit robot", 300, "epique", { style: "robot", color: "#ffc700", color2: "#1a1a1c" }),
-  it("epaule", "drone", "Mini-drone", 600, "legendaire", { style: "drone", color: "#ffc700", color2: "#1a1a1c", desc: "Il te suit partout, hélices comprises." }),
   // Effets.
   it("aura", "aucun", "Aucun", 0, "commun"),
   it("aura", "lucioles", "Lucioles", 300, "epique", { style: "lucioles", color: "#ffc700", color2: "#fff3a0" }),
@@ -447,6 +440,120 @@ export const ITEMS: Item[] = [
   it("aura", "eclairs", "Éclairs", 700, "legendaire", { style: "eclairs", color: "#fff3a0" }),
   it("aura", "champ", "Champ magnétique", 750, "legendaire", { style: "champ", color: "#ffc700", color2: "#d9702a" }),
 
+  // ── Nouveautés v4.33 : encore plus de choix ──
+  it("coupe", "herisson", "Hérisson", 140, "rare", { style: "herisson" }),
+  it("coupe", "chignon-bas", "Chignon bas", 110, "rare", { style: "chignon-bas" }),
+  it("coupe", "queue-haute", "Queue haute", 130, "rare", { style: "queue-haute" }),
+  it("coupe", "ondulee", "Longue ondulée", 160, "epique", { style: "ondulee" }),
+  it("cheveux", "miel", "Miel", 60, "commun", { color: "#b8863a" }),
+  it("cheveux", "acajou", "Acajou", 80, "commun", { color: "#5a2216" }),
+  it("cheveux", "cendre", "Blond cendré", 80, "commun", { color: "#b8ab8a" }),
+  it("cheveux", "anthracite", "Anthracite", 80, "commun", { color: "#3a3a40" }),
+  it("cheveux", "corail", "Corail", 140, "rare", { color: "#e8685a" }),
+  it("cheveux", "lilas", "Lilas", 140, "rare", { color: "#a888c8" }),
+  it("cheveux", "menthe", "Menthe", 140, "rare", { color: "#7ac89a" }),
+  it("regard", "noisette-clair", "Noisette clair", 40, "commun", { color: "#a8783a" }),
+  it("regard", "olive", "Olive", 60, "commun", { color: "#6b6a3a" }),
+  it("regard", "violet", "Violets", 150, "rare", { color: "#7a4aa8" }),
+  it("regard", "rouge-lumineux", "Rouge lumineux", 300, "epique", { color: "#ff3a2a", style: "lumineux" }),
+  it("expression", "rieur", "Rieur", 80, "commun", { style: "rieur" }),
+  it("expression", "bisou", "Bisou", 80, "commun", { style: "bisou" }),
+  it("expression", "boude", "Boudeur", 60, "commun", { style: "boude" }),
+  it("visage", "pointe", "Barbiche", 110, "rare", { style: "pointe" }),
+  it("visage", "rouflaquettes", "Rouflaquettes", 150, "rare", { style: "rouflaquettes" }),
+  it("marque", "eclair-rouge", "Éclair rouge", 200, "epique", { style: "eclair", color: "#d8322a" }),
+  it("marque", "guerre-noire", "Traits noirs", 100, "rare", { style: "guerre", color: "#1a1a1c" }),
+  it("marque", "joues-orange", "Joues hâlées", 40, "commun", { style: "joues", color: "#d9702a" }),
+  it("marque", "pansement-noir", "Pansement noir", 80, "commun", { style: "pansement", color: "#2a2a2e" }),
+  it("haut", "tshirt-vert", "T-shirt vert", 60, "commun", { style: "tshirt", color: "#3f8a63" }),
+  it("haut", "tshirt-orange", "T-shirt orange", 60, "commun", { style: "tshirt", color: "#d9702a" }),
+  it("haut", "tshirt-bordeaux", "T-shirt bordeaux", 60, "commun", { style: "tshirt", color: "#6e2433" }),
+  it("haut", "logo-rouge", "T-shirt Ω rouge", 90, "commun", { style: "logo", color: "#8a2a24", color2: "#ffc700" }),
+  it("haut", "debardeur-jaune", "Débardeur jaune", 50, "commun", { style: "debardeur", color: "#ffc700" }),
+  it("haut", "polo-vert", "Polo vert", 70, "commun", { style: "polo", color: "#3f8a63" }),
+  it("haut", "raye-rouge", "Marinière rouge et noire", 100, "rare", { style: "raye", color: "#1a1a1c", color2: "#c0392b" }),
+  it("haut", "colroule-jaune", "Col roulé jaune", 130, "rare", { style: "colroule", color: "#ffc700" }),
+  it("haut", "sweat-gris", "Sweat gris chiné", 90, "commun", { style: "sweat", color: "#7a7a80" }),
+  it("haut", "zip-bordeaux", "Sweat zippé bordeaux", 120, "rare", { style: "zip", color: "#6e2433", color2: "#ffc700" }),
+  it("haut", "carreaux-vert", "Chemise à carreaux verte", 130, "rare", { style: "carreaux", color: "#2f5a36", color2: "#1a1a1c" }),
+  it("haut", "chemise-noire", "Chemise noire", 110, "rare", { style: "chemise", color: "#1f1f22" }),
+  it("haut", "veste-cuir-rouge", "Veste en cuir rouge", 300, "epique", { style: "veste", color: "#6e1a16", color2: "#1a1a1c" }),
+  it("haut", "blouse-jaune", "Blouse jaune", 240, "epique", { style: "blouse", color: "#ffc700", color2: "#1a1a1c" }),
+  it("haut", "doudoune-rouge", "Doudoune rouge", 220, "epique", { style: "doudoune", color: "#a8322a", color2: "#1a1a1c" }),
+  it("haut", "tablier-noir", "Tablier de cuir noir", 260, "epique", { style: "tablier", color: "#1f1f22", color2: "#ffc700" }),
+  it("haut", "maillot-jaune", "Maillot Ohmnia jaune", 300, "epique", { style: "maillot", color: "#ffc700", color2: "#1a1a1c" }),
+  it("pantalon", "jean-jaune", "Jean noir surpiqué jaune", 80, "commun", { style: "droit", color: "#1a1a1c", color2: "#ffc700" }),
+  it("pantalon", "cargo-bordeaux", "Cargo bordeaux", 110, "rare", { style: "cargo", color: "#5e2230" }),
+  it("pantalon", "short-cargo", "Short gris", 50, "commun", { style: "short", color: "#55555c" }),
+  it("pantalon", "survet-vert", "Survêtement vert", 120, "rare", { style: "survet", color: "#2f5a36", color2: "#ffc700" }),
+  it("pantalon", "jupe-rouge", "Jupe rouge", 90, "commun", { style: "jupe", color: "#8a2a24" }),
+  it("pantalon", "salopette-noire", "Salopette noire", 180, "epique", { style: "salopette", color: "#1f1f22" }),
+  it("ceinture", "verte", "Sangle verte", 70, "commun", { style: "simple", color: "#3f8a63", color2: "#1a1a1c" }),
+  it("ceinture", "rayee-rouge", "Sangle rayée rouge", 100, "rare", { style: "rayee", color: "#c0392b", color2: "#1a1a1c" }),
+  it("ceinture", "etui-jaune", "Étui à multimètre jaune", 180, "rare", { style: "etui", color: "#1a1a1c", color2: "#ffc700" }),
+  it("ceinture", "led-rouge", "Ceinture lumineuse rouge", 300, "epique", { style: "led", color: "#1a1a1c", color2: "#ff3a2a" }),
+  it("chaussures", "basket-orange", "Baskets orange", 80, "commun", { style: "basket", color: "#d9702a", color2: "#1a1a1c" }),
+  it("chaussures", "basket-bordeaux", "Baskets bordeaux", 80, "commun", { style: "basket", color: "#6e2433", color2: "#f2f2f2" }),
+  it("chaussures", "securite-jaune", "Sécurité jaunes", 120, "rare", { style: "securite", color: "#ffc700", color2: "#1a1a1c" }),
+  it("chaussures", "montante-grise", "Montantes grises", 150, "rare", { style: "montante", color: "#55555c", color2: "#ffc700" }),
+  it("chaussures", "ville-bordeaux", "Derbies bordeaux", 160, "rare", { style: "ville", color: "#5e2230", color2: "#2a1a10" }),
+  it("chaussures", "botte-noire", "Bottes noires", 180, "rare", { style: "botte", color: "#141416", color2: "#55555c" }),
+  it("mains", "nitrile-jaune", "Gants nitrile jaunes", 40, "commun", { style: "nitrile", color: "#ffc700" }),
+  it("mains", "nitrile-rouge", "Gants nitrile rouges", 40, "commun", { style: "nitrile", color: "#c0392b" }),
+  it("mains", "mitaines-rouges", "Mitaines rouges", 90, "commun", { style: "mitaines", color: "#8a2a24", color2: "#1a1a1c" }),
+  it("mains", "travail-gris", "Gants de travail gris", 80, "commun", { style: "travail", color: "#6a6a70", color2: "#ffc700" }),
+  it("mains", "soudeur-noir", "Gants de soudeur noirs", 180, "rare", { style: "soudeur", color: "#2a2a2e", color2: "#ffc700" }),
+  it("tete", "casquette-verte", "Casquette verte", 60, "commun", { style: "casquette", color: "#2f5a36" }),
+  it("tete", "casquette-bicolore", "Casquette jaune et noire", 90, "commun", { style: "casquette", color: "#1a1a1c", color2: "#ffc700" }),
+  it("tete", "envers-rouge", "Casquette rouge à l'envers", 90, "commun", { style: "envers", color: "#c0392b" }),
+  it("tete", "bonnet-vert", "Bonnet vert", 100, "rare", { style: "bonnet", color: "#2f5a36", color2: "#ffc700" }),
+  it("tete", "bandana-jaune", "Bandana jaune", 90, "commun", { style: "bandana", color: "#ffc700", color2: "#1a1a1c" }),
+  it("tete", "bob-jaune", "Bob jaune", 130, "rare", { style: "bob", color: "#ffc700" }),
+  it("tete", "beret-jaune", "Béret jaune", 140, "rare", { style: "beret", color: "#ffc700" }),
+  it("tete", "chantier-rouge", "Casque de chantier rouge", 150, "rare", { style: "chantier", color: "#c0392b" }),
+  it("tete", "chapeau-bordeaux", "Chapeau bordeaux", 220, "epique", { style: "chapeau", color: "#5e2230", color2: "#c9a227" }),
+  it("tete", "haut-de-forme-or", "Haut-de-forme doré", 700, "legendaire", { style: "haut-de-forme", color: "#c9a227", color2: "#1a1a1c" }),
+  it("tete", "helice-rouge", "Casquette à hélice rouge", 450, "epique", { style: "helice", color: "#c0392b", color2: "#ffc700" }),
+  it("yeux", "rondes-rouges", "Lunettes rondes rouges", 90, "rare", { style: "rondes", color: "#c0392b" }),
+  it("yeux", "carrees-jaunes", "Lunettes carrées jaunes", 90, "rare", { style: "carrees", color: "#ffc700" }),
+  it("yeux", "soleil-or", "Solaires dorées", 200, "epique", { style: "soleil", color: "#c9a227" }),
+  it("yeux", "aviateur-noir", "Aviateur noir", 160, "rare", { style: "aviateur", color: "#1a1a1c", color2: "#1a1a1c" }),
+  it("yeux", "cyber-rouge", "Lunettes à LED rouges", 400, "epique", { style: "cyber", color: "#ff3a2a" }),
+  it("yeux", "demi-noires", "Demi-lunes noires", 90, "commun", { style: "demi", color: "#1a1a1c" }),
+  it("oreilles", "anneau-noir", "Anneaux noirs", 80, "commun", { style: "anneau", color: "#1a1a1c" }),
+  it("oreilles", "clou-cuivre", "Clous cuivre", 50, "commun", { style: "clou", color: "#b87333" }),
+  it("oreilles", "crayon-rouge", "Crayon rouge", 60, "commun", { style: "crayon", color: "#c0392b" }),
+  it("oreilles", "eclair-or", "Pendants éclair dorés", 220, "epique", { style: "eclair", color: "#e0b43a" }),
+  it("oreilles", "diode-verte", "LED vertes", 180, "rare", { style: "diode", color: "#3fc85a" }),
+  it("cou", "echarpe-rouge", "Écharpe rouge et noire", 100, "rare", { style: "echarpe", color: "#c0392b", color2: "#1a1a1c" }),
+  it("cou", "noeud-bordeaux", "Nœud papillon bordeaux", 90, "commun", { style: "noeud", color: "#6e2433" }),
+  it("cou", "cravate-verte", "Cravate verte", 80, "commun", { style: "cravate", color: "#2f5a36" }),
+  it("cou", "cravate-rouge-rayee", "Cravate rayée rouge", 120, "rare", { style: "cravate", color: "#c0392b", color2: "#1a1a1c" }),
+  it("cou", "bandana-noir", "Bandana au cou noir", 80, "commun", { style: "bandana-cou", color: "#1a1a1c" }),
+  it("cou", "cable-rouge", "Rallonge rouge", 220, "epique", { style: "cable", color: "#c0392b", color2: "#1a1a1c" }),
+  it("cou", "medaille-argent", "Médaille d'argent", 300, "epique", { style: "medaille", color: "#c8ccd2", color2: "#1a1a1c" }),
+  it("poitrine", "badge-argent", "Badge Ω argent", 60, "commun", { style: "badge", color: "#c8ccd2", color2: "#1a1a1c" }),
+  it("poitrine", "pin-rouge", "Pin's éclair rouge", 70, "commun", { style: "pin", color: "#d8322a" }),
+  it("poitrine", "stylos-rouges", "Stylos rouges", 60, "commun", { style: "stylos", color: "#c0392b", color2: "#ecebe6" }),
+  it("poitrine", "porte-badge-noir", "Porte-badge noir", 90, "commun", { style: "porte-badge", color: "#1a1a1c", color2: "#ffc700" }),
+  it("poitrine", "habilitation-br", "Titre d'habilitation BR", 150, "rare", { style: "habilitation", color: "#ecebe6", color2: "#c0392b" }),
+  it("poitrine", "insigne-argent", "Étoile d'argent", 300, "epique", { style: "insigne", color: "#c8ccd2" }),
+  it("poignet", "montre-noire", "Montre noire", 80, "commun", { style: "montre", color: "#2a2a2e", color2: "#ffc700" }),
+  it("poignet", "connectee-rouge", "Montre connectée rouge", 150, "rare", { style: "connectee", color: "#ff3a2a" }),
+  it("poignet", "perles-rouges", "Perles rouges", 70, "commun", { style: "perles", color: "#c0392b", color2: "#1a1a1c" }),
+  it("poignet", "antistatique-jaune", "Bracelet antistatique jaune", 100, "commun", { style: "antistatique", color: "#ffc700", color2: "#1a1a1c" }),
+  it("poignet", "led-rouge", "Bracelet lumineux rouge", 200, "epique", { style: "led", color: "#ff3a2a" }),
+  it("dos", "sac-rouge", "Sac à dos rouge", 140, "rare", { style: "sac", color: "#8a2a24", color2: "#1a1a1c" }),
+  it("dos", "sac-vert", "Sac à dos kaki", 120, "commun", { style: "sac", color: "#5a5a32", color2: "#1a1a1c" }),
+  it("dos", "enrouleur-rouge", "Enrouleur rouge", 200, "epique", { style: "enrouleur", color: "#c0392b", color2: "#1a1a1c" }),
+  it("dos", "pile-noire", "Pile 9 V noire", 260, "epique", { style: "pile", color: "#c0392b", color2: "#141416" }),
+  it("dos", "cape-or", "Cape dorée", 700, "legendaire", { style: "cape", color: "#c9a227", color2: "#1a1a1c" }),
+  it("dos", "ailes-or", "Ailes d'or", 900, "legendaire", { style: "ailes", color: "#8a6a1a", color2: "#ffe680" }),
+  it("aura", "halo-rouge", "Halo rouge", 450, "epique", { style: "halo", color: "#ff3a2a" }),
+  it("aura", "lucioles-vertes", "Lucioles vertes", 300, "epique", { style: "lucioles", color: "#7ae07a", color2: "#ffc700" }),
+  it("aura", "etincelles-rouges", "Étincelles rouges", 400, "epique", { style: "etincelles", color: "#ff3a2a", color2: "#ffc700" }),
+  it("aura", "champ-rouge", "Champ rouge", 750, "legendaire", { style: "champ", color: "#ff3a2a", color2: "#ffc700" }),
+
   // Breadboards.
   it("plaque", "blanche", "Blanche classique", 0, "commun", { color: "#f1efe8", color2: "#1b1b1e" }),
   it("plaque", "noire", "Noire mate", 150, "rare", { color: "#202024", color2: "#6a6a70" }),
@@ -454,6 +561,9 @@ export const ITEMS: Item[] = [
   it("plaque", "rouge", "Rouge", 150, "rare", { color: "#b8322a", color2: "#1b1b1e" }),
   it("plaque", "verte", "Verte", 150, "rare", { color: "#3f8a3f", color2: "#101410" }),
   it("plaque", "fumee", "Transparente fumée", 300, "epique", { color: "#bdbdb8", color2: "#2a2a2e", style: "verre" }),
+  it("plaque", "bordeaux", "Bordeaux", 150, "rare", { color: "#6e2433", color2: "#1b1b1e" }),
+  it("plaque", "orange", "Orange", 150, "rare", { color: "#d9702a", color2: "#1b1b1e" }),
+  it("plaque", "grise", "Gris acier", 120, "commun", { color: "#6a6a70", color2: "#1b1b1e" }),
   it("plaque", "or", "Plaquée or", 900, "legendaire", { color: "#d4a62a", color2: "#3a2a0a", style: "metal" }),
 
   // Tapis.
@@ -464,6 +574,9 @@ export const ITEMS: Item[] = [
   it("tapis", "chantier", "Rayé jaune et noir", 200, "rare", { color: "#1a1a1c", color2: "#ffc700", style: "rayures" }),
   it("tapis", "damier", "Damier", 200, "rare", { color: "#1a1a1c", color2: "#e8e6e0", style: "damier" }),
   it("tapis", "cuivre", "Cuivre brossé", 350, "epique", { color: "#a8683a", color2: "#c07a44", style: "metal" }),
+  it("tapis", "bordeaux", "Bordeaux", 100, "commun", { color: "#3a1418", color2: "#4a1c22" }),
+  it("tapis", "rayures-rouges", "Rayé rouge et noir", 200, "rare", { color: "#1a1a1c", color2: "#c0392b", style: "rayures" }),
+  it("tapis", "damier-jaune", "Damier jaune", 220, "rare", { color: "#1a1a1c", color2: "#ffc700", style: "damier" }),
   it("tapis", "circuit", "Circuit imprimé", 450, "epique", { color: "#1f3a24", color2: "#e0b43a", style: "pcb" }),
 
   // Tables.
@@ -473,6 +586,9 @@ export const ITEMS: Item[] = [
   it("table", "metal", "Acier", 200, "rare", { color: "#6a6a72", style: "metal" }),
   it("table", "beton", "Béton ciré", 200, "rare", { color: "#77736c" }),
   it("table", "laque", "Laque noire", 300, "epique", { color: "#141416", style: "laque" }),
+  it("table", "acajou", "Acajou", 150, "rare", { color: "#4a1e14" }),
+  it("table", "laque-rouge", "Laque rouge", 300, "epique", { color: "#6e1a16", style: "laque" }),
+  it("table", "cuivre", "Cuivre", 400, "epique", { color: "#a8683a", style: "metal" }),
   it("table", "jaune", "Établi jaune", 300, "epique", { color: "#d9a800", style: "laque" }),
 
   // Décors : le mur derrière le poste.
@@ -482,9 +598,9 @@ export const ITEM: Record<string, Item> = Object.fromEntries(ITEMS.map((i) => [i
 export const itemsOf = (slot: Slot) => ITEMS.filter((i) => i.slot === slot);
 
 export const LOOK_DEFAUT: Look = {
-  peau: "peau-2", cheveux: "cheveux-chatain", coupe: "coupe-courte", regard: "regard-brun", expression: "expression-sourire", visage: "visage-aucun", marque: "marque-aucun",
+  corps: "corps-h", peau: "peau-2", cheveux: "cheveux-chatain", coupe: "coupe-courte", regard: "regard-brun", expression: "expression-sourire", visage: "visage-aucun", marque: "marque-aucun",
   haut: "haut-tshirt-noir", pantalon: "pantalon-noir", ceinture: "ceinture-noire", chaussures: "chaussures-basket-noire", mains: "mains-aucun",
-  tete: "tete-aucun", yeux: "yeux-aucun", oreilles: "oreilles-aucun", cou: "cou-aucun", poitrine: "poitrine-aucun", poignet: "poignet-aucun", dos: "dos-aucun", epaule: "epaule-aucun", aura: "aura-aucun",
+  tete: "tete-aucun", yeux: "yeux-aucun", oreilles: "oreilles-aucun", cou: "cou-aucun", poitrine: "poitrine-aucun", poignet: "poignet-aucun", dos: "dos-aucun", aura: "aura-aucun",
 };
 export const SETUP_DEFAUT: Setup = { plaque: "plaque-blanche", tapis: "tapis-gris", table: "table-chene" };
 
