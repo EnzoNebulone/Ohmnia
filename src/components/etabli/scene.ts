@@ -14,6 +14,7 @@ import { LEDS, type LedColor } from "@/engine/leds";
 import { formatFarads, formatHenries } from "@/engine/schema";
 import { Fx } from "./fx";
 import { mergeGroup } from "./merge";
+import { drawTableau, TAB_H, TAB_W, type Stroke } from "@/lib/tableau";
 import { animate, buildCharacter, type Character, type Mood } from "./opponent";
 import type { Look, Setup } from "@/content/boutique";
 
@@ -125,6 +126,8 @@ export class EtabliScene {
   private lcdCanvas = document.createElement("canvas");
   private lcdTex: THREE.CanvasTexture;
   private sheetCanvas = document.createElement("canvas");
+  private wbCanvas = document.createElement("canvas");
+  private wbTex!: THREE.CanvasTexture;
   private sheetTex: THREE.CanvasTexture;
   private powerLed!: THREE.Mesh;
   private stamp!: THREE.Mesh;
@@ -228,6 +231,7 @@ export class EtabliScene {
     this.sheetTex = new THREE.CanvasTexture(this.sheetCanvas);
     this.sheetTex.anisotropy = this.aniso;
     this.buildSheet();
+    this.buildWhiteboard();
     this.scene.add(this.partsGroup, this.probesGroup, this.trayGroup, this.previewGroup, this.scopeProbes);
     this.fx = new Fx(this.scene);
     // Anneau lumineux sous l'outil en main.
@@ -279,9 +283,23 @@ export class EtabliScene {
     this.renderer.domElement.remove();
   }
 
+  /** Largeur (px) couverte à gauche par l'aperçu du tableau : la vue plaque se recentre dans le reste. */
+  private inset = 0;
+  setInset(px: number) {
+    if (Math.abs(px - this.inset) < 1) return;
+    this.inset = px;
+    this.view(this.current);
+  }
+
   /** Vue d'ensemble, ou fiche de contrôle de près. */
   view(name: View) {
     this.current = name;
+    // Vue plaque : on décale l'image vers la droite pour que l'aperçu du tableau ne cache ni la pile ni la fiche.
+    const W = this.host.clientWidth, H = this.host.clientHeight;
+    const shift = name === "board" && this.inset > 0 && W > this.inset * 2.5 ? this.inset : 0;
+    if (shift) this.camera.setViewOffset(W, H, -shift / 2, 0, W, H);
+    else this.camera.clearViewOffset();
+    const aspect = shift ? (W - shift) / Math.max(H, 1) : this.camera.aspect;
     // Le personnage n'apparaît qu'en vue « Mon poste » : en vue plaque, il cacherait le travail.
     if (this.me) this.me.char.root.visible = name === "poste";
     if (name === "poste") {
@@ -300,7 +318,7 @@ export class EtabliScene {
     }
     const halfW = 39 + DX;
     const fov = (this.camera.fov * Math.PI) / 180;
-    const dist = Math.max(halfW / Math.tan(fov / 2) / Math.max(this.camera.aspect, 0.4), 48);
+    const dist = Math.max(halfW / Math.tan(fov / 2) / Math.max(aspect, 0.4), 48);
     const dir = new THREE.Vector3(0, 0.9, 0.44).normalize();
     const c = new THREE.Vector3(-1, 0, 7);
     this.camGoal = { pos: dir.multiplyScalar(dist).add(c), target: c };
@@ -1423,6 +1441,57 @@ export class EtabliScene {
     this.stamp.add(t);
     this.stamp.name = "validate";
     this.scene.add(this.tool(this.stamp, "validate", "Tampon « Valider » : actif quand tous les contrôles sont verts", false));
+  }
+
+  /** Tableau blanc sur pied, à gauche du joueur, ses deux faces montrent ses notes. Un clic l'ouvre en grand. */
+  private buildWhiteboard() {
+    Object.assign(this.wbCanvas, { width: 1280, height: Math.round((1280 * TAB_H) / TAB_W) });
+    this.wbTex = new THREE.CanvasTexture(this.wbCanvas);
+    this.wbTex.colorSpace = THREE.SRGBColorSpace;
+    this.wbTex.anisotropy = this.aniso;
+    this.setTableau([]);
+    const W = 64, H = 40, floor = -95 * CHAR_SCALE;
+    const g = new THREE.Group();
+    g.position.set(-74, 0, 58);
+    g.rotation.y = 0.25;
+    const alu = new THREE.MeshStandardMaterial({ color: 0xb9bcc2 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x2a2a2e });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(W + 3, H + 3, 1.2), alu);
+    frame.position.y = 30;
+    g.add(frame);
+    for (const side of [1, -1]) {
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: this.wbTex, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      face.position.set(0, 30, side * 0.95);
+      if (side < 0) face.rotation.y = Math.PI;
+      g.add(face);
+    }
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(W * 0.7, 0.8, 3), alu);
+    tray.position.set(0, 30 - H / 2 - 2, 1.6);
+    g.add(tray);
+    const markers = [0x1b1b1d, 0xd1302b, 0x1f8a3c];
+    markers.forEach((c, i) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 6, 8), new THREE.MeshStandardMaterial({ color: c }));
+      m.rotation.z = Math.PI / 2;
+      m.position.set(-8 + i * 7, 30 - H / 2 - 1.2, 1.8);
+      g.add(m);
+    });
+    for (const sx of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(1.8, 30 - floor, 1.8), dark);
+      leg.position.set(sx * (W / 2 - 4), (30 + floor) / 2, 0);
+      g.add(leg);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.6, 22), dark);
+      foot.position.set(sx * (W / 2 - 4), floor + 0.8, 0);
+      g.add(foot);
+    }
+    g.name = "whiteboard";
+    mergeGroup(g);
+    this.scene.add(this.tool(g, "tableau", "Tableau blanc : clique pour y dessiner un schéma ou écrire tes notes", false));
+  }
+
+  /** Recopie les notes du joueur sur le tableau 3D. */
+  setTableau(strokes: Stroke[]) {
+    drawTableau(this.wbCanvas.getContext("2d")!, strokes, this.wbCanvas.width, this.wbCanvas.height);
+    this.wbTex.needsUpdate = true;
   }
 
   private drawSheet(s: SceneInput["sheet"]) {
