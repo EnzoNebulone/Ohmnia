@@ -13,6 +13,7 @@ import { colorBands, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
 import { formatFarads, formatHenries } from "@/engine/schema";
 import { Fx } from "./fx";
+import { mergeGroup } from "./merge";
 import { animate, buildCharacter, type Character, type Mood } from "./opponent";
 import type { Look, Setup } from "@/content/boutique";
 
@@ -164,6 +165,11 @@ export class EtabliScene {
   private scopeTex: THREE.CanvasTexture | null = null;
   private genKey = "";
   private oppCam = new THREE.PerspectiveCamera(36, 1.6, 1, 600);
+  // Incrustation de l'adversaire : rendue dans une texture 1 image sur 3, recopiée à chaque image (un seul quad).
+  private pipRT: THREE.WebGLRenderTarget | null = null;
+  private pipQuad: { scene: THREE.Scene; cam: THREE.OrthographicCamera; mat: THREE.MeshBasicMaterial } | null = null;
+  private pipKey = "";
+  private tickN = 0;
   private opp: { root: THREE.Group; parts: THREE.Group; char: Character; key: string; input: OppInput } | null = null;
   /** Le personnage du joueur, assis à son poste avec la tenue choisie en boutique. */
   private me: { char: Character; key: string } | null = null;
@@ -265,6 +271,8 @@ export class EtabliScene {
     window.removeEventListener("keydown", this.toggleMeter);
     this.showMeter(false);
     this.fx.dispose();
+    this.pipRT?.dispose();
+    this.pipQuad?.mat.dispose();
     cancelAnimationFrame(this.frame);
     this.controls.dispose();
     this.renderer.dispose();
@@ -420,7 +428,10 @@ export class EtabliScene {
       const busy = !!this.input?.tool && !!this.hovered;
       animate(this.me.char, t, busy ? "work" : "idle", busy ? holePos(this.hovered!).multiplyScalar(1 / CHAR_SCALE) : null);
     }
-    if (this.opp) {
+    // L'adversaire est animé à 30 img/s quand on le regarde en grand, au rythme de l'incrustation sinon.
+    const n0 = this.tickN++;
+    const pipTurn = n0 % 3 === 0;
+    if (this.opp && (this.current === "opp" ? n0 % 2 === 0 : pipTurn)) {
       const n = this.opp.input.next;
       const work = n ? holePos(n.a).add(holePos(n.b)).multiplyScalar(0.5 / CHAR_SCALE) : null;
       animate(this.opp.char, t, this.opp.input.mood, work);
@@ -433,12 +444,37 @@ export class EtabliScene {
     if (this.opp && this.current !== "opp") {
       const W = this.host.clientWidth, H = this.host.clientHeight;
       const r = pipRect(W);
-      this.oppCam.aspect = r.w / r.h;
-      this.oppCam.updateProjectionMatrix();
+      const pr = this.renderer.getPixelRatio();
+      const key = `${r.w}x${r.h}@${pr}`;
+      const fresh = key !== this.pipKey;
+      if (fresh) {
+        // Taille changée : nouvelle texture à la pleine définition de l'écran (textes nets), redessinée tout de suite.
+        this.pipKey = key;
+        this.pipRT?.dispose();
+        this.pipRT = new THREE.WebGLRenderTarget(Math.round(r.w * pr), Math.round(r.h * pr), { samples: 4, type: THREE.HalfFloatType });
+        if (!this.pipQuad) {
+          const mat = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false });
+          const q = new THREE.Scene();
+          q.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+          this.pipQuad = { scene: q, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat };
+        }
+        this.pipQuad.mat.map = this.pipRT.texture;
+        this.pipQuad.mat.needsUpdate = true;
+        this.oppCam.aspect = r.w / r.h;
+        this.oppCam.updateProjectionMatrix();
+      }
+      if (pipTurn || fresh) {
+        this.renderer.setRenderTarget(this.pipRT);
+        this.renderer.render(this.scene, this.oppCam);
+        this.renderer.setRenderTarget(null);
+      }
       this.renderer.setScissorTest(true);
       this.renderer.setScissor(r.x, H - r.y - r.h, r.w, r.h);
       this.renderer.setViewport(r.x, H - r.y - r.h, r.w, r.h);
-      this.renderer.render(this.scene, this.oppCam);
+      const ac = this.renderer.autoClear;
+      this.renderer.autoClear = false;
+      this.renderer.render(this.pipQuad!.scene, this.pipQuad!.cam);
+      this.renderer.autoClear = ac;
       this.renderer.setScissorTest(false);
       this.renderer.setViewport(0, 0, W, H);
     }
@@ -524,6 +560,7 @@ export class EtabliScene {
       const hit = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
       hit.position.copy(box.getCenter(new THREE.Vector3()));
       hit.userData.keepEmissive = true;
+      hit.visible = false; // jamais dessinée : le lancer de rayon la touche quand même
       o.add(hit);
     }
     this.tools.push(o);
@@ -818,6 +855,7 @@ export class EtabliScene {
         g.add(this.label("+", a.x + 0.45, a.z - 0.45, 0.8, "#ffc700"));
       }
       target.add(g);
+      mergeGroup(g); // une pièce posée = un seul appel de dessin (hors LED allumée, verre, étiquettes)
       if (mine) this.partHits.push(g);
     }
   }
@@ -1658,6 +1696,8 @@ export class EtabliScene {
       }
       this.trayGroup.add(this.tool(g, `tool:resistor:${ohms}`, tray.hideValues ? "Résistance sans étiquette : lis ses anneaux, puis clique les deux trous" : `Résistance ${formatOhms(ohms)} : clique-la, puis clique les deux trous`));
     });
+    // Chaque objet du bac soudé en un seul maillage : ~200 appels de dessin en moins.
+    for (const c of this.trayGroup.children) if (c instanceof THREE.Group) mergeGroup(c);
   }
 
   // ——— Mise à jour ———
@@ -1682,6 +1722,8 @@ export class EtabliScene {
         tr.position.set(0, 40, 4);
         theirs.add(tr);
       }
+      // Son poste ne bouge pas : table, pieds, tapis, plaque et mur soudés en un bloc (lui et ses pièces à part).
+      mergeGroup(root, [char.root, parts]);
       this.scene.fog = new THREE.Fog(this.bg, 220, 420);
       this.opp = { root, parts, char, key: "", input: o };
       this.oppCam.position.set(0, 40, OPP_Z + 84);
