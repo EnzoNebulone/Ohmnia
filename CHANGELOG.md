@@ -2,8 +2,8 @@
 
 ## 4.31.0
 
-- **Tableau blanc dans l'établi 3D** : un tableau sur pied se trouve à côté de toi (visible en vue « Mon poste »). Clique-le pour écrire dessus en grand. Tu peux dessiner au feutre (noir, rouge, vert, orange, 3 épaisseurs), écrire du texte et poser des symboles (résistance, LED, diode, pile, condensateur, interrupteur, transistor NPN, masse ; R pour les pivoter). La gomme efface un trait entier. Tu peux aussi annuler ou rétablir (Ctrl+Z, Ctrl+Y) et tout effacer.
-- **Tes notes sous les yeux pendant le câblage** : un aperçu du tableau reste en haut à gauche. La vue de la plaque se décale pour qu'il ne cache rien. L'aperçu a 3 tailles et peut se masquer. Un clic dessus rouvre le tableau.
+- **Tableau blanc dans l'établi 3D** : un tableau sur pied se trouve à côté de toi. Clique-le pour écrire dessus en grand, à main levée comme dans Paint : feutre (noir, rouge, vert, orange, 3 épaisseurs) et texte. La gomme efface un trait entier. Tu peux aussi annuler ou rétablir (Ctrl+Z, Ctrl+Y) et tout effacer.
+- **Tes notes sous les yeux pendant le câblage** : un aperçu du tableau reste en haut à gauche. La vue de la plaque se décale pour qu'il ne cache rien. L'aperçu a 3 tailles et peut se masquer. Un clic dessus rouvre le tableau. Il n'apparaît pas en vue « Mon poste ».
 - Les notes sont gardées pour chaque montage, dans ton navigateur, et réapparaissent quand tu y reviens.
 - Le compteur d'images/s (Maj + F) passe en bas à gauche.
 

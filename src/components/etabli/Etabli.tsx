@@ -487,7 +487,7 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
             <FullscreenButton full={full} toggle={toggleFull} />
           </span>
         </div>
-        {!tabOpen && view !== "opp" && <TableauMini strokes={notes} open={() => setTabOpen(true)} versus={!!versus} onInset={setInset} />}
+        {!tabOpen && view !== "opp" && view !== "poste" && <TableauMini strokes={notes} open={() => setTabOpen(true)} versus={!!versus} onInset={setInset} />}
         {tabOpen && <TableauEditor strokes={notes} change={changeNotes} close={() => setTabOpen(false)} />}
         {view === "poste" && <Link href="/boutique" className="etabli-poste-tag">Ton poste, ta tenue : change-les en boutique →</Link>}
         {msg && <div className="etabli-msg" role="status">{msg}</div>}
