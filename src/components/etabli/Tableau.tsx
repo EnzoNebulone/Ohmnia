@@ -2,12 +2,12 @@
 
 /** Tableau blanc de l'établi : l'aperçu toujours visible pendant le câblage, et l'éditeur en grand. */
 import { useEffect, useRef, useState } from "react";
-import { SYMS, TAB_H, TAB_W, drawStroke, drawTableau, hitStroke, tabFont, type Stroke, type Sym } from "@/lib/tableau";
+import { TAB_H, TAB_W, drawTableau, hitStroke, tabFont, type Stroke } from "@/lib/tableau";
 
 const COLORS: [string, string][] = [["#1b1b1d", "Noir"], ["#d1302b", "Rouge"], ["#1f8a3c", "Vert"], ["#c47a00", "Orange"]];
 const SIZES: [number, string][] = [[5, "Fin"], [10, "Moyen"], [18, "Gros"]];
 const TEXT_SIZE: Record<number, number> = { 5: 34, 10: 48, 18: 72 };
-type Tool = "pen" | "text" | "erase" | Sym;
+type Tool = "pen" | "text" | "erase";
 
 /** Dessine le tableau dans un canvas à la définition de l'écran. */
 function usePaint(ref: React.RefObject<HTMLCanvasElement | null>, strokes: Stroke[], extra?: Stroke | null) {
@@ -68,13 +68,12 @@ export function TableauMini({ strokes, open, versus, onInset }: { strokes: Strok
   );
 }
 
-/** L'éditeur en grand : feutres, texte, symboles, gomme, annuler. */
+/** L'éditeur en grand, façon Paint à main levée : feutres, texte, gomme, annuler. */
 export function TableauEditor({ strokes, change, close }: { strokes: Stroke[]; change: (s: Stroke[]) => void; close: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [tool, setTool] = useState<Tool>("pen");
   const [color, setColor] = useState(COLORS[0][0]);
   const [size, setSize] = useState(10);
-  const [vert, setVert] = useState(false);
   const [live, setLive] = useState<Stroke | null>(null);
   const [typing, setTyping] = useState<{ x: number; y: number; txt: string } | null>(null);
   const [redo, setRedo] = useState<Stroke[][]>([]);
@@ -116,7 +115,6 @@ export function TableauEditor({ strokes, change, close }: { strokes: Stroke[]; c
       window.addEventListener("pointerup", up);
       return;
     }
-    if (tool !== "pen") { commit([...strokes, { t: "sym", k: tool, c: color, x, y, v: vert, w: Math.max(4, size * 0.6) }]); return; }
     ref.current!.setPointerCapture(e.pointerId);
     drawing.current = { t: "pen", c: color, w: size, p: [x, y] };
     setLive(drawing.current);
@@ -144,7 +142,6 @@ export function TableauEditor({ strokes, change, close }: { strokes: Stroke[]; c
       if (e.key === "Escape") close();
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) again(); else undo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); again(); }
-      else if (e.key === "r" || e.key === "R") setVert((v) => !v);
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -173,11 +170,6 @@ export function TableauEditor({ strokes, change, close }: { strokes: Stroke[]; c
         </div>
         <button className="btn small pri tab-close" onClick={() => { flushText(); close(); }}>Retour au câblage</button>
       </div>
-      <div className="tab-syms" aria-label="Symboles">
-        <span>Symboles</span>
-        {SYMS.map((s) => <button key={s.k} aria-pressed={tool === s.k} title={s.nom} onClick={() => setTool(s.k)}><SymIcon k={s.k} />{s.nom}</button>)}
-        <button aria-pressed={vert} title="Pivoter les symboles (R)" onClick={() => setVert((v) => !v)}>⟳ {vert ? "Vertical" : "Horizontal"}</button>
-      </div>
       <div className="tab-board">
         <div className="tab-frame">
           <canvas ref={ref} style={{ cursor }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
@@ -195,23 +187,7 @@ export function TableauEditor({ strokes, change, close }: { strokes: Stroke[]; c
           )}
         </div>
       </div>
-      <p className="tab-help">Feutre : dessine. Texte : clique où écrire, Entrée pour valider (Maj+Entrée = nouvelle ligne). Symbole : clique pour le poser, R pour le pivoter. Gomme : efface un trait entier. Tes notes restent sur ce montage.</p>
+      <p className="tab-help">Feutre : dessine. Texte : clique où écrire, Entrée pour valider (Maj+Entrée = nouvelle ligne). Gomme : efface un trait entier. Tes notes restent sur ce montage.</p>
     </div>
   );
-}
-
-function SymIcon({ k }: { k: Sym }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = ref.current!;
-    const x = c.getContext("2d")!;
-    x.clearRect(0, 0, c.width, c.height);
-    x.save();
-    x.translate(c.width / 2, c.height / 2 + 4);
-    x.scale(0.26, 0.26);
-    x.lineCap = "round";
-    drawStroke(x, { t: "sym", k, c: "#f2f2f2", x: 0, y: 0, v: false, w: 7 });
-    x.restore();
-  }, [k]);
-  return <canvas ref={ref} width={44} height={32} className="tab-symicon" aria-hidden />;
 }

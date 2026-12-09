@@ -1,6 +1,6 @@
 /**
  * Tableau blanc de l'établi : ce que le joueur y dessine ou écrit, en traits vectoriels (net à toute taille),
- * gardé par montage dans le navigateur. Le même dessin sert à l'éditeur, à l'aperçu pendant le câblage et au
+ * gardé par montage dans le navigateur. Façon Paint à main levée : feutre et texte. Le même dessin sert à l'éditeur, à l'aperçu pendant le câblage et au
  * tableau 3D posé à côté du joueur.
  */
 
@@ -8,23 +8,9 @@
 export const TAB_W = 1600;
 export const TAB_H = 1000;
 
-export type Sym = "resistance" | "led" | "diode" | "pile" | "condo" | "masse" | "inter" | "npn";
-
 export type Stroke =
   | { t: "pen"; c: string; w: number; p: number[] }
-  | { t: "text"; c: string; s: number; x: number; y: number; txt: string }
-  | { t: "sym"; c: string; k: Sym; x: number; y: number; v: boolean; w: number };
-
-export const SYMS: { k: Sym; nom: string }[] = [
-  { k: "resistance", nom: "Résistance" },
-  { k: "led", nom: "LED" },
-  { k: "diode", nom: "Diode" },
-  { k: "pile", nom: "Pile" },
-  { k: "condo", nom: "Condensateur" },
-  { k: "inter", nom: "Interrupteur" },
-  { k: "npn", nom: "Transistor NPN" },
-  { k: "masse", nom: "Masse" },
-];
+  | { t: "text"; c: string; s: number; x: number; y: number; txt: string };
 
 const KEY = "ohmnia-tableaux-v1";
 const KEEP = 60;
@@ -35,7 +21,8 @@ function readStore(): Store {
 }
 
 export function loadTableau(id: string): Stroke[] {
-  return readStore()[id]?.s ?? [];
+  // Seuls le feutre et le texte existent (les anciens symboles de la v4.31 sont ignorés).
+  return (readStore()[id]?.s ?? []).filter((s) => s.t === "pen" || s.t === "text");
 }
 
 /** Enregistre le tableau d'un montage ; on garde les 60 derniers tableaux touchés. */
@@ -54,9 +41,6 @@ export function tabFont(size: number) {
   if (!family && typeof document !== "undefined") family = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
   return `600 ${size}px ${family || "system-ui, sans-serif"}`;
 }
-
-/** Demi-largeur d'un symbole (repère logique) : sert à la gomme. */
-export const SYM_HALF = 70;
 
 /** Dessine le tableau entier dans un contexte de taille w × h (fond blanc compris). */
 export function drawTableau(x: CanvasRenderingContext2D, strokes: Stroke[], w: number, h: number) {
@@ -85,53 +69,6 @@ export function drawStroke(x: CanvasRenderingContext2D, s: Stroke) {
     x.font = tabFont(s.s);
     x.textBaseline = "top";
     s.txt.split("\n").forEach((l, i) => x.fillText(l, s.x, s.y + i * s.s * 1.2));
-  } else {
-    x.save();
-    x.translate(s.x, s.y);
-    if (s.v) x.rotate(Math.PI / 2);
-    x.lineWidth = s.w;
-    sym(x, s.k);
-    x.restore();
-  }
-}
-
-/** Symboles normalisés, centrés sur l'origine, horizontaux, de -70 à 70 en x. */
-function sym(x: CanvasRenderingContext2D, k: Sym) {
-  const line = (...p: number[]) => { x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); };
-  const tri = () => { x.beginPath(); x.moveTo(-18, -22); x.lineTo(-18, 22); x.lineTo(18, 0); x.closePath(); x.stroke(); };
-  switch (k) {
-    case "resistance":
-      line(-70, 0, -36, 0); line(36, 0, 70, 0);
-      x.strokeRect(-36, -14, 72, 28);
-      break;
-    case "diode":
-      line(-70, 0, -18, 0); line(18, 0, 70, 0); tri(); line(18, -22, 18, 22);
-      break;
-    case "led":
-      line(-70, 0, -18, 0); line(18, 0, 70, 0); tri(); line(18, -22, 18, 22);
-      line(0, -30, 22, -52); line(14, -30, 36, -52);
-      line(22, -52, 12, -48); line(22, -52, 18, -42); line(36, -52, 26, -48); line(36, -52, 32, -42);
-      break;
-    case "pile":
-      line(-70, 0, -8, 0); line(8, 0, 70, 0); line(-8, -30, -8, 30); line(8, -15, 8, 15);
-      x.font = "600 22px sans-serif"; x.textBaseline = "middle"; x.fillText("+", -30, -26);
-      break;
-    case "condo":
-      line(-70, 0, -8, 0); line(8, 0, 70, 0); line(-8, -26, -8, 26); line(8, -26, 8, 26);
-      break;
-    case "inter":
-      line(-70, 0, -30, 0); line(30, 0, 70, 0); line(-30, 0, 26, -26);
-      x.beginPath(); x.arc(-30, 0, 4, 0, Math.PI * 2); x.arc(30, 0, 4, 0, Math.PI * 2); x.fill();
-      break;
-    case "npn":
-      x.beginPath(); x.arc(10, 0, 34, 0, Math.PI * 2); x.stroke();
-      line(-70, 0, -6, 0); line(-6, -22, -6, 22);
-      line(-6, -10, 26, -30, 26, -60); line(-6, 10, 26, 30, 26, 60);
-      line(26, 30, 12, 29); line(26, 30, 20, 17);
-      break;
-    case "masse":
-      line(-40, 0, 0, 0); line(0, -28, 0, 28); line(12, -18, 12, 18); line(24, -8, 24, 8);
-      break;
   }
 }
 
@@ -146,13 +83,10 @@ export function hitStroke(strokes: Stroke[], px: number, py: number, r: number, 
         const bx = s.p[j + 2] ?? ax, by = s.p[j + 3] ?? ay;
         if (segDist(px, py, ax, ay, bx, by) <= rr) return i;
       }
-    } else if (s.t === "text") {
+    } else {
       const lines = s.txt.split("\n");
       const w = measure ? measure(s) : Math.max(...lines.map((l) => l.length)) * s.s * 0.55;
       if (px >= s.x - r && px <= s.x + w + r && py >= s.y - r && py <= s.y + lines.length * s.s * 1.2 + r) return i;
-    } else {
-      const hx = s.v ? 64 : SYM_HALF, hy = s.v ? SYM_HALF : 64;
-      if (Math.abs(px - s.x) <= hx + r && Math.abs(py - s.y) <= hy + r) return i;
     }
   }
   return -1;
