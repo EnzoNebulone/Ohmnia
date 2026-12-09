@@ -107,34 +107,69 @@ export function torsoTube(path: [number, number][], off: number, radius: number,
 }
 
 /** Les épaules : deux rondeurs posées au sommet du buste, sous lesquelles partent les bras. */
-export const SHOULDER = { x: 15.2, y: 38.4, r: 4.9 };
+export const SHOULDER = { x: 14.8, y: 38.2, r: 4.9 };
 /** Le cou, dans le repère du buste. */
 export const NECK = { r: 4.4, y0: 43, y1: 54 };
 /** Le centre de la tête, dans le repère du buste. */
 export const HEAD_Y = 55.5;
 
 // ─── La tête ────────────────────────────────────────────────────────────────────────────────────────────────
-/** La tête est un ellipsoïde : demi-largeur HX, demi-hauteur HY, demi-profondeur HZ. */
-export const HX = 9.4, HY = 10.6, HZ = 9.8;
-/** Les repères du visage, dans le repère de la tête. */
-export const FACE = { eyeX: 3.6, eyeY: 1.0, eyeR: 1.75, browY: 4.0, noseY: -1.6, mouthY: -4.9, earY: 0.2 };
+/**
+ * La tête est un ellipsoïde sculpté : demi-largeur HX, demi-hauteur HY, demi-profondeur HZ, puis la mâchoire
+ * s'affine vers le menton (JAW_X), les tempes se creusent un peu, et le menton avance légèrement (CHIN_Z).
+ */
+export const HX = 9.0, HY = 10.8, HZ = 9.9;
+/** Les repères du visage, dans le repère de la tête (proportions d'un vrai visage : yeux à mi-hauteur). */
+export const FACE = { eyeX: 3.35, eyeY: 0.7, eyeR: 1.22, browY: 3.0, noseY: -2.4, mouthY: -5.9, earY: -0.4 };
 /** Plus bas que cette hauteur, rien (cheveux, couvre-chef) ne doit passer devant les yeux. */
 export const EYE_CLEAR_Y = 3.9;
 
+const smooth = (t: number) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
+/** Le facteur de largeur à la hauteur relative yn (−1 menton, +1 sommet) : tempes, pommettes, mâchoire, menton. */
+export function jawX(yn: number): number {
+  if (yn >= 0.15) return 1 - 0.05 * smooth((yn - 0.15) / 0.6);
+  return 1 - 0.3 * Math.pow(smooth((0.15 - yn) / 1.15), 1.25);
+}
+/** Le facteur de profondeur à la hauteur relative yn, devant (front = true) ou derrière. */
+export function jawZ(yn: number, front: boolean): number {
+  if (front) return yn < -0.55 ? 1 - 0.06 * smooth((-0.55 - yn) / 0.45) : 1;
+  // L'arrière du crâne est plein en haut, la nuque rentre en bas.
+  return yn > 0 ? 1.03 : 1 - 0.18 * smooth(-yn / 0.9);
+}
+/** La fonction implicite de la tête : < 1 dedans, 1 sur la peau. */
+export function headF(x: number, y: number, z: number): number {
+  const yn = Math.max(-1, Math.min(1, y / HY));
+  return (x / (HX * jawX(yn))) ** 2 + (y / HY) ** 2 + (z / (HZ * jawZ(yn, z < 0))) ** 2;
+}
+
 /** Un point de la tête : theta depuis le sommet (0) jusqu'au menton (π), phi = 0 devant (−z), > 0 vers +x. */
 export function headPt(theta: number, phi: number, off = 0): THREE.Vector3 {
-  return new THREE.Vector3((HX + off) * Math.sin(theta) * Math.sin(phi), (HY + off) * Math.cos(theta), -(HZ + off) * Math.sin(theta) * Math.cos(phi));
+  const c = Math.cos(theta), s = Math.sin(theta), front = Math.cos(phi) > 0;
+  return new THREE.Vector3((HX * jawX(c) + off) * s * Math.sin(phi), (HY + off) * c, -(HZ * jawZ(c, front) + off) * s * Math.cos(phi));
 }
-/** La normale de la tête en un point de sa surface. */
+/** La normale de la tête en un point de sa surface (gradient de headF). */
 export function headN(p: THREE.Vector3): THREE.Vector3 {
-  return new THREE.Vector3(p.x / (HX * HX), p.y / (HY * HY), p.z / (HZ * HZ)).normalize();
+  const e = 0.01, f = headF(p.x, p.y, p.z);
+  return new THREE.Vector3(headF(p.x + e, p.y, p.z) - f, headF(p.x, p.y + e, p.z) - f, headF(p.x, p.y, p.z + e) - f).normalize();
 }
 /** Le point du visage d'abscisse x et de hauteur y (sur le devant), décollé de off le long de la normale. */
 export function facePt(x: number, y: number, off = 0): { p: THREE.Vector3; n: THREE.Vector3 } {
-  const k = Math.max(0, 1 - (x / HX) ** 2 - (y / HY) ** 2);
-  const s = new THREE.Vector3(x, y, -HZ * Math.sqrt(k));
+  const yn = Math.max(-1, Math.min(1, y / HY));
+  const k = Math.max(0, 1 - (x / (HX * jawX(yn))) ** 2 - yn ** 2);
+  const s = new THREE.Vector3(x, y, -HZ * jawZ(yn, true) * Math.sqrt(k));
   const n = headN(s);
   return { p: s.addScaledVector(n, off), n };
+}
+/** Le crâne lui-même : une sphère déformée selon le gabarit. */
+export function skullGeometry(): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, 48, 34);
+  const pos = g.getAttribute("position");
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    pos.setXYZ(i, x * HX * jawX(y), y * HY, z * HZ * jawZ(y, z < 0));
+  }
+  g.computeVertexNormals();
+  return g;
 }
 const Y_UP = new THREE.Vector3(0, 1, 0);
 /**
@@ -224,7 +259,7 @@ export function insideUpperBody(p: THREE.Vector3, margin = 0.05): boolean {
   }
   if (p.y >= NECK.y0 && p.y <= NECK.y1 && Math.hypot(p.x, p.z) < NECK.r - margin) return true;
   const h = p.clone().sub(new THREE.Vector3(0, HEAD_Y, 0));
-  if ((h.x / HX) ** 2 + (h.y / HY) ** 2 + (h.z / HZ) ** 2 < 1 - margin / HY) return true;
+  if (Math.abs(h.y) < HY && headF(h.x, h.y, h.z) < 1 - margin / HY) return true;
   for (const s of [-1, 1]) if (p.distanceTo(new THREE.Vector3(s * SHOULDER.x, SHOULDER.y, 0)) < SHOULDER.r - margin) return true;
   return false;
 }

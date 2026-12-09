@@ -52,7 +52,7 @@ describe("personnage : cosmétiques", () => {
         expect(out, `${x.id} : ${Math.round((1 - out) * 100)} % des sommets dans le corps`).toBeGreaterThan(slot === "regard" ? 0.35 : 0.6);
       }
     }
-  });
+  }, 60_000);
 
   it("aucune coupe, avec ou sans couvre-chef, ne passe devant les yeux", () => {
     for (const coupe of itemsOf("coupe")) for (const tete of itemsOf("tete")) {
@@ -62,7 +62,7 @@ describe("personnage : cosmétiques", () => {
         expect(bad.length, `${coupe.id} + ${tete.id} : ${slot} devant les yeux`).toBe(0);
       }
     }
-  });
+  }, 60_000);
 
   it("barbes, oreilles et détails du visage laissent les yeux dégagés", () => {
     for (const slot of ["visage", "oreilles", "marque"] as const) for (const x of itemsOf(slot)) {

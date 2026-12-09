@@ -4,6 +4,7 @@
 
 - Boutique en plein écran : tout tient dans la fenêtre, seule la grille d'articles défile. Cartes plus compactes (6 par ligne), titre posé sur l'aperçu, bourse en bandeau.
 - Aperçu plus large : on voit le personnage en entier, sans l'étiquette de nom.
+- Personnage plus humain : tête sculptée (mâchoire et menton), yeux en amande avec paupières et cils, sourcils effilés, vrai nez, lèvres, oreilles dessinées ; bras galbés, mains avec doigts et pouce, cuisses et mollets, bassin et chaussures arrondis. Gants, moustaches et grande barbe refaits pour suivre ces formes.
 - 120 nouveaux cosmétiques (477 articles) dans chaque catégorie : coupes hérisson, chignon bas, queue haute, longue ondulée ; expressions rieur, bisou, boudeur ; barbiche et rouflaquettes ; nouvelles couleurs de cheveux et d'yeux, hauts, bas, ceintures, chaussures, gants, couvre-chefs, lunettes, boucles, cou, poitrine, poignet, dos, compagnons, effets, plaques, tapis et tables.
 
 ## 4.32.0

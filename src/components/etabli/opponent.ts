@@ -8,7 +8,7 @@ import { itemFor, lookOf, SLOTS_PERSO, type Item, type Look, type SlotPerso } fr
 import { HEAD_Y, std } from "./perso/corps";
 import { buildHead } from "./perso/tete";
 import { BODY_Z, FLOOR, HIP, buildBody } from "./perso/tenue";
-import { dressHand, HAND_R } from "./perso/mains";
+import { dressHand, handGeometry } from "./perso/mains";
 import { stepFx, type Fx } from "./perso/fx";
 
 export { BODY_Z, FLOOR, HIP };
@@ -29,7 +29,7 @@ export interface Character {
  */
 export const TABLE_EDGE = 72;
 /** Longueur du bras tendu, de l'épaule à la main. */
-const REACH = 56;
+const REACH = 58;
 /** Mains au repos : posées sur le bord de la table, devant lui. */
 const restHand = (side: number) => new THREE.Vector3(side * 13, 1.2, TABLE_EDGE - 8);
 
@@ -75,18 +75,26 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
   // Les bras : épaule fixe sur le buste, main qui va chercher la plaque.
   const arms: Character["arms"] = [];
   for (const side of [-1, 1]) {
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.3, 1, 14), body.sleeves.upper);
-    const fore = new THREE.Mesh(new THREE.CylinderGeometry(3, 2.7, 1, 14), body.sleeves.fore);
-    const elbow = new THREE.Mesh(new THREE.SphereGeometry(3.35, 12, 10), body.sleeves.fore);
+    // Bras galbés : deltoïde et biceps, puis l'avant-bras qui s'affine jusqu'au poignet.
+    const shortSleeve = body.sleeves.upper !== skin && body.sleeves.fore === skin;
+    const loose = (m: THREE.Material) => (m === skin ? 1 : 1.1);
+    const upper = new THREE.Mesh(lathe(UPPER_ARM, loose(shortSleeve ? skin : body.sleeves.upper)), shortSleeve ? skin : body.sleeves.upper);
+    if (shortSleeve) {
+      // La manche courte couvre le haut du bras.
+      const sl = new THREE.Mesh(lathe([[3.95, -0.52], [4.1, -0.3], [3.9, -0.05], [3.85, 0]], 1), body.sleeves.upper);
+      upper.add(sl);
+    }
+    const fore = new THREE.Mesh(lathe(FOREARM, loose(body.sleeves.fore)), body.sleeves.fore);
+    const elbow = new THREE.Mesh(new THREE.SphereGeometry(2.85 * loose(body.sleeves.fore), 12, 10), body.sleeves.fore);
+    elbow.name = "joint";
     upper.add(elbow);
     elbow.position.y = 0.5;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(HAND_R, 14, 10), skin);
-    hand.scale.set(1, 1.08, 1);
+    const hand = new THREE.Mesh(handGeometry(side), skin);
     dressHand(hand, side, skin, it.mains, it.poignet);
     upper.castShadow = fore.castShadow = hand.castShadow = true;
     root.add(upper, fore, hand);
     const rest = restHand(side);
-    arms.push({ shoulder: new THREE.Vector3(side * 17, HIP + 39, BODY_Z), upper, fore, hand, elbowOut: side, target: rest.clone(), cur: rest.clone() });
+    arms.push({ shoulder: new THREE.Vector3(side * 15.9, HIP + 38.6, BODY_Z), upper, fore, hand, elbowOut: side, target: rest.clone(), cur: rest.clone() });
   }
 
   const tag = nameTag(name, sub);
@@ -97,6 +105,13 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
   return { root, torso, head: h.head, arms, tag, fx };
 }
 
+/** Profils (rayon, position le long du segment de −0.5 à 0.5) du bras et de l'avant-bras. */
+const UPPER_ARM: [number, number][] = [[3.5, -0.5], [3.75, -0.36], [3.6, -0.12], [3.25, 0.18], [2.9, 0.42], [2.8, 0.5]];
+const FOREARM: [number, number][] = [[2.75, -0.5], [3.05, -0.3], [2.85, -0.05], [2.4, 0.3], [2.1, 0.5]];
+function lathe(prof: [number, number][], k: number): THREE.BufferGeometry {
+  return new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * k, y)), 16);
+}
+
 const UP = new THREE.Vector3(0, 1, 0);
 /** Place un segment de bras (cylindre de hauteur 1) entre deux points. */
 function between(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3) {
@@ -105,8 +120,8 @@ function between(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3) {
   m.position.copy(a).addScaledVector(d, 0.5);
   m.quaternion.setFromUnitVectors(UP, d.normalize());
   m.scale.set(1, len, 1);
-  // Le coude (enfant) ne doit pas s'étirer avec le segment.
-  for (const c of m.children) c.scale.set(1, 1 / len, 1);
+  // Le coude (enfant) ne doit pas s'étirer avec le segment ; la manche, si.
+  for (const c of m.children) if (c.name === "joint") c.scale.set(1, 1 / len, 1);
 }
 
 /** « stand » : debout, bras le long du corps (accueil, sans table). */
@@ -147,7 +162,7 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
         elbow = sh.clone().lerp(goal, 0.5).add(new THREE.Vector3(-15, -2, -4));
       }
     } else if (mood === "won") goal = new THREE.Vector3(a.elbowOut * 24, HIP + 74 + Math.sin(t * 6 + i) * 3, BODY_Z - 6);
-    else if (mood === "stand") goal = new THREE.Vector3(a.elbowOut * 19, HIP - 8 + Math.sin(t * 1.6 + i) * 0.6, BODY_Z - 1);
+    else if (mood === "stand") goal = new THREE.Vector3(a.elbowOut * 18.5, HIP - 15 + Math.sin(t * 1.6 + i) * 0.6, BODY_Z - 1);
     else if (mood === "lost") goal = new THREE.Vector3(a.elbowOut * 10, 1.5, TABLE_EDGE - 6);
     else if (i === worker && work) goal = work.clone().add(new THREE.Vector3(Math.sin(t * 5) * 0.8, 2.5 + Math.abs(Math.sin(t * 4)) * 2.5, Math.cos(t * 3) * 0.8));
     else goal = restHand(a.elbowOut).add(new THREE.Vector3(Math.sin(t * 0.7 + i) * 1.5, 0, 0));
