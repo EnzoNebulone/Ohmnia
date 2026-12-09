@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 4.30.0
+
+- **Versus plus fluide** : l'incrustation de l'adversaire (en haut à droite) est redessinée environ 20 fois par seconde au lieu de chaque image, à la même définition que l'écran. Elle reste nette.
+- **Objets soudés** : chaque objet du bac, chaque pièce posée sur la plaque et le poste adverse (table, tapis, plaque, mur) ne forment plus qu'un seul bloc à dessiner. Les boîtes de clic invisibles ne sont plus dessinées. En moyenne, environ 180 appels de dessin par image au lieu d'environ 450.
+- L'adversaire est animé à 30 images/s quand on le regarde en grand, au rythme de l'incrustation sinon.
+
 ## 4.29.0
 
 - **Le maximum d'images par seconde** : l'établi et le versus n'ont plus d'ombres portées ni de reflets. Les matières des composants sont plus simples : elles restent colorées et éclairées, sans calcul de reflets métalliques. La définition reste pleine, et les textes restent nets. Les paliers automatiques de la v4.28 disparaissent : tout est léger d'office.
