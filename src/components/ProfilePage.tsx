@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useProgress } from "./ProgressProvider";
 import { Avatar } from "./Avatar";
@@ -11,7 +12,6 @@ import {
   migrate, parseDay, skills, streak, titleOf, type Goal, type Profile, type Progress, type XpSource,
 } from "@/lib/progress";
 import { allBadges, statsOf } from "@/lib/recompenses";
-import { equiper, monLook } from "@/lib/boutique";
 import { CONCEPTIONS, DIFFICULTES } from "@/engine/conceptions";
 
 export function ProfilePage() {
@@ -21,12 +21,9 @@ export function ProfilePage() {
   return <ProfileView />;
 }
 
-const SILHOUETTES = [{ id: "corps-h", nom: "Masculine" }, { id: "corps-f", nom: "Féminine" }];
-
-function ProfileForm({ initial, initialCorps, submitLabel, onSubmit, onCancel }: {
-  initial?: Profile; initialCorps?: string; submitLabel: string; onSubmit: (p: Omit<Profile, "createdAt">, corps: string) => void; onCancel?: () => void;
+function ProfileForm({ initial, submitLabel, onSubmit, onCancel }: {
+  initial?: Profile; submitLabel: string; onSubmit: (p: Omit<Profile, "createdAt">) => void; onCancel?: () => void;
 }) {
-  const [corps, setCorps] = useState(initialCorps ?? "corps-h");
   const [name, setName] = useState(initial?.name ?? "");
   const [color, setColor] = useState(initial?.color ?? AVATAR_COLORS[0]);
   const [goal, setGoal] = useState<Goal>(initial?.goal ?? "decouverte");
@@ -36,7 +33,7 @@ function ProfileForm({ initial, initialCorps, submitLabel, onSubmit, onCancel }:
       className="pform"
       onSubmit={(e) => {
         e.preventDefault();
-        if (clean) onSubmit({ name: clean, color, goal }, corps);
+        if (clean) onSubmit({ name: clean, color, goal });
       }}
     >
       <div className="pform-preview">
@@ -51,13 +48,6 @@ function ProfileForm({ initial, initialCorps, submitLabel, onSubmit, onCancel }:
           <button key={c} type="button" role="radio" aria-checked={c === color} aria-label={`Couleur ${c}`} style={{ background: c }} onClick={() => setColor(c)} />
         ))}
       </div>
-      <span className="lab" id="pcorps-l">Silhouette de ton personnage</span>
-      <div className="goals" role="radiogroup" aria-labelledby="pcorps-l">
-        {SILHOUETTES.map((x) => (
-          <button key={x.id} type="button" role="radio" aria-checked={x.id === corps} onClick={() => setCorps(x.id)}>{x.nom}</button>
-        ))}
-      </div>
-      <p className="muted small">Tu peux en changer quand tu veux, ici ou dans la boutique.</p>
       <span className="lab" id="pgoal-l">Ton objectif</span>
       <div className="goals" role="radiogroup" aria-labelledby="pgoal-l">
         {(Object.keys(GOALS) as Goal[]).map((g) => (
@@ -74,6 +64,7 @@ function ProfileForm({ initial, initialCorps, submitLabel, onSubmit, onCancel }:
 
 function CreateProfile() {
   const { update, progress } = useProgress();
+  const router = useRouter();
   const hasProgress = progress.xp > 0;
   return (
     <main className="band">
@@ -83,7 +74,7 @@ function CreateProfile() {
           Il rassemble ton niveau, tes compétences, tes badges et tes certifications.
           {hasProgress ? ` Tes ${progress.xp} XP déjà gagnés y seront rattachés.` : ""}
         </p>
-        <ProfileForm submitLabel="Créer mon profil" onSubmit={(p, corps) => update((s) => equiper({ ...s, profile: { ...p, createdAt: dayKey() } }, corps))} />
+        <ProfileForm submitLabel="Créer mon profil, puis mon personnage" onSubmit={(p) => { update((s) => ({ ...s, profile: { ...p, createdAt: dayKey() } })); router.push("/personnage?debut=1"); }} />
         <div className="pform" style={{ marginTop: 16 }}>
           <CloudPanel compact />
         </div>
@@ -111,11 +102,10 @@ function ProfileView() {
           {editing ? (
             <ProfileForm
               initial={profile}
-              initialCorps={monLook(progress).corps}
               submitLabel="Enregistrer"
               onCancel={() => setEditing(false)}
-              onSubmit={(p, corps) => {
-                update((s) => equiper({ ...s, profile: { ...profile, ...p } }, corps));
+              onSubmit={(p) => {
+                update((s) => ({ ...s, profile: { ...profile, ...p } }));
                 setEditing(false);
               }}
             />
@@ -128,7 +118,10 @@ function ProfileView() {
                   <p className="prank">{tt.name}</p>
                   <p className="muted small">{titleOf(progress.xp).motto}</p>
                   <p className="muted">{GOALS[profile.goal]} · membre depuis le {formatDay(profile.createdAt)}</p>
-                  <button className="btn" onClick={() => setEditing(true)}>Modifier le profil</button>
+                  <div className="seg">
+                    <button className="btn" onClick={() => setEditing(true)}>Modifier le profil</button>
+                    <Link className="btn" href="/personnage">Modifier mon personnage</Link>
+                  </div>
                 </div>
               </div>
               <div className="pxp">

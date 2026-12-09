@@ -60,7 +60,7 @@ export function Portrait({ look, className, zone = "tete" }: { look: Partial<Loo
   useEffect(() => {
     let live = true;
     // Attendre le vrai modèle avant la vignette (sinon elle montrerait le personnage de secours).
-    loadPerso(lookOf(JSON.parse(key)).corps === "corps-f" ? "f" : "h").then(() => { if (!live) return; try { setSrc(render(JSON.parse(key), zone)); } catch { setSrc(null); } });
+    loadPerso().then(() => { if (!live) return; try { setSrc(render(JSON.parse(key), zone)); } catch { setSrc(null); } });
     return () => { live = false; };
   }, [key, zone]);
   return <span className={`portrait ${className ?? ""}`} aria-hidden="true">{src && <img src={src} alt="" />}</span>;

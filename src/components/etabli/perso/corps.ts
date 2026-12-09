@@ -7,17 +7,73 @@
  * la tête un groupe posé dans le buste à y = HEAD_Y.
  */
 import * as THREE from "three";
-import { FACE_NX, FACE_NY, FACE_S, FACE_X, FACE_Y, GABARITS, SKULL_NP, SKULL_NT, TORSO_NP, TORSO_NY, TORSO_Y0, TORSO_YS, type Gabarit, type Profil } from "./gabarit";
-export type { Profil } from "./gabarit";
+import * as G0 from "./gabarit";
+import { FACE_NX, FACE_NY, FACE_S, FACE_X, FACE_Y, SKULL_NP, SKULL_NT, TORSO_NP, TORSO_NY, TORSO_Y0, TORSO_YS } from "./gabarit";
+import { ECARTS, ECART_PAS } from "./gabarit-formes";
+import FORMES_JSON from "./formes.json";
 
-// ─── Le profil actif ─────────────────────────────────────────────────────────────────────────────────────────
-// Toutes les fonctions de surface lisent le gabarit du profil actif (masculin ou féminin). buildCharacter et
-// animate le règlent avant de travailler ; les valeurs exportées ci-dessous (let) suivent ce réglage.
-let G: Gabarit = GABARITS.h;
-let profilActif: Profil = "h";
+// ─── La silhouette active ───────────────────────────────────────────────────────────────────────────────────
+// Le corps se règle par curseurs (formes.json) : chacun va de −1 à +1 et déplace les mesures du gabarit. Toutes les
+// fonctions de surface lisent le gabarit de la silhouette active ; buildCharacter et animate la règlent avant de
+// travailler (setForme), et les valeurs exportées ci-dessous (let) suivent ce réglage.
+
+/** Un curseur de silhouette (de −1, à gauche, à +1, à droite). */
+export interface FormeDef { id: string; nom: string; groupe: string; gauche: string; droite: string }
+export const FORMES: FormeDef[] = FORMES_JSON.formes.map(({ id, nom, groupe, gauche, droite }) => ({ id, nom, groupe, gauche, droite }));
+export const FORME_GROUPES: Record<string, string> = FORMES_JSON.groupes;
+/** Les réglages d'une silhouette : id de curseur → valeur (−1 à 1). « taille » : la stature (−1 à 1). */
+export type Forme = Record<string, number>;
+/** La stature : ± 7 % autour de la taille de référence. */
+export const statureOf = (f?: Forme) => 1 + 0.07 * Math.max(-1, Math.min(1, f?.taille ?? 0));
+/** Une clé stable (valeurs arrondies au centième) : deux réglages égaux ont la même. */
+export const formeKey = (f?: Forme) => Object.entries(f ?? {}).filter(([, v]) => Math.abs(v) >= 0.005).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}:${v.toFixed(2)}`).join(",");
+
+interface Gabarit { TORSO_RAD: number[]; SKULL: number[]; SKIN: number[]; FACE_Z: number[]; BONES: Record<string, [number, number, number]>; HEAD_C: number[]; HEAD_EXT: number[]; EYE: number[]; FOOT_BOX: number[][] }
+const decoded = new Map<string, Int8Array | null>();
+const field = (b64: string | null, name: string) => {
+  if (!b64) return null;
+  if (!decoded.has(name)) {
+    const bin = typeof atob === "function" ? atob(b64) : Buffer.from(b64, "base64").toString("binary");
+    const a = new Int8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) a[i] = (bin.charCodeAt(i) << 24) >> 24;
+    decoded.set(name, a);
+  }
+  return decoded.get(name)!;
+};
+function gabaritDe(f: Forme): Gabarit {
+  const g: Gabarit = {
+    TORSO_RAD: G0.TORSO_RAD.slice(), SKULL: G0.SKULL.slice(), SKIN: G0.SKIN.slice(), FACE_Z: G0.FACE_Z.slice(),
+    BONES: Object.fromEntries(Object.entries(G0.BONES).map(([k, v]) => [k, [...v] as [number, number, number]])),
+    HEAD_C: G0.HEAD_C.slice(), HEAD_EXT: G0.HEAD_EXT.slice(), EYE: G0.EYE.slice(), FOOT_BOX: G0.FOOT_BOX.map((v) => v.slice()),
+  };
+  for (const [id, v0] of Object.entries(f)) {
+    const v = Math.max(-1, Math.min(1, v0));
+    if (!v || id === "taille") continue;
+    const name = id + (v < 0 ? "-" : "+"), e = ECARTS[name], w = Math.abs(v);
+    if (!e) continue;
+    const addV = (dst: number[], src: number[]) => src.forEach((d, i) => (dst[i] += d * w));
+    addV(g.HEAD_C, e.HEAD_C); addV(g.HEAD_EXT, e.HEAD_EXT); addV(g.EYE, e.EYE);
+    e.FOOT_BOX.forEach((d, k) => addV(g.FOOT_BOX[k], d));
+    for (const [b, d] of Object.entries(e.BONES)) addV(g.BONES[b], d);
+    for (const k of ["SKULL", "SKIN", "TORSO_RAD", "FACE_Z"] as const) {
+      const q = field(e[k], `${name}/${k}`);
+      if (!q) continue;
+      const dst = g[k], s = ECART_PAS * w;
+      for (let i = 0; i < q.length; i++) if (q[i] && !(k === "FACE_Z" && dst[i] === 99)) dst[i] += q[i] * s;
+    }
+  }
+  return g;
+}
+let G: Gabarit = gabaritDe({});
+let formeActive = "-";
 let TORSO_RAD = G.TORSO_RAD, SKULL = G.SKULL, SKIN = G.SKIN, FACE_Z = G.FACE_Z;
 export let BONES = G.BONES;
 let HEAD_C = G.HEAD_C, HEAD_EXT = G.HEAD_EXT, EYE = G.EYE;
+/** De combien les pieds descendent (jambes plus longues) ou remontent, par rapport au corps de référence. */
+export let FOOT_DROP = 0;
+/** La longueur du pied, rapportée à celle du corps de référence (les chaussures suivent). */
+export let FOOT_SCALE = 1;
+const cacheG = new Map<string, Gabarit>();
 
 export const std = (color: THREE.ColorRepresentation, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
 /** Un matériau posé à plat sur une surface (motif, maquillage, logo) : il passe devant sans scintiller. */
@@ -153,22 +209,43 @@ export let HX = 0, HY = 0, HZ = 0;
 export let EAR_X = 0;
 /** Les repères du visage, dans le repère de la tête (ceux du vrai modèle). */
 export let FACE = { eyeX: 0, eyeY: 0, eyeR: 1.15, browY: 0, noseY: 0, mouthY: 0, earY: 0 };
-/** Règle le profil actif (sans effet s'il l'est déjà). */
-export function setProfil(p: Profil) {
-  if (p === profilActif && HX) return;
-  profilActif = p;
-  G = GABARITS[p];
+/** Plus bas que cette hauteur, rien (cheveux, couvre-chef) ne doit passer devant les yeux. */
+export let EYE_CLEAR_Y = 3.4;
+/** De combien la tête est plus haute (cou long) ou plus basse que celle du corps de référence. */
+export let HEAD_DY = 0;
+let FACE_K = [1, 1];
+let formeCourante: Forme = {};
+/** La valeur d'un curseur de la silhouette active (0 s'il n'est pas réglé). */
+export const curseur = (id: string) => Math.max(-1, Math.min(1, formeCourante[id] ?? 0));
+/** Règle la silhouette active (sans effet si elle l'est déjà). */
+export function setForme(f: Forme = {}) {
+  const key = formeKey(f);
+  if (key === formeActive) return;
+  formeActive = key;
+  formeCourante = { ...f };
+  let g = cacheG.get(key);
+  if (!g) { g = gabaritDe(f); if (cacheG.size > 24) cacheG.clear(); cacheG.set(key, g); }
+  G = g;
   ({ TORSO_RAD, SKULL, SKIN, FACE_Z, BONES, HEAD_C, HEAD_EXT, EYE } = G);
+  FOOT_DROP = G.FOOT_BOX[0][1] - G0.FOOT_BOX[0][1];
+  FOOT_SCALE = (G.FOOT_BOX[1][2] - G.FOOT_BOX[0][2]) / (G0.FOOT_BOX[1][2] - G0.FOOT_BOX[0][2]);
   SHOULDER = { x: Math.abs(BONES["upperarm.R"][0]) - 2.6, y: BONES["upperarm.R"][1] - 4, r: 4.6 };
   HEAD_Y = HEAD_C[1] - 4; HEAD_Z = HEAD_C[2];
+  HEAD_DY = HEAD_C[1] - G0.HEAD_C[1];
   HX = skullR(Math.PI / 2, Math.PI / 2); HY = skullR(0, 0); HZ = skullR(Math.PI / 2, 0);
   EAR_X = HEAD_EXT[0] - 0.6;
-  FACE = { eyeX: EYE[0], eyeY: EYE[1], eyeR: 1.15, browY: EYE[1] + 2.1, noseY: EYE[1] - 3.2, mouthY: EYE[1] - 6.3, earY: EYE[1] - 0.6 };
+  FACE = { eyeX: EYE[0], eyeY: EYE[1], eyeR: 1.15, browY: EYE[1] + 2.1 + 0.6 * (formeCourante["sourcils-hauteur"] ?? 0), noseY: EYE[1] - 3.2, mouthY: EYE[1] - 6.3, earY: EYE[1] - 0.6 };
+  EYE_CLEAR_Y = EYE[1] + 3.03;
+  FACE_K = [EYE[0] / G0.EYE[0], HEAD_EXT[1] / G0.HEAD_EXT[1]];
 }
-export const profil = () => profilActif;
-setProfil("h");
-/** Plus bas que cette hauteur, rien (cheveux, couvre-chef) ne doit passer devant les yeux. */
-export const EYE_CLEAR_Y = 3.4;
+/**
+ * Un point du visage donné pour le visage de référence (x, y dans le repère de la tête), ramené au visage réglé :
+ * x suit l'écart des yeux, y se mesure depuis les yeux et suit la hauteur de la tête.
+ */
+/** L'échelle du visage réglé (largeur, hauteur) par rapport au visage de référence. */
+export const faceK = () => FACE_K;
+export const fm = (x: number, y: number): [number, number] => [x * FACE_K[0], EYE[1] + (y - G0.EYE[1]) * FACE_K[1]];
+setForme({});
 
 const dirOf = (theta: number, phi: number) => new THREE.Vector3(Math.sin(theta) * Math.sin(phi), Math.cos(theta), -Math.sin(theta) * Math.cos(phi));
 const angOf = (x: number, y: number, z: number) => { const r = Math.hypot(x, y, z) || 1; return { r, theta: Math.acos(Math.max(-1, Math.min(1, y / r))), phi: Math.atan2(x, -z) }; };

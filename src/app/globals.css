@@ -1453,3 +1453,38 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .tab-frame canvas{display:block;width:100%;height:100%;touch-action:none}
 .tab-typing{position:absolute;min-width:30%;min-height:1.4em;padding:0;margin:0;border:1px dashed #c47a00;background:rgba(255,255,255,.6);font-family:inherit;font-weight:600;line-height:1.2;resize:none;outline:none;field-sizing:content}
 .tab-help{margin:0;font-size:13px;color:var(--mut);text-align:center}
+
+/* ── Éditeur de personnage (/personnage) : la vue 3D à gauche, les réglages à droite, tout tient dans l'écran ── */
+.shell:has(.ed-page){height:100dvh;min-height:0}.main-col:has(.ed-page){flex:1;min-height:0;display:flex;flex-direction:column}
+.ed-page{flex:1;min-height:0;padding:12px max(1.5vw,12px);overflow:hidden}
+.ed{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:14px;height:100%}
+.ed-vue{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--mat);min-height:0}
+.ed-studio{position:absolute;inset:0;cursor:grab}
+.ed-aide{position:absolute;left:14px;bottom:10px;margin:0;font-size:13px;color:var(--mut);pointer-events:none}
+.ed-panneau{display:flex;flex-direction:column;min-height:0;background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.ed-panneau header h1{font-size:clamp(26px,2.6vw,34px)}
+.ed-panneau .eyebrow{margin:0;color:var(--c3);font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.ed-onglets{display:flex;gap:6px;margin:12px 0 8px;border-bottom:1px solid var(--line)}
+.ed-onglets button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;font-weight:700;color:var(--mut)}
+.ed-onglets button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--c3)}
+.ed-liste{flex:1;min-height:0;overflow:auto;padding-right:6px}
+.ed-groupe{padding:10px 0 6px;border-bottom:1px solid var(--line)}
+.ed-groupe:last-child{border-bottom:0}
+.ed-groupe h2{font-size:17px;margin-bottom:6px;color:var(--c3)}
+.ed-curseur{display:grid;grid-template-columns:150px 1fr;align-items:center;column-gap:12px;padding:3px 0}
+.ed-nom{font-size:14px;font-weight:600}
+.ed-curseur input[type=range]{width:100%;accent-color:var(--c3);cursor:pointer}
+.ed-bornes{grid-column:2;display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:-4px}
+.ed-teintes{display:flex;flex-wrap:wrap;gap:8px}
+.ed-teintes button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line)}
+.ed-teintes button[aria-pressed=true]{border-color:var(--c3);box-shadow:0 0 0 2px var(--c3)}
+.ed-puces{display:flex;flex-wrap:wrap;gap:6px}
+.ed-puces button{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px}
+.ed-puces button[aria-pressed=true]{background:var(--c3);border-color:var(--c3);color:var(--on-acc);font-weight:700}
+.ed-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:12px;border-top:1px solid var(--line)}
+.ed-actions .sp{flex:1}
+@media (max-width:980px){.shell:has(.ed-page){height:auto}.ed-page{overflow:visible}.ed{grid-template-columns:1fr;height:auto}.ed-vue{height:56vh}.ed-liste{overflow:visible}}
+
+/* v4.35 : le personnage 3D (moitié droite) ne déborde plus sur le titre, quel que soit le pseudo */
+.acc-hero h1{overflow-wrap:anywhere}
+@media(min-width:1001px){.accueil .acc-hero>div{flex:0 1 auto;max-width:calc(50% - 110px)}}

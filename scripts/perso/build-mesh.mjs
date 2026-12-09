@@ -3,11 +3,14 @@
  * publiées sous CC0 1.0 par la communauté MakeHuman (https://github.com/makehumancommunity/makehuman, dossier
  * makehuman/data). Aucun code MakeHuman n'est utilisé : seulement leurs fichiers de données.
  *
- *   node scripts/perso/build-mesh.mjs <dossier makehuman/data> h|f
- * (données : clone de makehumancommunity/makehuman, dossiers 3dobjs, rigs, eyes et targets/{macrodetails,breast,hip,torso})
+ *   node scripts/perso/build-mesh.mjs <dossier makehuman/data>
+ * (données : clone de makehumancommunity/makehuman, dossiers 3dobjs, rigs, eyes et targets)
  *
- * Deux profils : h (masculin : épaules larges, musclé) et f (féminin : hanches, poitrine, taille fine).
- * Sorties : public/models/perso-<profil>.glb et src/components/etabli/perso/gabarit-<profil>.ts.
+ * Un seul corps, le milieu entre deux silhouettes de référence (H : en V, F : en sablier), et un réglage par curseur
+ * de src/components/etabli/perso/formes.json (deux cibles de morphose par curseur : vers la gauche, vers la droite).
+ * Sorties : public/models/perso.glb (avec ses cibles), perso/gabarit.ts (le corps moyen mesuré) et
+ * perso/gabarit-formes.ts (ce que chaque cible change à ces mesures, pour que les cosmétiques suivent les curseurs).
+ * Chaque cible est recalée pour que le bassin ne bouge pas : les jambes plus longues descendent les pieds.
  *
  * Le personnage sort aux unités d'Ohmnia : pieds à y = FLOOR, centré en x = 0 et z = 0, de face vers −z.
  * Le squelette est réduit à ce que l'établi anime (bassin, colonne, cou, tête, mâchoire, bras, mains, jambes, pieds),
@@ -17,24 +20,24 @@ import fs from "node:fs";
 import path from "node:path";
 
 const DATA = process.argv[2];
-const PROFIL = process.argv[3] === "f" ? "f" : "h";
-const OUT = `public/models/perso-${PROFIL}.glb`;
+const OUT = "public/models/perso.glb";
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const FORMES = JSON.parse(fs.readFileSync(path.join(HERE, "../../src/components/etabli/perso/formes.json"), "utf8")).formes;
 // Même taille pour les deux : les repères verticaux (cou, épaules, tête) restent communs aux cosmétiques.
 const FLOOR = -95, HEIGHT = 166;
 const M = "targets/macrodetails/";
-const TARGETS = PROFIL === "h"
-  ? [
-      [M + "universal-male-young-maxmuscle-averageweight.target", 0.9],
-      [M + "universal-male-young-averagemuscle-averageweight.target", 0.25],
+const TARGETS_H = [
+      [M + "universal-male-young-maxmuscle-averageweight.target", 0.45],
+      [M + "universal-male-young-averagemuscle-averageweight.target", 0.7],
       [M + "caucasian-male-young.target", 0.5],
-      [M + "proportions/male-young-maxmuscle-averageweight-idealproportions.target", 0.7],
-      [M + "proportions/male-young-averagemuscle-averageweight-idealproportions.target", 0.3],
+      [M + "proportions/male-young-maxmuscle-averageweight-idealproportions.target", 0.35],
+      [M + "proportions/male-young-averagemuscle-averageweight-idealproportions.target", 0.65],
       // Carrure en V, pectoraux, bassin étroit.
-      ["targets/torso/torso-vshape-incr.target", 0.7],
-      ["targets/torso/torso-muscle-pectoral-incr.target", 0.4],
-      ["targets/hip/hip-scale-horiz-decr.target", 0.3],
-    ]
-  : [
+      ["targets/torso/torso-vshape-incr.target", 0.25],
+      ["targets/torso/torso-muscle-pectoral-incr.target", 0.25],
+      ["targets/hip/hip-scale-horiz-decr.target", 0.15],
+    ];
+const TARGETS_F = [
       // Au-delà de 1 : une silhouette nettement plus féminine que la moyenne (taille, hanches, poitrine).
       [M + "universal-female-young-averagemuscle-averageweight.target", 1.45],
       [M + "caucasian-female-young.target", 0.8],
@@ -51,11 +54,11 @@ const TARGETS = PROFIL === "h"
 
 // ── Le maillage de base ──
 const obj = fs.readFileSync(path.join(DATA, "3dobjs/base.obj"), "utf8").split("\n");
-const V = [];
+const V0 = [];
 const faces = { body: [], eyes: [], mouth: [] };
 let group = "";
 for (const l of obj) {
-  if (l.startsWith("v ")) V.push(l.split(/\s+/).slice(1, 4).map(Number));
+  if (l.startsWith("v ")) V0.push(l.split(/\s+/).slice(1, 4).map(Number));
   else if (l.startsWith("g ")) group = l.slice(2).trim();
   else if (l.startsWith("f ")) {
     const f = l.split(/\s+/).slice(1).filter(Boolean).map((t) => Number(t.split("/")[0]) - 1);
@@ -63,19 +66,33 @@ for (const l of obj) {
     if (key) faces[key].push(f);
   }
 }
-for (const [file, w] of TARGETS) {
-  for (const l of fs.readFileSync(path.join(DATA, file), "utf8").split("\n")) {
-    if (!l.trim() || l.startsWith("#")) continue;
-    const [i, dx, dy, dz] = l.trim().split(/\s+/).map(Number);
-    V[i][0] += w * dx; V[i][1] += w * dy; V[i][2] += w * dz;
+const tcache = new Map();
+const readTarget = (file) => {
+  if (!tcache.has(file)) {
+    const t = [];
+    for (const l of fs.readFileSync(path.join(DATA, file), "utf8").split("\n")) {
+      if (!l.trim() || l.startsWith("#")) continue;
+      t.push(l.trim().split(/\s+/).map(Number));
+    }
+    tcache.set(file, t);
   }
-}
+  return tcache.get(file);
+};
+const apply = (src, list) => {
+  const out = src.map((p) => p.slice());
+  for (const [file, w] of list) for (const [i, dx, dy, dz] of readTarget(file)) { out[i][0] += w * dx; out[i][1] += w * dy; out[i][2] += w * dz; }
+  return out;
+};
+const VH = apply(V0, TARGETS_H), VF = apply(V0, TARGETS_F);
+/** Le corps moyen, entre les deux silhouettes de référence. */
+let V = VH.map((p, i) => p.map((v, k) => (v + VF[i][k]) / 2));
+const BASE_RAW = V;
 
 // ── Le squelette réduit ──
 const skel = JSON.parse(fs.readFileSync(path.join(DATA, "rigs/default.mhskel"), "utf8"));
 const wts = JSON.parse(fs.readFileSync(path.join(DATA, "rigs/default_weights.mhw"), "utf8")).weights;
 const centroid = (ids) => { const c = [0, 0, 0]; for (const i of ids) for (let k = 0; k < 3; k++) c[k] += V[i][k] / ids.length; return c; };
-const joint = (name) => centroid(skel.joints[name]);
+const joint = (name, VV = V) => { const ids = skel.joints[name]; const c = [0, 0, 0]; for (const i of ids) for (let k = 0; k < 3; k++) c[k] += VV[i][k] / ids.length; return c; };
 /** Les os gardés : [nom, os MakeHuman de la tête de l'os, os MakeHuman de la queue, parent]. */
 const KEEP = [
   ["hips", "spine05", "spine05", null],
@@ -120,19 +137,20 @@ const S = HEIGHT / (maxY - minY);
 {
   const yc = minY + (maxY - minY) * 0.72;
   let zmin = Infinity, zmax = -Infinity;
-  for (const i of bodyIds) if (Math.abs(V[i][1] - yc) < 0.05 && Math.abs(V[i][0] - cx) < 0.6) { zmin = Math.min(zmin, V[i][2]); zmax = Math.max(zmax, V[i][2]); }
+  for (const i of bodyIds) if (Math.abs(V[i][1] - yc) < 0.2 && Math.abs(V[i][0] - cx) < 0.6) { zmin = Math.min(zmin, V[i][2]); zmax = Math.max(zmax, V[i][2]); }
   cz = (zmin + zmax) / 2;
 }
 const tr = (p) => [-(p[0] - cx) * S, (p[1] - minY) * S + FLOOR, -(p[2] - cz) * S];
 // La poitrine lissée (tétons gommés) : un personnage de jeu, habillé, pas une planche d'anatomie.
-{
-  const nb = new Map();
-  for (const f of faces.body) for (let k = 0; k < f.length; k++) {
-    const a = f[k], b = f[(k + 1) % f.length];
-    if (!nb.has(a)) nb.set(a, new Set());
-    if (!nb.has(b)) nb.set(b, new Set());
-    nb.get(a).add(b); nb.get(b).add(a);
-  }
+const nbOf = new Map();
+for (const f of faces.body) for (let k = 0; k < f.length; k++) {
+  const a = f[k], b2 = f[(k + 1) % f.length];
+  if (!nbOf.has(a)) nbOf.set(a, new Set());
+  if (!nbOf.has(b2)) nbOf.set(b2, new Set());
+  nbOf.get(a).add(b2); nbOf.get(b2).add(a);
+}
+function smooth(src) {
+  const V = src.map((p) => p.slice()), nb = nbOf;
   // Les tétons : un disque autour du point le plus avancé de chaque sein, tendu comme une membrane sur son bord.
   for (const sg of [1, -1]) {
     const fr = [...bodyIds].map((i) => [i, tr(V[i])]).filter(([, t]) => t[1] > 10 && t[1] < 45 && sg * t[0] > 2 && sg * t[0] < 15).sort((a, b) => a[1][2] - b[1][2]);
@@ -150,7 +168,10 @@ const tr = (p) => [-(p[0] - cx) * S, (p[1] - minY) * S + FLOOR, -(p[2] - cz) * S
     const next = sel.map((i) => { const n = [...nb.get(i)]; const m = [0, 1, 2].map((d) => n.reduce((s2, j) => s2 + V[j][d], 0) / n.length); return m.map((v, d) => V[i][d] + (v - V[i][d]) * f); });
     sel.forEach((i, k) => (V[i] = next[k]));
   }
+  return V;
 }
+V = smooth(V);
+const BASE = V;
 
 // ── Poids par sommet (4 influences au plus) ──
 const perVert = new Map();
@@ -164,12 +185,12 @@ for (const [bone, list] of Object.entries(wts)) {
 }
 
 // ── Les primitives : corps (sommets partagés : ombrage lisse) et yeux ──
-function primitive(fs) {
+function primitive(fs, VV = V) {
   const used = [...new Set(fs.flat())];
   const remap = new Map(used.map((v, i) => [v, i]));
   const pos = new Float32Array(used.length * 3), joints = new Uint8Array(used.length * 4), weights = new Float32Array(used.length * 4);
   used.forEach((v, i) => {
-    pos.set(tr(V[v]), i * 3);
+    pos.set(tr(VV[v]), i * 3);
     const m = [...(perVert.get(v) ?? new Map([[boneIndex.head, 1]])).entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
     const sum = m.reduce((s, [, w]) => s + w, 0) || 1;
     m.forEach(([j, w], k) => { joints[i * 4 + k] = j; weights[i * 4 + k] = w / sum; });
@@ -202,6 +223,24 @@ KEEP.forEach(([name, , , parent], i) => {
 KEEP.forEach(([, , , parent], i) => { if (parent) nodes[boneIndex[parent]].children.push(i); });
 for (const n of nodes) if (!n.children.length) delete n.children;
 
+// ── Les cibles de silhouette : deux par curseur, recalées pour que le bassin ne bouge pas ──
+const TGTS = [];
+{
+  const pelvis = joint("spine05____head", BASE);
+  const t0 = Date.now();
+  for (const f of FORMES) for (const [side, key] of [["moins", "-"], ["plus", "+"]]) {
+    const spec = f[side];
+    const raw = spec === "@h" ? VH : spec === "@f" ? VF : apply(BASE_RAW, spec.map(([t, w]) => [`targets/${t}.target`, w]));
+    let VV = smooth(raw);
+    const p = joint("spine05____head", VV), d = [0, 1, 2].map((k) => p[k] - pelvis[k]);
+    VV = VV.map((q) => [q[0] - d[0], q[1] - d[1], q[2] - d[2]]);
+    const P2 = { body: primitive(faces.body, VV), eyes: primitive(faces.eyes, VV), mouth: primitive(faces.mouth, VV) };
+    const h2 = KEEP.map(([, a]) => tr(joint(`${a}____head`, VV)));
+    TGTS.push({ name: f.id + key, prims: P2, gab: gab(P2.body, P2.eyes, h2) });
+  }
+  console.log(`${TGTS.length} cibles en ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+}
+
 // ── L'écriture du GLB ──
 const chunks = [];
 let offset = 0;
@@ -218,6 +257,19 @@ function add(arr, type, comp, target, minmax) {
     const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < arr.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], arr[i + k]); mx[k] = Math.max(mx[k], arr[i + k]); }
     Object.assign(acc, { min: mn, max: mx });
+  }
+  accessors.push(acc);
+  return accessors.length - 1;
+}
+/** Un accesseur creux (glTF « sparse ») : zéro partout sauf aux indices donnés. */
+function sparse(count, ids, vals) {
+  const mn = [0, 0, 0], mx = [0, 0, 0];
+  for (let i = 0; i < vals.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], vals[i + k]); mx[k] = Math.max(mx[k], vals[i + k]); }
+  const acc = { componentType: 5126, count, type: "VEC3", min: mn, max: mx };
+  if (ids.length) {
+    const iv = add(new Uint32Array(ids), "SCALAR", 5125), vv = add(new Float32Array(vals), "VEC3", 5126);
+    accessors.splice(accessors.length - 2, 2);
+    acc.sparse = { count: ids.length, indices: { bufferView: views.length - 2, componentType: 5125 }, values: { bufferView: views.length - 1 } };
   }
   accessors.push(acc);
   return accessors.length - 1;
@@ -251,6 +303,15 @@ const materials = [
     },
     indices: add(p.idx, "SCALAR", 5125, 34963),
     material: mi,
+    // Les cibles, creuses : seuls les sommets qui bougent.
+    targets: TGTS.map((T) => {
+      const q = T.prims[k].pos, ids = [], vals = [];
+      for (let i = 0; i < q.length / 3; i++) {
+        const d = [q[i * 3] - p.pos[i * 3], q[i * 3 + 1] - p.pos[i * 3 + 1], q[i * 3 + 2] - p.pos[i * 3 + 2]];
+        if (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) > 0.004) { ids.push(i); vals.push(...d); }
+      }
+      return { POSITION: sparse(p.pos.length / 3, ids, vals) };
+    }),
   });
 });
 const ibmAcc = add(ibm, "MAT4", 5126);
@@ -262,7 +323,7 @@ const gltf = {
   scene: 0,
   scenes: [{ nodes: [0, meshNode] }],
   nodes,
-  meshes: [{ name: "Perso", primitives: meshPrims }],
+  meshes: [{ name: "Perso", primitives: meshPrims, weights: TGTS.map(() => 0), extras: { targetNames: TGTS.map((T) => T.name) } }],
   materials,
   skins: [{ joints: skinJoints, inverseBindMatrices: ibmAcc, skeleton: 0 }],
   accessors,
@@ -283,9 +344,9 @@ console.log(`${OUT} : ${prims.body.pos.length / 3} + ${prims.eyes.pos.length / 3
 console.log(JSON.stringify(Object.fromEntries(KEEP.map(([n], i) => [n, heads[i].map((v) => +v.toFixed(2))]))));
 
 // ── Le gabarit des cosmétiques : la forme exacte du corps, échantillonnée (src/components/etabli/perso/gabarit.ts) ──
-{
+function gab(P, E, heads) {
   const HIP = 4;
-  const P = prims.body, n = P.pos.length / 3;
+  const n = P.pos.length / 3;
   const dom = (i) => KEEP[P.joints[i * 4]][0];
   const at = (i) => [P.pos[i * 3], P.pos[i * 3 + 1], P.pos[i * 3 + 2]];
   const tris = (pred) => { const t = []; for (let k = 0; k < P.idx.length; k += 3) { const a = P.idx[k], b = P.idx[k + 1], c = P.idx[k + 2]; if (pred(a) && pred(b) && pred(c)) t.push([at(a), at(b), at(c)]); } return t; };
@@ -384,11 +445,16 @@ console.log(JSON.stringify(Object.fromEntries(KEEP.map(([n], i) => [n, heads[i].
     torso.push(h2.length ? +(Math.max(...h2) + SHIRT).toFixed(2) : 0);
   }
   for (let iy = 0; iy < NTY; iy++) for (let ip = 0; ip < NTP; ip++) if (!torso[iy * NTP + ip]) { const o = torso.slice(iy * NTP, iy * NTP + NTP).filter(Boolean); torso[iy * NTP + ip] = o.length ? Math.min(...o) : 5; }
-  const E = prims.eyes, ne = E.pos.length / 3;
+  const ne = E.pos.length / 3;
   const eye = (side) => { const c = [0, 0, 0]; let k = 0; for (let i = 0; i < ne; i++) { if (Math.sign(E.pos[i * 3]) !== side) continue; for (let j = 0; j < 3; j++) c[j] += E.pos[i * 3 + j]; k++; } return c.map((v) => v / k); };
   const eR = eye(1);
   const bones = Object.fromEntries(KEEP.map(([nm], i) => [nm, heads[i].map((v) => +v.toFixed(2))]));
   const footBox = (() => { let a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < n; i++) if (dom(i) === "foot.R") { const p = at(i); for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p[k]); b[k] = Math.max(b[k], p[k]); } } return [a.map((v) => +v.toFixed(2)), b.map((v) => +v.toFixed(2))]; })();
+  return { HC, HXYZ, eye: [+(eR[0]).toFixed(2), +(eR[1] - HC[1]).toFixed(2), +(eR[2] - HC[2]).toFixed(2)], skull, raw: raw.map((v) => +v.toFixed(2)), face, torso, bones, footBox, NT, NP, FX, FY, FS, NFX, NFY, TY0, TY1, TS, NTY, NTP };
+}
+const G0 = gab(prims.body, prims.eyes, heads);
+{
+  const { HC, HXYZ, skull, raw, face, torso, bones, footBox, NT, NP, FX, FY, FS, NFX, NFY, TY0, TY1, TS, NTY, NTP } = G0;
   const ts = `/**
  * Généré par scripts/perso/build-mesh.mjs à partir du maillage MakeHuman (CC0) : ne pas modifier à la main.
  * La forme exacte du corps, échantillonnée pour que chaque cosmétique se pose sur la peau du vrai modèle.
@@ -397,12 +463,12 @@ console.log(JSON.stringify(Object.fromEntries(KEEP.map(([n], i) => [n, heads[i].
 export const HEAD_C = ${JSON.stringify(HC)};
 export const HEAD_EXT = ${JSON.stringify(HXYZ)};
 /** Le centre de l'œil droit du personnage (côté +x), repère de la tête. */
-export const EYE = ${JSON.stringify([+(eR[0]).toFixed(2), +(eR[1] - HC[1]).toFixed(2), +(eR[2] - HC[2]).toFixed(2)])};
+export const EYE = ${JSON.stringify(G0.eye)};
 /** Crâne lissé : rayon depuis HEAD_C, theta (lignes, 0 à 180° par 5°) × phi (colonnes, 0 à 355° par 5°). */
 export const SKULL_NT = ${NT}, SKULL_NP = ${NP};
 export const SKULL = ${JSON.stringify(skull)};
 /** La peau elle-même (sans lissage), pour ce qui se colle au visage : favoris, barbe. */
-export const SKIN = ${JSON.stringify(raw.map((v) => +v.toFixed(2)))};
+export const SKIN = ${JSON.stringify(raw)};
 /** Visage : z de la peau (repère de la tête) pour x de −${FX} à ${FX} et y de −${FY} à ${FY} par ${FS} (99 = rien). */
 export const FACE_X = ${FX}, FACE_Y = ${FY}, FACE_S = ${FS}, FACE_NX = ${NFX}, FACE_NY = ${NFY};
 export const FACE_Z = ${JSON.stringify(face)};
@@ -414,6 +480,44 @@ export const BONES: Record<string, [number, number, number]> = ${JSON.stringify(
 /** La boîte du pied droit (min, max). */
 export const FOOT_BOX = ${JSON.stringify(footBox)};
 `;
-  fs.writeFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), `../../src/components/etabli/perso/gabarit-${PROFIL}.ts`), ts);
+  fs.writeFileSync(path.join(HERE, "../../src/components/etabli/perso/gabarit.ts"), ts);
   console.log("gabarit : tête", HC, HXYZ);
+}
+
+// ── Ce que chaque cible change aux mesures : des écarts quantifiés (pas de 0,05), en base64 ──
+{
+  const Q = 0.05;
+  const q8 = (d) => {
+    let any = false;
+    const b = Buffer.alloc(d.length);
+    d.forEach((v, i) => { const k = Math.max(-127, Math.min(127, Math.round(v / Q))); if (k) any = true; b.writeInt8(k, i); });
+    return any ? b.toString("base64") : null;
+  };
+  const diff = (a, b) => a.map((v, i) => v - b[i]);
+  const r2 = (a) => a.map((v) => +v.toFixed(2));
+  const out = {};
+  for (const T of TGTS) {
+    const g2 = T.gab;
+    const bonesD = {};
+    for (const k of Object.keys(G0.bones)) { const d = r2(diff(g2.bones[k], G0.bones[k])); if (d.some((v) => v)) bonesD[k] = d; }
+    out[T.name] = {
+      HEAD_C: r2(diff(g2.HC, G0.HC)), HEAD_EXT: r2(diff(g2.HXYZ, G0.HXYZ)), EYE: r2(diff(g2.eye, G0.eye)),
+      SKULL: q8(diff(g2.skull, G0.skull)), SKIN: q8(diff(g2.raw, G0.raw)),
+      FACE_Z: q8(g2.face.map((v, i) => (v === 99 || G0.face[i] === 99 ? 0 : v - G0.face[i]))),
+      TORSO_RAD: q8(diff(g2.torso, G0.torso)),
+      BONES: bonesD, FOOT_BOX: [r2(diff(g2.footBox[0], G0.footBox[0])), r2(diff(g2.footBox[1], G0.footBox[1]))],
+    };
+  }
+  const ts = `/**
+ * Généré par scripts/perso/build-mesh.mjs : ne pas modifier à la main.
+ * Pour chaque cible de silhouette (curseur de formes.json, « - » vers la gauche, « + » vers la droite), l'écart des
+ * mesures du gabarit à pleine valeur. Les champs (SKULL, SKIN, FACE_Z, TORSO_RAD) sont des entiers signés sur un octet,
+ * au pas de ${Q}, en base64 ; null quand la cible n'y change rien.
+ */
+export interface GabaritEcart { HEAD_C: number[]; HEAD_EXT: number[]; EYE: number[]; SKULL: string | null; SKIN: string | null; FACE_Z: string | null; TORSO_RAD: string | null; BONES: Record<string, number[]>; FOOT_BOX: number[][] }
+export const ECART_PAS = ${Q};
+export const ECARTS: Record<string, GabaritEcart> = ${JSON.stringify(out)};
+`;
+  fs.writeFileSync(path.join(HERE, "../../src/components/etabli/perso/gabarit-formes.ts"), ts);
+  console.log(`gabarit-formes : ${(ts.length / 1024).toFixed(0)} Ko`);
 }

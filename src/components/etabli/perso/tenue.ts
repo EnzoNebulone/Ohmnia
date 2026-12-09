@@ -4,7 +4,7 @@
  */
 import * as THREE from "three";
 import type { Item } from "@/content/boutique";
-import { HEAD_Y, HY, NECK, neckY, R, SHOULDER, SX, SZ, TORSO_TOP, torsoRad, decal, glow, metal, orient, phiOfX, std, torsoGeometry, torsoN, torsoPatch, torsoPt, torsoRing, torsoTube } from "./corps";
+import { HEAD_DY, HEAD_Y, HY, insideUpperBody, NECK, neckY, R, SHOULDER, SX, SZ, TORSO_TOP, torsoRad, decal, glow, metal, orient, phiOfX, std, torsoGeometry, torsoN, torsoPatch, torsoPt, torsoRing, torsoTube } from "./corps";
 import type { Fx } from "./fx";
 
 /** Repères du personnage dans son repère local : bassin, profondeur du corps, sol. */
@@ -137,8 +137,9 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
     const SKZ = 0.98, SKDZ = 2;
     const sk = new THREE.Mesh(new THREE.CylinderGeometry(15.5, 19.5, 34, 28, 1, true), std(pant.color!, { roughness: 0.85, side: THREE.DoubleSide, flatShading: !!pant.color2 }));
     sk.scale.set(1, 1, SKZ);
-    add3(legsG, sk, 0, HIP - 14, BODY_Z + SKDZ).userData.keep = true;
-    if (pant.color2) add3(legsG, (() => { const h = new THREE.Mesh(new THREE.CylinderGeometry(19.6, 19.6, 1.6, 28, 1, true), std(pant.color2!, { side: THREE.DoubleSide })); h.scale.set(1, 1, SKZ); return h; })(), 0, HIP - 30.5, BODY_Z + SKDZ).userData.keep = true;
+    // Avec le vrai modèle, la jupe est retaillée sur le bassin (mesh.ts) : ces deux pièces ne servent qu'en secours.
+    add3(legsG, sk, 0, HIP - 14, BODY_Z + SKDZ).userData.base = "jupe";
+    if (pant.color2) add3(legsG, (() => { const h = new THREE.Mesh(new THREE.CylinderGeometry(19.6, 19.6, 1.6, 28, 1, true), std(pant.color2!, { side: THREE.DoubleSide })); h.scale.set(1, 1, SKZ); return h; })(), 0, HIP - 30.5, BODY_Z + SKDZ).userData.base = "jupe-ourlet";
   }
   legsG.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
 
@@ -325,7 +326,10 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
         break;
       }
       case "noeud": {
-        const p = torsoPt(0, 44.2, 1.1);
+        // Sous le menton : un cou court l'abaisse.
+        const p = torsoPt(0, 44.2 + Math.min(0, HEAD_DY), 1.1);
+        // Un grand menton passe devant : le nœud avance jusqu'à se dégager de la tête .
+        for (let k = 0; k < 30 && insideUpperBody(p, -1.2); k++) p.z -= 0.25;
         for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.8, 3.6, 4), c1); c.position.copy(p).add(new THREE.Vector3(s * 1.9, 0, -0.2)); c.rotation.z = s * Math.PI / 2; couG.add(c); }
         const k = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), c1); k.position.copy(p).add(new THREE.Vector3(0, 0, -0.4)); couG.add(k);
         break;
@@ -398,6 +402,20 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
     }
   }
 
+  // Sous un grand menton (ou un cou court), ce qui se porte au cou avance jusqu'à ne plus s'y enfoncer.
+  {
+    const pts: THREE.Vector3[] = [];
+    couG.updateMatrixWorld(true);
+    const inv = torso.matrixWorld.clone().invert();
+    couG.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const pos = o.geometry.getAttribute("position"), m = o.matrixWorld.clone().premultiply(inv);
+      for (let i = 0; i < pos.count; i += 3) pts.push(new THREE.Vector3().fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(m));
+    });
+    const inHead = () => pts.filter((p) => p.y > 40 && insideUpperBody(p.clone().add(new THREE.Vector3(0, 0, couG.position.z)))).length / (pts.length || 1);
+    for (let k = 0; k < 16 && pts.length && inHead() > 0.3; k++) couG.position.z -= 0.25;
+  }
+
   // ── Sur la poitrine (côté gauche du personnage, +x) ──
   const poG = slot(torso, "poitrine");
   const ps = it.poitrine.style;
@@ -464,7 +482,10 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
         break;
       }
       case "etiquette": {
-        const card = onChest(new THREE.Mesh(new THREE.BoxGeometry(7, 2.6, 0.3), std(pc, { roughness: 0.4 })), PX, PY + 2, OUT + 0.3);
+        // Une carte rigide sur une poitrine bombée : posée sur le plus saillant de sa largeur.
+        const c0 = torsoPt(phiOfX(PX, PY + 2, OUT), PY + 2, OUT), nrm = new THREE.Vector3(c0.x, 0, c0.z).normalize();
+        const bulge = Math.max(0, ...[-3.5, -1.75, 1.75, 3.5].map((dx) => torsoPt(phiOfX(PX + dx, PY + 2, OUT), PY + 2, OUT).sub(c0).dot(nrm)));
+        const card = onChest(new THREE.Mesh(new THREE.BoxGeometry(7, 2.6, 0.3), std(pc, { roughness: 0.4 })), PX, PY + 2, OUT + 0.3 + bulge);
         const t = textTex("OHMNIA", pc2, undefined, "bold 58px sans-serif");
         if (t) { const d = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 6.8), decal("#ffffff", { map: t, transparent: true })); d.position.z = 0.16; card.add(d); }
         break;

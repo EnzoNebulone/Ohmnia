@@ -36,3 +36,10 @@ export function equiper(p: Progress, id: string): Progress {
   const perso = SLOTS_PERSO.some((s) => s.slot === x.slot);
   return { ...p, avatar: perso ? { ...a, look: { ...a.look, [x.slot as SlotPerso]: id } } : { ...a, setup: { ...a.setup, [x.slot]: id } } };
 }
+
+/** Règle la silhouette (curseurs de l'éditeur de personnage). Gratuit, modifiable à tout moment. */
+export function reglerForme(p: Progress, forme: Look["forme"]): Progress {
+  const a = avatarOf(p);
+  const f = Object.fromEntries(Object.entries(forme ?? {}).filter(([, v]) => Math.abs(v) >= 0.01).map(([k, v]) => [k, Math.round(Math.max(-1, Math.min(1, v)) * 100) / 100]));
+  return { ...p, avatar: { ...a, look: { ...a.look, forme: f } } };
+}

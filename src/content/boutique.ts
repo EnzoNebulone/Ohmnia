@@ -6,7 +6,7 @@
  */
 
 export type SlotPerso =
-  | "corps" | "peau" | "cheveux" | "coupe" | "regard" | "expression" | "visage" | "marque"
+  | "peau" | "cheveux" | "coupe" | "regard" | "expression" | "visage" | "marque"
   | "haut" | "pantalon" | "ceinture" | "chaussures" | "mains"
   | "tete" | "yeux" | "oreilles" | "cou" | "poitrine" | "poignet" | "dos" | "aura";
 export type SlotPoste = "plaque" | "tapis" | "table";
@@ -30,11 +30,13 @@ export interface Item {
   desc?: string;
 }
 
-export type Look = Record<SlotPerso, string>;
+/** Les réglages de la silhouette (curseurs de l'éditeur, de −1 à 1) ; voir etabli/perso/formes.json. */
+export type Forme = Record<string, number>;
+/** L'apparence : un article par emplacement, et la silhouette réglée dans l'éditeur. */
+export type Look = Record<SlotPerso, string> & { forme?: Forme };
 export interface Setup { plaque: string; tapis: string; table: string }
 
 export const SLOTS_PERSO: { slot: SlotPerso; nom: string; groupe: Groupe }[] = [
-  { slot: "corps", nom: "Silhouette", groupe: "visage" },
   { slot: "coupe", nom: "Coupe", groupe: "visage" },
   { slot: "cheveux", nom: "Couleur de cheveux", groupe: "visage" },
   { slot: "peau", nom: "Teint", groupe: "visage" },
@@ -73,8 +75,6 @@ const it = (slot: Slot, id: string, nom: string, prix: number, rarete: Rarete, o
 
 export const ITEMS: Item[] = [
   // Silhouettes : les deux offertes, choisies à la création du profil et changeables à tout moment.
-  it("corps", "h", "Masculine", 0, "commun", { style: "h", desc: "Épaules larges, carrure marquée." }),
-  it("corps", "f", "Féminine", 0, "commun", { style: "f", desc: "Taille fine, hanches et poitrine." }),
   // Teints : tous offerts.
   ...([["1", "Clair", "#f3d2b8"], ["2", "Rosé", "#f0c9a8"], ["3", "Doré", "#e0b08a"], ["4", "Mat", "#c48a62"], ["5", "Brun", "#a86f4c"], ["6", "Ébène", "#6e4630"]] as const)
     .map(([id, nom, color]) => it("peau", id, nom, 0, "commun", { color })),
@@ -598,7 +598,7 @@ export const ITEM: Record<string, Item> = Object.fromEntries(ITEMS.map((i) => [i
 export const itemsOf = (slot: Slot) => ITEMS.filter((i) => i.slot === slot);
 
 export const LOOK_DEFAUT: Look = {
-  corps: "corps-h", peau: "peau-2", cheveux: "cheveux-chatain", coupe: "coupe-courte", regard: "regard-brun", expression: "expression-sourire", visage: "visage-aucun", marque: "marque-aucun",
+  peau: "peau-2", cheveux: "cheveux-chatain", coupe: "coupe-courte", regard: "regard-brun", expression: "expression-sourire", visage: "visage-aucun", marque: "marque-aucun",
   haut: "haut-tshirt-noir", pantalon: "pantalon-noir", ceinture: "ceinture-noire", chaussures: "chaussures-basket-noire", mains: "mains-aucun",
   tete: "tete-aucun", yeux: "yeux-aucun", oreilles: "oreilles-aucun", cou: "cou-aucun", poitrine: "poitrine-aucun", poignet: "poignet-aucun", dos: "dos-aucun", aura: "aura-aucun",
 };
@@ -612,5 +612,9 @@ export function itemFor(slot: Slot, id: string | undefined): Item {
   return ITEM[d];
 }
 
-export const lookOf = (l?: Partial<Look>): Look => Object.fromEntries(SLOTS_PERSO.map(({ slot }) => [slot, itemFor(slot, l?.[slot]).id])) as unknown as Look;
+export const lookOf = (l?: Partial<Look>): Look => {
+  const look = Object.fromEntries(SLOTS_PERSO.map(({ slot }) => [slot, itemFor(slot, l?.[slot]).id])) as unknown as Look;
+  if (l?.forme && Object.keys(l.forme).length) look.forme = { ...l.forme };
+  return look;
+};
 export const setupOf = (s?: Partial<Setup>): Setup => Object.fromEntries(SLOTS_POSTE.map(({ slot }) => [slot, itemFor(slot, s?.[slot]).id])) as unknown as Setup;
