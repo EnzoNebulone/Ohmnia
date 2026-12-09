@@ -17,6 +17,8 @@ import { LEDS, type LedColor } from "@/engine/leds";
 import { MONTAGES, type Measure, type Montage } from "@/content/niveau-1/montages";
 import type { EtabliScene } from "./scene";
 import { FullscreenButton, useFullscreen } from "./fullscreen";
+import { TableauEditor, TableauMini } from "./Tableau";
+import { loadTableau, saveTableau, type Stroke } from "@/lib/tableau";
 import { carteEtabli } from "@/content/composants";
 import type { OppInput, View } from "./scene";
 
@@ -87,6 +89,12 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
   const [incidents, setIncidents] = useState(0);
   const [done, setDone] = useState<number | null>(null);
   const [view, setView] = useState<View>("board");
+  // Tableau blanc : notes gardées par montage, recopiées sur le tableau 3D.
+  const [notes, setNotes] = useState<Stroke[]>([]);
+  const [tabOpen, setTabOpen] = useState(false);
+  useEffect(() => { setNotes(loadTableau(m.id)); }, [m.id]);
+  const [inset, setInset] = useState(0);
+  const changeNotes = (s: Stroke[]) => { setNotes(s); saveTableau(m.id, s); };
   const [msg, setMsg] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const counter = useRef(0);
@@ -305,6 +313,8 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
   const lookKey = JSON.stringify(monLook(progress));
   useEffect(() => { scene.current?.setLook(JSON.parse(lookKey)); }, [lookKey, tick]);
   useEffect(() => { scene.current?.setOpponent(versus?.opp ?? null); }, [versus?.opp, tick]);
+  useEffect(() => { scene.current?.setTableau(notes); }, [notes, tick]);
+  useEffect(() => { scene.current?.setInset(inset); }, [inset, tick]);
 
   const pick = (t: string) => {
     setPending(null);
@@ -317,6 +327,7 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
       if (a === "power") { setBoard((b) => ({ ...b, power: !b.power })); return; }
       if (a === "sheet") { setView((v) => (v === "sheet" ? "board" : "sheet")); return; }
       if (a === "validate") { validate(); return; }
+      if (a === "tableau") { setTabOpen(true); return; }
       if (a === "fuse") {
         if (fuse) setMsg("Le fusible du multimètre est intact.");
         else { setFuse(true); setMsg("Fusible remplacé. Le multimètre mesure à nouveau les courants."); }
@@ -476,6 +487,8 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
             <FullscreenButton full={full} toggle={toggleFull} />
           </span>
         </div>
+        {!tabOpen && view !== "opp" && <TableauMini strokes={notes} open={() => setTabOpen(true)} versus={!!versus} onInset={setInset} />}
+        {tabOpen && <TableauEditor strokes={notes} change={changeNotes} close={() => setTabOpen(false)} />}
         {view === "poste" && <Link href="/boutique" className="etabli-poste-tag">Ton poste, ta tenue : change-les en boutique →</Link>}
         {msg && <div className="etabli-msg" role="status">{msg}</div>}
       </div>
