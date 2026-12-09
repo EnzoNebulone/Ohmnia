@@ -206,9 +206,108 @@ function primitive(fs, VV = V) {
     for (const v of [a, b, c]) for (let k = 0; k < 3; k++) nrm[v * 3 + k] += n[k];
   }
   for (let i = 0; i < nrm.length; i += 3) { const l = Math.hypot(nrm[i], nrm[i + 1], nrm[i + 2]) || 1; nrm[i] /= l; nrm[i + 1] /= l; nrm[i + 2] /= l; }
-  return { pos, nrm, joints, weights, idx: new Uint32Array(idx) };
+  return { pos, nrm, joints, weights, idx: new Uint32Array(idx), used };
 }
 const prims = { body: primitive(faces.body), eyes: primitive(faces.eyes), mouth: primitive(faces.mouth) };
+
+// ── Les coiffures et sourcils en mèches (proxys MakeHuman .mhclo, plans texturés à transparence) ──
+// ASSETS = dossier « base » des assets MakeHuman (hair/<nom>/<nom>.mhclo + .obj) ; facultatif (3e argument).
+const ASSETS = process.argv[3];
+const PROXIES = ASSETS ? [
+  ...["short02", "short04", "long01", "ponytail01", "afro01"].map((n) => ({ kind: "hair", name: n })),
+  { kind: "eyebrows", name: "eyebrow001" },
+].filter((p) => fs.existsSync(path.join(ASSETS, p.kind, p.name, `${p.name}.mhclo`))) : [];
+function readProxy({ kind, name }) {
+  const dir = path.join(ASSETS, kind, name);
+  const clo = fs.readFileSync(path.join(dir, `${name}.mhclo`), "utf8").split("\n");
+  const scale = {}, refs = [];
+  let inVerts = false;
+  for (const raw of clo) {
+    const l = raw.trim();
+    if (!l || l.startsWith("#")) continue;
+    const t = l.split(/\s+/);
+    if (/^[xyz]_scale$/.test(t[0])) scale[t[0][0]] = [Number(t[1]), Number(t[2]), Number(t[3])];
+    else if (t[0] === "verts") inVerts = true;
+    else if (inVerts && /^\d/.test(t[0])) {
+      if (t.length === 1) refs.push({ v: [Number(t[0]), Number(t[0]), Number(t[0])], w: [1, 0, 0], o: [0, 0, 0] });
+      else if (t.length >= 9) refs.push({ v: t.slice(0, 3).map(Number), w: t.slice(3, 6).map(Number), o: t.slice(6, 9).map(Number) });
+    }
+  }
+  const o = fs.readFileSync(path.join(dir, `${name}.obj`), "utf8").split("\n");
+  const vt = [], fcs = [];
+  for (const l of o) {
+    if (l.startsWith("vt ")) vt.push(l.split(/\s+/).slice(1, 3).map(Number));
+    else if (l.startsWith("f ")) fcs.push(l.split(/\s+/).slice(1).filter(Boolean).map((x) => { const [a, b] = x.split("/"); return [Number(a) - 1, Number(b) - 1]; }));
+  }
+  // Un sommet par couple (position, UV).
+  const key = new Map(), pairs = [];
+  const idOf = ([v, t]) => { const k = v + "/" + t; if (!key.has(k)) { key.set(k, pairs.length); pairs.push([v, t]); } return key.get(k); };
+  const tris = [];
+  for (const f of fcs) { const ids = f.map(idOf); for (let k = 1; k + 1 < ids.length; k++) tris.push(ids[0], ids[k], ids[k + 1]); }
+  const tex = fs.readdirSync(dir).find((f) => /diffuse\.png$/.test(f) || f === `${name}.png`);
+  return { ...arguments[0], refs, scale, pairs, vt, tris: new Uint32Array(tris), tex: tex && path.join(dir, tex) };
+}
+function fitProxy(P, VV) {
+  const sc = [0, 1, 2].map((k) => { const s = P.scale["xyz"[k]]; return s ? Math.abs(VV[s[0]][k] - VV[s[1]][k]) / s[2] : 1; });
+  const pos = new Float32Array(P.pairs.length * 3);
+  P.pairs.forEach(([v], i) => {
+    const r = P.refs[v], q = [0, 0, 0];
+    for (let k = 0; k < 3; k++) q[k] = r.w[0] * VV[r.v[0]][k] + r.w[1] * VV[r.v[1]][k] + r.w[2] * VV[r.v[2]][k] + r.o[k] * sc[k];
+    pos.set(tr(q), i * 3);
+  });
+  return pos;
+}
+const proxies = PROXIES.map(readProxy);
+function proxyPrim(P, VV = V) {
+  const pos = fitProxy(P, VV), n = P.pairs.length;
+  const uv = new Float32Array(n * 2), joints = new Uint8Array(n * 4), weights = new Float32Array(n * 4);
+  P.pairs.forEach(([v, t], i) => {
+    uv[i * 2] = P.vt[t][0]; uv[i * 2 + 1] = 1 - P.vt[t][1];
+    const m = [...(perVert.get(P.refs[v].v[0]) ?? new Map([[boneIndex.head, 1]])).entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const sum = m.reduce((s, [, w]) => s + w, 0) || 1;
+    m.forEach(([j, w], k) => { joints[i * 4 + k] = j; weights[i * 4 + k] = w / sum; });
+  });
+  const nrm = new Float32Array(pos.length), idx = P.tris;
+  for (let t = 0; t < idx.length; t += 3) {
+    const [a, b, c] = [idx[t], idx[t + 1], idx[t + 2]];
+    const ab = [0, 1, 2].map((k) => pos[b * 3 + k] - pos[a * 3 + k]), ac = [0, 1, 2].map((k) => pos[c * 3 + k] - pos[a * 3 + k]);
+    const nn = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]];
+    for (const x of [a, b, c]) for (let k = 0; k < 3; k++) nrm[x * 3 + k] += nn[k];
+  }
+  for (let i = 0; i < nrm.length; i += 3) { const l = Math.hypot(nrm[i], nrm[i + 1], nrm[i + 2]) || 1; nrm[i] /= l; nrm[i + 1] /= l; nrm[i + 2] /= l; }
+  return { pos, nrm, joints, weights, uv, idx };
+}
+// Chaque sommet de mèche suit trois sommets du corps (plus un décalage proportionnel à la tête) : le recalage se
+// refait à l'exécution sur le corps réglé (mesh.ts), sans cible de déformation à stocker.
+const bodyIdx = new Map(prims.body.used.map((v, i) => [v, i]));
+const near = (v) => { if (bodyIdx.has(v)) return bodyIdx.get(v); let b = 0, bd = Infinity; for (const [u, i] of bodyIdx) { const d = (V[u][0] - V[v][0]) ** 2 + (V[u][1] - V[v][1]) ** 2 + (V[u][2] - V[v][2]) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
+const proxyMeta = {};
+const proxyPrims = proxies.map((P) => {
+  const p = proxyPrim(P), n = P.pairs.length;
+  const ref = new Uint32Array(n * 3), w = new Float32Array(n * 3), off = new Float32Array(n * 3), fix = new Float32Array(n * 3);
+  let miss = 0;
+  const nearC = new Map();
+  P.pairs.forEach(([v], i) => {
+    const r = P.refs[v];
+    for (let k = 0; k < 3; k++) {
+      const u = r.v[k];
+      if (!bodyIdx.has(u)) {
+        // Un sommet d'aide (hors du corps) : le sommet du corps le plus proche, plus l'écart de repos (constant).
+        miss++;
+        if (!nearC.has(u)) nearC.set(u, near(u));
+        const b = nearC.get(u), a = tr(V[u]), q = [prims.body.pos[b * 3], prims.body.pos[b * 3 + 1], prims.body.pos[b * 3 + 2]];
+        for (let c = 0; c < 3; c++) fix[i * 3 + c] += r.w[k] * (a[c] - q[c]);
+        ref[i * 3 + k] = b;
+      } else ref[i * 3 + k] = bodyIdx.get(u);
+      w[i * 3 + k] = r.w[k];
+    }
+    off.set([-r.o[0], r.o[1], -r.o[2]], i * 3);
+  });
+  const scale = [0, 1, 2].map((k) => { const s = P.scale["xyz"[k]]; return s ? [near(s[0]), near(s[1]), s[2]] : null; });
+  if (miss) console.log(`${P.name} : ${nearC.size} sommets d'aide rattachés au corps`);
+  proxyMeta[`${P.kind}:${P.name}`] = { scale };
+  return { key: `${P.kind}:${P.name}`, p, ref, w, off, fix };
+});
 
 // ── Les os au repos (positions absolues ; le glTF les veut relatives au parent) ──
 const heads = KEEP.map(([, a]) => tr(joint(`${a}____head`)));
@@ -314,16 +413,36 @@ const materials = [
     }),
   });
 });
+// Les mèches : un second maillage (sans cibles), même squelette. Attributs _REF/_W/_OFF pour le recalage.
+const mechePrims = proxyPrims.map(({ key, p, ref, w, off, fix }) => {
+  materials.push({ name: key, extras: proxyMeta[key], alphaMode: "MASK", doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 0.7 } });
+  return {
+    attributes: {
+      POSITION: add(p.pos, "VEC3", 5126, 34962, true),
+      NORMAL: add(p.nrm, "VEC3", 5126, 34962),
+      TEXCOORD_0: add(p.uv, "VEC2", 5126, 34962),
+      JOINTS_0: add(p.joints, "VEC4", 5121, 34962),
+      WEIGHTS_0: add(p.weights, "VEC4", 5126, 34962),
+      _REF: add(new Float32Array(ref), "VEC3", 5126, 34962),
+      _W: add(w, "VEC3", 5126, 34962),
+      _OFF: add(off, "VEC3", 5126, 34962),
+      _FIX: add(fix, "VEC3", 5126, 34962),
+    },
+    indices: add(p.idx, "SCALAR", 5125, 34963),
+    material: materials.length - 1,
+  };
+});
 const ibmAcc = add(ibm, "MAT4", 5126);
 const meshNode = nodes.length;
 nodes.push({ name: "Perso", mesh: 0, skin: 0 });
+if (mechePrims.length) nodes.push({ name: "Meches", mesh: 1, skin: 0 });
 const bin = Buffer.concat(chunks);
 const gltf = {
   asset: { version: "2.0", generator: "Ohmnia build-mesh", copyright: "Base mesh, targets and rig: MakeHuman community, CC0 1.0" },
   scene: 0,
-  scenes: [{ nodes: [0, meshNode] }],
+  scenes: [{ nodes: [0, meshNode, ...(mechePrims.length ? [meshNode + 1] : [])] }],
   nodes,
-  meshes: [{ name: "Perso", primitives: meshPrims, weights: TGTS.map(() => 0), extras: { targetNames: TGTS.map((T) => T.name) } }],
+  meshes: [{ name: "Perso", primitives: meshPrims, weights: TGTS.map(() => 0), extras: { targetNames: TGTS.map((T) => T.name) } }, ...(mechePrims.length ? [{ name: "Meches", primitives: mechePrims }] : [])],
   materials,
   skins: [{ joints: skinJoints, inverseBindMatrices: ibmAcc, skeleton: 0 }],
   accessors,
