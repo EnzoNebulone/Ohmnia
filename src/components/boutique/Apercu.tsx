@@ -10,12 +10,14 @@ import { buildTrophees } from "../etabli/trophees";
 import type { Look, Setup } from "@/content/boutique";
 
 const CHAR_SCALE = 0.62;
-type Cadre = "perso" | "poste" | "corps";
+type Cadre = "perso" | "poste" | "corps" | "dos";
 const CADRES: Record<Cadre, { pos: [number, number, number]; target: [number, number, number] }> = {
   perso: { pos: [22, 30, -42], target: [0, 10, 53] },
   poste: { pos: [0, 72, -112], target: [0, 16, 30] },
   // De dos, côté allée : rien ne cache le pantalon, la ceinture et les chaussures.
   corps: { pos: [58, 0, -112], target: [0, -8, 53] },
+  // Dans le dos, entre lui et son mur : sac, cape, longues chevelures.
+  dos: { pos: [-30, 42, 102], target: [0, 16, 53] },
 };
 
 export function Apercu({ look, setup, name, cadre, trophees }: { look: Look; setup: Setup; name: string; cadre: Cadre; trophees: string }) {
@@ -101,6 +103,7 @@ export function Apercu({ look, setup, name, cadre, trophees }: { look: Look; set
       const t = (performance.now() - t0) / 1000;
       // Il câble tranquillement une pièce imaginaire, d'un bout à l'autre de la plaque.
       if (char && cur === "corps") animate(char, t, "stand", null);
+      else if (char && cur === "dos") animate(char, t, "stand", null);
       else if (char) animate(char, t, "work", new THREE.Vector3(Math.sin(t * 0.4) * 12, 0, 2 + Math.cos(t * 0.3) * 3).divideScalar(CHAR_SCALE));
       controls.update();
       renderer.render(scene, cam);

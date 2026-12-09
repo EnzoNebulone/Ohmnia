@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 4.32.0
+
+- **Personnage refait** : un buste galbé avec de vraies épaules, un cou, une tête ovale, des yeux avec iris, pupille et reflet. Le modèle est construit sur un gabarit qui sert de repère à chaque cosmétique : tout se pose sur la surface du corps au lieu de le traverser.
+- **Plus de cheveux sur les yeux** : la ligne des cheveux reste au-dessus des sourcils pour les 22 coupes, avec ou sans couvre-chef. Les couvre-chefs épousent le crâne et la chevelure, les bandeaux et casques audio passent par-dessus une coupe afro, les branches de lunettes suivent les tempes jusqu'aux oreilles.
+- **Accessoires visibles** : écharpe, nœud, médaille, casque autour du cou sont posés sur le col et la poitrine (ils étaient enfouis dans le buste). Les vestes, blouses et gilets sont ouverts sur le devant avec le haut de dessous visible.
+- **10 nouvelles catégories** : Yeux (couleur, dont des regards lumineux), Expression, Détail du visage (taches de rousseur, éclair peint, code couleur 1 kΩ…), Gants (isolants classe 0, soudeur, nitrile…), Oreilles (LED et résistances pendantes, crayon, oreillette…), Poitrine (titre d'habilitation B2V, tournevis testeur, porte-badge…), Poignet (bracelet antistatique, montre connectée…), Dos (sac, enrouleur, pile 9 V géante, cape, bobine Tesla qui crépite, ailes de circuit imprimé), Compagnon sur l'épaule (résistance, condensateur, LED, ampoule, transistor, robot, mini-drone) et Effet (lucioles, étincelles, halo, orbite d'électrons, Ω flottant, éclairs, champ magnétique). Les effets et compagnons sont animés.
+- **Environ 190 nouveaux articles** (357 au total) : nouvelles coupes (raie, carré, couettes, banane, macarons, tresse, mulet, dreadlocks), barbes (trois jours, viking…), hauts (polo, marinière, col roulé, sweat zippé, carreaux, vestes, doudounes, tablier de soudeur, maillot Ohmnia), jupes, couvre-chefs (bob, béret, lampe frontale, masque de soudeur relevé, antennes, casquette à hélice, haut-de-forme…), lunettes (aviateur, visière, lunettes à LED…).
+- **Boutique en 4 rayons** : Visage, Tenue, Accessoires et Poste de travail. Chaque vignette cadre la zone de l'article (tête, buste, dos, épaule, main, poignet, corps entier) et l'aperçu 3D passe dans le dos pour les sacs et capes.
+- Les adversaires du versus portent eux aussi quelques nouveautés.
+- Un test passe chaque cosmétique en revue : il doit se dessiner, rester visible hors du corps, et aucune coupe ni aucun couvre-chef ne doit passer devant les yeux (chaque coupe essayée avec chaque couvre-chef).
+
 ## 4.31.2
 
 - **Plus de tableau 3D sur pied** : le tableau blanc vit dans l'aperçu « Mon tableau » en haut à gauche, visible dans toutes les vues (aussi « Mon poste »). Un clic l'ouvre en grand.

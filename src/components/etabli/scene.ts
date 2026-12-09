@@ -27,7 +27,7 @@ export interface OppInput {
   parts: Part[];
   sim: BoardState;
   power: boolean;
-  look: Look;
+  look: Partial<Look>;
   setup: Setup;
   name: string;
   sub: string;
