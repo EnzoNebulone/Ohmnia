@@ -10,7 +10,7 @@ import { buildHead } from "./perso/tete";
 import { BODY_Z, FLOOR, HIP, buildBody } from "./perso/tenue";
 import { dressHand, handGeometry } from "./perso/mains";
 import { stepFx, type Fx } from "./perso/fx";
-import { HIDDEN, armLengths, buildMeshRig, loadPerso, persoReady, poseMeshRig, restBone, type Band, type MeshRig } from "./perso/mesh";
+import { HIDDEN, armLengths, buildMeshRig, loadPerso, persoReady, poseLegs, poseMeshRig, restBone, type Band, type MeshRig } from "./perso/mesh";
 
 export { BODY_Z, FLOOR, HIP };
 
@@ -26,6 +26,9 @@ export interface Character {
   fx: Fx[];
   /** Le vrai modèle (maillage articulé), une fois chargé ; sinon le personnage de secours en primitives. */
   mesh: MeshRig | null;
+  /** Jambes croisées (0 à 1) et chaussures séparées par pied, qui suivent les os des pieds. */
+  cross?: number;
+  feet?: { side: "L" | "R"; g: THREE.Group; rest: THREE.Matrix4 | null }[];
   /** La silhouette : masculine (h) ou féminine (f). */
   /** Les réglages de la silhouette. */
   forme: Forme;
@@ -94,11 +97,19 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
   inner.position.y = FLOOR - s * (FLOOR + FOOT_DROP);
   root.add(inner);
   const shoes = inner.getObjectByName("slot-chaussures");
+  let feet: Character["feet"];
   if (shoes) {
     // Les chaussures suivent le pied : plus bas (jambes longues) et plus grandes ou plus petites, autour du talon.
     const k = FOOT_SCALE, pivot = new THREE.Vector3(0, FLOOR, BODY_Z);
     shoes.scale.setScalar(k);
     shoes.position.copy(pivot.multiplyScalar(1 - k)).add(new THREE.Vector3(0, FOOT_DROP, 0));
+    // Une chaussure par pied, pour qu'elle suive l'os du pied quand la jambe bouge (jambes croisées).
+    feet = (["L", "R"] as const).map((side) => { const g = new THREE.Group(); g.name = `chaussure-${side}`; return { side, g, rest: null }; });
+    for (const ch of [...shoes.children]) {
+      const b = new THREE.Box3().setFromObject(ch), cx = (b.min.x + b.max.x) / 2;
+      feet[cx < 0 ? 0 : 1].g.add(ch);
+    }
+    for (const f of feet) shoes.add(f.g);
   }
   const h = buildHead(it, skin);
   torso.add(h.head);
@@ -136,7 +147,7 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
   tag.visible = !!name;
   inner.add(tag);
   root.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
-  const c: Character = { root, torso, head: h.head, arms, tag, fx, mesh: null, forme, body: inner, ready: Promise.resolve() };
+  const c: Character = { root, torso, head: h.head, arms, tag, fx, mesh: null, forme, body: inner, feet, ready: Promise.resolve() };
   const upgrade = () => {
     const g = persoReady();
     setForme(forme);
@@ -256,8 +267,8 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
         // reposent sur la hanche au lieu de s'enfoncer dans le ventre.
         // La paume se pose à plat sur le flanc (le côté du dessus), doigts vers l'avant : le flanc s'arrondit
         // vers le ventre, les doigts restent donc hors du corps, quel que soit le réglage de la silhouette.
-        const phi = -Math.PI / 2 + 0.3, y = 5;
-        const p = torsoPt(phi, y, 1.7), n = torsoPt(phi, y, 1).sub(torsoPt(phi, y));
+        const phi = -Math.PI / 2 + 0.12, y = 7;
+        const p = torsoPt(phi, y, 2.6), n = torsoPt(phi, y, 1).sub(torsoPt(phi, y));
         const fwd = torsoPt(phi + 0.05, y).sub(torsoPt(phi - 0.05, y)).normalize();
         goal = inTorso(p.x, p.y, p.z);
         hipHand = { dir: fwd.applyEuler(c.torso.rotation), palm: n.negate().normalize().applyEuler(c.torso.rotation) };
@@ -329,7 +340,38 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
   c.head.rotation.y += (yaw - c.head.rotation.y) * 0.1;
   const wantX = Math.max(-0.38, Math.min(0.3, pitch - c.torso.rotation.x)) - (mood === "lost" ? 0.4 : 0);
   c.head.rotation.x += (wantX - c.head.rotation.x) * 0.1;
-  if (c.mesh) poseMeshRig(c.mesh, c.torso, c.head, poses, HIP);
+  if (c.mesh) {
+    poseMeshRig(c.mesh, c.torso, c.head, poses, HIP);
+    // Allongé, il croise les jambes ; les chaussures (posées à part) suivent les pieds.
+    c.cross = (c.cross ?? 0) + ((mood === "couche" ? 1 : 0) - (c.cross ?? 0)) * 0.08;
+    if (c.cross < 0.002) c.cross = 0;
+    poseLegs(c.mesh, c.cross);
+    followFeet(c);
+  }
   c.tag.position.y = 90 + Math.sin(t * 2) * 0.6;
   stepFx(c.fx, t);
+}
+
+/** Les chaussures suivent les os des pieds (repère du groupe des chaussures), par rapport à la pose debout. */
+function followFeet(c: Character) {
+  const rig = c.mesh;
+  if (!rig || !c.feet) return;
+  const shoes = c.feet[0].g.parent;
+  if (!shoes) return;
+  const at = (side: "L" | "R") => {
+    const b = rig.bones[`foot.${side}`];
+    b.updateWorldMatrix(true, false);
+    return shoes.matrixWorld.clone().invert().multiply(b.matrixWorld);
+  };
+  shoes.updateWorldMatrix(true, false);
+  if (c.feet.some((f) => !f.rest)) {
+    poseLegs(rig, 0);
+    for (const f of c.feet) f.rest = at(f.side).invert();
+    poseLegs(rig, c.cross ?? 0);
+  }
+  for (const f of c.feet) {
+    f.g.matrixAutoUpdate = false;
+    f.g.matrix.copy(at(f.side).multiply(f.rest!));
+    f.g.matrixWorldNeedsUpdate = true;
+  }
 }
