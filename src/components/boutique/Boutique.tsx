@@ -19,10 +19,10 @@ const RAYONS: { r: Rayon; nom: string }[] = [...GROUPES.map((g) => ({ r: g.group
 /** Où regarder l'article dans sa vignette : la tête, le buste, le dos, les mains… */
 const ZONE_OF: Partial<Record<Slot, Zone>> = {
   pantalon: "jambes", ceinture: "taille", chaussures: "pieds", haut: "buste", cou: "buste", poitrine: "buste",
-  dos: "dos", epaule: "epaule", mains: "mains", poignet: "poignet", aura: "aura",
+  dos: "dos", mains: "mains", poignet: "poignet", aura: "aura", corps: "aura",
 };
 /** Le cadrage de l'aperçu 3D selon l'emplacement choisi. */
-const CADRE_OF: Partial<Record<Slot, "corps" | "dos">> = { pantalon: "corps", ceinture: "corps", chaussures: "corps", mains: "corps", poignet: "corps", aura: "corps", dos: "dos" };
+const CADRE_OF: Partial<Record<Slot, "corps" | "dos">> = { pantalon: "corps", ceinture: "corps", chaussures: "corps", mains: "corps", poignet: "corps", aura: "corps", corps: "corps", dos: "dos" };
 const firstSlot = (r: Rayon): Slot => (r === "poste" ? "plaque" : SLOTS_PERSO.find((s) => s.groupe === r)!.slot);
 
 const isPerso = (slot: Slot) => SLOTS_PERSO.some((s) => s.slot === slot);

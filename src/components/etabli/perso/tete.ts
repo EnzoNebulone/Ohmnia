@@ -292,7 +292,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
     case "raie": {
       const base = degKeys(K_COURT);
       const g = headShell({
-        thB: (phi) => base(phi) + (phi > 0 && phi < deg(70) ? deg(9) * Math.sin((phi / deg(70)) * Math.PI) : 0),
+        thB: (phi) => base(phi) + (phi > 0 && phi < deg(70) ? deg(7) * Math.sin((phi / deg(70)) * Math.PI) : 0),
         thick: (u, _w, phi) => 0.3 + 1.4 * (1 - u ** 3) + (hatted ? 0 : 1.3 * Math.max(0, Math.sin(phi)) * (1 - u) * (u + 0.3)),
       });
       hair.add(new THREE.Mesh(g, hairM));
@@ -426,10 +426,12 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
   // ── Barbe et moustache (couleur des cheveux) ──
   const vis = slot("visage");
   const v = it.visage.style;
+  /** Les parties « coque » de la barbe : remplacées par une barbe taillée dans la peau quand le vrai modèle est chargé. */
+  const beardMesh = (g: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.Mesh(g, m); o.userData.base = "barbe"; return o; };
   /** La barbe : une coque sur le bas du visage, fondue sur les bords. */
   const beard = (top: [number, number][], t: number, phiMax = 100, m: THREE.Material = hairM, bottom = 154) => {
     const g = headShell({ phi0: -deg(phiMax), phi1: deg(phiMax), thA: degKeys(top), thB: () => deg(bottom), nPhi: 40, nTh: 16, thick: (u, w) => t * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.6 + 0.05)), 0.5) * Math.pow(Math.sin(Math.PI * w), 0.35) });
-    vis.add(new THREE.Mesh(g, m));
+    vis.add(beardMesh(g, m));
   };
   /** La moustache : deux ailes qui partent sous le nez, épaisses au centre, effilées et un peu tombantes aux coins. */
   const stache = (w: number, r = 0.85) => {
@@ -462,16 +464,16 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       break;
     }
     case "bouc": {
-      vis.add(new THREE.Mesh(headShell({ skin: true, phi0: -deg(26), phi1: deg(26), thA: () => deg(126), thB: () => deg(150), nPhi: 12, nTh: 10, thick: (u, w) => 1.1 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      vis.add(beardMesh(headShell({ skin: true, phi0: -deg(26), phi1: deg(26), thA: () => deg(126), thB: () => deg(150), nPhi: 12, nTh: 10, thick: (u, w) => 1.1 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       break;
     }
     case "mousquetaire": {
       stache(4, 0.6);
-      vis.add(new THREE.Mesh(headShell({ skin: true, phi0: -deg(14), phi1: deg(14), thA: () => deg(127), thB: () => deg(150), nPhi: 8, nTh: 10, thick: (u, w) => 1.4 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      vis.add(beardMesh(headShell({ skin: true, phi0: -deg(14), phi1: deg(14), thA: () => deg(127), thB: () => deg(150), nPhi: 8, nTh: 10, thick: (u, w) => 1.4 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       break;
     }
     case "pointe": {
-      vis.add(new THREE.Mesh(headShell({ skin: true, phi0: -deg(22), phi1: deg(22), thA: () => deg(128), thB: () => deg(150), nPhi: 10, nTh: 10, thick: (u, w) => 1 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      vis.add(beardMesh(headShell({ skin: true, phi0: -deg(22), phi1: deg(22), thA: () => deg(128), thB: () => deg(150), nPhi: 10, nTh: 10, thick: (u, w) => 1 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       const a = facePt(0, -9.2, 0.8).p, b = a.clone().add(new THREE.Vector3(0, -4.5, -2.5));
       const cone = along(new THREE.Mesh(new THREE.ConeGeometry(1.6, a.distanceTo(b), 10), hairM), a, b);
       cone.quaternion.setFromUnitVectors(UP, a.clone().sub(b).normalize());
@@ -480,11 +482,11 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       break;
     }
     case "rouflaquettes":
-      for (const s of [-1, 1]) vis.add(new THREE.Mesh(headShell({ skin: true, phi0: s > 0 ? deg(58) : -deg(100), phi1: s > 0 ? deg(100) : -deg(58), thA: () => deg(78), thB: () => deg(128), nPhi: 12, nTh: 12, thick: (u, w) => 1.3 * Math.sin(Math.PI * u) ** 0.4 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      for (const s of [-1, 1]) vis.add(beardMesh(headShell({ skin: true, phi0: s > 0 ? deg(58) : -deg(100), phi1: s > 0 ? deg(100) : -deg(58), thA: () => deg(78), thB: () => deg(128), nPhi: 12, nTh: 12, thick: (u, w) => 1.3 * Math.sin(Math.PI * u) ** 0.4 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       stache(4.4);
       break;
     case "favoris":
-      for (const s of [-1, 1]) vis.add(new THREE.Mesh(headShell({ skin: true, phi0: s > 0 ? deg(68) : -deg(98), phi1: s > 0 ? deg(98) : -deg(68), thA: () => deg(80), thB: () => deg(116), nPhi: 10, nTh: 10, thick: (u, w) => 0.9 * Math.sin(Math.PI * u) ** 0.4 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
+      for (const s of [-1, 1]) vis.add(beardMesh(headShell({ skin: true, phi0: s > 0 ? deg(68) : -deg(98), phi1: s > 0 ? deg(98) : -deg(68), thA: () => deg(80), thB: () => deg(116), nPhi: 10, nTh: 10, thick: (u, w) => 0.9 * Math.sin(Math.PI * u) ** 0.4 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
       break;
     case "collier": beard([[0, 136], [50, 128], [80, 112], [100, 96]], 0.8, 100, hairM, 148); break;
     case "troisjours": beard([[0, 106], [40, 104], [70, 98], [100, 88]], 0.22, 100, std(hairColor, { roughness: 1, transparent: true, opacity: 0.55 })); break;
@@ -982,4 +984,4 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
 }
 
 /** Le contrôle des yeux (tests) : aucun sommet de cheveux ou de couvre-chef devant les yeux. */
-export const EYE_BOX = { x: FACE.eyeX + 3, y0: FACE.eyeY - 1.6, y1: EYE_CLEAR_Y, z: -5 };
+export const eyeBox = () => ({ x: FACE.eyeX + 3, y0: FACE.eyeY - 1.6, y1: EYE_CLEAR_Y, z: -5 });

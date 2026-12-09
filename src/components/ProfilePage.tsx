@@ -11,6 +11,7 @@ import {
   migrate, parseDay, skills, streak, titleOf, type Goal, type Profile, type Progress, type XpSource,
 } from "@/lib/progress";
 import { allBadges, statsOf } from "@/lib/recompenses";
+import { equiper, monLook } from "@/lib/boutique";
 import { CONCEPTIONS, DIFFICULTES } from "@/engine/conceptions";
 
 export function ProfilePage() {
@@ -20,9 +21,12 @@ export function ProfilePage() {
   return <ProfileView />;
 }
 
-function ProfileForm({ initial, submitLabel, onSubmit, onCancel }: {
-  initial?: Profile; submitLabel: string; onSubmit: (p: Omit<Profile, "createdAt">) => void; onCancel?: () => void;
+const SILHOUETTES = [{ id: "corps-h", nom: "Masculine" }, { id: "corps-f", nom: "Féminine" }];
+
+function ProfileForm({ initial, initialCorps, submitLabel, onSubmit, onCancel }: {
+  initial?: Profile; initialCorps?: string; submitLabel: string; onSubmit: (p: Omit<Profile, "createdAt">, corps: string) => void; onCancel?: () => void;
 }) {
+  const [corps, setCorps] = useState(initialCorps ?? "corps-h");
   const [name, setName] = useState(initial?.name ?? "");
   const [color, setColor] = useState(initial?.color ?? AVATAR_COLORS[0]);
   const [goal, setGoal] = useState<Goal>(initial?.goal ?? "decouverte");
@@ -32,7 +36,7 @@ function ProfileForm({ initial, submitLabel, onSubmit, onCancel }: {
       className="pform"
       onSubmit={(e) => {
         e.preventDefault();
-        if (clean) onSubmit({ name: clean, color, goal });
+        if (clean) onSubmit({ name: clean, color, goal }, corps);
       }}
     >
       <div className="pform-preview">
@@ -47,6 +51,13 @@ function ProfileForm({ initial, submitLabel, onSubmit, onCancel }: {
           <button key={c} type="button" role="radio" aria-checked={c === color} aria-label={`Couleur ${c}`} style={{ background: c }} onClick={() => setColor(c)} />
         ))}
       </div>
+      <span className="lab" id="pcorps-l">Silhouette de ton personnage</span>
+      <div className="goals" role="radiogroup" aria-labelledby="pcorps-l">
+        {SILHOUETTES.map((x) => (
+          <button key={x.id} type="button" role="radio" aria-checked={x.id === corps} onClick={() => setCorps(x.id)}>{x.nom}</button>
+        ))}
+      </div>
+      <p className="muted small">Tu peux en changer quand tu veux, ici ou dans la boutique.</p>
       <span className="lab" id="pgoal-l">Ton objectif</span>
       <div className="goals" role="radiogroup" aria-labelledby="pgoal-l">
         {(Object.keys(GOALS) as Goal[]).map((g) => (
@@ -72,7 +83,7 @@ function CreateProfile() {
           Il rassemble ton niveau, tes compétences, tes badges et tes certifications.
           {hasProgress ? ` Tes ${progress.xp} XP déjà gagnés y seront rattachés.` : ""}
         </p>
-        <ProfileForm submitLabel="Créer mon profil" onSubmit={(p) => update((s) => ({ ...s, profile: { ...p, createdAt: dayKey() } }))} />
+        <ProfileForm submitLabel="Créer mon profil" onSubmit={(p, corps) => update((s) => equiper({ ...s, profile: { ...p, createdAt: dayKey() } }, corps))} />
         <div className="pform" style={{ marginTop: 16 }}>
           <CloudPanel compact />
         </div>
@@ -100,10 +111,11 @@ function ProfileView() {
           {editing ? (
             <ProfileForm
               initial={profile}
+              initialCorps={monLook(progress).corps}
               submitLabel="Enregistrer"
               onCancel={() => setEditing(false)}
-              onSubmit={(p) => {
-                update((s) => ({ ...s, profile: { ...profile, ...p } }));
+              onSubmit={(p, corps) => {
+                update((s) => equiper({ ...s, profile: { ...profile, ...p } }, corps));
                 setEditing(false);
               }}
             />

@@ -7,11 +7,15 @@ import * as THREE from "three";
 import { ITEMS, LOOK_DEFAUT, SLOTS_PERSO, itemsOf, type SlotPerso } from "@/content/boutique";
 import { animate, buildCharacter, type Character } from "../opponent";
 import { insideUpperBody } from "./corps";
-import { EYE_BOX } from "./tete";
+import { eyeBox } from "./tete";
 
+/** La silhouette testée (chaque test passe sur les deux). */
+let corps = "corps-h";
+let box = eyeBox();
 const build = (look: Partial<Record<SlotPerso, string>>) => {
-  const c = buildCharacter({ ...LOOK_DEFAUT, ...look }, "", "");
+  const c = buildCharacter({ ...LOOK_DEFAUT, corps, ...look }, "", "");
   c.root.updateMatrixWorld(true);
+  box = eyeBox();
   return c;
 };
 /** Les sommets des maillages d'un emplacement, dans le repère d'un groupe (buste ou tête). */
@@ -29,18 +33,19 @@ function vertices(c: Character, slot: string, frame: THREE.Object3D): THREE.Vect
   });
   return out;
 }
-const inEyes = (v: THREE.Vector3) => Math.abs(v.x) < EYE_BOX.x && v.y > EYE_BOX.y0 && v.y < EYE_BOX.y1 && v.z < EYE_BOX.z;
+const inEyes = (v: THREE.Vector3) => Math.abs(v.x) < box.x && v.y > box.y0 && v.y < box.y1 && v.z < box.z;
 /** Ce qui se pose sur le haut du corps (buste, cou, tête). */
-const UPPER: SlotPerso[] = ["coupe", "visage", "marque", "haut", "tete", "yeux", "oreilles", "cou", "poitrine", "dos", "epaule"];
+const UPPER: SlotPerso[] = ["coupe", "visage", "marque", "haut", "tete", "yeux", "oreilles", "cou", "poitrine", "dos"];
 
-describe("personnage : cosmétiques", () => {
+for (const silhouette of ["corps-h", "corps-f"]) describe(`personnage : cosmétiques (${silhouette})`, () => {
+  it("règle la silhouette", () => { corps = silhouette; });
   it("chaque emplacement est rangé dans un rayon, chaque article a un emplacement connu", () => {
     for (const x of ITEMS) if (!["plaque", "tapis", "table"].includes(x.slot)) expect(SLOTS_PERSO.some((s) => s.slot === x.slot), x.id).toBe(true);
   });
 
   it("chaque article avec une forme se dessine, et se voit hors du corps", () => {
     for (const { slot } of SLOTS_PERSO) {
-      if (slot === "peau" || slot === "cheveux") continue;
+      if (slot === "peau" || slot === "cheveux" || slot === "corps") continue;
       for (const x of itemsOf(slot)) {
         const c = build({ [slot]: x.id });
         const v = vertices(c, slot, c.torso);
@@ -86,7 +91,7 @@ describe("personnage : cosmétiques", () => {
   });
 
   it("les effets animés bougent sans erreur", () => {
-    for (const x of [...itemsOf("aura"), ...itemsOf("epaule"), ...itemsOf("tete"), ...itemsOf("dos")]) {
+    for (const x of [...itemsOf("aura"), ...itemsOf("tete"), ...itemsOf("dos")]) {
       const c = build({ [x.slot]: x.id });
       expect(() => { for (let i = 0; i < 10; i++) animate(c, i / 10, "work", new THREE.Vector3(5, 0, 2)); }).not.toThrow();
     }

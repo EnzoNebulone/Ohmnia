@@ -3,7 +3,11 @@
  * publiées sous CC0 1.0 par la communauté MakeHuman (https://github.com/makehumancommunity/makehuman, dossier
  * makehuman/data). Aucun code MakeHuman n'est utilisé : seulement leurs fichiers de données.
  *
- *   node scripts/perso/build-mesh.mjs <dossier makehuman/data> [sortie.glb]
+ *   node scripts/perso/build-mesh.mjs <dossier makehuman/data> h|f
+ * (données : clone de makehumancommunity/makehuman, dossiers 3dobjs, rigs, eyes et targets/{macrodetails,breast,hip,torso})
+ *
+ * Deux profils : h (masculin : épaules larges, musclé) et f (féminin : hanches, poitrine, taille fine).
+ * Sorties : public/models/perso-<profil>.glb et src/components/etabli/perso/gabarit-<profil>.ts.
  *
  * Le personnage sort aux unités d'Ohmnia : pieds à y = FLOOR, centré en x = 0 et z = 0, de face vers −z.
  * Le squelette est réduit à ce que l'établi anime (bassin, colonne, cou, tête, mâchoire, bras, mains, jambes, pieds),
@@ -13,12 +17,37 @@ import fs from "node:fs";
 import path from "node:path";
 
 const DATA = process.argv[2];
-const OUT = process.argv[3] ?? "public/models/perso.glb";
+const PROFIL = process.argv[3] === "f" ? "f" : "h";
+const OUT = `public/models/perso-${PROFIL}.glb`;
+// Même taille pour les deux : les repères verticaux (cou, épaules, tête) restent communs aux cosmétiques.
 const FLOOR = -95, HEIGHT = 166;
-const TARGETS = [
-  ["targets/macrodetails/universal-male-young-averagemuscle-averageweight.target", 1],
-  ["targets/macrodetails/caucasian-male-young.target", 0.5],
-];
+const M = "targets/macrodetails/";
+const TARGETS = PROFIL === "h"
+  ? [
+      [M + "universal-male-young-maxmuscle-averageweight.target", 0.9],
+      [M + "universal-male-young-averagemuscle-averageweight.target", 0.25],
+      [M + "caucasian-male-young.target", 0.5],
+      [M + "proportions/male-young-maxmuscle-averageweight-idealproportions.target", 0.7],
+      [M + "proportions/male-young-averagemuscle-averageweight-idealproportions.target", 0.3],
+      // Carrure en V, pectoraux, bassin étroit.
+      ["targets/torso/torso-vshape-incr.target", 0.7],
+      ["targets/torso/torso-muscle-pectoral-incr.target", 0.4],
+      ["targets/hip/hip-scale-horiz-decr.target", 0.3],
+    ]
+  : [
+      // Au-delà de 1 : une silhouette nettement plus féminine que la moyenne (taille, hanches, poitrine).
+      [M + "universal-female-young-averagemuscle-averageweight.target", 1.45],
+      [M + "caucasian-female-young.target", 0.8],
+      [M + "proportions/female-young-averagemuscle-averageweight-idealproportions.target", 1.4],
+      // Poitrine, hanches plus larges, buste en sablier.
+      ["targets/breast/female-young-averagemuscle-averageweight-maxcup-maxfirmness.target", 0.4],
+      ["targets/breast/breast-trans-up.target", 0.6],
+      ["targets/breast/breast-volume-vert-up.target", 0.5],
+      ["targets/breast/breast-point-decr.target", 1],
+      ["targets/breast/nipple-point-decr.target", 1],
+      ["targets/hip/hip-scale-horiz-incr.target", 0.55],
+      ["targets/torso/torso-vshape-decr.target", 0.4],
+    ];
 
 // ── Le maillage de base ──
 const obj = fs.readFileSync(path.join(DATA, "3dobjs/base.obj"), "utf8").split("\n");
@@ -95,6 +124,33 @@ const S = HEIGHT / (maxY - minY);
   cz = (zmin + zmax) / 2;
 }
 const tr = (p) => [-(p[0] - cx) * S, (p[1] - minY) * S + FLOOR, -(p[2] - cz) * S];
+// La poitrine lissée (tétons gommés) : un personnage de jeu, habillé, pas une planche d'anatomie.
+{
+  const nb = new Map();
+  for (const f of faces.body) for (let k = 0; k < f.length; k++) {
+    const a = f[k], b = f[(k + 1) % f.length];
+    if (!nb.has(a)) nb.set(a, new Set());
+    if (!nb.has(b)) nb.set(b, new Set());
+    nb.get(a).add(b); nb.get(b).add(a);
+  }
+  // Les tétons : un disque autour du point le plus avancé de chaque sein, tendu comme une membrane sur son bord.
+  for (const sg of [1, -1]) {
+    const fr = [...bodyIds].map((i) => [i, tr(V[i])]).filter(([, t]) => t[1] > 10 && t[1] < 45 && sg * t[0] > 2 && sg * t[0] < 15).sort((a, b) => a[1][2] - b[1][2]);
+    const c = fr[0][1];
+    const disc = fr.filter(([, t]) => Math.hypot(t[0] - c[0], t[1] - c[1]) < 4.5 && t[2] < c[2] + 4).map(([i]) => i);
+    for (let it = 0; it < 120; it++) {
+      const next = disc.map((i) => { const n = [...nb.get(i)]; return [0, 1, 2].map((d) => n.reduce((s2, j) => s2 + V[j][d], 0) / n.length); });
+      disc.forEach((i, k) => (V[i] = next[k]));
+    }
+  }
+  const sel = [...bodyIds].filter((i) => { const t = tr(V[i]); return t[1] > 22 && t[1] < 42 && t[2] < -1 && Math.abs(t[0]) < 15; });
+  // Lissage de Taubin (un pas qui lisse, un pas qui regonfle) : les détails partent, le volume reste.
+  for (let it = 0; it < 40; it++) {
+    const f = it % 2 ? -0.53 : 0.5;
+    const next = sel.map((i) => { const n = [...nb.get(i)]; const m = [0, 1, 2].map((d) => n.reduce((s2, j) => s2 + V[j][d], 0) / n.length); return m.map((v, d) => V[i][d] + (v - V[i][d]) * f); });
+    sel.forEach((i, k) => (V[i] = next[k]));
+  }
+}
 
 // ── Poids par sommet (4 influences au plus) ──
 const perVert = new Map();
@@ -358,6 +414,6 @@ export const BONES: Record<string, [number, number, number]> = ${JSON.stringify(
 /** La boîte du pied droit (min, max). */
 export const FOOT_BOX = ${JSON.stringify(footBox)};
 `;
-  fs.writeFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../../src/components/etabli/perso/gabarit.ts"), ts);
+  fs.writeFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), `../../src/components/etabli/perso/gabarit-${PROFIL}.ts`), ts);
   console.log("gabarit : tête", HC, HXYZ);
 }

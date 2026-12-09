@@ -9,12 +9,11 @@ import { lookOf, type Look } from "@/content/boutique";
 const cache = new Map<string, string>();
 let renderer: THREE.WebGLRenderer | null = null;
 
-export type Zone = "tete" | "buste" | "dos" | "epaule" | "mains" | "poignet" | "aura" | "jambes" | "taille" | "pieds";
+export type Zone = "tete" | "buste" | "dos" | "mains" | "poignet" | "aura" | "jambes" | "taille" | "pieds";
 const ZONES: Record<Zone, { pos: [number, number, number]; at: [number, number, number] }> = {
   tete: { pos: [14, 63, 86 - 60], at: [0, 59, 86] },
   buste: { pos: [16, 46, 86 - 82], at: [0, 38, 86] },
   dos: { pos: [-20, 46, 86 + 82], at: [0, 34, 86] },
-  epaule: { pos: [42, 68, 86 - 58], at: [9, 55, 86] },
   mains: { pos: [44, 2, 86 - 40], at: [19, -6, 85] },
   poignet: { pos: [-46, 9, 86 - 40], at: [-19, 1, 85] },
   aura: { pos: [80, 30, 86 - 250], at: [0, -2, 86] },
@@ -61,7 +60,7 @@ export function Portrait({ look, className, zone = "tete" }: { look: Partial<Loo
   useEffect(() => {
     let live = true;
     // Attendre le vrai modèle avant la vignette (sinon elle montrerait le personnage de secours).
-    loadPerso().then(() => { if (!live) return; try { setSrc(render(JSON.parse(key), zone)); } catch { setSrc(null); } });
+    loadPerso(lookOf(JSON.parse(key)).corps === "corps-f" ? "f" : "h").then(() => { if (!live) return; try { setSrc(render(JSON.parse(key), zone)); } catch { setSrc(null); } });
     return () => { live = false; };
   }, [key, zone]);
   return <span className={`portrait ${className ?? ""}`} aria-hidden="true">{src && <img src={src} alt="" />}</span>;

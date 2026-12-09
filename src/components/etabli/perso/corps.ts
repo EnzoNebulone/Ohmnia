@@ -7,7 +7,17 @@
  * la tête un groupe posé dans le buste à y = HEAD_Y.
  */
 import * as THREE from "three";
-import { BONES, EYE, FACE_NX, FACE_NY, FACE_S, FACE_X, FACE_Y, FACE_Z, HEAD_C, HEAD_EXT, SKIN, SKULL, SKULL_NP, SKULL_NT, TORSO_NP, TORSO_NY, TORSO_RAD, TORSO_Y0, TORSO_YS } from "./gabarit";
+import { FACE_NX, FACE_NY, FACE_S, FACE_X, FACE_Y, GABARITS, SKULL_NP, SKULL_NT, TORSO_NP, TORSO_NY, TORSO_Y0, TORSO_YS, type Gabarit, type Profil } from "./gabarit";
+export type { Profil } from "./gabarit";
+
+// ─── Le profil actif ─────────────────────────────────────────────────────────────────────────────────────────
+// Toutes les fonctions de surface lisent le gabarit du profil actif (masculin ou féminin). buildCharacter et
+// animate le règlent avant de travailler ; les valeurs exportées ci-dessous (let) suivent ce réglage.
+let G: Gabarit = GABARITS.h;
+let profilActif: Profil = "h";
+let TORSO_RAD = G.TORSO_RAD, SKULL = G.SKULL, SKIN = G.SKIN, FACE_Z = G.FACE_Z;
+export let BONES = G.BONES;
+let HEAD_C = G.HEAD_C, HEAD_EXT = G.HEAD_EXT, EYE = G.EYE;
 
 export const std = (color: THREE.ColorRepresentation, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
 /** Un matériau posé à plat sur une surface (motif, maquillage, logo) : il passe devant sans scintiller. */
@@ -120,13 +130,13 @@ export function torsoTube(path: [number, number][], off: number, radius: number,
 }
 
 /** Les épaules : la tête de l'os du bras, dans le repère du buste. */
-export const SHOULDER = { x: Math.abs(BONES["upperarm.R"][0]) - 2.6, y: BONES["upperarm.R"][1] - 4, r: 4.6 };
+export let SHOULDER = { x: 0, y: 0, r: 4.6 };
 /** L'encolure d'un haut, dans le repère du buste : basse devant (phi = 0), haute derrière, comme sur un vrai cou. */
 export const neckY = (phi: number) => 42.4 - 2.2 * Math.cos(phi);
 /** Le cou, dans le repère du buste (son axe est un peu en arrière du centre). */
 export const NECK = { r: 5.1, y0: 40, y1: 54, z: 1.2 };
 /** Le centre de la tête, dans le repère du buste. */
-export const HEAD_Y = HEAD_C[1] - 4, HEAD_Z = HEAD_C[2];
+export let HEAD_Y = 0, HEAD_Z = 0;
 
 // ─── La tête ────────────────────────────────────────────────────────────────────────────────────────────────
 /** Le rayon du crâne (lissé : sans le nez ni les oreilles) depuis le centre de la tête, en (theta, phi). */
@@ -138,11 +148,25 @@ export function skullR(theta: number, phi: number, field: number[] = SKULL): num
   return (g(it, ip) * (1 - tp) + g(it, ip2) * tp) * (1 - tt) + (g(it + 1, ip) * (1 - tp) + g(it + 1, ip2) * tp) * tt;
 }
 /** Les demi-axes approchés de la tête (crâne lissé) : largeur, hauteur, profondeur. */
-export const HX = skullR(Math.PI / 2, Math.PI / 2), HY = skullR(0, 0), HZ = skullR(Math.PI / 2, 0);
+export let HX = 0, HY = 0, HZ = 0;
 /** La demi-largeur aux oreilles (boucles, casques audio). */
-export const EAR_X = HEAD_EXT[0] - 0.6;
+export let EAR_X = 0;
 /** Les repères du visage, dans le repère de la tête (ceux du vrai modèle). */
-export const FACE = { eyeX: EYE[0], eyeY: EYE[1], eyeR: 1.15, browY: EYE[1] + 2.1, noseY: EYE[1] - 3.2, mouthY: EYE[1] - 6.3, earY: EYE[1] - 0.6 };
+export let FACE = { eyeX: 0, eyeY: 0, eyeR: 1.15, browY: 0, noseY: 0, mouthY: 0, earY: 0 };
+/** Règle le profil actif (sans effet s'il l'est déjà). */
+export function setProfil(p: Profil) {
+  if (p === profilActif && HX) return;
+  profilActif = p;
+  G = GABARITS[p];
+  ({ TORSO_RAD, SKULL, SKIN, FACE_Z, BONES, HEAD_C, HEAD_EXT, EYE } = G);
+  SHOULDER = { x: Math.abs(BONES["upperarm.R"][0]) - 2.6, y: BONES["upperarm.R"][1] - 4, r: 4.6 };
+  HEAD_Y = HEAD_C[1] - 4; HEAD_Z = HEAD_C[2];
+  HX = skullR(Math.PI / 2, Math.PI / 2); HY = skullR(0, 0); HZ = skullR(Math.PI / 2, 0);
+  EAR_X = HEAD_EXT[0] - 0.6;
+  FACE = { eyeX: EYE[0], eyeY: EYE[1], eyeR: 1.15, browY: EYE[1] + 2.1, noseY: EYE[1] - 3.2, mouthY: EYE[1] - 6.3, earY: EYE[1] - 0.6 };
+}
+export const profil = () => profilActif;
+setProfil("h");
 /** Plus bas que cette hauteur, rien (cheveux, couvre-chef) ne doit passer devant les yeux. */
 export const EYE_CLEAR_Y = 3.4;
 

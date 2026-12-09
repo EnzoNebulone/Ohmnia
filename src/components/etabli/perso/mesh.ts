@@ -11,19 +11,19 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Item } from "@/content/boutique";
-import { HEAD_Y, HEAD_Z, neckY, std } from "./corps";
-import { BONES } from "./gabarit";
+import { BONES, FACE, HEAD_Y, HEAD_Z, std, type Profil } from "./corps";
 
-export const PERSO_URL = "/models/perso.glb";
-let gltf: GLTF | null = null;
-let pending: Promise<GLTF | null> | null = null;
-/** Charge le modèle (une seule fois). Hors navigateur, ne fait rien. */
-export function loadPerso(): Promise<GLTF | null> {
+/** Un modèle par profil : masculin (h) et féminin (f). */
+export const persoUrl = (p: Profil) => `/models/perso-${p}.glb`;
+const gltf: Partial<Record<Profil, GLTF>> = {};
+const pending: Partial<Record<Profil, Promise<GLTF | null>>> = {};
+/** Charge le modèle d'un profil (une seule fois). Hors navigateur, ne fait rien. */
+export function loadPerso(p: Profil = "h"): Promise<GLTF | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
-  pending ??= new GLTFLoader().loadAsync(PERSO_URL).then((g) => (gltf = g)).catch(() => null);
-  return pending;
+  pending[p] ??= new GLTFLoader().loadAsync(persoUrl(p)).then((g) => (gltf[p] = g)).catch(() => null);
+  return pending[p]!;
 }
-export const persoReady = () => gltf;
+export const persoReady = (p: Profil = "h") => gltf[p] ?? null;
 
 /** Un matériau invisible : l'objet reste dans la scène (ses enfants aussi), mais ne se dessine plus. */
 export const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
@@ -41,11 +41,11 @@ export interface MeshRig {
 /** Une bande du buste (haut du dessus, rayure, liseré) : sa hauteur dans le repère du buste et son ouverture devant. */
 export interface Band { m: THREE.Material; off: number; y0: number; y1: number; phiGap: number; front?: number }
 
-export interface MeshItems { peau: Item; regard: Item; expression: Item; haut: Item; pantalon: Item; chaussures: Item; mains: Item }
+export interface MeshItems { peau: Item; regard: Item; expression: Item; haut: Item; pantalon: Item; chaussures: Item; mains: Item; visage?: Item }
 
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
-export const ARM_L1 = v3(BONES["lowerarm.R"]).distanceTo(v3(BONES["upperarm.R"]));
-export const ARM_L2 = v3(BONES["hand.R"]).distanceTo(v3(BONES["lowerarm.R"]));
+/** Les longueurs du bras (épaule → coude, coude → poignet) du profil actif. */
+export const armLengths = () => [v3(BONES["lowerarm.R"]).distanceTo(v3(BONES["upperarm.R"])), v3(BONES["hand.R"]).distanceTo(v3(BONES["lowerarm.R"]))];
 
 /** L'iris peint : blanc de l'œil, iris de la couleur choisie (avec ses stries), pupille et reflet. */
 function eyeTexture(color: string, glowing: boolean): THREE.Texture | null {
@@ -92,7 +92,7 @@ function faceOf(expr: string): MeshRig["face"] {
  * Habille le vrai modèle et le pose dans le repère du personnage (root). mats donne les matériaux des vêtements de
  * base, repris du personnage de secours pour garder exactement les mêmes couleurs et motifs.
  */
-export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Material; shirt: THREE.Material; sleeveUpper: THREE.Material; sleeveFore: THREE.Material; pants: THREE.Material; shoe: THREE.Material; sole: THREE.Material; pantStyle: string; collar: { m: THREE.Material; h: number } | null; bands: Band[]; glove: THREE.Material | null; mitaine: THREE.Material | null }, bodyZ: number): MeshRig {
+export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Material; shirt: THREE.Material; sleeveUpper: THREE.Material; sleeveFore: THREE.Material; pants: THREE.Material; shoe: THREE.Material; sole: THREE.Material; pantStyle: string; collar: { m: THREE.Material; h: number } | null; bands: Band[]; glove: THREE.Material | null; mitaine: THREE.Material | null; beard?: THREE.Material | null }, bodyZ: number): MeshRig {
   const scene = cloneSkinned(g.scene);
   scene.position.set(0, 0, bodyZ);
   const bones: Record<string, THREE.Bone> = {};
@@ -120,8 +120,11 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
   // Les jambes : le modèle est livré pieds écartés ; on les ramène sous les hanches, sur les chaussures (x = ±7,5).
   for (const s of ["L", "R"]) {
     const sign = s === "L" ? 1 : -1;
-    bones[`upperleg.${s}`].rotation.z = sign * 0.157;
-    bones[`foot.${s}`].rotation.z = -sign * 0.157;
+    const hp = restPos[`upperleg.${s}`], fp = restPos[`foot.${s}`];
+    const len = Math.hypot(fp.x - hp.x, fp.y - hp.y);
+    const a = Math.asin((Math.abs(hp.x) - 7.5) / len) - Math.atan2(Math.abs(hp.x) - Math.abs(fp.x), hp.y - fp.y);
+    bones[`upperleg.${s}`].rotation.z = sign * a;
+    bones[`foot.${s}`].rotation.z = -sign * a;
   }
 
   // ── Les vêtements de base : des coques du maillage, décollées de la peau ──
@@ -143,6 +146,57 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
       for (let i = 0; i < pos.count; i++) { const v = acc.get(key(i))!.clone().normalize(); wn[i * 3] = v.x; wn[i * 3 + 1] = v.y; wn[i * 3 + 2] = v.z; }
     }
     const sw = geo.getAttribute("skinWeight");
+    // La base des vêtements : la peau dont les creux (entre les seins, sous la poitrine, au creux des reins) sont
+    // comblés, sans jamais rentrer dedans. Un tissu tombe droit d'un relief à l'autre.
+    const fp = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) { fp[i * 3] = pos.getX(i); fp[i * 3 + 1] = pos.getY(i); fp[i * 3 + 2] = pos.getZ(i); }
+    {
+      const nbr: number[][] = Array.from({ length: pos.count }, () => []);
+      for (let q = 0; q < idx.count; q += 3) for (let e = 0; e < 3; e++) { const a = idx.getX(q + e), b = idx.getX(q + ((e + 1) % 3)); nbr[a].push(b); nbr[b].push(a); }
+      const onTorso = (i: number) => ["hips", "spine", "chest", "neck"].includes(domOf(i));
+      for (let it2 = 0; it2 < 8; it2++) {
+        const nx = fp.slice();
+        for (let i = 0; i < pos.count; i++) {
+          if (!onTorso(i) || !nbr[i].length) continue;
+          let ax = 0, ay = 0, az = 0;
+          for (const j of nbr[i]) { ax += fp[j * 3]; ay += fp[j * 3 + 1]; az += fp[j * 3 + 2]; }
+          const n = nbr[i].length, d = (ax / n - fp[i * 3]) * wn[i * 3] + (ay / n - fp[i * 3 + 1]) * wn[i * 3 + 1] + (az / n - fp[i * 3 + 2]) * wn[i * 3 + 2];
+          if (d > 0) for (let k = 0; k < 3; k++) nx[i * 3 + k] = fp[i * 3 + k] + wn[i * 3 + k] * d * 0.9;
+        }
+        fp.set(nx);
+      }
+      // Sous la poitrine, le tissu tombe du relief au lieu de suivre le pli : sur le devant, chaque point est
+      // ramené au plus avancé de ceux qui le surplombent, moins une pente douce.
+      const front: number[] = [];
+      for (let i = 0; i < pos.count; i++) if (Math.abs(fp[i * 3]) < 15 && !/arm|shoulder|clav/.test(domOf(i)) && fp[i * 3 + 1] > 12 && fp[i * 3 + 1] < 40 && fp[i * 3 + 2] < -2 && wn[i * 3 + 2] < 0.2) front.push(i);
+      const dz = new Map<number, number>();
+      for (const i of front) {
+        let best = fp[i * 3 + 2];
+        for (const j of front) {
+          const h = fp[j * 3 + 1] - fp[i * 3 + 1];
+          if (h <= 0 || h > 10 || Math.abs(fp[j * 3] - fp[i * 3]) > 1.2) continue;
+          best = Math.min(best, fp[j * 3 + 2] + h * h * 0.04);
+        }
+        if (best < fp[i * 3 + 2] - 0.05) dz.set(i, best);
+      }
+      for (const [i, z] of dz) fp[i * 3 + 2] = z;
+      // Le rideau lissé sur les côtés (jamais en retrait de la peau), puis ses normales recalculées : sans ça,
+      // la lumière dessinerait encore le pli que le tissu ne suit plus.
+      const zs = new Float32Array(pos.count); for (let i = 0; i < pos.count; i++) zs[i] = pos.getZ(i);
+      for (let it2 = 0; it2 < 6; it2++) {
+        const nz = new Map<number, number>();
+        for (const i of front) { let a2 = 0; for (const j of nbr[i]) a2 += fp[j * 3 + 2]; nz.set(i, Math.min(zs[i], (fp[i * 3 + 2] + a2 / nbr[i].length) / 2)); }
+        for (const [i, z] of nz) fp[i * 3 + 2] = z;
+      }
+      const tmp = new THREE.BufferGeometry();
+      tmp.setAttribute("position", new THREE.BufferAttribute(fp, 3)); tmp.setIndex(idx);
+      tmp.computeVertexNormals();
+      const tn = tmp.getAttribute("normal");
+      const key = (i: number) => `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
+      const acc = new Map<string, THREE.Vector3>();
+      for (const i of front) { const k = key(i); const v = acc.get(k) ?? acc.set(k, new THREE.Vector3()).get(k)!; v.x += tn.getX(i); v.y += tn.getY(i); v.z += tn.getZ(i); }
+      for (const i of front) { const v = acc.get(key(i))!.clone().normalize(); wn[i * 3] = v.x; wn[i * 3 + 1] = v.y; wn[i * 3 + 2] = v.z; }
+    }
     /** Un plan de découpe : on garde n·p + d ≥ 0 (p dans le repère de repos du modèle). */
     type Plane = [number, number, number, number];
     /**
@@ -156,7 +210,7 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
         let k = remap.get(i);
         if (k === undefined) {
           k = P3.length / 3; remap.set(i, k);
-          P3.push(pos.getX(i), pos.getY(i), pos.getZ(i)); N3.push(wn[i * 3], wn[i * 3 + 1], wn[i * 3 + 2]);
+          P3.push(fp[i * 3], fp[i * 3 + 1], fp[i * 3 + 2]); N3.push(wn[i * 3], wn[i * 3 + 1], wn[i * 3 + 2]);
           J4.push(si.getX(i), si.getY(i), si.getZ(i), si.getW(i)); W4.push(sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i));
         }
         return k;
@@ -230,6 +284,91 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
     };
     const withAll = (regions: Plane[][], planes: Plane[]) => regions.map((r) => [...r, ...planes]);
 
+    // ── La barbe : taillée dans la peau du visage, comme un vêtement. Un masque doux (0 à 1) par sommet donne
+    // l'épaisseur ; au bord elle rentre sous la peau, si bien que le contour se fond au lieu de faire une marche. ──
+    const bs = it.visage?.style;
+    if (mats.beard && bs) {
+      const cy = HEAD_Y + 4, cz = HEAD_Z, eye = FACE.eyeY, mouth = FACE.mouthY;
+      const sm1 = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
+      const lerpK = (k: [number, number][], x: number) => { for (let j = 1; j < k.length; j++) if (x <= k[j][0]) { const [x0, y0] = k[j - 1], [x1, y1] = k[j]; return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0); } return k[k.length - 1][1]; };
+      /** Le haut de la barbe pleine selon |x| : lèvre supérieure, joues, puis le long de l'oreille. */
+      const fullTop: [number, number][] = [[0, mouth + 2.4], [2.2, mouth + 1.9], [3.4, mouth + 2.8], [5, eye - 3.4], [6.5, eye - 1.6], [9, eye + 0.4]];
+      const collarTop: [number, number][] = [[0, mouth - 2.3], [3.5, mouth - 2], [5.5, mouth + 0.5], [7, eye - 1.8], [9, eye + 0.2]];
+      /** Un sommet de travail : la barbe subdivise le maillage du visage pour que son contour soit net. */
+      type BV = { p: number[]; n: number[]; j: number[]; w: number[]; dom: string };
+      const mask = (v: BV): number => {
+        if (!/^(head|jaw|mouth|neck)/.test(v.dom)) return 0;
+        const x = Math.abs(v.p[0]), y = v.p[1] - cy, z = v.p[2] - cz, ny = v.n[1];
+        const ear = sm1((0.2 - z - Math.max(0, y - eye + 3) * 0.25) / 1.2);
+        // Sous la mâchoire : jusqu'au pli du cou, pas plus bas.
+        const under = sm1((y + 12.2 - Math.max(0, z + 4) * 0.7) / 1.2) * (v.dom === "neck" ? sm1((-ny - 0.15) / 0.3) : 1);
+        const lips = sm1((Math.hypot(x / 2.5, (y - mouth) / 0.95) - 1) / 0.35);
+        const chin = (w: number, top = mouth - 1.0) => sm1((top - y) / 0.6) * sm1((w - x) / 0.8) * sm1((-z - 3) / 1) * under;
+        switch (bs) {
+          case "barbe": case "barbe-longue": case "viking": case "troisjours":
+            return sm1((lerpK(fullTop, x) - y) / 0.9) * ear * under * lips;
+          case "collier": return sm1((lerpK(collarTop, x) - y) / 0.7) * ear * under * lips;
+          case "bouc": return chin(2.9) * lips;
+          case "mousquetaire": return chin(1.5) * lips;
+          case "pointe": return chin(2.4) * lips;
+          case "favoris": case "rouflaquettes": {
+            const low = bs === "favoris" ? eye - 4.5 : mouth + 1, front = bs === "favoris" ? 6.4 : 6.1;
+            return sm1((x - front) / 0.7) * sm1((eye + 1.2 - y) / 0.6) * sm1((y - low) / 0.8) * ear;
+          }
+        }
+        return 0;
+      };
+      const thick = ({ barbe: 0.9, "barbe-longue": 1.1, viking: 1.1, troisjours: 0.1, collier: 0.7, bouc: 0.8, mousquetaire: 0.8, pointe: 0.8, favoris: 0.6, rouflaquettes: 0.7 } as Record<string, number>)[bs];
+      if (thick) {
+        const vert = (i: number): BV => ({ p: [pos.getX(i), pos.getY(i), pos.getZ(i)], n: [wn[i * 3], wn[i * 3 + 1], wn[i * 3 + 2]], j: [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)], w: [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)], dom: domOf(i) });
+        const mid = (a: BV, b: BV): BV => ({ p: a.p.map((v, d) => (v + b.p[d]) / 2), n: a.n.map((v, d) => (v + b.n[d]) / 2), j: a.j, w: a.w, dom: a.dom });
+        let tris: BV[][] = [];
+        const cache = new Map<number, BV>();
+        const get = (i: number) => cache.get(i) ?? cache.set(i, vert(i)).get(i)!;
+        for (let q = 0; q < idx.count; q += 3) {
+          const t = [get(idx.getX(q)), get(idx.getX(q + 1)), get(idx.getX(q + 2))];
+          if (Math.max(...t.map(mask)) > 0.02 || (t.some((v) => mask(v) > 0) )) tris.push(t);
+          else {
+            // Un triangle dont aucun sommet n'est pris peut quand même être traversé par le contour : on teste son centre.
+            const c: BV = { ...t[0], p: [0, 1, 2].map((d) => (t[0].p[d] + t[1].p[d] + t[2].p[d]) / 3) };
+            if (mask(c) > 0.02) tris.push(t);
+          }
+        }
+        // Deux subdivisions : le masque, recalculé sur les nouveaux points, dessine un bord propre.
+        const mids = new Map<string, BV>();
+        const midOf = (a: BV, b: BV) => { const k = [a.p.join(), b.p.join()].sort().join("|"); return mids.get(k) ?? mids.set(k, mid(a, b)).get(k)!; };
+        for (let l = 0; l < 2; l++) {
+          const nt: BV[][] = [];
+          for (const [a, b, c] of tris) { const ab = midOf(a, b), bc = midOf(b, c), ca = midOf(c, a); nt.push([a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]); }
+          tris = nt;
+        }
+        const P3: number[] = [], N3: number[] = [], J4: number[] = [], W4: number[] = [], tri: number[] = [];
+        const ids = new Map<BV, number>();
+        const add = (v: BV) => {
+          let k = ids.get(v);
+          if (k === undefined) {
+            k = P3.length / 3; ids.set(v, k);
+            const l = Math.hypot(v.n[0], v.n[1], v.n[2]) || 1, o = thick * mask(v) - (bs === "troisjours" ? 0.03 : 0.12);
+            for (let d = 0; d < 3; d++) { P3.push(v.p[d] + (v.n[d] / l) * o); N3.push(v.n[d] / l); }
+            J4.push(...v.j); W4.push(...v.w);
+          }
+          return k;
+        };
+        for (const t of tris) if (Math.max(mask(t[0]), mask(t[1]), mask(t[2])) > 0) tri.push(add(t[0]), add(t[1]), add(t[2]));
+        if (tri.length) {
+          const g2 = new THREE.BufferGeometry();
+          g2.setAttribute("position", new THREE.Float32BufferAttribute(P3, 3));
+          g2.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(J4, 4));
+          g2.setAttribute("skinWeight", new THREE.Float32BufferAttribute(W4, 4));
+          g2.setAttribute("normal", new THREE.Float32BufferAttribute(N3, 3));
+          g2.setIndex(tri);
+          const m = new THREE.SkinnedMesh(g2, mats.beard);
+          m.bind(sm.skeleton, sm.bindMatrix);
+          m.frustumCulled = false;
+          sm.parent!.add(m);
+        }
+      }
+    }
     const hs = it.haut.style ?? "tshirt";
     const limb = (d: string) => /^(upperarm|lowerarm|hand|upperleg|lowerleg|foot)\./.test(d);
     const trunk = new Set(["hips", "spine", "chest", "neck"]);

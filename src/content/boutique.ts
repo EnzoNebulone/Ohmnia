@@ -6,9 +6,9 @@
  */
 
 export type SlotPerso =
-  | "peau" | "cheveux" | "coupe" | "regard" | "expression" | "visage" | "marque"
+  | "corps" | "peau" | "cheveux" | "coupe" | "regard" | "expression" | "visage" | "marque"
   | "haut" | "pantalon" | "ceinture" | "chaussures" | "mains"
-  | "tete" | "yeux" | "oreilles" | "cou" | "poitrine" | "poignet" | "dos" | "epaule" | "aura";
+  | "tete" | "yeux" | "oreilles" | "cou" | "poitrine" | "poignet" | "dos" | "aura";
 export type SlotPoste = "plaque" | "tapis" | "table";
 export type Slot = SlotPerso | SlotPoste;
 export type Rarete = "commun" | "rare" | "epique" | "legendaire";
@@ -34,6 +34,7 @@ export type Look = Record<SlotPerso, string>;
 export interface Setup { plaque: string; tapis: string; table: string }
 
 export const SLOTS_PERSO: { slot: SlotPerso; nom: string; groupe: Groupe }[] = [
+  { slot: "corps", nom: "Silhouette", groupe: "visage" },
   { slot: "coupe", nom: "Coupe", groupe: "visage" },
   { slot: "cheveux", nom: "Couleur de cheveux", groupe: "visage" },
   { slot: "peau", nom: "Teint", groupe: "visage" },
@@ -53,7 +54,6 @@ export const SLOTS_PERSO: { slot: SlotPerso; nom: string; groupe: Groupe }[] = [
   { slot: "poitrine", nom: "Poitrine", groupe: "accessoires" },
   { slot: "poignet", nom: "Poignet", groupe: "accessoires" },
   { slot: "dos", nom: "Dos", groupe: "accessoires" },
-  { slot: "epaule", nom: "Compagnon", groupe: "accessoires" },
   { slot: "aura", nom: "Effet", groupe: "accessoires" },
 ];
 export const GROUPES: { groupe: Groupe; nom: string }[] = [
@@ -72,6 +72,9 @@ export const RARETES: Record<Rarete, string> = { commun: "Commun", rare: "Rare",
 const it = (slot: Slot, id: string, nom: string, prix: number, rarete: Rarete, o: Partial<Item> = {}): Item => ({ id: `${slot}-${id}`, slot, nom, prix, rarete, ...o });
 
 export const ITEMS: Item[] = [
+  // Silhouettes : les deux offertes, choisies à la création du profil et changeables à tout moment.
+  it("corps", "h", "Masculine", 0, "commun", { style: "h", desc: "Épaules larges, carrure marquée." }),
+  it("corps", "f", "Féminine", 0, "commun", { style: "f", desc: "Taille fine, hanches et poitrine." }),
   // Teints : tous offerts.
   ...([["1", "Clair", "#f3d2b8"], ["2", "Rosé", "#f0c9a8"], ["3", "Doré", "#e0b08a"], ["4", "Mat", "#c48a62"], ["5", "Brun", "#a86f4c"], ["6", "Ébène", "#6e4630"]] as const)
     .map(([id, nom, color]) => it("peau", id, nom, 0, "commun", { color })),
@@ -427,16 +430,6 @@ export const ITEMS: Item[] = [
   it("dos", "cape-rouge", "Cape rouge", 350, "epique", { style: "cape", color: "#8a2a24", color2: "#1a1a1c" }),
   it("dos", "tesla", "Bobine Tesla", 800, "legendaire", { style: "tesla", color: "#b87333", desc: "Elle crépite. Ne pas toucher." }),
   it("dos", "ailes", "Ailes de circuit imprimé", 900, "legendaire", { style: "ailes", color: "#2f5a36", color2: "#e0b43a" }),
-  // Compagnons, sur l'épaule.
-  it("epaule", "aucun", "Personne", 0, "commun"),
-  it("epaule", "resistance", "Résistance", 150, "rare", { style: "resistance", color: "#d8c08a" }),
-  it("epaule", "condo", "Condensateur", 150, "rare", { style: "condo", color: "#1a1a1c", color2: "#c8ccd2" }),
-  it("epaule", "led-rouge", "LED rouge", 180, "rare", { style: "led", color: "#d8322a" }),
-  it("epaule", "led-jaune", "LED jaune", 180, "rare", { style: "led", color: "#ffc700" }),
-  it("epaule", "ampoule", "Ampoule", 200, "rare", { style: "ampoule", color: "#fff3c0" }),
-  it("epaule", "transistor", "Transistor", 200, "epique", { style: "transistor", color: "#1a1a1c" }),
-  it("epaule", "robot", "Petit robot", 300, "epique", { style: "robot", color: "#ffc700", color2: "#1a1a1c" }),
-  it("epaule", "drone", "Mini-drone", 600, "legendaire", { style: "drone", color: "#ffc700", color2: "#1a1a1c", desc: "Il te suit partout, hélices comprises." }),
   // Effets.
   it("aura", "aucun", "Aucun", 0, "commun"),
   it("aura", "lucioles", "Lucioles", 300, "epique", { style: "lucioles", color: "#ffc700", color2: "#fff3a0" }),
@@ -556,11 +549,6 @@ export const ITEMS: Item[] = [
   it("dos", "pile-noire", "Pile 9 V noire", 260, "epique", { style: "pile", color: "#c0392b", color2: "#141416" }),
   it("dos", "cape-or", "Cape dorée", 700, "legendaire", { style: "cape", color: "#c9a227", color2: "#1a1a1c" }),
   it("dos", "ailes-or", "Ailes d'or", 900, "legendaire", { style: "ailes", color: "#8a6a1a", color2: "#ffe680" }),
-  it("epaule", "robot-rouge", "Petit robot rouge", 300, "epique", { style: "robot", color: "#c0392b", color2: "#1a1a1c" }),
-  it("epaule", "led-verte", "LED verte", 180, "rare", { style: "led", color: "#3fc85a" }),
-  it("epaule", "ampoule-chaude", "Ampoule orangée", 200, "rare", { style: "ampoule", color: "#ffb04a" }),
-  it("epaule", "condo-jaune", "Condensateur jaune", 150, "rare", { style: "condo", color: "#ffc700", color2: "#1a1a1c" }),
-  it("epaule", "drone-noir", "Mini-drone noir", 600, "legendaire", { style: "drone", color: "#1a1a1c", color2: "#ffc700" }),
   it("aura", "halo-rouge", "Halo rouge", 450, "epique", { style: "halo", color: "#ff3a2a" }),
   it("aura", "lucioles-vertes", "Lucioles vertes", 300, "epique", { style: "lucioles", color: "#7ae07a", color2: "#ffc700" }),
   it("aura", "etincelles-rouges", "Étincelles rouges", 400, "epique", { style: "etincelles", color: "#ff3a2a", color2: "#ffc700" }),
@@ -610,9 +598,9 @@ export const ITEM: Record<string, Item> = Object.fromEntries(ITEMS.map((i) => [i
 export const itemsOf = (slot: Slot) => ITEMS.filter((i) => i.slot === slot);
 
 export const LOOK_DEFAUT: Look = {
-  peau: "peau-2", cheveux: "cheveux-chatain", coupe: "coupe-courte", regard: "regard-brun", expression: "expression-sourire", visage: "visage-aucun", marque: "marque-aucun",
+  corps: "corps-h", peau: "peau-2", cheveux: "cheveux-chatain", coupe: "coupe-courte", regard: "regard-brun", expression: "expression-sourire", visage: "visage-aucun", marque: "marque-aucun",
   haut: "haut-tshirt-noir", pantalon: "pantalon-noir", ceinture: "ceinture-noire", chaussures: "chaussures-basket-noire", mains: "mains-aucun",
-  tete: "tete-aucun", yeux: "yeux-aucun", oreilles: "oreilles-aucun", cou: "cou-aucun", poitrine: "poitrine-aucun", poignet: "poignet-aucun", dos: "dos-aucun", epaule: "epaule-aucun", aura: "aura-aucun",
+  tete: "tete-aucun", yeux: "yeux-aucun", oreilles: "oreilles-aucun", cou: "cou-aucun", poitrine: "poitrine-aucun", poignet: "poignet-aucun", dos: "dos-aucun", aura: "aura-aucun",
 };
 export const SETUP_DEFAUT: Setup = { plaque: "plaque-blanche", tapis: "tapis-gris", table: "table-chene" };
 

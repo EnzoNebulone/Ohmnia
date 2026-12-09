@@ -12,7 +12,7 @@ export const FLOOR = -95;
 export const HIP = 4;
 export const BODY_Z = 86;
 
-export interface BodyItems { haut: Item; pantalon: Item; ceinture: Item; chaussures: Item; cou: Item; poitrine: Item; dos: Item; epaule: Item; aura: Item }
+export interface BodyItems { haut: Item; pantalon: Item; ceinture: Item; chaussures: Item; cou: Item; poitrine: Item; dos: Item; aura: Item }
 
 /** Une texture dessinée (logo, carreaux) ; null hors navigateur (tests), la pièce garde alors sa couleur unie. */
 export function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture | null {
@@ -403,7 +403,7 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
   const ps = it.poitrine.style;
   const PX = 5.6, PY = 32;
   const onChest = (o: THREE.Object3D, x: number, y: number, off: number) => { o.position.copy(torsoPt(phiOfX(x, y, off), y, off)); orient(o, torsoN(phiOfX(x, y, off))); poG.add(o); return o; };
-  const OUT = outer ? (haut.style === "doudoune" ? 2.4 : 1.5) : 0.3;
+  const OUT = outer ? (haut.style === "doudoune" ? 2.4 : 1.5) : 0.6;
   if (ps) {
     const pc = it.poitrine.color!, pc2 = it.poitrine.color2 ?? "#1a1a1c";
     const pocket = () => poG.add(new THREE.Mesh(torsoPatch(PX, PY - 1, 5, 5.5, OUT, { nx: 3, ny: 3 }), std(darker(outer ? haut.color! : innerColor, 0.85))));
@@ -423,7 +423,10 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
         pocket();
         [pc, pc2, "#c0392b"].forEach((c, i) => {
           const p = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 5, 6), std(c));
-          p.position.copy(torsoPt(phiOfX(PX - 1.4 + i * 1.4, PY + 2.4, OUT), PY + 2.4, OUT + 1.0));
+          // Un stylo est droit, la poitrine ne l'est pas : on le pose sur le plus saillant de ses deux bouts.
+          const x = PX - 1.4 + i * 1.4, ends = [PY + 0.2, PY + 4.6].map((y) => torsoPt(phiOfX(x, y, OUT), y, OUT + 1.1));
+          const sgn = Math.sign(torsoPt(phiOfX(x, PY, OUT), PY, OUT + 2).z - ends[0].z);
+          p.position.set(ends[0].x, PY + 2.4, sgn * Math.max(sgn * ends[0].z, sgn * ends[1].z));
           poG.add(p);
         });
         break;
@@ -629,84 +632,6 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
           dosG.add(wing);
           fx.push({ o: wing, sway: 0.08 * s, phase: 0 });
         }
-        break;
-      }
-    }
-  }
-
-  // ── Le compagnon, sur l'épaule droite du personnage (+x) ──
-  const epG = slot(torso, "epaule");
-  const es = it.epaule.style;
-  if (es) {
-    const ec = it.epaule.color!, ec2 = it.epaule.color2 ?? "#1a1a1c";
-    const base = new THREE.Group();
-    base.position.set(SHOULDER.x - 0.8, SHOULDER.y + SHOULDER.r * 0.9 + (outer ? 1.4 : 0.4), 0.5);
-    base.rotation.y = -0.35;
-    base.scale.setScalar(1.3);
-    epG.add(base);
-    const legs = (n: number, y: number, len: number, spread = 1.2) => { for (let k = 0; k < n; k++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, len, 4), metal("#c8ccd2")); l.position.set((k - (n - 1) / 2) * spread, y - len / 2, 0); base.add(l); } };
-    switch (es) {
-      case "robot": {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(4.4, 4, 3.4), std(ec, { roughness: 0.4 })); b.position.y = 2.2; base.add(b);
-        const h = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.4, 3.4), std(ec2, { roughness: 0.4 })); h.position.y = 6; base.add(h);
-        eyesOn(base, 0, 6.2, -1.75, 0.9, 0.45, glow("#ffc700", 1.6));
-        const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2, 4), metal("#c8ccd2")); ant.position.y = 8.6; base.add(ant);
-        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), glow("#d8322a", 1.2)); ball.position.y = 9.7; base.add(ball);
-        fx.push({ o: ball, flicker: 3 });
-        for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 2.2, 4, 6), std(ec2)); a.position.set(s * 2.8, 2.4, 0); a.rotation.z = s * 0.3; base.add(a); }
-        break;
-      }
-      case "ampoule": {
-        const sock = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.4, 2.6, 14), metal("#c8ccd2")); sock.position.y = 1.3; base.add(sock);
-        for (let k = 0; k < 3; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.18, 4, 14), metal("#9a9aa0")); r.rotation.x = Math.PI / 2; r.position.y = 0.5 + k * 0.8; base.add(r); }
-        const glass = new THREE.Mesh(new THREE.SphereGeometry(3.4, 18, 14), std(ec, { emissive: ec, emissiveIntensity: 0.9, transparent: true, opacity: 0.85, roughness: 0.1 }));
-        glass.position.y = 5.6; base.add(glass);
-        const fil = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.12, 4, 12, Math.PI), glow("#ffffff", 2)); fil.position.y = 5.4; base.add(fil);
-        eyesOn(base, 0, 6, -3.2, 1.1, 0.42);
-        break;
-      }
-      case "resistance": {
-        legs(2, 1.2, 2.2, 5.4);
-        const b = new THREE.Mesh(new THREE.CapsuleGeometry(1.7, 4.6, 6, 12), std(ec, { roughness: 0.5 })); b.rotation.z = Math.PI / 2; b.position.y = 2.8; base.add(b);
-        ["#6b3a1a", "#111111", "#c0392b", "#c9a227"].forEach((c, k) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.78, 0.55, 14), std(c)); r.rotation.z = Math.PI / 2; r.position.set(-2 + k * 1.25 + (k === 3 ? 0.6 : 0), 2.8, 0); base.add(r); });
-        eyesOn(base, -0.6, 3.6, -1.55, 0.7, 0.32);
-        break;
-      }
-      case "condo": {
-        legs(2, 0.4, 1.6, 1.4);
-        const b = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 6, 18), std(ec, { roughness: 0.35 })); b.position.y = 3.4; base.add(b);
-        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(2.22, 2.22, 6, 18, 1, true, Math.PI * 0.85, 0.7), std(ec2)); stripe.position.y = 3.4; base.add(stripe);
-        const cap = new THREE.Mesh(new THREE.CircleGeometry(2.2, 18), metal("#c8ccd2")); cap.rotation.x = -Math.PI / 2; cap.position.y = 6.41; base.add(cap);
-        eyesOn(base, 0, 4.4, -2.1, 0.8, 0.36);
-        break;
-      }
-      case "led": {
-        legs(2, 0.4, 2, 1.2);
-        const b = new THREE.Mesh(new THREE.CapsuleGeometry(1.9, 2.6, 6, 14), std(ec, { emissive: ec, emissiveIntensity: 0.8, transparent: true, opacity: 0.9, roughness: 0.15 })); b.position.y = 3.4; base.add(b);
-        const rim = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.6, 16), std(ec, { roughness: 0.3 })); rim.position.y = 1.5; base.add(rim);
-        eyesOn(base, 0, 4, -1.85, 0.7, 0.32);
-        break;
-      }
-      case "transistor": {
-        legs(3, 0.4, 2.2, 1);
-        const b = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 5, 18, 1, false, 0, Math.PI), std(ec, { roughness: 0.4 })); b.position.y = 2.8; b.rotation.y = Math.PI / 2; base.add(b);
-        const t = new THREE.Mesh(new THREE.PlaneGeometry(4, 5), std(ec, { roughness: 0.4 })); t.position.set(0, 2.8, 0); base.add(t);
-        eyesOn(base, 0, 3.8, -2.0, 0.7, 0.34, glow("#ffc700", 1.2));
-        break;
-      }
-      case "drone": {
-        const d = new THREE.Group();
-        d.position.y = 8;
-        base.add(d);
-        const b = new THREE.Mesh(new THREE.BoxGeometry(3, 1.2, 3), std(ec, { roughness: 0.4 })); d.add(b);
-        const cam = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), glow("#d8322a", 1)); cam.position.set(0, -0.6, -1.4); d.add(cam);
-        for (const [x, z] of [[-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4]]) {
-          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 3.4), std(ec2)); arm.position.set(x / 2, 0, z / 2); arm.rotation.y = Math.atan2(x, z); d.add(arm);
-          const rot = new THREE.Group(); rot.position.set(x, 0.5, z); d.add(rot);
-          const blade = new THREE.Mesh(new THREE.BoxGeometry(3, 0.1, 0.5), std("#2a2a2e")); rot.add(blade);
-          fx.push({ o: rot, spin: [0, 30 + x, 0] });
-        }
-        fx.push({ o: d, bob: 1 });
         break;
       }
     }

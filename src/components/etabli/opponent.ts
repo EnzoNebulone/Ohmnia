@@ -5,12 +5,12 @@
  */
 import * as THREE from "three";
 import { itemFor, lookOf, SLOTS_PERSO, type Item, type Look, type SlotPerso } from "@/content/boutique";
-import { HEAD_Y, std } from "./perso/corps";
+import { HEAD_Y, setProfil, std, type Profil } from "./perso/corps";
 import { buildHead } from "./perso/tete";
 import { BODY_Z, FLOOR, HIP, buildBody } from "./perso/tenue";
 import { dressHand, handGeometry } from "./perso/mains";
 import { stepFx, type Fx } from "./perso/fx";
-import { ARM_L1, ARM_L2, HIDDEN, buildMeshRig, loadPerso, persoReady, poseMeshRig, restBone, type Band, type MeshRig } from "./perso/mesh";
+import { HIDDEN, armLengths, buildMeshRig, loadPerso, persoReady, poseMeshRig, restBone, type Band, type MeshRig } from "./perso/mesh";
 
 export { BODY_Z, FLOOR, HIP };
 
@@ -24,6 +24,8 @@ export interface Character {
   fx: Fx[];
   /** Le vrai modèle (maillage articulé), une fois chargé ; sinon le personnage de secours en primitives. */
   mesh: MeshRig | null;
+  /** La silhouette : masculine (h) ou féminine (f). */
+  profil: Profil;
   /** Se résout quand le personnage a son vrai modèle (ou tout de suite s'il ne peut pas l'avoir). */
   ready: Promise<void>;
 }
@@ -72,6 +74,8 @@ export function lookItems(lookIds: Partial<Look> | undefined): Record<SlotPerso,
  */
 export function buildCharacter(lookIds: Partial<Look> | undefined, name: string, sub: string): Character {
   const it = lookItems(lookIds);
+  const profil: Profil = it.corps.style === "f" ? "f" : "h";
+  setProfil(profil);
   const skin = std(it.peau.color!, { roughness: 0.6 });
   const body = buildBody(it, skin);
   const { root, torso } = body;
@@ -111,11 +115,12 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
   tag.visible = !!name;
   root.add(tag);
   root.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
-  const c: Character = { root, torso, head: h.head, arms, tag, fx, mesh: null, ready: Promise.resolve() };
+  const c: Character = { root, torso, head: h.head, arms, tag, fx, mesh: null, profil, ready: Promise.resolve() };
   const upgrade = () => {
-    const g = persoReady();
+    const g = persoReady(profil);
+    setProfil(profil);
     if (!g || c.mesh) return;
-    let glove: THREE.Material | null = null, mitaine: THREE.Material | null = null, collar: { m: THREE.Material; h: number } | null = null;
+    let glove: THREE.Material | null = null, mitaine: THREE.Material | null = null, collar: { m: THREE.Material; h: number } | null = null, beard: THREE.Material | null = null;
     const bands: Band[] = [];
     root.traverse((o) => {
       if (o instanceof THREE.Mesh && !o.userData.base && o.visible && o.geometry.userData.band) {
@@ -125,6 +130,7 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
       if (o.userData.base === "collar") collar = { m: (o as THREE.Mesh).material as THREE.Material, h: o.userData.h };
       if (o.userData.base === "glove") glove = (o as THREE.Mesh).material as THREE.Material;
       if (o.userData.base === "mitaine") mitaine = (o as THREE.Mesh).material as THREE.Material;
+      if (o.userData.base === "barbe") beard = (o as THREE.Mesh).material as THREE.Material;
     });
     // Le personnage de secours s'efface : ses parties de base (peau, haut, manches, pantalon, chaussures) sont
     // remplacées par le modèle ; les cosmétiques qui y sont accrochés restent.
@@ -136,12 +142,12 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
       if (o.userData.base) hide(o);
       if (o.name === "slot-pantalon") for (const m of o.children) if (!m.userData.keep) hide(m);
     });
-    c.mesh = buildMeshRig(g, it, { skin, shirt: body.mats.shirt, sleeveUpper: body.sleeves.upper, sleeveFore: body.sleeves.fore, pants: body.mats.pants, shoe: body.mats.shoe, sole: body.mats.sole, pantStyle: body.mats.pantStyle, collar, bands, glove, mitaine }, BODY_Z);
+    c.mesh = buildMeshRig(g, it, { skin, shirt: body.mats.shirt, sleeveUpper: body.sleeves.upper, sleeveFore: body.sleeves.fore, pants: body.mats.pants, shoe: body.mats.shoe, sole: body.mats.sole, pantStyle: body.mats.pantStyle, collar, bands, glove, mitaine, beard }, BODY_Z);
     root.add(c.mesh.scene);
     for (const a of arms) a.shoulder.copy(restBone(a.elbowOut < 0 ? "upperarm.L" : "upperarm.R", BODY_Z));
   };
-  if (persoReady()) upgrade();
-  else c.ready = loadPerso().then(upgrade);
+  if (persoReady(profil)) upgrade();
+  else c.ready = loadPerso(profil).then(upgrade);
   return c;
 }
 
@@ -184,6 +190,8 @@ export type Mood = "work" | "think" | "won" | "lost" | "idle" | "stand" | "couch
 
 /** Anime le personnage : respiration, regard vers la main, bras qui vont chercher la cible. */
 export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3 | null) {
+  setProfil(c.profil);
+  const [ARM_L1, ARM_L2] = armLengths();
   const breathe = Math.sin(t * 1.6) * 0.6;
   // Debout : il se penche franchement pour atteindre la plaque.
   const lean = mood === "work" ? 0.55 : mood === "think" ? 0.22 : mood === "lost" ? 0.4 : mood === "won" ? -0.12 : mood === "stand" ? 0 : 0.12;
