@@ -3,7 +3,7 @@
 ## 4.31.1
 
 - **Tableau blanc à main levée** : plus de symboles de composants, le tableau reste un « Paint » à la main (feutre, texte, gomme). Les symboles déjà posés disparaissent.
-- L'aperçu du tableau n'apparaît plus en vue « Mon poste ».
+- Le tableau sur pied en 3D est retiré : le tableau vit dans l'aperçu en haut à gauche (toujours visible, aussi en vue « Mon poste »), qui s'ouvre en grand d'un clic.
 
 ## 4.31.0
 
