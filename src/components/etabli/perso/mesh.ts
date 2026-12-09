@@ -36,6 +36,8 @@ export interface MeshRig {
   restLocal: Record<string, THREE.Vector3>;
   /** Expression : ouverture de la mâchoire, décalage des coins de la bouche et des sourcils. */
   face: { jaw: number; mouth: [THREE.Vector3, THREE.Vector3]; brow: number };
+  /** La normale de la paume au repos (repère du modèle), par côté. */
+  palm: Record<"L" | "R", THREE.Vector3>;
 }
 
 /** Une bande du buste (haut du dessus, rayure, liseré) : sa hauteur dans le repère du buste et son ouverture devant. */
@@ -92,7 +94,7 @@ function faceOf(expr: string): MeshRig["face"] {
  * Habille le vrai modèle et le pose dans le repère du personnage (root). mats donne les matériaux des vêtements de
  * base, repris du personnage de secours pour garder exactement les mêmes couleurs et motifs.
  */
-export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Material; shirt: THREE.Material; sleeveUpper: THREE.Material; sleeveFore: THREE.Material; pants: THREE.Material; shoe: THREE.Material; sole: THREE.Material; pantStyle: string; collar: { m: THREE.Material; h: number } | null; bands: Band[]; glove: THREE.Material | null; mitaine: THREE.Material | null; beard?: THREE.Material | null }, bodyZ: number): MeshRig {
+export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Material; shirt: THREE.Material; sleeveUpper: THREE.Material; sleeveFore: THREE.Material; pants: THREE.Material; shoe: THREE.Material; sole: THREE.Material; pantStyle: string; collar: { m: THREE.Material; h: number } | null; bands: Band[]; glove: THREE.Material | null; mitaine: THREE.Material | null; beard?: THREE.Material | null; skirt?: { m: THREE.Material; hem: THREE.Material | null } | null }, bodyZ: number): MeshRig {
   const scene = cloneSkinned(g.scene);
   scene.position.set(0, 0, bodyZ);
   const bones: Record<string, THREE.Bone> = {};
@@ -408,6 +410,63 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
       const low = ps === "short" ? -40 : -87.5;
       shell((i) => { const d = domOf(i); return !d.startsWith("foot.") && (!limb(d) || /^(upperleg|lowerleg)/.test(d)); }, [[below(HIP + 1), above(low)]], 0.6, mats.pants);
     }
+    // La jupe : une surface qui tombe du bassin. À chaque hauteur et pour chaque direction, elle passe au large de
+    // tout ce qui est au-dessus d'elle (fesses, hanches, cuisses), comme un tissu qui pend ; elle suit le bassin
+    // et, en haut, les mêmes os que la peau qu'elle couvre.
+    if (ps === "jupe" && mats.skirt) {
+      const Y0 = HIP + 2, Y1 = -28, NY = 18, NA = 56, pleats = !!mats.skirt.hem;
+      const lower: number[] = [];
+      for (let i = 0; i < pos.count; i++) { const d = domOf(i); if (pos.getY(i) < Y0 + 0.5 && pos.getY(i) > Y1 - 2 && !/^(upperarm|lowerarm|hand)/.test(d)) lower.push(i); }
+      let cz = 0; for (const i of lower) cz += pos.getZ(i); cz /= lower.length;
+      const ang = (i: number) => Math.atan2(pos.getX(i), pos.getZ(i) - cz);
+      const ys = Array.from({ length: NY + 1 }, (_, k) => Y0 + ((Y1 - Y0) * k) / NY);
+      const R: number[][] = ys.map(() => new Array(NA).fill(0));
+      for (const i of lower) {
+        const y = pos.getY(i), r = Math.hypot(pos.getX(i), pos.getZ(i) - cz), a = ang(i);
+        const b0 = Math.round(((a / (Math.PI * 2)) + 1) * NA) % NA;
+        for (let k = 0; k <= NY; k++) if (y >= ys[k] - 0.6) for (const db of [-1, 0, 1]) { const b = (b0 + db + NA) % NA; R[k][b] = Math.max(R[k][b], r * Math.cos(((db * Math.PI * 2) / NA) * 0.5)); }
+      }
+      for (let k = 0; k <= NY; k++) {
+        if (k) for (let b = 0; b < NA; b++) R[k][b] = Math.max(R[k][b], R[k - 1][b]);
+        for (let it2 = 0; it2 < 3; it2++) R[k] = R[k].map((r, b) => Math.max(r, (R[k][(b + NA - 1) % NA] + 2 * r + R[k][(b + 1) % NA]) / 4));
+      }
+      const hipsJ = names.indexOf("hips");
+      const near = (x: number, y: number, z: number) => { let best = lower[0], bd = Infinity; for (const i of lower) { const d = (pos.getX(i) - x) ** 2 + (pos.getY(i) - y) ** 2 + (pos.getZ(i) - z) ** 2; if (d < bd) { bd = d; best = i; } } return best; };
+      const build = (k0: number, k1: number, mat: THREE.Material, extra: number) => {
+        const P: number[] = [], N: number[] = [], J: number[] = [], W: number[] = [], T: number[] = [];
+        for (let k = k0; k <= k1; k++) for (let b = 0; b <= NA; b++) {
+          const a = ((b % NA) / NA) * Math.PI * 2, t = k / NY;
+          const r = R[k][b % NA] + 1.1 + extra + t * t * 3 + (pleats ? 0.35 * t * Math.abs(Math.sin(a * 14)) : 0);
+          const x = Math.sin(a) * r, z = cz + Math.cos(a) * r, y = ys[k];
+          P.push(x, y, z); N.push(Math.sin(a), 0, Math.cos(a));
+          // Les os : ceux de la peau voisine en haut, puis le seul bassin vers l'ourlet (la jupe ne suit pas une cuisse).
+          const nb = near(x, y, z), w = new Map<number, number>();
+          const ws = [sw.getX(nb), sw.getY(nb), sw.getZ(nb), sw.getW(nb)], js = [si.getX(nb), si.getY(nb), si.getZ(nb), si.getW(nb)];
+          const keepSkin = Math.max(0, 1 - t * 2.2);
+          js.forEach((j, q) => w.set(j, (w.get(j) ?? 0) + ws[q] * keepSkin));
+          w.set(hipsJ, (w.get(hipsJ) ?? 0) + 1 - keepSkin);
+          const top = [...w].sort((p, q) => q[1] - p[1]).slice(0, 4);
+          while (top.length < 4) top.push([0, 0]);
+          const sum = top.reduce((s2, [, v]) => s2 + v, 0) || 1;
+          J.push(...top.map(([j]) => j)); W.push(...top.map(([, v]) => v / sum));
+        }
+        const row = NA + 1;
+        for (let k = 0; k < k1 - k0; k++) for (let b = 0; b < NA; b++) { const q = k * row + b; T.push(q, q + row, q + 1, q + 1, q + row, q + row + 1); }
+        const g2 = new THREE.BufferGeometry();
+        g2.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+        g2.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(J, 4));
+        g2.setAttribute("skinWeight", new THREE.Float32BufferAttribute(W, 4));
+        g2.setIndex(T);
+        g2.computeVertexNormals();
+        const m2 = new THREE.SkinnedMesh(g2, mat);
+        m2.bind(sm.skeleton, sm.bindMatrix);
+        m2.frustumCulled = false;
+        m2.castShadow = true;
+        sm.parent!.add(m2);
+      };
+      build(0, NY, mats.skirt.m, 0);
+      if (mats.skirt.hem) build(NY - 1, NY, mats.skirt.hem, 0.08);
+    }
     // Les pieds nus du modèle disparaissent : les chaussures (perso/tenue.ts) les remplacent.
     const keepTri: number[] = [];
     for (let k = 0; k < idx.count; k += 3) {
@@ -426,7 +485,31 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
     }
   }
   const face = faceOf(it.expression.style ?? "sourire");
-  return { scene, bones, restPos, restLocal, face };
+  // La normale de la paume, mesurée sur la main au repos : l'axe le plus mince de la main, orienté du côté où
+  // les doigts se replient. Elle sert à poser la main à plat, paume vers la table.
+  const palm = { L: new THREE.Vector3(0, -1, 0), R: new THREE.Vector3(0, -1, 0) };
+  if (body) {
+    const sm = body as THREE.SkinnedMesh, pos = sm.geometry.getAttribute("position"), si = sm.geometry.getAttribute("skinIndex");
+    const names = sm.skeleton.bones.map((b) => Object.keys(BONES).find((n) => bones[n] === b) ?? b.name);
+    for (const s of ["L", "R"] as const) {
+      const ax = restPos[`hand.${s}`].clone().sub(restPos[`lowerarm.${s}`]).normalize();
+      const pts: THREE.Vector3[] = [];
+      for (let i = 0; i < pos.count; i++) if (names[si.getX(i)] === `hand.${s}`) pts.push(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)));
+      if (pts.length < 20) continue;
+      const c = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(pts.length);
+      // Une base du plan perpendiculaire à l'axe, puis la covariance 2D : le petit axe est la normale.
+      const e1 = new THREE.Vector3(0, 1, 0).cross(ax); if (e1.lengthSq() < 1e-4) e1.set(1, 0, 0).cross(ax); e1.normalize();
+      const e2 = ax.clone().cross(e1).normalize();
+      let sxx = 0, syy = 0, sxy = 0;
+      for (const p of pts) { const d = p.clone().sub(c), u = d.dot(e1), v = d.dot(e2); sxx += u * u; syy += v * v; sxy += u * v; }
+      const th = 0.5 * Math.atan2(2 * sxy, sxx - syy) + Math.PI / 2;
+      const n = e1.clone().multiplyScalar(Math.cos(th)).addScaledVector(e2, Math.sin(th)).normalize();
+      const proj = pts.map((p) => p.clone().sub(c).dot(ax)), lim = [...proj].sort((a, b) => b - a)[Math.floor(proj.length * 0.15)];
+      const tips = pts.filter((_, k) => proj[k] >= lim).reduce((a, p) => a.add(p.clone().sub(c)), new THREE.Vector3());
+      palm[s] = tips.dot(n) >= 0 ? n : n.negate();
+    }
+  }
+  return { scene, bones, restPos, restLocal, face, palm };
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -443,7 +526,7 @@ function pivotAbout(rig: MeshRig, name: string, q: THREE.Quaternion, pivot: THRE
  * Pose le modèle : le buste et la tête suivent les groupes du personnage (où sont accrochés les cosmétiques), les bras
  * suivent épaule → coude → poignet calculés par animate (repère root).
  */
-export function poseMeshRig(rig: MeshRig, torso: THREE.Object3D, head: THREE.Object3D, arms: { elbow: THREE.Vector3; wrist: THREE.Vector3; shoulder: THREE.Vector3; side: number; handDir: THREE.Vector3 | null }[], hip: number) {
+export function poseMeshRig(rig: MeshRig, torso: THREE.Object3D, head: THREE.Object3D, arms: { elbow: THREE.Vector3; wrist: THREE.Vector3; shoulder: THREE.Vector3; side: number; handDir: THREE.Vector3 | null; palmDir?: THREE.Vector3 }[], hip: number) {
   const qs = _q.setFromEuler(torso.rotation);
   pivotAbout(rig, "spine", qs, new THREE.Vector3(0, hip, 0), new THREE.Vector3(0, torso.position.y - hip, 0));
   const qh = new THREE.Quaternion().setFromEuler(head.rotation);
@@ -468,6 +551,20 @@ export function poseMeshRig(rig: MeshRig, torso: THREE.Object3D, head: THREE.Obj
     F.quaternion.copy(QU.clone().invert().multiply(QF));
     if (a.handDir) {
       const QH = new THREE.Quaternion().setFromUnitVectors(_w.copy(f0).applyQuaternion(QF), a.handDir).multiply(QF);
+      if (a.palmDir) {
+        // La paume tournée vers palmDir : une rotation autour de l'axe de la main ; l'avant-bras en prend la moitié.
+        const ax = a.handDir.clone().normalize();
+        const n = rig.palm[s].clone().applyQuaternion(QH), want = a.palmDir.clone();
+        n.addScaledVector(ax, -n.dot(ax)); want.addScaledVector(ax, -want.dot(ax));
+        if (n.lengthSq() > 1e-6 && want.lengthSq() > 1e-6) {
+          n.normalize(); want.normalize();
+          const ang = Math.atan2(n.clone().cross(want).dot(ax), n.dot(want));
+          const half = new THREE.Quaternion().setFromAxisAngle(dF, ang * 0.5);
+          QF.premultiply(half);
+          F.quaternion.copy(QU.clone().invert().multiply(QF));
+          QH.premultiply(new THREE.Quaternion().setFromAxisAngle(ax, ang));
+        }
+      }
       H.quaternion.copy(QF.clone().invert().multiply(QH));
     } else H.quaternion.identity();
   }

@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 4.34.0 (2026-12-09)
+
+- **Jupes refaites** : la jupe est taillée sur le bassin du personnage. Elle tombe des hanches et des fesses comme un tissu, suit le corps quand il se penche sur la table et ne se fait plus traverser.
+- **Carrure masculine plus nuancée** : épaules et pectoraux moins prononcés, la silhouette reste nettement masculine.
+- **Mains sur la table** : les mains se posent à plat, paume vers le plateau, sans jamais passer dessous. La main qui câble pointe vers la pièce, paume tournée vers soi. Les gestes suivent un ressort amorti (accélération puis ralenti, sans à-coup) et le geste de câblage a un rythme lent et irrégulier, plus humain.
+
 ## 4.33.0 (2026-12-09)
 
 - Boutique en plein écran : tout tient dans la fenêtre, seule la grille d'articles défile. Cartes plus compactes (6 par ligne), titre posé sur l'aperçu, bourse en bandeau.

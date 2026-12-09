@@ -24,15 +24,15 @@ const FLOOR = -95, HEIGHT = 166;
 const M = "targets/macrodetails/";
 const TARGETS = PROFIL === "h"
   ? [
-      [M + "universal-male-young-maxmuscle-averageweight.target", 0.9],
-      [M + "universal-male-young-averagemuscle-averageweight.target", 0.25],
+      [M + "universal-male-young-maxmuscle-averageweight.target", 0.45],
+      [M + "universal-male-young-averagemuscle-averageweight.target", 0.7],
       [M + "caucasian-male-young.target", 0.5],
-      [M + "proportions/male-young-maxmuscle-averageweight-idealproportions.target", 0.7],
-      [M + "proportions/male-young-averagemuscle-averageweight-idealproportions.target", 0.3],
+      [M + "proportions/male-young-maxmuscle-averageweight-idealproportions.target", 0.35],
+      [M + "proportions/male-young-averagemuscle-averageweight-idealproportions.target", 0.65],
       // Carrure en V, pectoraux, bassin étroit.
-      ["targets/torso/torso-vshape-incr.target", 0.7],
-      ["targets/torso/torso-muscle-pectoral-incr.target", 0.4],
-      ["targets/hip/hip-scale-horiz-decr.target", 0.3],
+      ["targets/torso/torso-vshape-incr.target", 0.25],
+      ["targets/torso/torso-muscle-pectoral-incr.target", 0.25],
+      ["targets/hip/hip-scale-horiz-decr.target", 0.15],
     ]
   : [
       // Au-delà de 1 : une silhouette nettement plus féminine que la moyenne (taille, hanches, poitrine).
