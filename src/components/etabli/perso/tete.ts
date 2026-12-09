@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import type { Item } from "@/content/boutique";
-import { EAR_X, EYE_CLEAR_Y, FACE, HEAD_Y, HEAD_Z, HX, HY, HZ, decal, skullGeometry, deg, facePt, glow, headN, headPt, headShell, keysPhi, metal, onFace, orient, std, torsoPatch } from "./corps";
+import { EAR_X, EYE_CLEAR_Y, FACE, curseur, faceK, fm, HEAD_Y, HEAD_Z, HX, HY, HZ, decal, skullGeometry, deg, facePt, glow, headN, headPt, headShell, keysPhi, metal, onFace, orient, std, torsoPatch } from "./corps";
 import type { Fx } from "./fx";
 
 export interface HeadItems { coupe: Item; cheveux: Item; peau: Item; regard: Item; expression: Item; visage: Item; marque: Item; yeux: Item; tete: Item; oreilles: Item }
@@ -136,13 +136,13 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
   const lipDark = std(skinHex.clone().lerp(new THREE.Color("#5a1a18"), 0.6), { roughness: 0.6 });
   const mouthOff = beardy && it.visage.style !== "troisjours" ? 1.0 : 0.05;
   const browUp = expr === "etonne" ? 0.8 : expr === "rieur" ? 0.4 : expr === "boude" ? -0.2 : 0;
-  const browTilt = expr === "concentre" || expr === "determine" || expr === "boude" ? -0.7 : expr === "etonne" ? 0.3 : 0.15;
+  const browTilt = (expr === "concentre" || expr === "determine" || expr === "boude" ? -0.7 : expr === "etonne" ? 0.3 : 0.15) - 0.6 * curseur("sourcils-angle");
   for (const s of [-1, 1]) {
     // Le sourcil suit l'arcade : plus épais côté nez, effilé vers la tempe.
     const pts: THREE.Vector3[] = [];
     for (let k = 0; k <= 8; k++) {
       const u = k / 8;
-      pts.push(facePt(s * (FACE.eyeX - 1.6 + u * 3.4), FACE.browY + browUp + Math.sin(u * Math.PI) * 0.45 + (0.5 - u) * browTilt, 0.12).p);
+      pts.push(facePt(s * (FACE.eyeX - 1.6 + u * 3.4), FACE.browY + browUp + Math.sin(u * Math.PI) * 0.45 + (0.5 - u) * browTilt, 0.18).p);
     }
     const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.3, 6);
     const pos = g.getAttribute("position");
@@ -215,22 +215,30 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
   // ── Les détails du visage (taches de rousseur, peinture, pansement…) ──
   const marque = slot("marque");
   const mk = it.marque;
-  const flat = (geo: THREE.BufferGeometry, color: string, x: number, y: number, o: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
-    marque.add(onFace(new THREE.Mesh(geo, decal(color, o)), x, y, 0.06));
+  /** Un motif collé à la peau : placé sur le visage réglé, puis chaque sommet est reposé sur la peau (pas de bord qui s'enfonce). */
+  const flat = (geo: THREE.BufferGeometry, color: string, x: number, y: number, o: Partial<THREE.MeshStandardMaterialParameters> = {}, off = 0.2) => {
+    const m = onFace(new THREE.Mesh(geo.scale(Math.min(1, faceK()[0]), Math.min(1, faceK()[1]), 1), decal(color, o)), ...fm(x, y), off);
+    m.updateMatrix();
+    const g = m.geometry.clone().applyMatrix4(m.matrix), pos = g.getAttribute("position") as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) { const q = facePt(pos.getX(i), pos.getY(i), off).p; pos.setXYZ(i, q.x, q.y, q.z); }
+    g.computeVertexNormals();
+    m.geometry = g;
+    m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1);
+    return marque.add(m);
+  };
   switch (mk.style) {
     case "rousseur":
       for (const s of [-1, 1]) for (const [dx, dy] of [[0, 0], [1.2, 0.5], [2.2, -0.3], [0.7, -1.1], [1.8, -1.4], [-0.6, -0.6]]) flat(new THREE.CircleGeometry(0.28, 8), mk.color!, s * (4 + dx), -2.5 + dy);
       break;
-    case "joues": for (const s of [-1, 1]) flat(new THREE.CircleGeometry(1.8, 20), mk.color!, s * 5.2, -3.1, { transparent: true, opacity: 0.45 }); break;
+    case "joues": for (const s of [-1, 1]) flat(new THREE.CircleGeometry(1.8, 20, 0, Math.PI * 2), mk.color!, s * 5.2, -3.1, { transparent: true, opacity: 0.45 }, 0.45); break;
     case "eclair": {
       const sh = new THREE.Shape([[0.6, 2.6], [-1, -0.2], [0.2, -0.2], [-0.6, -2.6], [1.2, 0.5], [0, 0.5], [0.9, 2.6]].map(([x, y]) => new THREE.Vector2(x, y)));
-      flat(new THREE.ShapeGeometry(sh), mk.color!, 5.3, -4, { emissive: mk.color!, emissiveIntensity: 0.25 });
-      marque.children.at(-1)!.scale.setScalar(0.85);
+      flat(new THREE.ShapeGeometry(sh).scale(0.85, 0.85, 1), mk.color!, 5.3, -4, { emissive: mk.color!, emissiveIntensity: 0.25 });
       break;
     }
-    case "cambouis": flat(new THREE.CircleGeometry(1.4, 16), mk.color!, -5, -3, { transparent: true, opacity: 0.8 }); marque.children.at(-1)!.scale.set(1.7, 0.6, 1); break;
+    case "cambouis": flat(new THREE.CircleGeometry(1.4, 16).scale(1.7, 0.6, 1), mk.color!, -5, -3, { transparent: true, opacity: 0.8 }, 0.45); break;
     case "pansement": {
-      for (const r of [0.5, -0.5]) { flat(new THREE.PlaneGeometry(3.4, 1.1), mk.color!, 5.2, -3.3); marque.children.at(-1)!.rotateZ(r); }
+      for (const r of [0.5, -0.5]) flat(new THREE.PlaneGeometry(3.4, 1.1, 8, 3).rotateZ(r), mk.color!, 5.2, -3.3, {}, 0.35);
       break;
     }
     case "cicatrice": {
@@ -474,7 +482,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
     }
     case "pointe": {
       vis.add(beardMesh(headShell({ skin: true, phi0: -deg(22), phi1: deg(22), thA: () => deg(128), thB: () => deg(150), nPhi: 10, nTh: 10, thick: (u, w) => 1 * Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)) ** 0.5 * Math.sin(Math.PI * w) ** 0.4 }), hairM));
-      const a = facePt(0, -9.2, 0.8).p, b = a.clone().add(new THREE.Vector3(0, -4.5, -2.5));
+      const a = facePt(...fm(0, -9.2), 0.8).p, b = a.clone().add(new THREE.Vector3(0, -4.5, -2.5));
       const cone = along(new THREE.Mesh(new THREE.ConeGeometry(1.6, a.distanceTo(b), 10), hairM), a, b);
       cone.quaternion.setFromUnitVectors(UP, a.clone().sub(b).normalize());
       vis.add(cone);
@@ -496,7 +504,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       beard([[0, 108], [30, 106], [70, 100], [100, 88]], 1.4);
       stache(4.4);
       // La grande barbe descend en avançant : elle passe devant la poitrine sans s'y enfoncer.
-      const a = facePt(0, -7.6, 1.6).p, b = a.clone().add(new THREE.Vector3(0, -8, -7));
+      const a = facePt(...fm(0, -7.6), 1.6).p, b = a.clone().add(new THREE.Vector3(0, -8, -7));
       // Une masse arrondie, large sous le menton et qui s'effile en pointe douce.
       const bg = new THREE.SphereGeometry(1, 18, 14);
       const bp = bg.getAttribute("position");
@@ -507,7 +515,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       bg.computeVertexNormals();
       vis.add(along(new THREE.Mesh(bg, hairM), a, b));
       if (v === "viking") for (const s of [-1, 1]) {
-        const p0 = facePt(s * 3.2, -8.2, 1.2).p, p1 = p0.clone().add(new THREE.Vector3(s * 0.6, -7.5, -6));
+        const p0 = facePt(...fm(s * 3.2, -8.2), 1.2).p, p1 = p0.clone().add(new THREE.Vector3(s * 0.6, -7.5, -6));
         for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1.05 - k * 0.08, 10, 8), hairM); m.position.copy(p0).lerp(p1, k / 3); vis.add(m); }
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.3, 6, 12), metal("#c9a227"));
         ring.position.copy(p1).add(new THREE.Vector3(0, 0.8, 0));
@@ -980,8 +988,33 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       }
     }
   }
+  // La règle d'or : rien devant les yeux, quel que soit le visage réglé. Ce qui entre dans la zone des yeux (une
+  // frange sur une petite tête, le haut d'une barbe sur de grands yeux) en est repoussé, vers le haut ou le bas.
+  clearEyes(head);
   return { head, torsoHair, fx, hairTop: (th: number, ph: number) => hairTop(th, ph) };
 }
 
 /** Le contrôle des yeux (tests) : aucun sommet de cheveux ou de couvre-chef devant les yeux. */
+function clearEyes(head: THREE.Object3D) {
+  const box = eyeBox();
+  head.updateMatrixWorld(true);
+  const inv = head.matrixWorld.clone().invert(), v = new THREE.Vector3();
+  for (const name of ["slot-coupe", "slot-tete", "slot-visage", "slot-marque"]) {
+    const g = head.getObjectByName(name);
+    g?.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return;
+      const m = o.matrixWorld.clone().premultiply(inv), mi = m.clone().invert();
+      let pos = o.geometry.getAttribute("position") as THREE.BufferAttribute, copied = false;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(m);
+        if (!(Math.abs(v.x) < box.x && v.y > box.y0 && v.y < box.y1 && v.z < box.z)) continue;
+        if (!copied) { o.geometry = o.geometry.clone(); pos = o.geometry.getAttribute("position") as THREE.BufferAttribute; copied = true; }
+        v.y = v.y > FACE.eyeY + 0.4 ? box.y1 + 0.02 : box.y0 - 0.02;
+        v.applyMatrix4(mi);
+        pos.setXYZ(i, v.x, v.y, v.z);
+      }
+      if (copied) o.geometry.computeVertexNormals();
+    });
+  }
+}
 export const eyeBox = () => ({ x: FACE.eyeX + 3, y0: FACE.eyeY - 1.6, y1: EYE_CLEAR_Y, z: -5 });

@@ -11,19 +11,19 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Item } from "@/content/boutique";
-import { BONES, FACE, HEAD_Y, HEAD_Z, std, type Profil } from "./corps";
+import { BONES, FACE, HEAD_Y, HEAD_Z, std, type Forme } from "./corps";
 
 /** Un modèle par profil : masculin (h) et féminin (f). */
-export const persoUrl = (p: Profil) => `/models/perso-${p}.glb`;
-const gltf: Partial<Record<Profil, GLTF>> = {};
-const pending: Partial<Record<Profil, Promise<GLTF | null>>> = {};
-/** Charge le modèle d'un profil (une seule fois). Hors navigateur, ne fait rien. */
-export function loadPerso(p: Profil = "h"): Promise<GLTF | null> {
+export const PERSO_URL = "/models/perso.glb";
+let gltf: GLTF | null = null;
+let pending: Promise<GLTF | null> | null = null;
+/** Charge le modèle (une seule fois ; il porte toutes les cibles de silhouette). Hors navigateur, ne fait rien. */
+export function loadPerso(): Promise<GLTF | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
-  pending[p] ??= new GLTFLoader().loadAsync(persoUrl(p)).then((g) => (gltf[p] = g)).catch(() => null);
-  return pending[p]!;
+  pending ??= new GLTFLoader().loadAsync(PERSO_URL).then((g) => (gltf = g)).catch(() => null);
+  return pending;
 }
-export const persoReady = (p: Profil = "h") => gltf[p] ?? null;
+export const persoReady = () => gltf;
 
 /** Un matériau invisible : l'objet reste dans la scène (ses enfants aussi), mais ne se dessine plus. */
 export const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
@@ -94,7 +94,7 @@ function faceOf(expr: string): MeshRig["face"] {
  * Habille le vrai modèle et le pose dans le repère du personnage (root). mats donne les matériaux des vêtements de
  * base, repris du personnage de secours pour garder exactement les mêmes couleurs et motifs.
  */
-export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Material; shirt: THREE.Material; sleeveUpper: THREE.Material; sleeveFore: THREE.Material; pants: THREE.Material; shoe: THREE.Material; sole: THREE.Material; pantStyle: string; collar: { m: THREE.Material; h: number } | null; bands: Band[]; glove: THREE.Material | null; mitaine: THREE.Material | null; beard?: THREE.Material | null; skirt?: { m: THREE.Material; hem: THREE.Material | null } | null }, bodyZ: number): MeshRig {
+export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Material; shirt: THREE.Material; sleeveUpper: THREE.Material; sleeveFore: THREE.Material; pants: THREE.Material; shoe: THREE.Material; sole: THREE.Material; pantStyle: string; collar: { m: THREE.Material; h: number } | null; bands: Band[]; glove: THREE.Material | null; mitaine: THREE.Material | null; beard?: THREE.Material | null; skirt?: { m: THREE.Material; hem: THREE.Material | null } | null }, bodyZ: number, forme: Forme = {}): MeshRig {
   const scene = cloneSkinned(g.scene);
   scene.position.set(0, 0, bodyZ);
   const bones: Record<string, THREE.Bone> = {};
@@ -116,8 +116,42 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
   });
   // Le chargeur retire les points des noms (upperarm.L → upperarmL) : on retrouve les os par leur nom d'origine.
   for (const n of Object.keys(BONES)) { const b = bones[THREE.PropertyBinding.sanitizeNodeName(n)]; if (b) bones[n] = b; }
+  // La silhouette : les cibles sont fondues une fois pour toutes dans des copies des maillages (les vêtements,
+  // taillés ensuite dans le corps, en héritent), et le squelette est replacé sur les os de cette silhouette.
+  scene.traverse((o) => {
+    const m = o as THREE.SkinnedMesh;
+    if (!m.isSkinnedMesh) return;
+    const src = m.geometry, morph = src.morphAttributes.position, dict = m.morphTargetDictionary ?? {};
+    const geo = src.clone();
+    geo.morphAttributes = {};
+    if (morph) {
+      const p = geo.getAttribute("position") as THREE.BufferAttribute;
+      let moved = false;
+      for (const [id, v0] of Object.entries(forme)) {
+        const v = Math.max(-1, Math.min(1, v0)), k = dict[id + (v < 0 ? "-" : "+")];
+        if (!v || k === undefined) continue;
+        const d = morph[k], w = Math.abs(v);
+        for (let i = 0; i < p.count; i++) { const dx = d.getX(i), dy = d.getY(i), dz = d.getZ(i); if (dx || dy || dz) p.setXYZ(i, p.getX(i) + dx * w, p.getY(i) + dy * w, p.getZ(i) + dz * w); }
+        moved = true;
+      }
+      if (moved) geo.computeVertexNormals();
+    }
+    m.geometry = geo;
+    m.morphTargetInfluences = undefined;
+    m.morphTargetDictionary = undefined;
+  });
   const restPos: Record<string, THREE.Vector3> = {}, restLocal: Record<string, THREE.Vector3> = {};
-  for (const n of Object.keys(BONES)) { restPos[n] = v3(BONES[n]); restLocal[n] = bones[n].position.clone(); }
+  const nameOf = new Map<THREE.Object3D, string>();
+  for (const n of Object.keys(BONES)) { restPos[n] = v3(BONES[n]); nameOf.set(bones[n], n); }
+  for (const n of Object.keys(BONES)) {
+    const par = nameOf.get(bones[n].parent!);
+    restLocal[n] = par ? restPos[n].clone().sub(restPos[par]) : restPos[n].clone();
+    bones[n].position.copy(restLocal[n]);
+  }
+  scene.traverse((o) => {
+    const m = o as THREE.SkinnedMesh;
+    if (m.isSkinnedMesh) m.skeleton.bones.forEach((b, i) => { const n = nameOf.get(b); if (n) m.skeleton.boneInverses[i].makeTranslation(-restPos[n].x, -restPos[n].y, -restPos[n].z); });
+  });
 
   // Les jambes : le modèle est livré pieds écartés ; on les ramène sous les hanches, sur les chaussures (x = ±7,5).
   for (const s of ["L", "R"]) {
@@ -407,8 +441,9 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
     // Le pantalon : de la taille aux chevilles (aux genoux pour un short). Pas de coque sous une jupe.
     const ps = mats.pantStyle;
     if (ps !== "jupe") {
-      const low = ps === "short" ? -40 : -87.5;
-      shell((i) => { const d = domOf(i); return !d.startsWith("foot.") && (!limb(d) || /^(upperleg|lowerleg)/.test(d)); }, [[below(HIP + 1), above(low)]], 0.6, mats.pants);
+      // Jusqu'à la cheville (au-dessus du genou pour un short), quelle que soit la longueur des jambes.
+      const low = ps === "short" ? restPos["lowerleg.L"].y + 6.1 : restPos["foot.L"].y + 0.75;
+      shell((i) => { const d = domOf(i); return !limb(d) || /^(upperleg|lowerleg|foot)/.test(d); }, [[below(HIP + 1), above(low)]], 0.6, mats.pants);
     }
     // La jupe : une surface qui tombe du bassin. À chaque hauteur et pour chaque direction, elle passe au large de
     // tout ce qui est au-dessus d'elle (fesses, hanches, cuisses), comme un tissu qui pend ; elle suit le bassin

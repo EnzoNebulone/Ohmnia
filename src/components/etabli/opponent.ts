@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import { itemFor, lookOf, SLOTS_PERSO, type Item, type Look, type SlotPerso } from "@/content/boutique";
-import { HEAD_Y, setProfil, std, type Profil } from "./perso/corps";
+import { FOOT_DROP, FOOT_SCALE, HEAD_Y, setForme, statureOf, std, type Forme } from "./perso/corps";
 import { buildHead } from "./perso/tete";
 import { BODY_Z, FLOOR, HIP, buildBody } from "./perso/tenue";
 import { dressHand, handGeometry } from "./perso/mains";
@@ -27,7 +27,10 @@ export interface Character {
   /** Le vrai modèle (maillage articulé), une fois chargé ; sinon le personnage de secours en primitives. */
   mesh: MeshRig | null;
   /** La silhouette : masculine (h) ou féminine (f). */
-  profil: Profil;
+  /** Les réglages de la silhouette. */
+  forme: Forme;
+  /** Le corps dans le repère du personnage : relevé (jambes) et mis à sa taille ; root reste le repère des appelants. */
+  body: THREE.Group;
   /** Se résout quand le personnage a son vrai modèle (ou tout de suite s'il ne peut pas l'avoir). */
   ready: Promise<void>;
 }
@@ -46,6 +49,7 @@ const TABLE_TOP = 0;
 const REACH = 58;
 /** Mains au repos : posées sur le bord de la table, devant lui. */
 const restHand = (side: number) => new THREE.Vector3(side * 13, 1.2, TABLE_EDGE - 8);
+const restIn = (c: Character, side: number) => restHand(side).sub(c.body.position).divideScalar(c.body.scale.y);
 
 /** Une étiquette au-dessus de la tête : nom et titre. */
 export function nameTag(name: string, sub: string): THREE.Sprite {
@@ -78,11 +82,24 @@ export function lookItems(lookIds: Partial<Look> | undefined): Record<SlotPerso,
  */
 export function buildCharacter(lookIds: Partial<Look> | undefined, name: string, sub: string): Character {
   const it = lookItems(lookIds);
-  const profil: Profil = it.corps.style === "f" ? "f" : "h";
-  setProfil(profil);
+  const forme: Forme = { ...(lookIds?.forme ?? {}) };
+  setForme(forme);
   const skin = std(it.peau.color!, { roughness: 0.6 });
   const body = buildBody(it, skin);
-  const { root, torso } = body;
+  const { torso } = body;
+  // La stature (autour du sol) et la longueur des jambes (les pieds restent au sol) : un groupe intérieur.
+  const inner = body.root, root = new THREE.Group();
+  const s = statureOf(forme);
+  inner.scale.setScalar(s);
+  inner.position.y = FLOOR - s * (FLOOR + FOOT_DROP);
+  root.add(inner);
+  const shoes = inner.getObjectByName("slot-chaussures");
+  if (shoes) {
+    // Les chaussures suivent le pied : plus bas (jambes longues) et plus grandes ou plus petites, autour du talon.
+    const k = FOOT_SCALE, pivot = new THREE.Vector3(0, FLOOR, BODY_Z);
+    shoes.scale.setScalar(k);
+    shoes.position.copy(pivot.multiplyScalar(1 - k)).add(new THREE.Vector3(0, FOOT_DROP, 0));
+  }
   const h = buildHead(it, skin);
   torso.add(h.head);
   torso.add(h.torsoHair);
@@ -109,7 +126,7 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
     dressHand(hand, side, skin, it.mains, it.poignet);
     upper.castShadow = fore.castShadow = hand.castShadow = true;
     for (const m of [upper, fore, elbow, hand, ...upper.children]) m.userData.base = true;
-    root.add(upper, fore, hand);
+    inner.add(upper, fore, hand);
     const rest = restHand(side);
     arms.push({ shoulder: new THREE.Vector3(side * 15.9, HIP + 38.6, BODY_Z), upper, fore, hand, elbowOut: side, target: rest.clone(), cur: rest.clone() });
   }
@@ -117,12 +134,12 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
   const tag = nameTag(name, sub);
   tag.position.set(0, HIP + 92, BODY_Z);
   tag.visible = !!name;
-  root.add(tag);
+  inner.add(tag);
   root.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
-  const c: Character = { root, torso, head: h.head, arms, tag, fx, mesh: null, profil, ready: Promise.resolve() };
+  const c: Character = { root, torso, head: h.head, arms, tag, fx, mesh: null, forme, body: inner, ready: Promise.resolve() };
   const upgrade = () => {
-    const g = persoReady(profil);
-    setProfil(profil);
+    const g = persoReady();
+    setForme(forme);
     if (!g || c.mesh) return;
     let glove: THREE.Material | null = null, mitaine: THREE.Material | null = null, collar: { m: THREE.Material; h: number } | null = null, beard: THREE.Material | null = null, skirt: { m: THREE.Material; hem: THREE.Material | null } | null = null;
     const bands: Band[] = [];
@@ -148,12 +165,12 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
       if (o.userData.base) hide(o);
       if (o.name === "slot-pantalon") for (const m of o.children) if (!m.userData.keep) hide(m);
     });
-    c.mesh = buildMeshRig(g, it, { skin, shirt: body.mats.shirt, sleeveUpper: body.sleeves.upper, sleeveFore: body.sleeves.fore, pants: body.mats.pants, shoe: body.mats.shoe, sole: body.mats.sole, pantStyle: body.mats.pantStyle, collar, bands, glove, mitaine, beard, skirt }, BODY_Z);
-    root.add(c.mesh.scene);
+    c.mesh = buildMeshRig(g, it, { skin, shirt: body.mats.shirt, sleeveUpper: body.sleeves.upper, sleeveFore: body.sleeves.fore, pants: body.mats.pants, shoe: body.mats.shoe, sole: body.mats.sole, pantStyle: body.mats.pantStyle, collar, bands, glove, mitaine, beard, skirt }, BODY_Z, forme);
+    inner.add(c.mesh.scene);
     for (const a of arms) a.shoulder.copy(restBone(a.elbowOut < 0 ? "upperarm.L" : "upperarm.R", BODY_Z));
   };
-  if (persoReady(profil)) upgrade();
-  else c.ready = loadPerso(profil).then(upgrade);
+  if (persoReady()) upgrade();
+  else c.ready = loadPerso().then(upgrade);
   return c;
 }
 
@@ -196,7 +213,11 @@ export type Mood = "work" | "think" | "won" | "lost" | "idle" | "stand" | "couch
 
 /** Anime le personnage : respiration, regard vers la main, bras qui vont chercher la cible. */
 export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3 | null) {
-  setProfil(c.profil);
+  setForme(c.forme);
+  // Les repères extérieurs (table, pièce à poser) passent dans le repère du corps (relevé, mis à sa taille).
+  const B = c.body, inB = (v: THREE.Vector3) => v.clone().sub(B.position).divideScalar(B.scale.y);
+  const tableTop = (TABLE_TOP - B.position.y) / B.scale.y;
+  work = work ? inB(work) : null;
   const [ARM_L1, ARM_L2] = armLengths();
   // Le pas de temps, borné : un onglet qui revient d'arrière-plan ne fait pas bondir les mains.
   const dt = c.lastT === undefined ? 1 / 60 : Math.min(0.05, Math.max(0, t - c.lastT));
@@ -235,12 +256,12 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
       }
     } else if (mood === "won") goal = new THREE.Vector3(a.elbowOut * 24, HIP + 74 + Math.sin(t * 6 + i) * 3, BODY_Z - 6);
     else if (mood === "stand") goal = new THREE.Vector3(a.elbowOut * 18.5, HIP - 15 + Math.sin(t * 1.6 + i) * 0.6, BODY_Z - 1);
-    else if (mood === "lost") goal = new THREE.Vector3(a.elbowOut * 10, 1.5, TABLE_EDGE - 6);
+    else if (mood === "lost") goal = inB(new THREE.Vector3(a.elbowOut * 10, 1.5, TABLE_EDGE - 6));
     else if (i === worker && work) {
       // Le geste de câblage : la main descend poser, se relève un peu, ajuste ; un rythme lent et irrégulier.
       const press = Math.pow(Math.max(0, Math.sin(t * 2.1 + Math.sin(t * 0.9) * 0.8)), 3);
       goal = work.clone().add(new THREE.Vector3(Math.sin(t * 1.3) * 0.7, 3.2 - press * 1.6 + Math.sin(t * 0.8) * 0.4, Math.cos(t * 1.1) * 0.6));
-    } else goal = restHand(a.elbowOut).add(new THREE.Vector3(Math.sin(t * 0.35 + i * 2) * 1.2, 0, Math.sin(t * 0.27 + i) * 0.8));
+    } else goal = restIn(c, a.elbowOut).add(new THREE.Vector3(Math.sin(t * 0.35 + i * 2) * 1.2, 0, Math.sin(t * 0.27 + i) * 0.8));
     // Un bras a une longueur : au-delà, la main s'arrête au bout du bras tendu (il se penche déjà au maximum).
     const reach = goal.clone().sub(sh);
     if (reach.length() > REACH) goal = sh.clone().add(reach.setLength(REACH));
@@ -262,7 +283,7 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
       // Paume vers la table ; la main qui travaille tourne la paume vers lui, pouce en avant, pour pincer la pièce.
       palmDir = working ? flat.clone().negate().add(new THREE.Vector3(0, -0.6, 0)).normalize() : new THREE.Vector3(0, -1, 0);
       // Le bout des doigts (≈ 2 PALM du poignet) reste au-dessus du plateau.
-      const minY = working ? TABLE_TOP + 0.6 - handDir.y * PALM : TABLE_TOP + 1.3;
+      const minY = working ? tableTop + 0.6 - handDir.y * PALM : tableTop + 1.3;
       if (a.cur.y < minY) { a.cur.y = minY; if (vel.y < 0) vel.y = 0; }
     }
     // Coude : au milieu, poussé vers l'extérieur et vers le bas.

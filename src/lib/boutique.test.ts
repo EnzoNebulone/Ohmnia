@@ -9,7 +9,7 @@ describe("boutique", () => {
   it("catalogue : ids uniques, défauts gratuits, chaque emplacement garni", () => {
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
     for (const id of [...Object.values(LOOK_DEFAUT), ...Object.values(SETUP_DEFAUT)]) expect(ITEM[id]?.prix).toBe(0);
-    for (const { slot } of [...SLOTS_PERSO, ...SLOTS_POSTE]) if (slot !== "corps") expect(ITEMS.filter((i) => i.slot === slot).length).toBeGreaterThanOrEqual(5);
+    for (const { slot } of [...SLOTS_PERSO, ...SLOTS_POSTE]) expect(ITEMS.filter((i) => i.slot === slot).length).toBeGreaterThanOrEqual(5);
     expect(ITEMS.length).toBeGreaterThan(340);
   });
   it("une apparence inconnue retombe sur les défauts", () => {
@@ -49,7 +49,7 @@ describe("boutique", () => {
   });
   it("les bots s'habillent dans le catalogue", () => {
     for (const b of BOTS) {
-      for (const [slot, id] of Object.entries(b.look)) expect(ITEM[id]?.slot, `${b.id} ${id}`).toBe(slot);
+      for (const [slot, id] of Object.entries(b.look)) if (slot !== "forme") expect(ITEM[id as string]?.slot, `${b.id} ${id}`).toBe(slot);
       for (const [slot, id] of Object.entries(b.setup)) expect(ITEM[id]?.slot, `${b.id} ${id}`).toBe(slot);
     }
   });

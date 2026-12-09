@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 4.35.0 (2026-12-09)
+
+- **Éditeur de personnage** (`/personnage`) : à la création du profil, on règle son personnage de la tête aux pieds avec des curseurs, sans jamais parler de genre. Visage (largeur, hauteur et forme de la tête, mâchoire, menton, yeux, sourcils, nez, bouche, lèvres, oreilles, cou), corps (silhouette « en sablier » à « en V », corpulence, musculature, taille, carrure, épaules, torse, pectoraux, poitrine, tour de taille, hanches, jambes, pieds) et style (teinte de peau, coupe, couleur des cheveux et des yeux). Chacun féminise ou masculinise son personnage à son gré. Boutons « Au hasard » et « Tout au milieu », double-clic pour remettre un curseur au centre. L'éditeur se rouvre à tout moment depuis le profil ou la boutique.
+- **Un seul modèle qui se déforme** : `perso.glb` porte 31 réglages (cibles MakeHuman, domaine public) mélangés en continu. Le squelette, le gabarit, les vêtements taillés dans le corps, les chaussures et les cosmétiques suivent chaque réglage.
+- Le choix « Silhouette » masculine/féminine disparaît du profil et de la boutique. Inès et Marc, en versus, ont leurs propres réglages.
+
 ## 4.34.0 (2026-12-09)
 
 - **Jupes refaites** : la jupe est taillée sur le bassin du personnage. Elle tombe des hanches et des fesses comme un tissu, suit le corps quand il se penche sur la table et ne se fait plus traverser.
