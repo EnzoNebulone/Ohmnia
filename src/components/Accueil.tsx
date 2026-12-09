@@ -177,6 +177,25 @@ function Bolt({ dir, col, row, hot }: { dir: "v" | "h" | "x"; col: number; row: 
 }
 
 /** Le nombre de colonnes de tuiles selon la largeur de l'écran (1 : tuiles empilées). */
+/** Le titre de bienvenue tient sur une seule ligne : avec un long pseudo, la police rétrécit au lieu de passer à la ligne. */
+function TitreLigne({ children }: { children: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = "";
+      const base = parseFloat(getComputedStyle(el).fontSize);
+      if (el.scrollWidth > el.clientWidth + 1) el.style.fontSize = `${Math.max(18, Math.floor(base * (el.clientWidth / el.scrollWidth) * 10) / 10)}px`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [children]);
+  return <h1 ref={ref} className="acc-titre">{children}</h1>;
+}
+
 function useWide(): "xl" | "md" | "sm" {
   const [w, setW] = useState<"xl" | "md" | "sm">("xl");
   useEffect(() => {
@@ -411,7 +430,7 @@ export function Accueil() {
           <span className="acc-logo"><OhmLogo size={64} /></span>
           <div>
             <p className="kicker">{loaded ? `${t.name} · niveau ${level}${days ? ` · série de ${days} jour${days > 1 ? "s" : ""}` : ""}` : "\u00a0"}</p>
-            <h1>{name ? `Bonjour ${name}, on branche quoi ?` : "Bienvenue dans Ohmnia"}</h1>
+            <TitreLigne>{name ? `Bonjour ${name}, on branche quoi ?` : "Bienvenue dans Ohmnia"}</TitreLigne>
           </div>
         </section>
 
