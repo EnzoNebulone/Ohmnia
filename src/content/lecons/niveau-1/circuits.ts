@@ -1,4 +1,4 @@
-/** Section 2 · Tension, courant, résistance : le volume, le voyant et l'alarme « pile faible » de la radio. */
+/** Section 2 · Tension, courant, résistance : le volume, le voyant et le testeur de pile de la radio. */
 import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
 
 export const CIRCUITS: Lecon[] = [
@@ -175,23 +175,24 @@ export const CIRCUITS: Lecon[] = [
       calcul("Une 3,3 kΩ en parallèle avec une 6,8 kΩ ?", (3300 * 6800) / (3300 + 6800), "Ω",
         "Produit sur somme.",
         ["R = 3,3k × 6,8k / 10,1k.", "R ≈ **2,22 kΩ**, plus petit que 3,3k comme prévu."], { tol: 0.02 }),
-      notion("Trois raccourcis pour calculer de tête", [
-        "**Deux égales** en parallèle : la moitié. **n égales** en parallèle : R / n.",
-        "**Rapport 1 à 2** : 2 kΩ ∥ 4 kΩ, c'est 4 ∥ 4 ∥ 4 (la 2k vaut deux 4k en parallèle), donc 4/3 ≈ 1,33 kΩ. La même astuce marche pour tout rapport entier.",
-        "**Très inégales** : en série, la grosse l'emporte ; en parallèle, la petite l'emporte. 100 Ω ∥ 10 kΩ ≈ 99 Ω.",
+      notion("Calculer de tête en millisiemens", [
+        "Le réflexe du club pour le parallèle : convertir chaque résistance en **conductance**, en millisiemens. 1 kΩ fait **1 mS**, 2 kΩ fait **0,5 mS**, 4 kΩ fait **0,25 mS**, 500 Ω fait **2 mS**.",
+        "En parallèle, les conductances **s'additionnent** : 1 kΩ ∥ 4 kΩ, c'est 1 + 0,25 = 1,25 mS, soit 1 / 1,25 = **0,8 kΩ**.",
+        "Cas particulier immédiat : **n résistances égales** en parallèle valent R / n.",
       ]),
-      calcul("De tête : 1,5 kΩ en parallèle avec 4,5 kΩ ?", 1125, "Ω",
-        "4,5k est trois fois 1,5k : vois la 1,5k comme trois 4,5k en parallèle.",
-        ["1,5k = 4,5k ∥ 4,5k ∥ 4,5k.", "L'ensemble fait quatre 4,5k en parallèle : 4,5k / 4 = **1,125 kΩ**."], { tol: 0.02 }),
+      calcul("De tête : 2 kΩ en parallèle avec 500 Ω ?", 400, "Ω",
+        "Convertis en millisiemens : 0,5 mS et 2 mS.",
+        ["0,5 + 2 = 2,5 mS.", "1 / 2,5 mS = **0,4 kΩ**, soit 400 Ω."], { tol: 0.02 }),
       labo("Deux égales en parallèle", "assoc", "En **parallèle**, choisis deux résistances **égales** et regarde le résultat.", { but: "moitie" }),
-      notion("Ajuster une valeur introuvable", [
-        "La valeur calculée n'existe pas dans la série ? Deux techniques. Pour **monter** un peu : une valeur normalisée juste en dessous, plus une **petite** résistance en série.",
-        "Pour **descendre** un peu : une valeur juste au-dessus, avec une **grande** résistance en parallèle. Une résistance **k fois** plus grande en parallèle baisse la valeur d'environ **1/k** : 47 fois plus grande, environ −2 %.",
-        "Au-delà de quelques pour cent de correction, ou s'il faut régler sur place, on passe à un **potentiomètre ajustable** (section 9).",
+      notion("Le tiroir n'a pas la bonne valeur", [
+        "Le calcul du voyant donne 1,6 kΩ, mais le tiroir du club ne contient que la série E12. On **compose** la valeur.",
+        "En **série**, on part de la valeur juste en dessous et on comble l'écart avec une petite résistance : 1,5 kΩ + 100 Ω.",
+        "En **parallèle**, on part de la valeur juste au-dessus et on la « rabote » : la résistance ajoutée détourne une petite part du courant. Plus elle est grande, plus la correction est faible.",
+        "Si le réglage doit se faire sur place, on passe à un **ajustable** (section 3).",
       ]),
-      labo("Baisse une 10k de 1 %", "assoc", "Mets en **parallèle** sur une 10 kΩ une résistance qui ramène l'ensemble entre **9,85 et 9,95 kΩ**.", {
+      labo("Rabote une 10 kΩ", "assoc", "Mets en **parallèle** sur une 10 kΩ une résistance qui ramène l'ensemble entre **9,85 et 9,95 kΩ**.", {
         but: "trim",
-        texte: ["Pour −1 %, il faut une résistance environ 100 fois plus grande."],
+        texte: ["Calcule la conductance à ajouter : 1/9,9k − 1/10k ≈ 0,001 mS, soit une résistance de l'ordre du mégohm."],
       }),
       calcul("Il te faut 1,6 kΩ et tu n'as que des 1,5 kΩ et des petites valeurs. Que mets-tu en série avec la 1,5 kΩ ?", 100, "Ω",
         "Pour monter un peu : une petite résistance en série.",
@@ -199,8 +200,8 @@ export const CIRCUITS: Lecon[] = [
       bilan(
         "**Série** : on additionne, plus grand que la plus grande.",
         "**Parallèle** : produit sur somme (ou conductances additionnées), plus petit que la plus petite.",
-        "De tête : **R / n** pour n égales, découper en égales pour les rapports entiers, la petite gagne en parallèle.",
-        "Ajuster : petite en **série** pour monter, grande en **parallèle** pour descendre (k fois plus grande ≈ −1/k).",
+        "De tête : en parallèle, additionne les **millisiemens** ; n égales valent **R / n**.",
+        "Composer une valeur : petite en **série** pour monter, grande en **parallèle** pour raboter.",
       ),
     ],
   },
@@ -240,7 +241,7 @@ export const CIRCUITS: Lecon[] = [
       notion("Pourquoi les lignes électriques sont à haute tension", [
         "Une ligne de transport a une résistance. Les pertes y valent **R × I²** : elles grimpent comme le **carré** du courant.",
         "Pour transporter une puissance donnée, multiplier la tension par 100 divise le courant par 100… et les pertes par **10 000**.",
-        "C'est pourquoi le réseau transporte l'énergie à des centaines de milliers de volts, et ne redescend à 230 V qu'à proximité des maisons, grâce aux transformateurs (section 5).",
+        "C'est pourquoi le réseau transporte l'énergie à des centaines de milliers de volts, et ne redescend à 230 V qu'à proximité des maisons, grâce aux transformateurs (section 6).",
       ]),
       qcm("On transporte la même puissance sous une tension 10 fois plus haute. Les pertes dans la ligne sont :", [
         "10 fois plus grandes", "Inchangées", "10 fois plus petites", "100 fois plus petites",
@@ -282,15 +283,15 @@ export const CIRCUITS: Lecon[] = [
       notion("Quand on branche quelque chose sur la sortie", [
         "La formule suppose que **rien** ne tire de courant sur le point milieu. Si tu y branches une charge RL, elle se met **en parallèle** sur R2, et la sortie **baisse**.",
         "Règle pratique du club : pour qu'un pont garde sa tension à quelques pour cent près, la charge doit valoir **au moins 10 fois** la résistance équivalente du pont vue de la sortie (R1 ∥ R2).",
-        "Un pont « raide » (petites résistances) tient mieux sa tension, mais il consomme plus en permanence. Tout est affaire de compromis avec l'autonomie de la pile.",
+        "Un pont fait de petites résistances encaisse mieux la charge, mais il consomme plus en permanence. Tout est affaire de compromis avec l'autonomie de la pile.",
       ], { schema: "diviseur-charge" }),
-      labo("Rends le diviseur « raide »", "diviseur", "Avec la charge de **22 kΩ** branchée et **R1 = R2**, choisis des résistances assez petites pour garder au moins **90 %** de la tension à vide.", {
+      labo("Un pont qui encaisse la charge", "diviseur", "Avec la charge de **22 kΩ** branchée et **R1 = R2**, choisis des résistances assez petites pour garder au moins **90 %** de la tension à vide.", {
         but: "raide",
         texte: ["R1 ∥ R2 doit rester petit devant 22 kΩ."],
       }),
-      calcul("Pont 10 kΩ / 10 kΩ sur 9 V, chargé par 10 kΩ sur la sortie. Tension de sortie ?", 3, "V",
+      calcul("Pont R1 = 10 kΩ (haut), R2 = 15 kΩ (bas) sur 9 V, chargé par 15 kΩ sur la sortie. Tension de sortie ?", 9 * 7.5 / 17.5, "V",
         "La charge se met en parallèle sur R2.",
-        ["R2 ∥ RL = 10k ∥ 10k = 5 kΩ.", "Vs = 9 × 5 / (10 + 5) = **3 V**, au lieu de 4,5 V à vide."]),
+        ["R2 ∥ RL = 15k ∥ 15k = 7,5 kΩ.", "Vs = 9 × 7,5 / (10 + 7,5) ≈ **3,86 V**, au lieu de 5,4 V à vide."]),
       bilan(
         "**Vs = Ve × R2 / (R1 + R2)** : le bas sur la somme.",
         "Un **potentiomètre** est un diviseur réglable : c'est le **volume** de la radio (piste log pour l'audio).",
@@ -330,7 +331,7 @@ export const CIRCUITS: Lecon[] = [
       notion("La source de courant", [
         "Une **source de courant idéale** impose un courant, quelle que soit la charge : sa tension s'adapte toute seule. En vrai, elle ne peut monter que jusqu'à une tension limite, sa **compliance**.",
         "Elle sert à charger un condensateur à vitesse constante, à alimenter une LED de façon stable, ou à polariser un transistor. Tu la fabriqueras plus tard avec des transistors.",
-        "Une source de tension aime les charges **légères** (grande résistance) ; une source de courant aime les charges **faibles** (petite résistance), et déteste qu'on la laisse en circuit ouvert.",
+        "Ce qui met une source en difficulté : pour une source de **tension**, une charge de très **petite** résistance (elle devrait fournir un courant énorme) ; pour une source de **courant**, une charge de très **grande** résistance ou un circuit ouvert (elle devrait fournir une tension énorme).",
       ], { schema: "source-courant" }),
       qcm("Une source de courant de 2 mA, de compliance 10 V, alimente une résistance de 10 kΩ. Que se passe-t-il ?", [
         "2 mA passent et la tension vaut 20 V",
@@ -379,7 +380,7 @@ export const CIRCUITS: Lecon[] = [
         "Avec Thévenin, le circuit devient une simple boucle : Eth, Rth, puis la charge de 22 kΩ.",
         "C'est un diviseur : V = 8,08 × 22 / (22 + 2,22).",
         "V ≈ **7,34 V**, soit environ 9 % de moins qu'à vide.",
-        "Si c'était trop, on choisirait un pont plus « raide » (Rth plus petit) ou on intercalerait un étage tampon (niveau 2).",
+        "Si c'était trop, on choisirait un pont de plus petites résistances (Rth plus petit) ou on intercalerait un étage tampon (niveau 2).",
       ]),
       qcm("Un module mesure 6 V à vide et débite 3 mA en court-circuit. Son équivalent de Thévenin ?", [
         "6 V et 500 Ω", "6 V et 2 kΩ", "3 V et 2 kΩ", "6 V et 18 kΩ",
@@ -395,45 +396,43 @@ export const CIRCUITS: Lecon[] = [
   {
     ref: "2I",
     section: 2,
-    title: "Projet : l'alarme « pile faible »",
+    title: "Projet : le testeur de pile du club",
     minutes: 14,
-    goal: "Concevoir un vrai petit circuit avec ce qu'on sait déjà : un pont diviseur sur la pile, une référence, un comparateur et un voyant qui s'allume quand la pile faiblit.",
+    goal: "Concevoir un testeur de pile avec ce qu'on sait déjà : une charge qui imite la radio, une mesure à vide et en charge, et un verdict chiffré sur la résistance interne.",
     ecrans: [
-      radio("Le cahier des charges", [
-        "Ta radio s'éteint brutalement quand la pile tombe trop bas. Le club veut un **voyant rouge** qui s'allume **avant**, quand la pile descend sous **7 V**.",
-        "Le montage doit consommer très peu, puisqu'il surveille la pile en permanence.",
-        "On ne connaît pas encore les transistors : on utilise un **comparateur** intégré, une petite puce qu'on peut voir comme une boîte noire.",
-      ], { schema: "pile-faible", legende: "Un diviseur sur la pile (X), une référence fixe (Y), un comparateur, une LED." }),
-      notion("Le comparateur, une boîte noire très simple", [
-        "Un comparateur a deux entrées. Il compare leurs tensions et met sa sortie dans **l'un de deux états** selon laquelle est la plus haute.",
-        "Ici, la sortie passe **à la masse** quand X est plus bas que Y. La LED, reliée entre le + et la sortie à travers une résistance, s'allume alors.",
-        "Ses entrées ne consomment presque rien : elles ne chargent pas les ponts qu'on leur branche.",
+      radio("Le tiroir à piles", [
+        "Le club garde un tiroir plein de piles 9 V récupérées. Au multimètre, elles affichent **toutes** entre 8,9 et 9,4 V. Pourtant, certaines font crachoter la radio dès les premières basses.",
+        "Le club veut un **testeur** : un petit boîtier qui dit, en une pression, si une pile tiendra dans la radio.",
+        "Tu as déjà tout ce qu'il faut : la loi d'Ohm, la puissance, et le modèle de la pile réelle (2G).",
+      ], { schema: "testeur-pile", legende: "La pile (E et r, cachés dans le boîtier), un poussoir, une charge qui imite la radio, un voltmètre." }),
+      notion("Pourquoi le multimètre seul ment", [
+        "Un multimètre ne tire presque aucun courant : la chute r × I dans la pile est nulle, il lit **E**, la tension à vide.",
+        "Or ce qui distingue une pile fatiguée, c'est sa **résistance interne**. Pour la voir, il faut **faire passer du courant** et regarder de combien la tension baisse.",
+        "Le testeur fait donc deux lectures : **à vide**, puis **en charge**, avec un courant proche de celui de la radio.",
       ]),
-      notion("Pourquoi une référence ?", [
-        "Comparer la pile… à quoi ? Si la référence venait elle-même de la pile, elle baisserait avec elle et rien ne basculerait jamais.",
-        "Il faut une tension qui **ne bouge pas** quand la pile s'use : une **référence de tension**, ici 2,5 V. Tu verras en section 6 comment une diode zener joue ce rôle ; ici, une petite puce dédiée le fait mieux.",
-        "Côté X, un **pont diviseur** prend une fraction de la pile. Quand la pile baisse, X baisse dans la même proportion, jusqu'à passer sous Y.",
-      ]),
-      calcul("Avec R2 = 10 kΩ en bas du pont, quelle valeur de R1 (en haut) fait basculer le comparateur quand la pile vaut 7 V ?", 18000, "Ω",
-        "Au seuil, X = 2,5 V : 7 × R2 / (R1 + R2) = 2,5.",
-        ["(R1 + R2) / R2 = 7 / 2,5 = 2,8.", "R1 + R2 = 28 kΩ, donc R1 = **18 kΩ**, une valeur E12."]),
-      labo("Règle le seuil sur 7 V", "pile-faible", "Fais varier la pile pour voir la LED, puis règle **R1** pour que l'alarme bascule à **7 V**.", { but: "7V" }),
-      calcul("Courant pris en permanence par le pont (18 kΩ + 10 kΩ) sur une pile neuve de 9 V ?", 9 / 28000, "A",
-        "I = U / (R1 + R2).",
-        ["I = 9 / 28 000.", "I ≈ **0,32 mA** : négligeable devant les 25 mA de la radio."], { tol: 0.03 }),
-      calcul("Au seuil (pile à 7 V), on veut 5 mA dans la LED rouge (2 V). La sortie du comparateur est à 0 V. Quelle résistance de LED ?", 1000, "Ω",
-        "La résistance voit la pile moins la LED.",
-        ["U(R) = 7 − 2 = 5 V.", "R = 5 / 0,005 = **1 kΩ**."]),
-      labo("Le montage complet", "pile-faible", "Seuil à **7 V** et **5 mA** dans la LED au moment où elle s'allume.", { but: "led" }),
-      piege("Le voyant qui clignote", [
-        "Autour de 7 V, la pile « hésite » : quand la radio tire un pic de courant, la tension plonge un instant, la LED s'allume, puis s'éteint. Le voyant scintille au rythme de la musique.",
-        "Le remède classique est l'**hystérésis** : un seuil de basculement un peu plus haut à la remontée qu'à la descente. On le fabriquera avec les amplificateurs opérationnels (niveau 4).",
+      calcul("La radio tire environ 25 mA sur 9 V. Quelle résistance de charge imite cette consommation ?", 360, "Ω",
+        "R = U / I.",
+        ["R = 9 / 0,025 = **360 Ω**.", "En E12, **330 Ω** (27 mA) convient très bien."], { tol: 0.1 }),
+      calcul("Quelle puissance reçoit la charge de 330 Ω sous 9 V ?", 81 / 330, "W",
+        "P = U² / R.",
+        ["P = 81 / 330 ≈ **0,25 W**.", "Avec la marge du club (moitié de la puissance admissible), il faut une résistance de **1/2 W**."], { tol: 0.03 }),
+      labo("Choisis la charge du testeur", "testeur-pile", "Branche la charge et choisis la résistance qui fait passer **entre 20 et 30 mA**, comme la radio.", { but: "charge" }),
+      calcul("Pile du tiroir : 8,9 V à vide, 8,34 V sur la charge de 330 Ω. Quelle est sa résistance interne ?", 22, "Ω",
+        "Le courant vaut la tension en charge divisée par 330 Ω ; la chute est l'écart entre les deux lectures.",
+        ["I = 8,34 / 330 ≈ 25,3 mA.", "Chute interne : 8,9 − 8,34 = 0,56 V.", "r = 0,56 / 0,0253 ≈ **22 Ω**."], { tol: 0.06 }),
+      labo("Trie le tiroir", "testeur-pile", "Mesure **les trois piles** sur la charge de 330 Ω, et compare leurs lectures à vide et en charge.", { but: "verdict" }),
+      calcul("Cette pile (8,9 V, 22 Ω) subit un pic de 200 mA sur une note grave. Tension aux bornes pendant le pic ?", 8.9 - 22 * 0.2, "V",
+        "U = E − r × I.",
+        ["Chute : 22 × 0,2 = 4,4 V.", "U = 8,9 − 4,4 = **4,5 V** : la radio décroche. Pile à recycler, même si elle affichait presque 9 V."], { tol: 0.04 }),
+      piege("Le testeur qui vide les piles", [
+        "Laissée branchée, la charge de 330 Ω tire 27 mA en permanence : une pile de 500 mAh y passe en moins d'une journée.",
+        "D'où le **poussoir** : la charge n'est reliée que le temps de la lecture. Une seconde suffit.",
       ]),
       bilan(
-        "Un pont diviseur **met à l'échelle** la tension à surveiller.",
-        "Il faut une **référence** qui ne dépend pas de la pile.",
-        "Le **comparateur** bascule quand X passe sous Y ; il ne charge pas les ponts.",
-        "Seuil à 7 V : R1 = 18 kΩ, R2 = 10 kΩ, référence 2,5 V ; LED : 1 kΩ pour 5 mA.",
+        "À vide, un voltmètre lit **E** : il ne voit pas la résistance interne.",
+        "Le testeur ajoute une **charge** qui imite la radio (330 Ω, 1/2 W) et compare les deux lectures.",
+        "**r = (U vide − U charge) / I** ; puis on prévoit le pire pic : U = E − r × I.",
+        "Un **poussoir** évite de vider la pile pendant le test.",
       ),
     ],
   },

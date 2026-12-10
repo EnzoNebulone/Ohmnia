@@ -489,20 +489,20 @@ const T: Record<DefiKind, Tpl[]> = {
     { id: "ra-c2", palier: 2, make: ({ pick }) => {
       const r = pick([4.7, 10, 22]), tau = pick([10, 15, 22]);
       const c = (tau * 1e-6) / (r * 1000) * 1e9;
-      return numq(`Détecteur AM : R1 = ${r} kΩ, on vise R1·C2 = ${tau} µs. Quelle valeur de C2, en nF ?`, "nF", c, `C2 = τ / R1 = ${tau} × 10⁻⁶ / ${fr(r * 1000)} = ${fr(c)} nF. Il faut 1 µs ≪ τ ≪ 200 µs.`);
+      return numq(`Détecteur AM : Rd = ${r} kΩ, on vise Rd·Cd = ${tau} µs. Quelle valeur de Cd, en nF ?`, "nF", c, `Cd = τ / Rd = ${tau} × 10⁻⁶ / ${fr(r * 1000)} = ${fr(c)} nF. Il faut 1 µs ≪ τ ≪ 222 µs.`);
     } },
     { id: "ra-cable", palier: 3, make: ({ pick }) => {
       const c = pick([100, 150]), add = pick([10, 30, 60]);
       const f0 = 1000, f1 = f0 * Math.sqrt(c / (c + add));
-      return numq(`Ta radio est accordée sur ${f0} kHz avec C1 = ${c} pF. Tu branches ${add} pF de câble sur le point X. Nouvelle fréquence d'accord, en kHz ?`, "kHz", f1, `f varie comme 1/√C : f' = ${f0} × √(${c} / ${c + add}) = ${fr(f1)} kHz.`);
+      return numq(`Ta radio est accordée sur ${f0} kHz avec CV = ${c} pF. Tu rabats le couvercle métallique du boîtier, qui ajoute ${add} pF au circuit d'accord. Nouvelle fréquence d'accord, en kHz ?`, "kHz", f1, `f varie comme 1/√C : f' = ${f0} × √(${c} / ${c + add}) = ${fr(f1)} kHz.`);
     } },
     { id: "ra-tau", palier: 3, make: (c) => {
       const [tau, good, why] = c.pick([
-        ["0,2 µs", "Il reste de la porteuse dans le son", "τ est plus court que la période de la porteuse (1 µs) : C2 se décharge entre deux alternances"],
-        ["1 ms", "Les aigus disparaissent, le son est étouffé", "τ dépasse la période audio la plus courte (200 µs) : la sortie ne suit plus l'enveloppe"],
-        ["15 µs", "Le son est propre", "1 µs ≪ 15 µs ≪ 200 µs : la porteuse est lissée et l'enveloppe suivie"],
+        ["0,2 µs", "Il reste de la porteuse dans le son", "τ est plus court que la période de la porteuse (1 µs) : Cd se décharge entre deux alternances"],
+        ["1 ms", "Les aigus disparaissent, le son est étouffé", "τ dépasse la période audio la plus courte (222 µs) : la sortie ne suit plus l'enveloppe"],
+        ["15 µs", "Le son est propre", "1 µs ≪ 15 µs ≪ 222 µs : la porteuse est lissée et l'enveloppe suivie"],
       ] as const);
-      return choice(c, `Détecteur AM sur 1 MHz, son jusqu'à 5 kHz : R1·C2 = ${tau}. Qu'entends-tu ?`, good, ["Il reste de la porteuse dans le son", "Les aigus disparaissent, le son est étouffé", "Le son est propre", "Rien du tout"], `${good} : ${why}.`);
+      return choice(c, `Détecteur AM sur 1 MHz, son jusqu'à 4,5 kHz : Rd·Cd = ${tau}. Qu'entends-tu ?`, good, ["Il reste de la porteuse dans le son", "Les aigus disparaissent, le son est étouffé", "Le son est propre", "Rien du tout"], `${good} : ${why}.`);
     } },
     { id: "ra-gamme", palier: 3, make: ({ pick }) => {
       const cmin = pick([20, 30]), cmax = pick([365, 500]);

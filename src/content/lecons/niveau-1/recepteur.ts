@@ -1,12 +1,12 @@
-/** Section 8 · Le récepteur AM : la modulation, l'accord, la détection et l'écoute. */
+/** Section 9 · Le récepteur AM : la modulation, l'accord, la détection et l'écoute. */
 import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
 
 const TAU = 2 * Math.PI;
 
 export const RECEPTEUR: Lecon[] = [
   {
-    ref: "8A",
-    section: 8,
+    ref: "9A",
+    section: 9,
     title: "Ce qu'émet une station AM",
     minutes: 12,
     goal: "Comprendre la modulation d'amplitude : la porteuse, l'enveloppe, le taux de modulation et la place qu'occupe une station dans la bande.",
@@ -34,9 +34,9 @@ export const RECEPTEUR: Lecon[] = [
         "Une station qui transmet des sons jusqu'à 4,5 kHz occupe donc **9 kHz** de bande. C'est pour ça qu'en Europe, les stations AM sont espacées de **9 kHz**.",
         "Pour ton récepteur, la conséquence est double : le circuit d'accord doit laisser passer ces 9 kHz… sans laisser entrer la voisine.",
       ]),
-      calcul("Porteuse à 1 MHz, son le plus aigu à 5 kHz. Combien de périodes de porteuse dans une période de ce son ?", 200, "",
+      calcul("Porteuse à 900 kHz, son le plus aigu à 4,5 kHz. Combien de périodes de porteuse dans une période de ce son ?", 200, "",
         "Rapport des fréquences.",
-        ["1 000 000 / 5 000 = **200** : la porteuse oscille 200 fois pendant une seule période du son le plus aigu."]),
+        ["900 000 / 4 500 = **200** : la porteuse oscille 200 fois pendant une seule période du son le plus aigu."]),
       calcul("Une station émet à 1 080 kHz avec des sons jusqu'à 4,5 kHz. Quelle est la plus haute fréquence qu'elle occupe ?", 1084.5e3, "Hz",
         "La bande latérale supérieure.",
         ["1 080 + 4,5 = **1 084,5 kHz**."]),
@@ -48,8 +48,8 @@ export const RECEPTEUR: Lecon[] = [
     ],
   },
   {
-    ref: "8B",
-    section: 8,
+    ref: "9B",
+    section: 9,
     title: "Accorder le poste",
     minutes: 13,
     goal: "Choisir les valeurs du circuit d'accord pour couvrir la bande AM, et accorder la radio sur une station donnée.",
@@ -68,7 +68,7 @@ export const RECEPTEUR: Lecon[] = [
         "La bande AM européenne (531 à 1 602 kHz) est presque entièrement couverte ; le bas tout juste. Quelques spires de plus sur la self, et c'est bon.",
         "Le rapport de fréquences vaut √(365/30) ≈ 3,5 : un condensateur variable doit varier du **carré** du rapport de fréquences voulu.",
       ]),
-      labo("Trouve Radio Labo", "poste", "Tourne C1 jusqu'à capter **Radio Labo** (1 MHz), les mains loin du poste.", { but: "labo" }),
+      labo("Trouve Radio Labo", "poste", "Tourne CV jusqu'à capter **Radio Labo** (1 MHz), les mains loin du poste.", { but: "labo" }),
       qcm("Pour monter en fréquence avec le circuit d'accord, tu :", [
         "Augmentes C", "Diminues C", "Ajoutes une résistance en série", "Inverses la diode",
       ], 1, "f₀ = 1/(2π√(LC)) : moins de capacité, fréquence plus haute."),
@@ -91,26 +91,26 @@ export const RECEPTEUR: Lecon[] = [
     ],
   },
   {
-    ref: "8C",
-    section: 8,
+    ref: "9C",
+    section: 9,
     title: "Détecter, écouter… sans toucher",
     minutes: 15,
-    goal: "Extraire le son avec une diode et un RC bien dimensionné, l'envoyer vers l'écouteur ou l'ampli, et comprendre pourquoi une main ou un cordon désaccordent le poste.",
+    goal: "Extraire le son avec une diode et un RC bien dimensionné, l'envoyer vers l'écouteur ou l'ampli, et comprendre pourquoi une main ou un couvercle désaccordent le poste.",
     ecrans: [
       notion("La diode garde une moitié", [
         "Le signal à la sortie de l'accord oscille autour de zéro : sa moyenne est nulle, un écouteur n'entendrait rien. La diode en série ne garde que les alternances **positives**.",
         "Il reste des arches de porteuse dont la hauteur suit le son. Il faut maintenant gommer la porteuse.",
       ]),
       notion("Le RC du détecteur : suivre l'enveloppe, ignorer la porteuse", [
-        "Un condensateur C2 se charge à chaque crête ; une résistance R1 en parallèle le vide entre deux. Si τ = R1·C2 est **long devant la porteuse**, la tension ne retombe presque pas entre deux crêtes : la porteuse disparaît.",
+        "Un condensateur Cd se charge à chaque crête ; une résistance Rd en parallèle le vide entre deux. Si τ = Rd·Cd est **long devant la porteuse**, la tension ne retombe presque pas entre deux crêtes : la porteuse disparaît.",
         "Mais si τ est **trop long**, la sortie ne suit plus les descentes rapides de l'enveloppe : les aigus s'écrasent et le son se déforme.",
-        "Il faut donc 1/f₀ ≪ τ ≪ 1/fa(max). Pour une porteuse à 1 MHz (1 µs) et des sons jusqu'à 5 kHz (200 µs), un τ de **10 à 20 µs** convient.",
+        "Il faut donc 1/f₀ ≪ τ ≪ 1/fa(max). Pour Radio Labo, porteuse à 1 MHz (1 µs), avec des sons jusqu'à 4,5 kHz (222 µs), un τ de **10 à 20 µs** convient.",
       ]),
       labo("Détecte l'enveloppe", "am", "Passe par les trois étages. Puis, après la diode et le RC, règle **R·C** pour retrouver proprement l'enveloppe.", { but: "detecte" }),
-      calcul("Avec R1 = 22 kΩ, quelle valeur de C2 donne τ ≈ 15 µs ?", 15e-6 / 22e3, "F",
+      calcul("Avec Rd = 22 kΩ, quelle valeur de Cd donne τ ≈ 15 µs ?", 15e-6 / 22e3, "F",
         "C = τ / R.",
         ["C = 15 × 10⁻⁶ / 22 000 ≈ **0,68 nF** : 680 pF, une valeur E12."], { tol: 0.03 }),
-      qcm("Avec R1·C2 = 2 ms, qu'entends-tu ?", [
+      qcm("Avec Rd·Cd = 2 ms, qu'entends-tu ?", [
         "Un son parfait",
         "Un son étouffé et déformé : la sortie ne suit plus les variations rapides de l'enveloppe",
         "Uniquement la porteuse",
@@ -118,30 +118,30 @@ export const RECEPTEUR: Lecon[] = [
       ], 1, "τ dépasse largement la période des aigus : le condensateur n'a pas le temps de redescendre."),
       notion("L'écoute", [
         "Le poste le plus simple attaque directement un **écouteur à haute impédance** (cristal, plusieurs kΩ) : il ne charge presque pas le détecteur et se contente des microwatts reçus.",
-        "Un écouteur moderne de 32 Ω chargerait trop le détecteur : il faut un **transformateur** d'adaptation (section 5) ou un **ampli**.",
+        "Un écouteur moderne de 32 Ω chargerait trop le détecteur : il faut un **transformateur** d'adaptation (section 6) ou un **ampli**.",
         "Dans ta radio, un condensateur de **liaison** envoie le son vers le potentiomètre de volume puis l'ampli, en bloquant le continu laissé par la détection.",
       ]),
       notion("La main qui désaccorde", [
-        "Approche la main du condensateur d'accord : la station glisse, une autre apparaît. Ton corps forme avec le circuit un petit **condensateur** de quelques dizaines de picofarads, qui s'ajoute à C1.",
-        "Même effet avec un cordon de mesure pendu au point chaud, ou une pointe d'oscilloscope : tout ce qui s'approche du circuit d'accord **en fait partie**.",
+        "Approche la main du condensateur d'accord : la station glisse, une autre apparaît. Ton corps forme avec le circuit un petit **condensateur** de quelques dizaines de picofarads, qui s'ajoute à CV.",
+        "Tout ce qui s'approche du circuit d'accord **en fait partie** : un doigt, un tournevis, une plaque de métal.",
         "Les postes du commerce blindent l'accord, l'éloignent de la façade, et relient l'axe du bouton à la masse.",
       ]),
-      calcul("Accordé sur 1 MHz avec C1 = 106 pF, ta main ajoute 25 pF. Nouvelle fréquence d'accord ?", 1e6 * Math.sqrt(106 / 131), "Hz",
+      calcul("Accordé sur 1 MHz avec CV = 106 pF, ta main ajoute 25 pF. Nouvelle fréquence d'accord ?", 1e6 * Math.sqrt(106 / 131), "Hz",
         "f est proportionnelle à 1/√C.",
-        ["f' = 1 MHz × √(106 / 131).", "f' ≈ **900 kHz** : tu tombes sur Radio Lingua."], { tol: 0.02 }),
-      labo("La main sur le poste", "poste", "Accorde sur Radio Labo, puis **pose la main** près de C1. Quelle station entends-tu ?", { but: "main" }),
-      piege("Mesurer, c'est perturber", [
-        "Une pointe de mesure ajoute toujours quelque chose au circuit : une résistance, une capacité. Sur un circuit d'accord, quelques picofarads suffisent à changer de station.",
-        "On mesure donc **ailleurs** (après le détecteur), ou avec une sonde ×10 de faible capacité (section 10), et on vérifie toujours que la mesure n'a pas changé le comportement.",
+        ["f' = 1 MHz × √(106 / 131).", "f' ≈ **900 kHz** : tu tombes sur Radio Ondine."], { tol: 0.02 }),
+      labo("La main sur le poste", "poste", "Accorde sur Radio Labo, puis **pose la main** près de CV. Quelle station entends-tu ?", { but: "main" }),
+      piege("Régler avec le boîtier fermé", [
+        "Le boîtier de la radio a un couvercle métallique. Fermé, il se retrouve à quelques millimètres de la bobine et du condensateur d'accord : il ajoute lui aussi quelques picofarads.",
+        "Un cadran gradué boîtier ouvert sera donc faux une fois le boîtier refermé. On fait le réglage final **dans la configuration d'usage**, couvercle en place, avec un tournevis isolé passé par un trou.",
       ]),
       radio("Ta radio reçoit !", [
-        "Accord, détection, liaison, volume : le récepteur complet est installé. Il te reste la façade (section 9) et le contrôle final (section 10).",
+        "Accord, détection, liaison, volume : le récepteur complet est installé. Il te reste le contrôle final et le dépannage (section 10).",
       ]),
       bilan(
         "La **diode** garde une moitié ; le **RC** suit l'enveloppe et gomme la porteuse.",
-        "**1/f₀ ≪ τ ≪ 1/fa** : 10 à 20 µs pour 1 MHz et 5 kHz.",
+        "**1/f₀ ≪ τ ≪ 1/fa** : 10 à 20 µs pour 1 MHz et 4,5 kHz.",
         "Écouteur à haute impédance, ou transformateur, ou ampli derrière une liaison.",
-        "Main, cordon, sonde : tout ce qui approche l'accord **le désaccorde**.",
+        "Main, outil, couvercle : tout ce qui approche l'accord **le désaccorde** ; on règle boîtier fermé.",
       ),
     ],
   },

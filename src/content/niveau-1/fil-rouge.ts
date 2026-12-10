@@ -31,7 +31,7 @@ export const MISSIONS_RADIO: Record<string, FilRouge> = {
   "oscillo-deux-voies": { title: "L'atténuateur d'entrée", client: "Ta radio · entrée", radio: "Un signal trop fort sature : un atténuateur, vérifié en entrée et en sortie à l'oscilloscope." },
   // 1.4 · Condensateurs
   "rc-tau": { title: "La mise sous tension en douceur", client: "Ta radio · alimentation", radio: "Une constante de temps RC évite le « ploc » dans le haut-parleur à l'allumage." },
-  minuterie: { title: "L'arrêt automatique", client: "Épreuve du module · Liaison RC", radio: "La radio s'éteint seule après un délai : un condensateur sert de réservoir de temps." },
+  minuterie: { title: "Le voyant qui s'efface", client: "Épreuve du module · Liaison RC", radio: "À l'arrêt, le voyant reste allumé quelques secondes : un condensateur sert de réservoir de temps." },
   // 1.5 · Bobines
   "transfo-lampe": { title: "Le transformateur secteur", client: "Ta radio · alimentation secteur", radio: "Pour brancher la radio au secteur, un transformateur abaisse le 230 V." },
   "roue-libre": { title: "Le relais de mise en marche", client: "Ta radio · alimentation secteur", radio: "Le relais qui allume la radio claque son contact à chaque coupure : une diode de roue libre le protège." },
@@ -49,7 +49,7 @@ export const MISSIONS_RADIO: Record<string, FilRouge> = {
   // 1.9 · Façade : interrupteurs, relais, voyants
   "voyant-radio": { title: "Le voyant de marche", client: "Ta radio · façade", radio: "Le voyant de la façade : un interrupteur, une résistance bien calculée, une LED rouge." },
   usb: { title: "La lampe de cadran", client: "Ta radio · façade", radio: "Deux LED, bleue et blanche, éclairent le cadran de façon égale : deux branches, deux calculs, peu de marge." },
-  "alarme-portiere": { title: "L'alarme de la valise", client: "Radio de chantier · logique de contacts", radio: "Série = ET, parallèle = OU : la valise de la radio sonne si elle est armée et qu'on l'ouvre." },
+  "alarme-portiere": { title: "Le voyant « PRÊT » du banc", client: "Banc d'essai · logique de contacts", radio: "Série = ET, parallèle = OU : antenne et secteur en série, le bouton test en parallèle, et le voyant dit si le banc est prêt." },
   escalier: { title: "L'aiguille lumineuse", client: "Ta radio · façade", radio: "Trois LED en série éclairent l'aiguille du cadran : une seule résistance pour les trois." },
   "sch-deux-mains": { title: "La sécurité du banc", client: "Radio-club · banc d'essai", radio: "Le banc haute tension ne s'allume qu'avec deux boutons appuyés : un ET de contacts." },
   "sch-sonnette": { title: "L'appel de l'atelier", client: "Radio-club · installation", radio: "Un voyant qui s'allume depuis deux postes : un OU de contacts." },
@@ -76,15 +76,15 @@ export const MISSIONS_RADIO: Record<string, FilRouge> = {
   "rl-passe-bas": { title: "Le filtre à bobine", client: "Ta radio · alimentation", radio: "Une bobine en série laisse passer le continu et freine les parasites : un passe-bas RL." },
   "restauration-continu": { title: "Recentrer le signal", client: "Ta radio · entrée", radio: "Un condensateur et une diode remontent un signal alternatif au-dessus de zéro : la restauration du continu." },
   doubleur: { title: "Le doubleur de tension", client: "Radio-club · banc d'essai", radio: "Deux diodes et deux condensateurs tirent du transformateur près du double de sa crête." },
-  "anti-ronflement": { title: "Chasser le ronflement", client: "Ta radio · contrôle", radio: "Le secteur fait ronfler la radio : un filtre choisi avec des composants lus sur leur marquage." },
-  "passe-bande-rc": { title: "La bande audio", client: "Ta radio · audio", radio: "Un passe-haut puis un passe-bas RC : ne garder que la voix, ni le grave du secteur ni le sifflement." },
-  "cable-accord": { title: "Le câble qui désaccorde", client: "Ta radio · antenne", radio: "Le câble d'antenne est un condensateur caché : compte-le, ou la radio ne tombe plus sur la station." },
+  "anti-ronflement": { title: "Le petit haut-parleur qui sature", client: "Ta radio · audio", radio: "Le petit haut-parleur ne rend pas les graves : un passe-haut les écarte avant l'ampli et épargne la pile." },
+  "passe-bande-rc": { title: "Le mode « météo marine »", client: "Ta radio · audio", radio: "Un passe-haut puis un passe-bas RC : ne garder que la voix pour écouter le bulletin dans le bruit." },
+  "cable-accord": { title: "Le cadran à étalonner", client: "Ta radio · accord", radio: "Le cadran a sa propre capacité cachée : compte-la, et un condensateur d'étalonnage remet la graduation juste." },
   "reglage-volume": { title: "Le réglage de volume", client: "Ta radio · préampli", radio: "Le bouton de volume de ta radio : un potentiomètre en diviseur, borné pour ne pas saturer le préampli." },
   "capteur-lumiere": { title: "La radio qui s'allume à la nuit", client: "Ta radio · façade", radio: "Une photorésistance en diviseur donne un niveau logique franc : HAUT dans le noir, BAS à la lumière." },
   "relais-moteur": { title: "Le relais du moteur d'antenne", client: "Radio-club · antenne", radio: "Le petit interrupteur du pupitre commande un relais, le relais commande le moteur. La diode de roue libre protège tout." },
   "secours-schottky": { title: "La protection qui ne coûte rien", client: "Ta radio · alimentation", radio: "Une diode série protège contre l'inversion ; une Schottky le fait sans manger la tension du module." },
   "ecoute-casque": { title: "Écouter au casque", client: "Ta radio · écoute", radio: "L'écouteur est la charge du détecteur : haute impédance, il laisse le son passer ; 32 Ω, il l'écrase." },
-  "alarme-chaud": { title: "L'alarme de surchauffe", client: "Radio-club · émetteur", radio: "Une CTN, un relais, un buzzer : l'émetteur qui chauffe déclenche l'alarme, sans un seul transistor." },
+  "alarme-chaud": { title: "Le relais thermique", client: "Radio-club · émetteur", radio: "Une CTN, un relais, un buzzer : l'émetteur qui chauffe trop se signale tout seul." },
   "fusible-protection": { title: "Le fusible du module", client: "Ta radio · alimentation", radio: "Un fusible bien calibré tient en marche et fond au premier court-circuit. Côté +, toujours." },
   "marquages-filtre": { title: "Le filtre du kit muet", client: "Ta radio · kit", radio: "Les composants du filtre ne sont repérés que par leurs anneaux et leurs codes : lis-les, puis câble." },
   // Certification

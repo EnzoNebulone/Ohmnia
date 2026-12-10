@@ -82,7 +82,7 @@ const SOL: Record<string, (v: Variant) => P[]> = {
     return branches(G, [S], [[C(c)], [R(r), { kind: "led", color: "rouge" }]]);
   },
   "voyant-radio": (v) => branches(G, [S], [[R(ledR(v)), { kind: "led", color: "rouge" }]]),
-  "alarme-portiere": (v) => [...branches(G, [S, S], [[R(ledR(v)), { kind: "led", color: "rouge" }]]), wire([2, 0], [2, -2]), place(S, [2, -2], [4, -2]), wire([4, -2], [4, 0])],
+  "alarme-portiere": (v) => [...branches(G, [S, S], [[R(ledR(v)), { kind: "led", color: "rouge" }]]), wire([0, 0], [0, -2]), place(S, [0, -2], [4, -2]), wire([4, -2], [4, 0])],
   "roue-libre": () => branches(G, [S], [[{ kind: "bobine", henries: 0.1, ohms: 50 }], [{ ...D, flip: true }]]),
   "transfo-lampe": (v) => {
     const t: P = { kind: "transfo", a: [2, 2], b: [2, 0], secondary: v.nominal };
@@ -242,7 +242,7 @@ describe("les erreurs typiques échouent", () => {
     const bad = SOL["radio-complete"]({ ...v, p: { cible: 2 } });
     expect(fails(mi, bad, v).some((t) => t.includes("autre station passe"))).toBe(true);
   });
-  it("alarme de la valise : trois contacts en série, il faudrait couvercle et trappe ouverts", () => {
+  it("voyant PRÊT : trois contacts en série, le bouton test seul ne suffirait plus", () => {
     const v = v0("alarme-portiere");
     expect(fails(m("alarme-portiere"), branches(G, [S, S, S], [[R(ledR(v)), { kind: "led", color: "rouge" }]]), v).length).toBeGreaterThan(0);
   });

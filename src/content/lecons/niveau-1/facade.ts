@@ -1,10 +1,10 @@
-/** Section 9 · La façade : interrupteurs, relais, voyants, potentiomètres, connecteurs et marquages des composants. */
+/** Section 3 · La façade : interrupteurs, relais, voyants, potentiomètres, connecteurs et marquages des composants. */
 import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
 
 export const FACADE: Lecon[] = [
   {
-    ref: "9A",
-    section: 9,
+    ref: "3A",
+    section: 3,
     title: "Interrupteurs et relais",
     minutes: 13,
     goal: "Reconnaître les types d'interrupteurs, câbler une logique ET / OU avec des contacts, et savoir quand utiliser un relais.",
@@ -24,19 +24,18 @@ export const FACADE: Lecon[] = [
       notion("La logique des contacts", [
         "Des contacts **en série** : le courant ne passe que si **tous** sont fermés. C'est un **ET**.",
         "Des contacts **en parallèle** : il suffit d'**un** contact fermé. C'est un **OU**.",
-        "Exemple : la valise de la radio de chantier a une alarme qui doit sonner si elle est **armée** ET que le **couvercle** OU la **trappe à piles** est ouvert : l'interrupteur d'armement en série avec les deux autres mis en parallèle.",
+        "Exemple : le voyant « PRÊT » du banc d'essai s'allume si l'**antenne** est branchée ET que l'alimentation est sur **secteur**, OU si l'on appuie sur le bouton **test** du voyant : les deux premiers contacts en série, le tout en parallèle avec le bouton test.",
       ]),
-      labo("Dresse la table de vérité", "portiere", "Essaie les **8 combinaisons** des trois interrupteurs et note quand le buzzer sonne.", { but: "table" }),
-      qcm("Dans cette alarme, combien de combinaisons sur 8 font sonner le buzzer ?", ["1", "2", "3", "4"], 2,
-        "Armée ET (couvercle OU trappe) : armée avec couvercle seul, trappe seule, ou les deux. Trois cas."),
+      labo("Dresse la table de vérité", "portiere", "Essaie les **8 combinaisons** des trois contacts et note quand le voyant s'allume.", { but: "table" }),
+      qcm("Combien de combinaisons sur 8 allument le voyant « PRÊT » ?", ["3", "4", "5", "6"], 2,
+        "Bouton test appuyé : 4 cas, quel que soit le reste. Bouton relâché : seulement antenne ET secteur, 1 cas. Total : 5."),
       notion("Le va-et-vient", [
         "Pour allumer et éteindre une lampe depuis **deux endroits**, on relie deux **inverseurs** (SPDT) par deux fils : chaque inverseur peut basculer l'état de la lampe, quelle que soit la position de l'autre.",
-        "Pour un troisième endroit, on intercale un **permutateur** (un DPDT câblé en croix) entre les deux fils.",
       ]),
-      labo("Commande depuis les deux portes", "va-et-vient", "Allume et éteins la lampe depuis **chacun** des deux inverseurs.", { but: "deux" }),
+      labo("Commande depuis l'établi et la porte", "va-et-vient", "Allume et éteins la lampe depuis **chacun** des deux inverseurs.", { but: "deux" }),
       notion("Les relais", [
         "Un **relais** est un interrupteur actionné par un **électroaimant** : un petit courant dans la bobine ferme (ou ouvre) des contacts capables de commuter beaucoup plus, et parfaitement **isolés** de la commande.",
-        "Sa bobine est une inductance : elle a besoin d'une **diode de roue libre** (section 6). On trouve aussi des **relais statiques** (sans pièce mobile), silencieux et rapides, mais avec une petite chute de tension et une fuite.",
+        "Sa bobine est une inductance : elle a besoin d'une **diode de roue libre** (section 7). On trouve aussi des **relais statiques** (sans pièce mobile), silencieux et rapides, mais avec une petite chute de tension et une fuite.",
       ]),
       calcul("Un relais 5 V a une bobine de 125 Ω. Quel courant de commande demande-t-il ?", 0.04, "A",
         "I = U / R.",
@@ -53,8 +52,8 @@ export const FACADE: Lecon[] = [
     ],
   },
   {
-    ref: "9B",
-    section: 9,
+    ref: "3B",
+    section: 3,
     title: "Voyants, potentiomètres et connecteurs",
     minutes: 13,
     goal: "Calculer la résistance d'un voyant à LED, utiliser correctement potentiomètres et ajustables, et choisir un connecteur fiable.",
@@ -73,15 +72,14 @@ export const FACADE: Lecon[] = [
         "Monté en **résistance variable** (curseur relié à une extrémité), un potentiomètre peut descendre jusqu'à **0 Ω** en butée. Il faut toujours une résistance fixe en série si ce zéro est dangereux (une LED, par exemple).",
         "Leur piste est moins précise et moins stable qu'une résistance fixe : ±20 % est courant.",
       ], { schema: "potentiometre" }),
-      piege("Un ajustable ne remplace pas une résistance précise", [
-        "Pour obtenir une valeur précise et réglable, on ne prend pas un gros ajustable réglé « au milieu » : il dérive et sa résolution est mauvaise.",
-        "On met une **résistance fixe** qui fait l'essentiel, plus un **petit ajustable** en série pour la fin du réglage.",
+      piege("Façade ou intérieur ?", [
+        "Un réglage que l'auditeur doit pouvoir changer (volume, tonalité) va sur la **façade**, avec un bouton.",
+        "Un réglage qu'on fait **une fois** à la mise au point (étalonnage du cadran, seuil d'un voyant) va **à l'intérieur**, sur un ajustable réglé au tournevis : personne ne le dérègle par erreur.",
       ]),
-      exemple("Un seuil réglable de 12,7 kΩ", "Le comparateur de la radio a besoin de 12,7 kΩ réglables à ±5 %. Comment faire ?", [
-        "La plage de réglage nécessaire va de 12,1 à 13,3 kΩ environ.",
-        "Une **12 kΩ** fixe à 1 % assure le gros de la valeur.",
-        "Un ajustable de **2 kΩ** en série couvre de 12 à 14 kΩ : toute la plage voulue, avec un réglage fin.",
-        "Si l'ajustable dérive de 20 %, l'ensemble ne bouge que d'environ 2 % : la précision vient de la fixe.",
+      exemple("Volume : piste log ou linéaire ?", "Le club hésite entre un potentiomètre de volume linéaire (« B ») et logarithmique (« A »). Que donne chacun à mi-course ?", [
+        "Linéaire, à mi-course : le curseur transmet **50 %** de la tension, soit −6 dB seulement. Presque toute la plage de volume utile se joue dans le premier quart de rotation.",
+        "Logarithmique, à mi-course : environ **10 à 15 %** de la tension, soit −16 à −20 dB. La sensation de volume progresse régulièrement sur tout le tour.",
+        "L'oreille juge le volume en décibels (section 4) : pour un volume, on prend une piste **A**. Pour un réglage technique (seuil, étalonnage), une piste **B**.",
       ]),
       notion("Les connecteurs, maillons faibles", [
         "Les pannes les plus courantes ne viennent pas des composants, mais des **liaisons** : connecteurs mal sertis, oxydés, desserrés par les vibrations.",
@@ -96,14 +94,14 @@ export const FACADE: Lecon[] = [
       bilan(
         "Voyant : **R = (U − Uled) / I**, 2 à 10 mA.",
         "Potentiomètre en résistance variable : toujours une **fixe en série** si 0 Ω est dangereux.",
-        "Précision : **fixe + petit ajustable**, pas un gros ajustable seul.",
+        "Volume : piste **log (A)** ; réglage fait une fois : **ajustable** à l'intérieur.",
         "Connecteurs **détrompés** pour l'alimentation.",
       ),
     ],
   },
   {
-    ref: "9C",
-    section: 9,
+    ref: "3C",
+    section: 3,
     title: "Lire les marquages et les CMS",
     minutes: 12,
     goal: "Décoder les marquages des résistances, condensateurs et circuits intégrés sans tomber dans leurs pièges, et connaître les contraintes des composants montés en surface.",
@@ -123,9 +121,9 @@ export const FACADE: Lecon[] = [
         "Les résistances à 1 % utilisent **quatre chiffres** (« 4701 » = 4,7 kΩ) ou un code sur deux chiffres et une lettre, qui renvoie à une table.",
         "Les anneaux de couleur restent la règle sur les résistances traversantes (section 2).",
       ]),
-      notion("Le piège du code de date", [
-        "Un circuit intégré porte sa **référence**, mais aussi un **code de date**, souvent année puis semaine (« 2318 » = 18ᵉ semaine de 2023).",
-        "Parfois, ce code ressemble à s'y méprendre à une autre référence. En cas de doute, cherche la ligne qui commence par le préfixe du fabricant, et vérifie le brochage dans la fiche technique.",
+      notion("Les circuits intégrés et leur brochage", [
+        "Un circuit intégré porte une **référence** (souvent précédée du préfixe du fabricant) et parfois un code de lot ou de fabrication sur une seconde ligne.",
+        "Le marquage ne dit rien du **brochage** : la patte 1 se repère par un point ou une encoche, et la fonction de chaque patte se lit dans la **fiche technique**. Deux boîtiers identiques peuvent avoir des brochages très différents.",
       ]),
       labo("Décode les marquages", "marquage", "Trouve la bonne valeur pour **5 marquages d'affilée**.", { but: "serie" }),
       notion("Les CMS : petits, rapides, exigeants", [
@@ -143,7 +141,7 @@ export const FACADE: Lecon[] = [
         "Trois chiffres : **deux significatifs + nombre de zéros** (pF pour les condensateurs).",
         "Lettre finale = **tolérance** (J, K, M), pas un multiplicateur.",
         "**4R7, 2n2** : la lettre remplace la virgule.",
-        "Méfie-toi des **codes de date** ; les CMS souvent sans marquage : on **mesure**.",
+        "Circuits intégrés : **patte 1** et fiche technique ; les CMS souvent sans marquage : on **mesure**.",
       ),
     ],
   },

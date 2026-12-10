@@ -1,10 +1,10 @@
-/** Section 3 · Signaux : ce qui arrive dans l'antenne, et les signaux du banc de test. */
+/** Section 4 · Signaux et mesure : ce qui arrive dans l'antenne, les signaux du banc de test (et la leçon 4E sur le multimètre, dans mesure.ts). */
 import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
 
 export const SIGNAUX: Lecon[] = [
   {
-    ref: "3A",
-    section: 3,
+    ref: "4A",
+    section: 4,
     title: "La sinusoïde",
     minutes: 12,
     goal: "Décrire une sinusoïde par son amplitude, sa fréquence et sa phase, et comprendre pourquoi elle sert de signal de test universel.",
@@ -42,7 +42,7 @@ export const SIGNAUX: Lecon[] = [
       labo("Déphase de 90°", "sinus", "La trace bleue est la référence. Règle la **phase** de la trace jaune pour qu'elle soit **en avance d'un quart de période**.", { but: "phase" }),
       radio("Atelier radio : ce que capte l'antenne", [
         "Ton antenne baigne dans des dizaines de sinusoïdes à la fois : chaque station AM émet sa **porteuse**, entre 530 kHz et 1,7 MHz environ.",
-        "Ces signaux sont minuscules : quelques **millivolts**, parfois moins. Ton poste devra en choisir **un seul** (section 7) puis en extraire le son (section 8).",
+        "Ces signaux sont minuscules : quelques **millivolts**, parfois moins. Ton poste devra en choisir **un seul** (section 8) puis en extraire le son (section 9).",
       ]),
       bilan(
         "**v(t) = A·sin(2πft + φ)** : amplitude, fréquence, phase. **T = 1/f**, **ω = 2πf**.",
@@ -52,8 +52,8 @@ export const SIGNAUX: Lecon[] = [
     ],
   },
   {
-    ref: "3B",
-    section: 3,
+    ref: "4B",
+    section: 4,
     title: "Crête, efficace et décibels",
     minutes: 14,
     goal: "Passer entre valeurs crête, crête à crête et efficace, et manier les décibels de tête, y compris les dB absolus.",
@@ -83,11 +83,11 @@ export const SIGNAUX: Lecon[] = [
       calcul("Un préampli fait passer le signal de l'antenne de 2 mV à 200 mV. Quel gain, en décibels ?", 40, "dB",
         "Rapport de tensions, puis 20 log.",
         ["200 / 2 = 100.", "20 × log(100) = 20 × 2 = **40 dB**."]),
-      exemple("Les dB de tête, en partant de deux repères", "Sans calculatrice, retrouve le rapport de puissance de 1 dB à 9 dB.", [
-        "Deux repères suffisent : **3 dB ≈ ×2** et **10 dB = ×10**.",
-        "6 dB = 3 + 3 → ×4 ; 9 dB → ×8. 7 dB = 10 − 3 → ×5 ; 4 dB = 7 − 3 → ×2,5.",
-        "1 dB = 4 − 3 → ×1,25 ; 2 dB = 1 + 1 → ×1,6 ; 5 dB = 2 + 3 → ×3,2 ; 8 dB = 5 + 3 → ×6,3.",
-        "Chaque valeur est juste à quelques pour cent : largement assez pour estimer.",
+      exemple("Le budget de gain de la radio, en dB", "Le son sort du détecteur, passe le préampli (×100 en tension), le volume réglé au quart (×0,25), puis l'ampli (×20). Gain total ?", [
+        "En rapports, il faut multiplier : 100 × 0,25 × 20 = 500.",
+        "En décibels, on additionne : préampli **+40 dB**, volume **−12 dB** (20 log 0,25), ampli **+26 dB** (20 log 20).",
+        "Total : 40 − 12 + 26 = **+54 dB**, et 20 log 500 ≈ 54 dB : les deux méthodes concordent.",
+        "C'est tout l'intérêt des dB : une chaîne d'étages devient une simple addition, qu'on peut faire de tête au banc.",
       ]),
       notion("Les dB absolus", [
         "Un dB seul est un **rapport**. Pour exprimer un niveau, on fixe la référence et on l'écrit dans l'unité : **dBV** (par rapport à 1 V efficace), **dBm** (par rapport à 1 mW), **dBµV** en radio.",
@@ -106,15 +106,15 @@ export const SIGNAUX: Lecon[] = [
     ],
   },
   {
-    ref: "3C",
-    section: 3,
+    ref: "4C",
+    section: 4,
     title: "Carrés, impulsions et bruit",
     minutes: 12,
     goal: "Reconnaître les autres formes d'onde du banc de test, et décrire un carré ou une impulsion par son temps de montée et son rapport cyclique.",
     ecrans: [
       notion("Rampes, dents de scie et triangles", [
         "Une **rampe** est une tension qui monte à vitesse constante. Répétée et ramenée brusquement à zéro, elle devient une **dent de scie** ; montée puis descendue à la même vitesse, un **triangle**.",
-        "On les obtient en chargeant un condensateur avec un courant constant (section 4). Les vieux téléviseurs s'en servaient pour balayer l'écran ; les oscilloscopes, pour leur base de temps.",
+        "On les obtient en chargeant un condensateur avec un courant constant (section 5). Les vieux téléviseurs s'en servaient pour balayer l'écran ; les oscilloscopes, pour leur base de temps.",
       ], { schema: "formes" }),
       notion("Le carré et ses fronts", [
         "Un **carré** bascule entre deux niveaux. Vu de très près, aucun front n'est vertical : on mesure le **temps de montée**, entre **10 % et 90 %** de la hauteur.",
@@ -138,7 +138,7 @@ export const SIGNAUX: Lecon[] = [
         "Moyenne d'un signal 0 / V = rapport cyclique × V.",
         ["0,25 × 9 = **2,25 V**."]),
       notion("Échelons, pics et bruit", [
-        "Un **échelon** est un unique saut de niveau, comme à la mise sous tension. Un **pic** est un échelon qui retombe aussitôt : c'est ce que donne un carré passé dans un dérivateur (section 4).",
+        "Un **échelon** est un unique saut de niveau, comme à la mise sous tension. Un **pic** est un échelon qui retombe aussitôt : c'est ce que donne un carré passé dans un dérivateur (section 5).",
         "Le **bruit** est un signal aléatoire. Le plus courant, le bruit thermique des résistances, est « **blanc** » : sa puissance est la même dans chaque hertz de bande.",
         "En radio, c'est ce bruit qui fixe la limite : on ne peut pas écouter une station plus faible que le souffle de son propre récepteur.",
       ]),
@@ -157,8 +157,8 @@ export const SIGNAUX: Lecon[] = [
     ],
   },
   {
-    ref: "3D",
-    section: 3,
+    ref: "4D",
+    section: 4,
     title: "Niveaux logiques et appareils du banc",
     minutes: 11,
     goal: "Lire un niveau logique avec ses marges, et choisir le bon générateur pour tester un montage.",

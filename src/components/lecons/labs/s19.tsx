@@ -9,15 +9,15 @@ import { Scope } from "./s13";
 const Ω = formatOhms;
 const nf = (x: number, d = 2) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
 
-/** La valise de la radio de chantier : l'alarme sonne si elle est armée ET (couvercle OU trappe à piles ouverts). */
+/** Le voyant « PRÊT » du banc d'essai : allumé si (antenne ET secteur) OU bouton test. */
 export function LabPortiere({ but, onGoal }: LabProps) {
-  const [s, setS] = useState({ siege: false, g: false, d: false });
+  const [s, setS] = useState({ ant: false, sect: false, test: false });
   const [vus, setVus] = useState<string[]>(["000"]);
-  const sonne = s.siege && (s.g || s.d);
-  const flip = (k: "siege" | "g" | "d") => {
+  const pret = (s.ant && s.sect) || s.test;
+  const flip = (k: "ant" | "sect" | "test") => {
     const n = { ...s, [k]: !s[k] };
     setS(n);
-    const id = `${+n.siege}${+n.g}${+n.d}`;
+    const id = `${+n.ant}${+n.sect}${+n.test}`;
     if (!vus.includes(id)) setVus([...vus, id]);
   };
   useGoal(but === "table" ? vus.length === 8 : false, onGoal);
@@ -28,35 +28,34 @@ export function LabPortiere({ but, onGoal }: LabProps) {
         <svg viewBox="0 0 440 210" className="lv">
           <W p={[[60, 170], [60, 30], [130, 30]]} />
           <Bat a={[60, 140]} b={[60, 70]} label="9 V" labelSide={1} />
-          <W p={[[230, 30], [250, 30]]} />
-          <rect x={130} y={14} width={100} height={32} rx={6} fill={sonne ? "#4a3d10" : "#141416"} stroke={sonne ? ACC : INK} strokeWidth={2.2} />
-          <T at={[180, 36]} c={sonne ? ACC : INK} bold>{sonne ? "BIIIP !" : "buzzer"}</T>
-          <Sw a={[250, 30]} b={[330, 30]} closed={s.siege} label="armée" />
-          <W p={[[330, 30], [360, 30], [360, 70]]} />
-          <W p={[[300, 70], [420, 70]]} /><Dot at={[360, 70]} />
-          <Sw a={[300, 70]} b={[300, 150]} closed={s.g} label="couvercle" labelSide={1} />
-          <Sw a={[420, 70]} b={[420, 150]} closed={s.d} label="trappe" labelSide={-1} />
-          <W p={[[300, 150], [300, 170], [420, 170], [420, 150]]} />
-          <W p={[[60, 170], [300, 170]]} /><Gnd at={[200, 170]} />
+          <W p={[[230, 30], [260, 30], [260, 60]]} />
+          <rect x={130} y={14} width={100} height={32} rx={6} fill={pret ? "#4a3d10" : "#141416"} stroke={pret ? ACC : INK} strokeWidth={2.2} />
+          <T at={[180, 36]} c={pret ? ACC : INK} bold>{pret ? "PRÊT" : "voyant"}</T>
+          <W p={[[260, 60], [400, 60]]} /><Dot at={[260, 60]} />
+          <Sw a={[260, 60]} b={[260, 110]} closed={s.ant} label="antenne" labelSide={1} />
+          <Sw a={[260, 110]} b={[260, 160]} closed={s.sect} label="secteur" labelSide={1} />
+          <Sw a={[400, 60]} b={[400, 160]} closed={s.test} label="test" labelSide={-1} />
+          <W p={[[260, 160], [260, 170], [400, 170], [400, 160]]} />
+          <W p={[[60, 170], [260, 170]]} /><Gnd at={[160, 170]} />
         </svg>
         <table className="ltab">
-          <thead><tr><th>armée</th><th>couv.</th><th>trappe</th><th>buzzer</th></tr></thead>
+          <thead><tr><th>antenne</th><th>secteur</th><th>test</th><th>voyant</th></tr></thead>
           <tbody>{rows.map((r) => {
-            const on = r[0] === "1" && (r[1] === "1" || r[2] === "1");
-            const cur = r === `${+s.siege}${+s.g}${+s.d}`;
+            const on = (r[0] === "1" && r[1] === "1") || r[2] === "1";
+            const cur = r === `${+s.ant}${+s.sect}${+s.test}`;
             return <tr key={r} style={{ opacity: vus.includes(r) ? 1 : 0.3, outline: cur ? `1px solid ${ACC}` : undefined }}>
-              <td>{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td style={{ color: on ? ACC : MUT }}>{vus.includes(r) ? (on ? "sonne" : "—") : "?"}</td>
+              <td>{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td style={{ color: on ? ACC : MUT }}>{vus.includes(r) ? (on ? "allumé" : "—") : "?"}</td>
             </tr>;
           })}</tbody>
         </table>
       </div>
     }>
       <div className="lt">
-        <button type="button" aria-pressed={s.siege} onClick={() => flip("siege")}>Alarme armée</button>
-        <button type="button" aria-pressed={s.g} onClick={() => flip("g")}>Couvercle ouvert</button>
-        <button type="button" aria-pressed={s.d} onClick={() => flip("d")}>Trappe à piles ouverte</button>
+        <button type="button" aria-pressed={s.ant} onClick={() => flip("ant")}>Antenne branchée</button>
+        <button type="button" aria-pressed={s.sect} onClick={() => flip("sect")}>Alimentation secteur</button>
+        <button type="button" aria-pressed={s.test} onClick={() => flip("test")}>Bouton test appuyé</button>
       </div>
-      <Readouts items={[["Combinaisons essayées", `${vus.length} / 8`, vus.length === 8 ? "ok" : undefined], ["Logique", "armée ET (couvercle OU trappe)", "acc"]]} />
+      <Readouts items={[["Combinaisons essayées", `${vus.length} / 8`, vus.length === 8 ? "ok" : undefined], ["Logique", "(antenne ET secteur) OU test", "acc"]]} />
     </LabBox>
   );
 }
@@ -135,7 +134,7 @@ export function LabLED({ but, onGoal }: LabProps) {
   );
 }
 
-/** Décodage des marquages : condensateurs, résistances CMS, codes de date. */
+/** Décodage des marquages : condensateurs, résistances et inductances CMS. */
 const CODES: { m: string; type: string; options: string[]; ok: number; why: string }[] = [
   { m: "104", type: "Condensateur céramique", options: ["104 pF", "10 nF", "100 nF", "1 µF"], ok: 2, why: "10 suivi de 4 zéros : 100 000 pF = 100 nF." },
   { m: "472", type: "Résistance CMS", options: ["472 Ω", "4,7 kΩ", "47 kΩ", "4,72 Ω"], ok: 1, why: "47 suivi de 2 zéros : 4 700 Ω." },
@@ -143,7 +142,7 @@ const CODES: { m: string; type: string; options: string[]; ok: number; why: stri
   { m: "4R7", type: "Résistance CMS", options: ["4,7 Ω", "47 Ω", "4,7 kΩ", "470 Ω"], ok: 0, why: "Le R tient lieu de virgule : 4,7 Ω." },
   { m: "1002", type: "Résistance CMS 1 %", options: ["1 002 Ω", "100 Ω", "10 kΩ", "1 kΩ"], ok: 2, why: "Code à 4 chiffres : 100 suivi de 2 zéros, 10 000 Ω." },
   { m: "2R2", type: "Inductance CMS", options: ["2,2 µH", "22 µH", "2,2 mH", "2,2 nH"], ok: 0, why: "Les bobines CMS se lisent en µH : 2R2 = 2,2 µH." },
-  { m: "LM7805 · 7915", type: "Circuit intégré à 3 pattes", options: ["Un régulateur −15 V", "Un régulateur +5 V fabriqué la 15e semaine de 1979", "Deux régulateurs dans un boîtier", "Un transistor"], ok: 1, why: "La référence est 7805 (+5 V). « 7915 » est un code de date (année, semaine) qui ressemble par malchance à la référence d'un régulateur −15 V." },
+  { m: "225", type: "Condensateur céramique CMS", options: ["225 pF", "2,2 nF", "22 nF", "2,2 µF"], ok: 3, why: "22 suivi de 5 zéros : 2 200 000 pF = 2,2 µF." },
   { m: "3n3", type: "Condensateur film", options: ["3,3 nF", "33 nF", "3,3 µF", "33 pF"], ok: 0, why: "Le n tient lieu de virgule : 3n3 = 3,3 nF." },
 ];
 
@@ -178,7 +177,7 @@ export function LabMarquage({ but, onGoal }: LabProps) {
 /** La sonde ×10 et son réglage (compensation). */
 export function LabSonde({ but, onGoal }: LabProps) {
   const [cp, setCp] = useState(5e-12);
-  const rp = 9e6, rs = 1e6, cs = 100e-12;
+  const rp = 9e6, rs = 1e6, cs = 80e-12;
   const v0 = cp / (cp + cs), vInf = rs / (rp + rs);
   const tau = ((rp * rs) / (rp + rs)) * (cp + cs);
   const f = 1e3;
@@ -189,13 +188,13 @@ export function LabSonde({ but, onGoal }: LabProps) {
     const lvl = vInf + (v0 - vInf) * Math.exp(-x / tau);
     return (up ? lvl : -lvl) * 5 - 0;
   };
-  const ok = Math.abs(cp - 11.11e-12) / 11.11e-12 <= 0.04;
+  const ok = Math.abs(cp - 8.89e-12) / 8.89e-12 <= 0.04;
   useGoal(but === "compense" ? ok : false, onGoal);
   const zin = { r: rp + rs, c: (cp * cs) / (cp + cs) };
   return (
     <LabBox view={<Scope tdiv={2e-4} vdiv={0.2} labels={[ok ? "carré net : sonde compensée" : v0 > vInf ? "pointes : surcompensée" : "fronts arrondis : sous-compensée"]} traces={[{ f: sq, c: "#ffc700" }]} />}>
       <Slider label="Condensateur de la sonde Cp" value={cp} onChange={setCp} min={2e-12} max={40e-12} step={0.1e-12} unit="F" />
-      <Readouts items={[["Rp (dans la sonde)", "9 MΩ"], ["Entrée scope + câble", "1 MΩ ∥ 100 pF"], ["Rp·Cp", eng(rp * cp, "s"), ok ? "ok" : undefined], ["Rs·Cs", eng(rs * cs, "s")], ["Vu du circuit", `${eng(zin.r, "Ω")} ∥ ${eng(zin.c, "F")}`]]} />
+      <Readouts items={[["Rp (dans la sonde)", "9 MΩ"], ["Entrée scope + câble", "1 MΩ ∥ 80 pF"], ["Rp·Cp", eng(rp * cp, "s"), ok ? "ok" : undefined], ["Rs·Cs", eng(rs * cs, "s")], ["Vu du circuit", `${eng(zin.r, "Ω")} ∥ ${eng(zin.c, "F")}`]]} />
     </LabBox>
   );
 }

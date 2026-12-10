@@ -85,29 +85,30 @@ export function LabRCCarre({ but, onGoal }: LabProps) {
 
 /** L'arrêt automatique de la radio : comparateur, référence réglable, décharge de C1 dans R2. Cible : 2 minutes. */
 export function LabMinuterie({ but, onGoal }: LabProps) {
-  const [r2, setR2] = useState(1e6);
-  const [c1, setC1] = useState(10e-6);
-  const [ref, setRef] = useState(0.5);
-  const tau = r2 * c1;
-  const duree = tau * Math.log(1 / ref);
-  useGoal(but === "veille" ? near(duree, 120, 0.04) : false, onGoal);
-  const tmax = Math.max(180, duree * 1.4);
+  const [r, setR] = useState(4700);
+  const [c, setC] = useState(100e-6);
+  const [seuil, setSeuil] = useState(6);
+  const u = 9;
+  const tau = r * c;
+  const retard = tau * Math.log(u / (u - seuil));
+  useGoal(but === "anti-ploc" ? near(retard, 1.5, 0.05) : false, onGoal);
+  const tmax = Math.max(3, retard * 1.5);
   return (
     <LabBox view={
       <div className="lv2">
         <svg viewBox="0 0 420 70" className="lv">
-          <T at={[210, 26]} c={INK} bold size={16}>{`Bouton « veille » → C1 chargé à 5 V → décharge dans R2`}</T>
-          <T at={[210, 52]} c={MUT}>{`Radio allumée tant que V(C1) > Vréf = ${nf(5 * ref)} V`}</T>
+          <T at={[210, 26]} c={INK} bold size={16}>{`Allumage → C se charge vers 9 V à travers R`}</T>
+          <T at={[210, 52]} c={MUT}>{`Son coupé tant que V(C) < ${nf(seuil)} V`}</T>
         </svg>
-        <Graph h={190} x={[0, tmax]} y={[0, 5.2]} xl="temps (s)" yl="V(C1) et sortie"
-          curves={[{ f: (t) => 5 * Math.exp(-t / tau), c: "#ffc700" }, { f: (t) => (t < duree ? 5 : 0), c: "#4fd685", dash: true, n: 400 }]}
-          marks={[{ y: 5 * ref, c: "#5b8cff", label: "Vréf" }, { x: 120, c: "#ff5a4a", label: "2 min" }]} />
+        <Graph h={190} x={[0, tmax]} y={[0, 9.4]} xl="temps (s)" yl="V(C) et son"
+          curves={[{ f: (t) => u * (1 - Math.exp(-t / tau)), c: "#ffc700" }, { f: (t) => (t < retard ? 0 : 8.5), c: "#4fd685", dash: true, n: 400 }]}
+          marks={[{ y: seuil, c: "#5b8cff", label: "seuil" }, { x: 1.5, c: "#ff5a4a", label: "1,5 s" }]} />
       </div>
     }>
-      <Pick label="R2" values={[1e5, 2.2e5, 4.7e5, 1e6, 2.2e6, 3.3e6, 4.7e6, 5.6e6, 6.2e6, 6.8e6, 10e6]} value={r2} onChange={setR2} fmt={(x) => eng(x, "Ω")} />
-      <Pick label="C1" values={[1e-6, 2.2e-6, 4.7e-6, 10e-6, 22e-6, 47e-6]} value={c1} onChange={setC1} fmt={(x) => eng(x, "F")} />
-      <Slider label="Vréf / V+ (diviseur R3–R4)" value={ref} onChange={setRef} min={0.1} max={0.9} step={0.01} fmt={(x) => `${Math.round(x * 100)} %`} />
-      <Readouts items={[["τ = R2·C1", eng(tau, "s")], ["Durée HAUTE", eng(duree, "s"), near(duree, 120, 0.04) ? "ok" : "acc"], ["ln(V+/Vréf)", nf(Math.log(1 / ref), 3)]]} />
+      <Pick label="R" values={[2200, 4700, 6800, 10000, 12000, 15000, 22000, 33000, 47000]} value={r} onChange={setR} fmt={(x) => eng(x, "Ω")} />
+      <Pick label="C" values={[22e-6, 47e-6, 100e-6, 220e-6, 470e-6]} value={c} onChange={setC} fmt={(x) => eng(x, "F")} />
+      <Slider label="Seuil de l'entrée « muet »" value={seuil} onChange={setSeuil} min={3} max={8} step={0.1} fmt={(x) => `${nf(x)} V`} />
+      <Readouts items={[["τ = R·C", eng(tau, "s")], ["Retard du son", eng(retard, "s"), near(retard, 1.5, 0.05) ? "ok" : "acc"], ["ln(U / (U − Us))", nf(Math.log(u / (u - seuil)), 3)]]} />
     </LabBox>
   );
 }

@@ -127,8 +127,8 @@ describe("niveau 2", () => {
   });
   it("chaque section du niveau 2 a du cours, et les missions s'ouvrent après leur section", () => {
     const n2 = levelNodes(2);
-    expect(n2.filter((n) => n.kind === "cours").map((n) => n.ref)).toEqual(["2.1", "2.2", "2.3", "2.4", "2.5", "2.6"]);
-    expect(n2.find((n) => n.id === "mission-b-commande")!.after).toEqual(["n2-cours-1"]);
+    expect(n2.filter((n) => n.kind === "cours").map((n) => n.ref)).toEqual(Array.from({ length: 10 }, (_, i) => `2.${i + 1}`));
+    expect(n2.find((n) => n.id === "mission-b-commande")!.after).toEqual(["n2-cours-2"]);
     expect(n2.find((n) => n.id === "montage-b-m-miroir")!.after).toEqual(["n2-cours-4"]);
     for (const d of ["facile", "moyen", "difficile"]) expect(n2.filter((n) => n.difficulty === d).length).toBeGreaterThanOrEqual(3);
   });

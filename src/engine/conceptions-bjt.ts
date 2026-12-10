@@ -49,7 +49,7 @@ function gainChecks(c: Ctx, sim: ReturnType<Ctx["time"]>, gain: number, tol: num
 export const BJT_CONCEPTIONS: ConceptionMission[] = [
   // ——— 2.1 · Introduction ———
   {
-    id: "b-commande", level: 2, chapitre: 1, title: "Le bouton qui ne chauffe pas", client: "Atelier du lycée", difficulty: "facile",
+    id: "b-commande", level: 2, chapitre: 2, title: "Le bouton qui ne chauffe pas", client: "Atelier du lycée", difficulty: "facile",
     brief: (v) => `Le bouton du pupitre est minuscule : il ne supporte que 2 mA. Il doit pourtant allumer une LED rouge à ${v.min}–${v.max} mA sur la pile de ${v.volts} V. Le bouton commande la base d'un transistor NPN, la LED est dans son collecteur.`,
     specs: (v) => ["Bouton fermé : LED allumée. Ouvert : éteinte.", `LED entre ${v.min} et ${v.max} mA.`, "Le bouton ne laisse passer que 2 mA au plus.", "Émetteur à la masse, une résistance dans la base, une dans le collecteur."],
     palette: { led: ["rouge"], inter: 1, npn: 1, resistances: 2 }, need: { "led:rouge": 1, inter: 1, npn: 1 }, minR: 2,
@@ -84,7 +84,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: XP.facile,
   },
   {
-    id: "b-suiveur", level: 2, chapitre: 2, title: "Un pont qui ne s'écroule pas", client: "Club de robotique", difficulty: "facile",
+    id: "b-suiveur", level: 2, chapitre: 3, title: "Un pont qui ne s'écroule pas", client: "Club de robotique", difficulty: "facile",
     brief: (v) => `Le capteur (module de ${v.load} Ω) veut ${fV(v.target!, 1)}. Un pont seul s'écroulerait sous une charge aussi lourde : le pont fixe la tension d'une base, et un suiveur d'émetteur fournit le courant.`,
     specs: (v) => [`Tension sur le module : ${fV(v.target!, 1)} à 6 % près.`, "Le module est dans l'émetteur du transistor, le collecteur au +.", "Rappel : VE = VB − 0,6 V. Le pont vise donc la tension voulue + 0,6 V.", "La pile ne fournit pas plus de 25 % en plus du courant du module : le pont reste léger."],
     palette: { charge: true, voltmetre: true, npn: 1, resistances: 2 }, need: { npn: 1, charge: 1 }, minR: 2, logics: [() => ({})],
@@ -102,7 +102,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: XP.facile,
   },
   {
-    id: "b-source", level: 2, chapitre: 2, title: "Une LED qui ignore la pile", client: "Fabricant de lampes frontales", difficulty: "moyen",
+    id: "b-source", level: 2, chapitre: 4, title: "Une LED qui ignore la pile", client: "Fabricant de lampes frontales", difficulty: "moyen",
     brief: (v) => `La lampe frontale doit garder la même lumière que la pile soit neuve ou fatiguée. Fais passer ${v.min}–${v.max} mA dans la LED blanche avec une source de courant à transistor, et que le courant ne bouge presque pas si la pile monte de 3 V.`,
     specs: (v) => [`LED entre ${v.min} et ${v.max} mA, sur ${v.volts} V.`, `Sur ${v.volts + 3} V, le courant de la LED varie de moins de 10 %.`, "La LED est dans le collecteur ; IC ≈ (VB − 0,6) / RE.", "Pour que VB ne dépende pas de la pile, une zener la fixe."],
     palette: { led: ["blanc"], npn: 1, zener: 1, resistances: 3 }, need: { "led:blanc": 1, npn: 1 }, minR: 2, range: true,
@@ -118,7 +118,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "b-ec", level: 2, chapitre: 2, title: "Préampli de micro", client: "Radio associative", difficulty: "moyen",
+    id: "b-ec", level: 2, chapitre: 5, title: "Préampli de micro", client: "Radio associative", difficulty: "moyen",
     brief: (v) => `Le micro donne ${fV(v.p!.vin)} crête. Il faut un gain de ${v.p!.gain} avec un seul transistor en émetteur commun, sur la pile de ${v.volts} V. Le micro passe par un condensateur de liaison, qui bloque le continu.`,
     specs: (v) => [`Gain mesuré à l'oscilloscope : ${v.p!.gain} à 20 % près (G ≈ RC / RE).`, "Sortie non écrêtée : collecteur au repos vers le milieu de sa plage.", "Pont de base raide (environ 10 fois le courant de base).", "Oscilloscope : pointe sur le collecteur, pince à la masse."],
     palette: { secteur: ampSource("Micro"), piles: 1, npn: 1, resistances: 4, condensateur: 1, oscillo: 1 },
@@ -153,7 +153,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
   },
   // ——— 2.3 · Ebers et Moll ———
   {
-    id: "b-ec-stable", level: 2, chapitre: 3, title: "Un gain qui ne dépend pas du transistor", client: "Fabricant d'interphones", difficulty: "difficile",
+    id: "b-ec-stable", level: 2, chapitre: 5, title: "Un gain qui ne dépend pas du transistor", client: "Fabricant d'interphones", difficulty: "difficile",
     brief: (v) => `En série, les transistors livrés ont un β entre 50 et 300. L'ampli doit donner un gain de ${v.p!.gain} avec n'importe lequel. Pas de condensateur de découplage sur l'émetteur : RE reste dans le circuit et stabilise tout.`,
     specs: (v) => [`Gain ${v.p!.gain} à 15 % près avec β = 50 comme avec β = 300.`, "G = RC / (RE + re), avec re = 25 mV / IC : garde RE grand devant re.", "Pont de base raide : son courant ≥ 10 × IB pour β = 50.", "Oscilloscope sur le collecteur."],
     palette: { secteur: ampSource("Micro"), piles: 1, npn: 1, resistances: 4, condensateur: 1, oscillo: 1 },
@@ -178,7 +178,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
   },
   // ——— 2.4 · Blocs d'amplification ———
   {
-    id: "b-darlington", level: 2, chapitre: 4, title: "Un moteur au bout d'un fil fin", client: "Maquettiste ferroviaire", difficulty: "moyen",
+    id: "b-darlington", level: 2, chapitre: 7, title: "Un moteur au bout d'un fil fin", client: "Maquettiste ferroviaire", difficulty: "moyen",
     brief: (v) => `Le moteur (${v.volts} V · 3 W) doit être commandé par un contact qui ne fournit que ${fr(v.p!.ib, 1)} mA. Un seul transistor ne suffit pas : multiplie les gains.`,
     specs: (v) => ["Interrupteur fermé : le moteur tourne. Ouvert : arrêté.", `L'interrupteur porte ${fr(v.p!.ib, 1)} mA au plus.`, "Darlington : l'émetteur du premier transistor attaque la base du second, collecteurs reliés."],
     palette: { moteur: 1, inter: 1, npn: 2, resistances: 1 }, need: { moteur: 1, inter: 1, npn: 2 }, minR: 1,
@@ -193,7 +193,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "b-pushpull", level: 2, chapitre: 4, title: "Étage de sortie audio", client: "Fablab musique", difficulty: "difficile",
+    id: "b-pushpull", level: 2, chapitre: 7, title: "Étage de sortie audio", client: "Fablab musique", difficulty: "difficile",
     brief: (v) => `Le haut-parleur (module de ${v.load} Ω) doit recevoir le signal de ${fV(v.p!.vin)} crête sans déformation. Alimentation symétrique : deux piles de ${v.volts} V, le point milieu est la masse. Un NPN pousse, un PNP tire.`,
     specs: (v) => ["Le signal passe dans le haut-parleur (au moins 50 % de l'amplitude).", "Sans distorsion de croisement : au moins 90 % de l'amplitude d'entrée.", "Deux diodes pré-polarisent les bases ; deux résistances les alimentent depuis +V et −V.", `Oscilloscope aux bornes du haut-parleur. Entrée : ${fV(v.p!.vin)} crête.`],
     palette: { secteur: ampSource("Signal"), piles: 2, npn: 1, pnp: 1, diode: 2, resistances: 2, charge: true, oscillo: 1 },
@@ -230,7 +230,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
   },
   // ——— 2.6 · Circuits typiques ———
   {
-    id: "b-regul", level: 2, chapitre: 6, title: "Alimentation régulée à ballast", client: "Atelier radio", difficulty: "moyen",
+    id: "b-regul", level: 2, chapitre: 9, title: "Alimentation régulée à ballast", client: "Atelier radio", difficulty: "moyen",
     brief: (v) => `Le module (${v.load} Ω) veut ${fV(v.target!, 1)} stables, même si la pile de ${v.volts} V monte à ${v.volts + 3} V. Une zener fixe la base d'un transistor ballast ; la sortie est sur l'émetteur.`,
     specs: (v) => [`Sortie : ${fV(v.target!, 1)} à 6 % près (VS ≈ VZ − 0,7 V).`, `Pile à ${v.volts + 3} V : la sortie varie de moins de 3 %.`, "Une résistance alimente la zener depuis le + ; le collecteur du ballast est au +."],
     palette: { charge: true, voltmetre: true, npn: 1, zener: 1, resistances: 2 }, need: { npn: 1, zener: 1, charge: 1 }, minR: 1, logics: [() => ({})],

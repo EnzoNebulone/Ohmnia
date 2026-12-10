@@ -27,7 +27,7 @@ const ammeter = (c: MontageCtx, lo: number, hi: number) => c.log.some((m) => m.m
 
 export const MONTAGES_BJT: Montage[] = [
   {
-    id: "b-m-inter", level: 2, chapitre: 1, difficulty: "facile",
+    id: "b-m-inter", level: 2, chapitre: 2, difficulty: "facile",
     title: "Premier transistor sur la breadboard", client: "Atelier du lycée",
     brief: "Un NPN commande une LED rouge : la LED et sa résistance vont du rail + au collecteur, l'émetteur au rail −, et une résistance amène 2 mA au plus dans la base. Puis mesure VCE : un transistor saturé n'a presque plus de tension entre collecteur et émetteur.",
     tips: [
@@ -78,7 +78,7 @@ export const MONTAGES_BJT: Montage[] = [
     xpPerStar: 70,
   },
   {
-    id: "b-m-suiveur", level: 2, chapitre: 2, difficulty: "moyen",
+    id: "b-m-suiveur", level: 2, chapitre: 3, difficulty: "moyen",
     title: "Le suiveur d'émetteur", client: "Club de robotique",
     brief: "Un pont de deux résistances fixe la base d'un NPN, collecteur au rail +, et 1 kΩ va de l'émetteur au rail −. Mesure la tension de la base puis celle de l'émetteur (par rapport au rail −) : l'émetteur suit la base, 0,6 V plus bas.",
     tips: [
@@ -103,7 +103,7 @@ export const MONTAGES_BJT: Montage[] = [
     xpPerStar: 70,
   },
   {
-    id: "b-m-source", level: 2, chapitre: 2, difficulty: "difficile",
+    id: "b-m-source", level: 2, chapitre: 4, difficulty: "difficile",
     title: "Une source de courant pour LED", client: "Fabricant de lampes frontales",
     brief: "Fais passer 9 à 11 mA dans une LED avec une source de courant : un pont fixe la base, une résistance d'émetteur fixe le courant, la LED est dans le collecteur. Vérifie le courant à l'ampèremètre, en série avec la LED.",
     tips: [
@@ -127,7 +127,7 @@ export const MONTAGES_BJT: Montage[] = [
     xpPerStar: 100,
   },
   {
-    id: "b-m-darlington", level: 2, chapitre: 4, difficulty: "moyen",
+    id: "b-m-darlington", level: 2, chapitre: 7, difficulty: "moyen",
     title: "Le Darlington", client: "Capteur tactile du fablab",
     brief: "La commande ne passe que par 470 kΩ : 18 µA à peine. Un seul transistor n'allumerait la LED que faiblement. Monte deux NPN en Darlington pour qu'elle reçoive au moins 10 mA.",
     tips: [

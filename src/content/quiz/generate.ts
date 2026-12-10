@@ -2,7 +2,7 @@
  * Questions de calcul générées à la volée : les valeurs changent à chaque essai,
  * il faut refaire le calcul plutôt que de se souvenir de la réponse.
  */
-import { OLD_TO_SECTION, type QuizQuestion } from "../niveau-1/cours";
+import { OLD_TO_SECTION, SECTION_V44, type QuizQuestion } from "../niveau-1/cours";
 
 type Rnd = () => number;
 type Gen = (rnd: Rnd) => QuizQuestion;
@@ -142,38 +142,65 @@ const RAW: Record<number, Record<number, Gen[]>> = {
   2: {
     1: [
       (r) => {
-        const beta = pick(r, [80, 100, 150, 200]), ib = pick(r, [10, 20, 50, 100]);
+        const beta = pick(r, [120, 180, 250, 400]), ib = pick(r, [10, 20, 40, 50]);
         const ic = (beta * ib) / 1e6;
-        return numQ(1, `Transistor non saturé, β = ${beta}, IB = ${ib} µA. Courant de collecteur ?`, ic, "A", [ib / beta / 1e6, (beta + ib) / 1e6], `IC = β × IB = ${beta} × ${ib} µA = ${si(ic, "A")}.`);
+        return numQ(1, `Transistor en régime actif, β = ${beta}, IB = ${ib} µA. Courant de collecteur ?`, ic, "A", [ib / beta / 1e6, (beta + ib) / 1e6], `IC = β × IB = ${beta} × ${ib} µA = ${si(ic, "A")}.`);
       },
     ],
     2: [
       (r) => {
-        const vb = pick(r, [2, 3.3, 5, 6.6]), re = pick(r, [220, 470, 1000]);
-        const ic = (vb - 0.6) / re;
-        return numQ(2, `Source de courant : base à ${num(vb)} V, RE = ${si(re, "Ω")}. Courant de collecteur ?`, ic, "A", [vb / re, (vb + 0.6) / re], `IC ≈ (VB − 0,6) / RE = ${num(vb - 0.6)} / ${num(re)} = ${si(ic, "A")}.`);
-      },
-      (r) => {
-        const rc = pick(r, [2200, 4700, 10000]), re = pick(r, [220, 470, 1000]);
-        return numQ(2, `Émetteur commun, RC = ${si(rc, "Ω")}, RE = ${si(re, "Ω")}. Gain en tension (valeur absolue) ?`, rc / re, "", [re / rc, rc + re], `G ≈ RC / RE = ${num(rc)} / ${num(re)} = ${num(rc / re)} (et la sortie est inversée).`);
+        const v = pick(r, [5, 9, 12]), rl = pick(r, [150, 240, 400]), cmd = pick(r, [3.3, 5]);
+        const ic = v / rl, rb = (cmd - 0.65) / (ic / 10);
+        return numQ(2, `Un transistor commute une bobine de ${si(rl, "Ω")} sous ${num(v)} V, depuis une commande de ${num(cmd)} V. Résistance de base pour IB = IC / 10 ?`, rb, "Ω", [cmd / (ic / 10), (cmd - 0.65) / ic], `IC = ${si(ic, "A")}, IB = ${si(ic / 10, "A")}, RB = (${num(cmd)} − 0,65) / IB = ${si(rb, "Ω")}.`);
       },
     ],
     3: [
       (r) => {
-        const ic = pick(r, [0.5, 1, 2, 5, 10]);
-        return numQ(3, `Résistance d'émetteur intrinsèque re à IC = ${num(ic)} mA ?`, 25 / ic, "Ω", [25 * ic, ic / 25], `re = 25 mV / IC = 25 / ${num(ic)} = ${num(25 / ic)} Ω.`);
+        const beta = pick(r, [100, 200, 300]), re = pick(r, [1000, 2200, 4700]);
+        return numQ(3, `Suiveur d'émetteur, β = ${beta}, RE = ${si(re, "Ω")}. Impédance vue depuis la base ?`, (beta + 1) * re, "Ω", [re, re / (beta + 1)], `Zin ≈ (β + 1) × RE = ${beta + 1} × ${si(re, "Ω")} = ${si((beta + 1) * re, "Ω")}.`);
       },
     ],
     4: [
       (r) => {
-        const b1 = pick(r, [50, 80, 100]), b2 = pick(r, [40, 100, 150]);
-        return numQ(4, `Darlington : β1 = ${b1}, β2 = ${b2}. Gain en courant total ?`, b1 * b2, "", [b1 + b2, b2 / b1], `β ≈ β1 × β2 = ${b1 * b2}.`);
+        const vb = pick(r, [1.3, 2.65, 3.3, 5]), re = pick(r, [68, 220, 470, 1000]);
+        const ic = (vb - 0.65) / re;
+        return numQ(4, `Source de courant : base à ${num(vb)} V, RE = ${si(re, "Ω")}. Courant dans la charge ?`, ic, "A", [vb / re, (vb + 0.65) / re], `I ≈ (VB − 0,65) / RE = ${num(vb - 0.65)} / ${num(re)} = ${si(ic, "A")}.`);
+      },
+    ],
+    5: [
+      (r) => {
+        const rc = pick(r, [3300, 4700, 5600, 10000]), re = pick(r, [150, 220, 270, 470]);
+        const g = rc / (re + 25);
+        return numQ(5, `Émetteur commun à IC = 1 mA, RC = ${si(rc, "Ω")}, RE = ${si(re, "Ω")}. Gain en valeur absolue (re compris) ?`, g, "", [rc / 25, re / rc], `|G| = RC / (RE + re) = ${num(rc)} / ${num(re + 25)} = ${num(g)}.`);
+      },
+      (r) => {
+        const ic = pick(r, [0.5, 1, 2, 5, 10]);
+        return numQ(5, `Résistance d'émetteur interne re à IC = ${num(ic)} mA ?`, 25 / ic, "Ω", [25 * ic, ic / 25], `re = 25 mV / IC = 25 / ${num(ic)} = ${num(25 / ic)} Ω.`);
       },
     ],
     6: [
       (r) => {
-        const vz = pick(r, [5.1, 6.2, 9.1, 12]);
-        return numQ(6, `Régulateur zener + ballast NPN, zener de ${num(vz)} V. Tension de sortie ?`, vz - 0.6, "V", [vz + 0.6, vz], `VS ≈ VZ − 0,6 V = ${num(vz - 0.6)} V.`);
+        const rc = pick(r, [4700, 10000, 15000]), ic = pick(r, [0.25, 0.5, 1]);
+        const re = 25 / ic, g = rc / (2 * re);
+        return numQ(6, `Paire différentielle sans résistance d'émetteur, ${num(ic)} mA par transistor, RC = ${si(rc, "Ω")}. Gain différentiel en sortie simple ?`, g, "", [rc / re, rc / (4 * re)], `re = ${num(re)} Ω ; Gdiff = RC / (2 re) = ${num(g)}.`);
+      },
+    ],
+    7: [
+      (r) => {
+        const b1 = pick(r, [80, 100, 150]), b2 = pick(r, [40, 60, 100]);
+        return numQ(7, `Darlington : β1 = ${b1}, β2 = ${b2}. Gain en courant total ?`, b1 * b2, "", [b1 + b2, b2 / b1], `β ≈ β1 × β2 = ${b1 * b2}.`);
+      },
+    ],
+    8: [
+      (r) => {
+        const rf = pick(r, [10000, 22000, 27000, 47000]), rg = pick(r, [1000, 2200]);
+        return numQ(8, `Ampli bouclé : Rf = ${si(rf, "Ω")}, Rg = ${si(rg, "Ω")}. Gain bouclé ?`, 1 + rf / rg, "", [rf / rg, rg / rf], `G = 1 + Rf / Rg = ${num(1 + rf / rg)}.`);
+      },
+    ],
+    9: [
+      (r) => {
+        const vz = pick(r, [5.6, 6.8, 9.1, 12]);
+        return numQ(9, `Régulateur zener + ballast NPN, zener de ${num(vz)} V. Tension de sortie ?`, vz - 0.65, "V", [vz + 0.65, vz], `Vs ≈ VZ − 0,65 V = ${num(vz - 0.65)} V.`);
       },
     ],
   },
@@ -303,7 +330,7 @@ const RAW: Record<number, Record<number, Gen[]>> = {
 function bySection(gens: Record<number, Gen[]>): Record<number, Gen[]> {
   const out: Record<number, Gen[]> = {};
   for (const [old, list] of Object.entries(gens)) {
-    const sec = OLD_TO_SECTION[Number(old)];
+    const sec = SECTION_V44[OLD_TO_SECTION[Number(old)]];
     (out[sec] ??= []).push(...list.map((g): Gen => (r) => ({ ...g(r), chapitre: sec })));
   }
   return out;

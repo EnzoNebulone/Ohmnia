@@ -1,9 +1,9 @@
-/** Section 6 · Diodes : l'alimentation secteur, la référence zener et le détecteur de la radio. */
+/** Section 6 · Diodes et alimentation (avec la leçon 6A sur le transformateur), plus la leçon 7C : couper une bobine. */
 import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
 
 export const DIODES: Lecon[] = [
   {
-    ref: "6A",
+    ref: "6B",
     section: 6,
     title: "La diode, clapet anti-retour",
     minutes: 12,
@@ -48,7 +48,7 @@ export const DIODES: Lecon[] = [
     ],
   },
   {
-    ref: "6B",
+    ref: "6C",
     section: 6,
     title: "Redresser et lisser",
     minutes: 14,
@@ -68,7 +68,7 @@ export const DIODES: Lecon[] = [
         "La sortie présente alors une petite **ondulation** en dents de scie. En pratique, on vise une ondulation de quelques pour cent de la tension continue.",
       ], { schema: "lissage" }),
       exemple("Estimer l'ondulation", "Comment trouver l'ondulation crête à crête ΔU pour un courant de charge I ?", [
-        "Entre deux recharges, le condensateur fournit seul le courant I. Sa tension baisse à la vitesse I/C (on l'a vu en section 4).",
+        "Entre deux recharges, le condensateur fournit seul le courant I. Sa tension baisse à la vitesse I/C (on l'a vu en section 5).",
         "En double alternance sur le secteur 50 Hz, les recharges reviennent toutes les **10 ms** (100 fois par seconde). En simple alternance, toutes les 20 ms.",
         "Si l'ondulation est petite, le condensateur se vide pendant presque toute cette durée : **ΔU ≈ I / (f_recharge × C)**.",
         "Cette estimation est un peu pessimiste, ce qui joue en faveur de la sécurité.",
@@ -99,7 +99,7 @@ export const DIODES: Lecon[] = [
     ],
   },
   {
-    ref: "6C",
+    ref: "6D",
     section: 6,
     title: "Ponts, doubleurs et régulateurs",
     minutes: 12,
@@ -145,7 +145,7 @@ export const DIODES: Lecon[] = [
     ],
   },
   {
-    ref: "6D",
+    ref: "6E",
     section: 6,
     title: "La zener et la résistance dynamique",
     minutes: 13,
@@ -188,28 +188,28 @@ export const DIODES: Lecon[] = [
     ],
   },
   {
-    ref: "6E",
+    ref: "6F",
     section: 6,
     title: "La diode au service du signal",
     minutes: 14,
     goal: "Utiliser des diodes pour combiner deux alimentations, écrêter, limiter, restaurer le continu et détecter l'enveloppe d'un signal.",
     ecrans: [
-      notion("Le OU à diodes : la pile de secours", [
-        "Deux sources reliées chacune par une diode à la même charge : c'est la **plus haute** qui alimente, l'autre est bloquée. Aucune ne débite dans l'autre.",
-        "Ta radio peut ainsi fonctionner sur secteur (alimentation à 10 V) et basculer seule sur la pile (9 V) quand on la débranche.",
-        "Avec des **Schottky**, on perd moins de tension dans les diodes : précieux sur une pile.",
+      notion("Pile ou secteur, sans inverseur", [
+        "Ta radio a deux entrées d'alimentation : l'adaptateur secteur (10 V) et la pile (9 V). Relie chacune par une diode au même rail : la **plus haute** alimente la radio, l'autre diode est bloquée.",
+        "Adaptateur débranché : le rail retombe, la diode de la pile conduit, et la radio continue de jouer sans coupure. Aucune source ne débite dans l'autre : la pile ne « recharge » jamais rien.",
+        "Chaque diode coûte sa chute : avec des **Schottky** (0,3 V au lieu de 0,7 V), la pile garde plus de marge avant le décrochage.",
       ]),
-      calcul("Une pile de sauvegarde de 220 mAh garde l'horloge de la radio, qui consomme 2 µA. Autonomie théorique, en heures ?", 0.22 / 2e-6, "h",
-        "Capacité / courant.",
-        ["0,22 / 0,000002 = **110 000 h**, plus de 12 ans : c'est la fuite propre de la pile qui limitera."]),
+      calcul("Sur pile, la radio décroche sous 7 V au rail. La pile usée descend à 7,5 V. Avec une diode silicium (0,7 V) puis une Schottky (0,3 V), combien de volts de marge reste-t-il avec la Schottky ?", 7.5 - 0.3 - 7, "V",
+        "Rail = pile − chute de la diode ; marge = rail − 7 V.",
+        ["Silicium : 7,5 − 0,7 = 6,8 V, la radio a déjà décroché.", "Schottky : 7,5 − 0,3 = 7,2 V, soit **0,2 V** de marge : la Schottky fait gagner des heures d'écoute."], { tol: 0.05 }),
       notion("L'écrêteur", [
         "Une diode reliée à une tension de référence **coupe** tout ce qui dépasse cette référence plus 0,6 V. Le reste du signal passe inchangé (à travers une résistance série).",
         "Deux diodes tête-bêche vers la masse forment un **limiteur** à ±0,6 V : elles protègent une entrée sensible contre les surtensions.",
       ]),
       labo("Compare les écrêteurs", "ecreteur", "Essaie **les quatre** montages sur un triangle de grande amplitude, et compare les sorties.", { but: "tous" }),
-      piege("Une référence molle écrête mal", [
-        "Si la référence vient d'un pont diviseur à forte résistance, le courant d'écrêtage la fait **monter** : la coupure s'arrondit et glisse.",
-        "Remèdes : un pont plus raide, ou un **condensateur** de découplage sur la référence pour qu'elle tienne pendant les crêtes.",
+      piege("La résistance série n'est pas décorative", [
+        "Sans résistance devant elles, les diodes d'un écrêteur court-circuitent la source dès qu'elles conduisent : un courant énorme, une diode qui grille, une source qui souffre.",
+        "C'est la résistance série qui encaisse la différence entre le signal et le niveau d'écrêtage. Dimensionne-la avec le **pire** signal possible, pas le signal normal.",
       ]),
       exemple("Protéger l'entrée de l'ampli", "L'entrée de l'ampli de la radio ne doit jamais dépasser ±1 V. Le signal peut, par accident, atteindre ±12 V. Que faire ?", [
         "Une résistance série de 1 kΩ limite le courant de défaut : (12 − 0,6) / 1 000 ≈ 11 mA au pire.",
@@ -229,10 +229,10 @@ export const DIODES: Lecon[] = [
         "La tension directe baisse d'environ 2 mV par degré : 50 °C × 2 mV = 0,1 V de moins. On s'en sert comme thermomètre."),
       radio("Module « Détecteur »", [
         "La diode de ta radio est un **détecteur d'enveloppe** : elle garde les alternances d'un côté, le condensateur suit les crêtes, et il reste le son.",
-        "Ce module et l'alimentation forment le module de la section 6. Le choix exact de R et C viendra en section 8, quand tu connaîtras la porteuse.",
+        "Ce module et l'alimentation forment le module de la section 6. Le choix exact de R et C viendra en section 9, quand tu connaîtras la porteuse.",
       ]),
       bilan(
-        "**OU à diodes** : la plus haute source alimente ; idéal pour une pile de secours.",
+        "**OU à diodes** : la plus haute source alimente ; la radio passe du secteur à la pile sans coupure.",
         "**Écrêteur** et **limiteur** : couper ce qui dépasse ; une référence molle écrête mal.",
         "**Restauration de continu** : recaler un signal sur la masse.",
         "**Détecteur d'enveloppe** : diode + RC, le cœur du récepteur AM.",
@@ -240,8 +240,8 @@ export const DIODES: Lecon[] = [
     ],
   },
   {
-    ref: "6F",
-    section: 6,
+    ref: "7C",
+    section: 7,
     title: "Couper une bobine sans étincelle",
     minutes: 11,
     goal: "Comprendre la surtension à l'ouverture d'une bobine et la neutraliser avec une diode de roue libre, une résistance ou un réseau RC.",

@@ -23,20 +23,26 @@ export type Bloc =
  */
 export const CHAPITRES = [
   "Démarrer : la radio et le schéma",
-  "Tension, courant, résistance",
-  "Signaux",
+  "Courant continu : tension, courant, résistance",
+  "La façade : commandes, voyants et marquages",
+  "Signaux et appareils de mesure",
   "Condensateurs et temps",
-  "Bobines et transformateurs",
-  "Diodes : alimentation et détection",
-  "Fréquence : impédance et filtres",
+  "Alimenter la radio : transformateur et diodes",
+  "Bobines : la self d'antenne",
+  "Fréquence : impédance, filtres et résonance",
   "Le récepteur AM",
-  "La façade : commandes et composants",
   "Mesurer et dépanner",
 ];
 
 /**
+ * v4.44 : le niveau 1 est rangé par module de la radio. Index = section d'avant (v3.0 à v4.43),
+ * valeur = section actuelle. Sert aux quiz (rangés dans l'ancien ordre) et à reprendre une progression.
+ */
+export const SECTION_V44 = [0, 1, 2, 4, 5, 7, 6, 8, 9, 3, 10];
+
+/**
  * v3.0 : les 15 chapitres de la v2.2 sont rangés dans les 10 sections du niveau.
- * Index = ancien numéro de chapitre, valeur = section (1.x).
+ * Index = ancien numéro de chapitre, valeur = section d'avant la v4.44 (voir SECTION_V44).
  */
 export const OLD_TO_SECTION = [0, 2, 1, 1, 2, 2, 2, 10, 3, 3, 4, 5, 6, 7, 8, 2];
 
@@ -78,7 +84,7 @@ const QUIZ_BASE: QuizQuestion[] = [
   { chapitre: 1, question: "Alimentation 5 V, LED rouge (Uf = 2 V), 10 mA visés. Quelle résistance ?", options: ["200 Ω", "500 Ω", "300 Ω", "3 kΩ"], answer: 2, explain: "R = (5 − 2) / 0,01 = 300 Ω." },
 ];
 
-const sq = (q: QuizQuestion): QuizQuestion => ({ ...q, chapitre: OLD_TO_SECTION[q.chapitre] });
+const sq = (q: QuizQuestion): QuizQuestion => ({ ...q, chapitre: SECTION_V44[OLD_TO_SECTION[q.chapitre]] });
 
 /**
  * Chaque fiche du niveau 1 est une leçon interactive.

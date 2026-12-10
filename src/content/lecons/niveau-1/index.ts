@@ -11,10 +11,13 @@ import { RECEPTEUR } from "./recepteur";
 import { FACADE } from "./facade";
 import { MESURE } from "./mesure";
 
-export const LECONS_1: Lecon[] = [...DEMARRER, ...CIRCUITS, ...SIGNAUX, ...CONDENSATEURS, ...BOBINES, ...DIODES, ...FREQUENCE, ...RECEPTEUR, ...FACADE, ...MESURE];
+/** Ordre de lecture : par section, puis par lettre (« 4E » après « 4D »). Les fichiers sont rangés par sujet. */
+const rang = (l: Lecon) => l.section * 100 + l.ref.charCodeAt(l.ref.length - 1);
+export const LECONS_1: Lecon[] = [...DEMARRER, ...CIRCUITS, ...SIGNAUX, ...CONDENSATEURS, ...BOBINES, ...DIODES, ...FREQUENCE, ...RECEPTEUR, ...FACADE, ...MESURE].sort((a, b) => rang(a) - rang(b));
 
 /**
  * v4.42 : les leçons d'avant (une par ancien découpage) et celles qui les remplacent.
+ * Les repères de « vers » sont ceux de la v4.43 (voir LECONS_1_V43 pour la suite).
  * Sert à reprendre une progression enregistrée : chaque nouvelle leçon hérite des étoiles
  * des anciennes leçons dont elle reprend le sujet.
  */
@@ -63,4 +66,59 @@ export const LECONS_1_V42: { ref: string; section: number; vers: string[] }[] = 
   { ref: "1.9.3", section: 9, vers: ["9B"] },
   { ref: "1.10", section: 10, vers: ["9C"] },
   { ref: "1.10 B", section: 10, vers: ["10B", "10C"] },
+];
+
+/**
+ * v4.44 : le niveau 1 est réorganisé par module de la radio (la façade passe en section 3,
+ * le multimètre rejoint les signaux, le transformateur l'alimentation…). Ancien repère → nouveau,
+ * dans l'ordre de lecture d'avant : la position i d'une ancienne fiche lue est LECONS_1_V43[i].
+ */
+export const LECONS_1_V43: [string, string][] = [
+  ["1A", "1A"],
+  ["1B", "1B"],
+  ["2A", "2A"],
+  ["2B", "2B"],
+  ["2C", "2C"],
+  ["2D", "2D"],
+  ["2E", "2E"],
+  ["2F", "2F"],
+  ["2G", "2G"],
+  ["2H", "2H"],
+  ["2I", "2I"],
+  ["3A", "4A"],
+  ["3B", "4B"],
+  ["3C", "4C"],
+  ["3D", "4D"],
+  ["4A", "5A"],
+  ["4B", "5B"],
+  ["4C", "5C"],
+  ["4D", "5D"],
+  ["4E", "5E"],
+  ["4F", "5F"],
+  ["5A", "7A"],
+  ["5B", "7B"],
+  ["5C", "6A"],
+  ["6A", "6B"],
+  ["6B", "6C"],
+  ["6C", "6D"],
+  ["6D", "6E"],
+  ["6E", "6F"],
+  ["6F", "7C"],
+  ["7A", "8A"],
+  ["7B", "8B"],
+  ["7C", "8C"],
+  ["7D", "8D"],
+  ["7E", "8E"],
+  ["7F", "8F"],
+  ["7G", "8G"],
+  ["7H", "8H"],
+  ["8A", "9A"],
+  ["8B", "9B"],
+  ["8C", "9C"],
+  ["9A", "3A"],
+  ["9B", "3B"],
+  ["9C", "3C"],
+  ["10A", "4E"],
+  ["10B", "10A"],
+  ["10C", "10B"],
 ];

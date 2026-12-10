@@ -53,7 +53,8 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     expect(p.acquis).toEqual([2]);
     // v4.2 : les positions lues correspondaient aux anciennes fiches, elles repartent de zéro.
     expect(p.read).toEqual([]);
-    expect(p.quizPassed).toEqual([2, 3]);
+    // v4.44 : l'ancienne section 3 (signaux) est devenue la section 4.
+    expect(p.quizPassed).toEqual([2, 4]);
     expect(chapterDone(p, 1, 2)).toBe(true);
     expect(chapterDone(p, 1, 3)).toBe(false);
     // L'ancien niveau 2 disparaît, la certification du niveau 1 reste.
@@ -71,8 +72,40 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     expect(p.coursV).toBe(COURS_V);
     expect(p.acquis).toContain(1);
     expect(p.acquis).not.toContain(2);
-    expect(p.lecons).toEqual({ "1A": 2, "1B": 3, "6D": 3 });
-    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1B", "6D"]);
+    // La zener (6D en v4.43) est devenue 6E en v4.44.
+    expect(p.lecons).toEqual({ "1A": 2, "1B": 3, "6E": 3 });
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1B", "6E"]);
     expect(Object.keys(p.erreurs ?? {})).toEqual(["defi:x"]);
+  });
+
+  it("v4.44 : une progression rangée dans l'ancien ordre suit ses leçons dans le nouveau", () => {
+    // Anciennes positions : 41 = 9A (interrupteurs), 44 = 10A (multimètre), 21 = 5A (bobine).
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 43, read: [0, 41, 44, 21], acquis: [1, 9], quizPassed: [3, 9], lecons: { "9A": 3, "10A": 2, "5C": 1 },
+      erreurs: { "lecon:9A#2": { n: 1 } as never, "defi:x": { n: 1 } as never }, revision: { boxes: { "lecon:10C#1": { b: 1, due: "2026-12-10" } }, jours: {} },
+      bosses: { "1.9": { date: "2026-12-09", best: 60, lives: 2, wins: 1 }, "2.3": { date: "2026-12-09", best: 60, lives: 2, wins: 1 } },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "3A", "4E", "7A"]);
+    expect(p.lecons).toEqual({ "3A": 3, "4E": 2, "6A": 1 });
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["defi:x", "lecon:3A#2"]);
+    expect(Object.keys(p.revision?.boxes ?? {})).toEqual(["lecon:10B#1"]);
+    expect(p.acquis).toEqual([1, 3]);
+    expect(p.quizPassed).toEqual([3, 4]);
+    // Le boss 2.3 de l'ancien niveau 2 suit, lui, la refonte du niveau 2 (v4.45) : section 5.
+    expect(Object.keys(p.bosses ?? {}).sort()).toEqual(["1.3", "2.5"]);
+    // Une progression déjà en v4.44 n'est pas retouchée.
+    expect(migrate({ ...EMPTY_PROGRESS, acquis: [3], quizPassed: [3] }).acquis).toEqual([3]);
+  });
+
+  it("v4.45 : le niveau 2 passe à 10 sections, quiz réussis et boss suivent", () => {
+    const p = migrate({ ...EMPTY_PROGRESS, coursV: 44, courses: { 2: { read: [0, 3, 7], quiz: {}, passed: [1, 3, 6] } }, bosses: { "1.4": 3, "2.1": 2, "2.6": 1 } });
+    expect(p.coursV).toBe(COURS_V);
+    expect(p.courses[2]).toEqual({ read: [], quiz: {}, passed: [1, 5, 9] });
+    expect(p.bosses).toEqual({ "1.4": 3, "2.2": 2, "2.9": 1 });
+    // Déjà en v4.45 : rien ne bouge.
+    const q = migrate({ ...EMPTY_PROGRESS, courses: { 2: { read: [4], quiz: {}, passed: [6] } }, bosses: { "2.6": 2 } });
+    expect(q.courses[2]).toEqual({ read: [4], quiz: {}, passed: [6] });
+    expect(q.bosses).toEqual({ "2.6": 2 });
   });
 });

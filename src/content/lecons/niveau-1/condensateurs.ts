@@ -1,10 +1,10 @@
-/** Section 4 · Condensateurs et temps : la liaison audio, le lissage et l'arrêt automatique de la radio. */
+/** Section 5 · Condensateurs et temps : la liaison audio, le lissage et l'anti-ploc de la radio. */
 import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
 
 export const CONDENSATEURS: Lecon[] = [
   {
-    ref: "4A",
-    section: 4,
+    ref: "5A",
+    section: 5,
     title: "Le condensateur, réservoir de charges",
     minutes: 13,
     goal: "Comprendre Q = C·U et I = C·dU/dt, et savoir à quoi servent la plupart des condensateurs d'un montage.",
@@ -49,8 +49,8 @@ export const CONDENSATEURS: Lecon[] = [
     ],
   },
   {
-    ref: "4B",
-    section: 4,
+    ref: "5B",
+    section: 5,
     title: "Énergie, familles et associations",
     minutes: 11,
     goal: "Calculer l'énergie stockée, associer des condensateurs en série et en parallèle, et choisir la bonne famille.",
@@ -78,7 +78,7 @@ export const CONDENSATEURS: Lecon[] = [
         "**Film** (polyester, polypropylène) : stable et précis, idéal pour les filtres et les minuteries.",
         "**Électrolytique** aluminium : grosse capacité pour pas cher, mais **polarisé**, peu précis, avec une fuite notable. Le **tantale** est plus compact et tout aussi polarisé.",
       ]),
-      qcm("Quel condensateur pour la minuterie d'arrêt automatique, où la durée doit rester stable dans le temps ?", [
+      qcm("Quel condensateur pour une temporisation dont la durée doit rester stable dans le temps ?", [
         "Céramique Y5V", "Film polypropylène", "Électrolytique bas de gamme", "Peu importe",
       ], 1, "Le film garde sa valeur avec le temps, la température et la tension : la durée reste juste."),
       piege("Un électrolytique à l'envers", [
@@ -93,8 +93,8 @@ export const CONDENSATEURS: Lecon[] = [
     ],
   },
   {
-    ref: "4C",
-    section: 4,
+    ref: "5C",
+    section: 5,
     title: "Charge et décharge RC",
     minutes: 14,
     goal: "Prévoir la tension d'un condensateur qui se charge ou se décharge à travers une résistance, et manier la constante de temps τ = RC.",
@@ -122,15 +122,15 @@ export const CONDENSATEURS: Lecon[] = [
         "10 % est atteint quand e^(−t/τ) = 0,9 : t1 = τ × ln(1/0,9) ≈ 0,105 τ.",
         "90 % est atteint quand e^(−t/τ) = 0,1 : t2 = τ × ln(10) ≈ 2,303 τ.",
         "Temps de montée : t2 − t1 ≈ **2,2 τ**.",
-        "Combiné à la règle de la section 3 : bande passante ≈ 0,35 / (2,2 τ) ≈ **1 / (2πτ)**. Tu retrouveras ce nombre en section 7.",
+        "Combiné à la règle de la section 4 : bande passante ≈ 0,35 / (2,2 τ) ≈ **1 / (2πτ)**. Tu retrouveras ce nombre en section 8.",
       ]),
       piege("Un RC avec un pont devant", [
         "Si le condensateur est alimenté à travers un **pont diviseur**, ne cherche pas la bonne résistance au hasard : remplace le pont par son **équivalent de Thévenin** (section 2).",
         "La tension finale est Eth, et la constante de temps vaut **Rth × C**.",
       ]),
-      calcul("Un pont 10 kΩ / 10 kΩ sur 9 V charge un condensateur de 1 µF placé sur sa sortie. Constante de temps ?", 5e-3, "s",
-        "Thévenin : Rth = 10k ∥ 10k.",
-        ["Rth = 5 kΩ.", "τ = 5 000 × 1 × 10⁻⁶ = **5 ms**, vers une tension finale de 4,5 V."]),
+      calcul("Le préampli est polarisé par un pont 6,8 kΩ (haut) / 3,3 kΩ (bas) sur 9 V, avec un 4,7 µF de découplage sur le point milieu. Constante de temps à la mise sous tension ?", 6800 * 3300 / 10100 * 4.7e-6, "s",
+        "Thévenin : Rth = 6,8k ∥ 3,3k.",
+        ["Rth = 6,8 × 3,3 / 10,1 ≈ 2,22 kΩ.", "τ = 2 222 × 4,7 × 10⁻⁶ ≈ **10,4 ms**, vers une tension finale de 9 × 3,3 / 10,1 ≈ 2,94 V."], { tol: 0.03 }),
       bilan(
         "Décharge : **U0·e^(−t/τ)** ; charge : **U·(1 − e^(−t/τ))** ; **τ = RC**.",
         "1 τ → 63 %, 2,3 τ → 90 %, **5 τ → terminé**.",
@@ -140,56 +140,58 @@ export const CONDENSATEURS: Lecon[] = [
     ],
   },
   {
-    ref: "4D",
-    section: 4,
-    title: "Projet : l'arrêt automatique de la radio",
+    ref: "5D",
+    section: 5,
+    title: "Projet : la mise en marche sans « ploc »",
     minutes: 13,
-    goal: "Utiliser la constante de temps dans un vrai montage : une minuterie de veille qui coupe la radio après une durée réglable.",
+    goal: "Utiliser la charge d'un RC dans un vrai montage : retarder la mise en route du haut-parleur pour supprimer le bruit d'allumage de la radio.",
     ecrans: [
       radio("Le cahier des charges", [
-        "Le soir, on s'endort avec la radio allumée… et la pile y passe. Le club veut un bouton **« veille »** : un appui, et la radio s'arrête seule au bout d'environ **2 minutes** (en vrai, on choisirait 30 min ; ici, on teste vite).",
-        "Le principe : l'appui **charge** un condensateur à 5 V ; il se **décharge** ensuite lentement dans une grande résistance. Un comparateur garde la radio allumée tant que la tension du condensateur reste au-dessus d'une **référence**.",
+        "À chaque mise en marche, la radio lâche un **« ploc »** sec dans le haut-parleur : le temps que les tensions de l'ampli s'installent, sa sortie fait un saut.",
+        "La puce d'ampli du club a une entrée **« muet »** : tant que cette entrée reste sous **6 V**, le haut-parleur est coupé. Au-dessus, le son passe.",
+        "Le club veut que le son arrive **environ 1,5 s** après l'allumage, le temps que tout se calme. Un RC alimenté par la pile de 9 V fera l'affaire.",
       ]),
-      notion("Le calcul de la durée", [
-        "Le condensateur part de U0 et suit U0·e^(−t/τ). La radio s'éteint quand cette tension croise la référence Uréf.",
-        "On résout : e^(−t/τ) = Uréf / U0, donc **t = τ × ln(U0 / Uréf)**.",
-        "Avec une référence à la **moitié** de U0, ln(2) ≈ 0,69 : la durée vaut environ **0,7 τ**.",
-      ], { formule: "t = τ · ln(U0 / Uréf)" }),
-      calcul("Référence à la moitié de U0. Quelle constante de temps pour 120 s ?", 120 / Math.log(2), "s",
-        "t = 0,69 × τ.",
-        ["τ = 120 / 0,693.", "τ ≈ **173 s**."], { tol: 0.03 }),
-      calcul("Avec C = 47 µF, quelle résistance de décharge pour τ = 173 s ?", 173 / 47e-6, "Ω",
+      notion("Le calcul du retard", [
+        "À l'allumage, le condensateur vide se **charge** vers U = 9 V : sa tension suit U·(1 − e^(−t/τ)). Le son passe quand elle franchit le seuil Us = 6 V.",
+        "On résout : e^(−t/τ) = (U − Us) / U, donc **t = τ × ln(U / (U − Us))**.",
+        "Ici, ln(9 / 3) = ln 3 ≈ 1,1 : le retard vaut environ **1,1 τ**.",
+      ], { formule: "t = τ · ln(U / (U − Us))" }),
+      calcul("Seuil à 6 V sur une pile de 9 V. Quelle constante de temps pour un retard de 1,5 s ?", 1.5 / Math.log(3), "s",
+        "t = ln 3 × τ ≈ 1,1 τ.",
+        ["τ = 1,5 / 1,099.", "τ ≈ **1,37 s**."], { tol: 0.03 }),
+      calcul("Avec C = 100 µF, quelle résistance de charge pour τ = 1,37 s ?", 1.37 / 100e-6, "Ω",
         "R = τ / C.",
-        ["R = 173 / 47 × 10⁻⁶.", "R ≈ **3,7 MΩ** : 3,9 MΩ en E12, ou 3,3 MΩ + 390 kΩ en série."], { tol: 0.03 }),
-      labo("Règle la veille sur 2 minutes", "minuterie", "Choisis R2, C1 et la référence pour que la radio reste allumée **120 secondes** (à 4 % près).", { but: "veille" }),
-      notion("Pourquoi une résistance de charge", [
-        "Le bouton charge C1 à travers une petite résistance R1. Sans elle, l'appui ferait passer un énorme pic de courant dans le contact et dans le condensateur.",
-        "Avec R1 = 1 kΩ, le pic vaut au plus 5 V / 1 kΩ = 5 mA, et la charge prend 5 × R1·C1 ≈ 0,24 s : un appui normal suffit.",
+        ["R = 1,37 / 100 × 10⁻⁶.", "R ≈ **13,7 kΩ** : 12 kΩ (1,3 s) ou 15 kΩ (1,65 s) en E12."], { tol: 0.03 }),
+      labo("Règle le retard sur 1,5 s", "minuterie", "Choisis R, C et le seuil pour que le son arrive **1,5 s** après l'allumage (à 5 % près).", { but: "anti-ploc" }),
+      notion("Le rallumage trop rapide", [
+        "On éteint la radio, on la rallume aussitôt : plus de retard, et le « ploc » revient. Le condensateur est **encore chargé**, il n'a pas eu le temps de se vider.",
+        "Le remède : une **diode** en parallèle sur R, montée pour conduire quand l'alimentation tombe. Le condensateur se vide alors à travers elle vers le rail éteint en quelques millisecondes.",
+        "Pendant la mise en marche, la diode est bloquée et ne change rien au retard.",
       ]),
-      calcul("Pic de courant à l'appui, C1 vide, à travers R1 = 470 Ω sous 5 V ?", 5 / 470, "A",
-        "Au premier instant, le condensateur vide se comporte comme un fil.",
-        ["I = 5 / 470 ≈ **10,6 mA**."], { tol: 0.03 }),
-      piege("Ce qui fait dériver la durée", [
-        "Un électrolytique **fuit** : son courant de fuite s'ajoute à la décharge et raccourcit la durée, d'autant plus que R2 est grande. Pour une minuterie précise, on préfère un condensateur **film** et une R2 plus modeste.",
-        "L'entrée du comparateur doit consommer **beaucoup moins** que le courant de décharge : avec 3,9 MΩ, le courant de décharge n'est que de l'ordre du microampère.",
-        "La capacité réelle est souvent à ±20 % : si la durée compte, prévois un **réglage** (référence sur un potentiomètre).",
+      calcul("Sans la diode, la radio éteinte laisse le condensateur se vider dans R seule (13,7 kΩ, 100 µF). Combien de temps pour retomber sous 1 V depuis 9 V ?", 1.37 * Math.log(9), "s",
+        "Décharge : U0·e^(−t/τ) = 1 V.",
+        ["t = τ × ln(9 / 1) = 1,37 × 2,2.", "t ≈ **3 s** : un rallumage avant ce délai garde un condensateur partiellement chargé."], { tol: 0.04 }),
+      piege("Ce qui fait dériver le retard", [
+        "Un électrolytique est souvent garanti à **±20 %** : le retard varie d'autant. Pour un anti-ploc, peu importe ; pour une vraie temporisation, on choisirait un condensateur **film**.",
+        "L'entrée « muet » consomme un peu de courant : elle doit en prendre **beaucoup moins** que ce qui traverse R au moment du seuil (ici (9 − 6) / 13,7 kΩ ≈ 0,2 mA).",
+        "Un condensateur qui **fuit** tire aussi du courant : il charge plus lentement et peut même ne jamais atteindre le seuil.",
       ]),
-      qcm("La veille dure 90 s au lieu de 120 s. Le condensateur est un électrolytique. Hypothèse la plus probable ?", [
-        "La pile est trop chargée",
-        "Le condensateur fuit ou fait moins que sa valeur marquée",
-        "R1 est trop petite",
-        "La référence est trop basse",
-      ], 1, "Une fuite ou une capacité plus faible raccourcissent la décharge. Une référence plus basse rallongerait la durée."),
+      qcm("Le son arrive au bout de 3 s au lieu de 1,5 s. Le montage a 13,7 kΩ et un électrolytique marqué 100 µF. Hypothèse la plus probable ?", [
+        "La pile est neuve",
+        "Le condensateur fuit ou l'entrée « muet » tire trop de courant",
+        "La résistance est trop petite",
+        "Le seuil est trop bas",
+      ], 1, "Une fuite ou une entrée gourmande prennent une part du courant de charge : la tension monte plus lentement. Une résistance plus petite ou un seuil plus bas raccourciraient le retard."),
       bilan(
-        "Durée d'une décharge jusqu'à un seuil : **t = τ·ln(U0/Uréf)** ; référence à la moitié → **0,7 τ**.",
-        "Une petite **R1** limite le pic de charge ; une grande **R2** fixe la durée.",
-        "Fuite, tolérance et courant d'entrée du comparateur faussent la durée : condensateur **film**, ou un réglage.",
+        "Retard d'une charge jusqu'à un seuil : **t = τ·ln(U / (U − Us))** ; 6 V sur 9 V → **1,1 τ**.",
+        "Une **diode** sur R vide le condensateur à l'extinction : le retard revient à chaque allumage.",
+        "Tolérance, fuite et courant d'entrée faussent le retard : ordres de grandeur, pas chronomètre.",
       ),
     ],
   },
   {
-    ref: "4E",
-    section: 4,
+    ref: "5E",
+    section: 5,
     title: "Le dérivateur RC",
     minutes: 11,
     goal: "Construire un dérivateur RC, connaître sa condition de validité, et reconnaître ceux qui se forment sans qu'on le veuille.",
@@ -225,8 +227,8 @@ export const CONDENSATEURS: Lecon[] = [
     ],
   },
   {
-    ref: "4F",
-    section: 4,
+    ref: "5F",
+    section: 5,
     title: "Intégrateur, rampe et condensateurs réels",
     minutes: 12,
     goal: "Construire un intégrateur RC, produire une rampe avec une source de courant, et connaître les défauts des vrais condensateurs.",
@@ -259,7 +261,7 @@ export const CONDENSATEURS: Lecon[] = [
         "C'est impossible",
       ], 1, "D'où l'habitude de stocker les gros condensateurs avec un fil de court-circuit entre leurs bornes."),
       radio("Module « Liaison RC » de ta radio", [
-        "Tu as les outils pour les deux pièces RC du poste : le **condensateur de liaison** qui transmet le son à l'ampli sans son continu, et le **RC du détecteur** qui lisse l'enveloppe du signal AM (section 8).",
+        "Tu as les outils pour les deux pièces RC du poste : le **condensateur de liaison** qui transmet le son à l'ampli sans son continu, et le **RC du détecteur** qui lisse l'enveloppe du signal AM (section 9).",
         "Pour le détecteur, τ doit être assez grand pour ignorer la porteuse, assez petit pour suivre le son : une affaire d'ordre de grandeur que tu maîtrises désormais.",
       ]),
       bilan(

@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.42.0 (2026-12-10)
+
+- **Niveau 2 refait, fil rouge « l'ampli de la radio »** : construire, module par module, l'ampli à transistors qui fait sonner la radio du niveau 1 dans un haut-parleur de 8 Ω. Dix sections, une par module : démarrer, interrupteur (sourdine et anti-ploc), suiveur (tampon d'entrée), sources et miroirs de courant, étage de gain (préampli), différentiel (entrée), push-pull (sortie), contre-réaction, alimentation régulée, contrôle et dépannage.
+- **42 leçons** interactives (2.1A à 2.10D) au format du niveau 1, avec des exemples et des valeurs originales, 9 nouveaux mini-labos (régimes, interrupteur, suiveur, source de courant, émetteur commun, paire différentielle, push-pull, boucle, régulateur) et 7 nouveaux schémas.
+- **Quiz** : 7 questions par section, plus des générateurs de questions chiffrées.
+- **Un boss par section** : les 6 boss existants sont rangés dans leur nouvelle section, et 4 nouveaux arrivent (le Doseur, le Tampon, la Balance, le Diagnostiqueur), chacun avec son quiz, son schéma et son montage 3D.
+- Progression reprise : quiz réussis et boss battus suivent leur nouvelle section (COURS_V 45). Les anciennes fiches lues du niveau 2 ne comptent plus, puisque le cours est neuf.
+
 ## 4.41.0 (2026-12-10)
 
 - **Trois nouvelles épreuves en versus**, tirées au hasard avec le câblage. Plus le rang monte, plus elles reviennent souvent :

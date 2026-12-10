@@ -1,5 +1,5 @@
 /** Schémas du niveau 2 · Transistors bipolaires. */
-import { ACC, AC, Axes, BLUE, C, D, Dot, Frame, Gnd, I, INK, Lamp, MUT, OK, Plot, Q, R, RED, T, U, W } from "./parts";
+import { ACC, AC, Axes, C, D, Dot, Frame, Gnd, I, INK, Lamp, MUT, OK, Plot, Q, R, RED, T, U, W } from "./parts";
 
 const TAU = Math.PI * 2;
 
@@ -35,26 +35,26 @@ export const S3 = {
       <Q at={[308, 150]} />
       <W p={[[320, 190], [320, 220]]} /><Gnd at={[320, 220]} />
       <W p={[[110, 150], [140, 150]]} /><T at={[90, 154]} c={INK}>5 V</T>
-      <R a={[140, 150]} b={[278, 150]} label="RB" sub="1 kΩ" />
+      <R a={[140, 150]} b={[278, 150]} label="RB" />
       <T at={[470, 110]} c={ACC} bold>saturé :</T>
       <T at={[470, 135]} c={INK} size={13}>VCE ≈ 0,1 V</T>
       <T at={[470, 160]} c={INK} size={13}>IB ≥ IC / 10</T>
     </Frame>
   ),
   "bjt-suiveur": () => (
-    <Frame w={560} h={260} label="Suiveur d'émetteur : la sortie recopie l'entrée, 0,6 V plus bas">
+    <Frame w={560} h={260} label="Suiveur d'émetteur : la sortie recopie l'entrée, 0,65 V plus bas">
       <W p={[[300, 30], [300, 110]]} /><T at={[300, 22]} c={INK}>+VCC</T>
       <Q at={[288, 150]} />
       <W p={[[300, 190], [300, 200]]} /><Dot at={[300, 200]} />
       <R a={[300, 200]} b={[300, 240]} label="RE" labelSide={1} />
-      <W p={[[300, 200], [400, 200]]} /><T at={[430, 204]} c={ACC} bold>Vs = Ve − 0,6</T>
+      <W p={[[300, 200], [400, 200]]} /><T at={[430, 204]} c={ACC} bold>Vs = Ve − 0,65</T>
       <W p={[[150, 150], [258, 150]]} /><T at={[130, 154]} c={INK}>Ve</T>
-      <Plot x={40} y={40} w={140} h={60} from={0} to={2} min={-1.4} max={1.4} f={(t) => Math.sin(TAU * t)} c={BLUE} />
+      <Plot x={40} y={40} w={140} h={60} from={0} to={2} min={-1.4} max={1.4} f={(t) => Math.sin(TAU * t)} c={OK} />
       <Plot x={400} y={60} w={140} h={60} from={0} to={2} min={-1.4} max={1.4} f={(t) => Math.sin(TAU * t) - 0.4} c={ACC} />
     </Frame>
   ),
   "bjt-source": () => (
-    <Frame w={560} h={270} label="Source de courant : la charge reçoit (VB − 0,6) / RE, quelle que soit sa valeur">
+    <Frame w={560} h={270} label="Source de courant : la charge reçoit (VB − 0,65) / RE, quelle que soit sa valeur">
       <W p={[[300, 30], [300, 50]]} /><T at={[300, 22]} c={INK}>+VCC</T>
       <R a={[300, 50]} b={[300, 110]} label="charge" labelSide={1} />
       <Q at={[288, 150]} />
@@ -64,7 +64,7 @@ export const S3 = {
       <D a={[180, 230]} b={[180, 150]} zener label="VB fixe" labelSide={-1} />
       <Gnd at={[180, 230]} />
       <I at={[300, 125]} dir="down" label="I constant" />
-      <T at={[460, 160]} c={ACC} bold>I = (VB − 0,6) / RE</T>
+      <T at={[460, 160]} c={ACC} bold>I = (VB − 0,65) / RE</T>
     </Frame>
   ),
   "bjt-ec": () => (
@@ -149,7 +149,7 @@ export const S3 = {
       <W p={[[180, 120], [230, 120], [230, 150], [338, 150]]} /><Dot at={[180, 120]} />
       <W p={[[192, 150], [210, 150]]} />
       <W p={[[180, 190], [180, 220], [380, 220], [380, 190]]} /><Gnd at={[280, 220]} />
-      <T at={[280, 250]} c={ACC} bold>Icharge ≈ Iprog = (VCC − 0,6) / Rprog</T>
+      <T at={[280, 250]} c={ACC} bold>Icharge ≈ Iprog = (VCC − 0,65) / Rprog</T>
     </Frame>
   ),
   "bjt-cr": () => (
@@ -159,8 +159,8 @@ export const S3 = {
       <circle cx={140} cy={95} r={16} fill="#1a1a1c" stroke={INK} strokeWidth={2.2} /><T at={[140, 100]} c={INK}>Σ</T>
       <W p={[[60, 95], [124, 95]]} /><T at={[45, 99]} c={INK}>Ve</T>
       <W p={[[156, 95], [220, 95]]} /><W p={[[340, 95], [470, 95]]} /><T at={[495, 99]} c={INK}>Vs</T>
-      <rect x={240} y={150} width={80} height={44} rx={6} fill="#1a1a1c" stroke={BLUE} strokeWidth={2} />
-      <T at={[280, 177]} c={BLUE} bold>B</T>
+      <rect x={240} y={150} width={80} height={44} rx={6} fill="#1a1a1c" stroke={OK} strokeWidth={2} />
+      <T at={[280, 177]} c={OK} bold>B</T>
       <W p={[[420, 95], [420, 172], [320, 172]]} /><W p={[[240, 172], [140, 172], [140, 111]]} />
       <T at={[125, 130]} c={RED} bold>−</T>
       <T at={[480, 190]} c={ACC} bold>G = A / (1 + AB) ≈ 1 / B</T>
@@ -176,7 +176,7 @@ export const S3 = {
       <D a={[150, 210]} b={[150, 130]} zener label="DZ" labelSide={-1} />
       <W p={[[60, 210], [470, 210]]} /><Gnd at={[260, 210]} />
       <R a={[470, 50]} b={[470, 210]} label="charge" labelSide={1} />
-      <T at={[400, 30]} c={ACC} bold>Vs = VZ − 0,6</T>
+      <T at={[400, 30]} c={ACC} bold>Vs = VZ − 0,65</T>
     </Frame>
   ),
   "bjt-relais": () => (
@@ -209,9 +209,9 @@ export const S3 = {
   "bjt-ampli-ac": () => (
     <Frame w={560} h={220} label="Signal à l'entrée et à la sortie d'un émetteur commun de gain 10">
       <Axes x={40} y={20} w={480} h={180} xl="temps" zero={110} />
-      <Plot x={40} y={20} w={460} h={180} from={0} to={2} min={-11} max={11} f={(t) => Math.sin(TAU * t)} c={BLUE} />
+      <Plot x={40} y={20} w={460} h={180} from={0} to={2} min={-11} max={11} f={(t) => Math.sin(TAU * t)} c={OK} />
       <Plot x={40} y={20} w={460} h={180} from={0} to={2} min={-11} max={11} f={(t) => -8 * Math.sin(TAU * t)} c={ACC} />
-      <T at={[450, 50]} c={ACC} bold>sortie</T><T at={[450, 125]} c={BLUE} bold>entrée</T>
+      <T at={[450, 50]} c={ACC} bold>sortie</T><T at={[450, 125]} c={OK} bold>entrée</T>
       <T at={[280, 215]} c={MUT} size={12}>inversée et 10 fois plus grande</T>
     </Frame>
   ),

@@ -1,10 +1,10 @@
-/** Section 5 · Bobines et transformateurs : la self d'antenne et l'alimentation secteur de la radio. */
+/** Bobines (section 7, leçons 7A–7B) et transformateur (section 6, leçon 6A) : la self d'antenne et l'alimentation secteur de la radio. */
 import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
 
 export const BOBINES: Lecon[] = [
   {
-    ref: "5A",
-    section: 5,
+    ref: "7A",
+    section: 7,
     title: "La bobine, inertie du courant",
     minutes: 12,
     goal: "Comprendre U = L·dI/dt, l'énergie magnétique, la montée du courant dans un circuit RL, et ce que les bobines permettent.",
@@ -19,7 +19,7 @@ export const BOBINES: Lecon[] = [
         ["dI/dt = 12 / 0,047.", "dI/dt ≈ **255 A/s**, soit 0,26 mA par microseconde."], { tol: 0.02 }),
       notion("Une image : le volant d'inertie", [
         "Un courant dans une bobine ressemble à un volant qui tourne : il faut un effort pour le lancer, un effort pour l'arrêter. L'énergie est stockée dans le **champ magnétique**.",
-        "Cette énergie vaut **E = ½ × L × I²**. C'est elle qui provoque l'étincelle quand on coupe brutalement le courant d'une bobine (section 6).",
+        "Cette énergie vaut **E = ½ × L × I²**. C'est elle qui provoque l'étincelle quand on coupe brutalement le courant d'une bobine (leçon 7C).",
       ], { formule: "E = ½·L·I²" }),
       calcul("Une bobine de relais de 0,5 H est parcourue par 40 mA. Énergie stockée ?", 0.5 * 0.5 * 0.04 ** 2, "J",
         "½ × L × I².",
@@ -51,8 +51,8 @@ export const BOBINES: Lecon[] = [
     ],
   },
   {
-    ref: "5B",
-    section: 5,
+    ref: "7B",
+    section: 7,
     title: "Bobiner la self d'antenne",
     minutes: 12,
     goal: "Savoir ce qui fixe l'inductance d'une bobine et dimensionner la self d'accord de ta radio.",
@@ -66,8 +66,8 @@ export const BOBINES: Lecon[] = [
         "L varie comme le carré du nombre de spires.",
         ["Rapport : 45 / 30 = 1,5.", "L = 50 × 1,5² = 50 × 2,25 = **112,5 µH**."], { tol: 0.02 }),
       notion("Une formule de bobineur", [
-        "Pour une bobine à air à une seule couche, une formule empirique ancienne donne une bonne estimation : **L (µH) ≈ r² N² / (9r + 10ℓ)**, avec r le rayon et ℓ la longueur, en **pouces**.",
-        "En centimètres, avec r et ℓ en cm : **L (µH) ≈ r² N² / (22,9 r + 25,4 ℓ)**. Elle est juste à quelques pour cent tant que la bobine n'est pas trop courte.",
+        "Pour une bobine à air à une seule couche, la formule de Wheeler (1928), écrite en centimètres : **L (µH) ≈ r² N² / (22,9 r + 25,4 ℓ)**, avec r le rayon et ℓ la longueur.",
+        "Elle est juste à quelques pour cent tant que la bobine n'est pas trop courte.",
         "Le club s'en sert pour savoir combien de spires enrouler avant de mesurer.",
       ], { formule: "L ≈ r²N² / (22,9r + 25,4ℓ)", sous: "L en µH, r et ℓ en cm" }),
       exemple("La self d'accord du poste", "On veut environ 240 µH sur un tube en carton de 3 cm de diamètre (r = 1,5 cm), bobiné sur 5 cm de long. Combien de spires ?", [
@@ -81,7 +81,7 @@ export const BOBINES: Lecon[] = [
         "Je retire des spires", "J'ajoute des spires", "J'écarte les spires", "Je change de fil sans changer le nombre de spires",
       ], 1, "L grandit avec le carré de N : quelques spires de plus suffisent. Écarter les spires diminuerait encore L."),
       piege("La résistance du fil", [
-        "Une bobine à air de quelques centaines de spires a une résistance de quelques ohms. En radio, c'est elle (avec les pertes du support) qui limite la **sélectivité** du circuit d'accord (section 7).",
+        "Une bobine à air de quelques centaines de spires a une résistance de quelques ohms. En radio, c'est elle (avec les pertes du support) qui limite la **sélectivité** du circuit d'accord (section 8).",
         "Du fil plus gros, ou du fil divisé en brins isolés (fil de Litz), améliore les choses.",
       ]),
       radio("Module « Bobine d'antenne »", [
@@ -96,8 +96,8 @@ export const BOBINES: Lecon[] = [
     ],
   },
   {
-    ref: "5C",
-    section: 5,
+    ref: "6A",
+    section: 6,
     title: "Le transformateur",
     minutes: 13,
     goal: "Calculer tensions, courants et impédance ramenée d'un transformateur, et connaître ses usages et ses limites.",

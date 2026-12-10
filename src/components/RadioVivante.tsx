@@ -11,7 +11,7 @@ const F_MIN = 530, F_MAX = 1600;
 /** Les deux stations de la radio du cours, placées sur la bande AM. */
 export const STATIONS = [
   { nom: "Radio Labo", f: 1070, ton: 500 },
-  { nom: "Radio Lingua", f: 1430, ton: 250 },
+  { nom: "Radio Ondine", f: 1430, ton: 250 },
 ];
 /** Largeur de l'accord : à cette distance, la station n'a plus que 37 % de sa force. */
 const BW = 28;
@@ -162,7 +162,7 @@ export function RadioVivante() {
             </p>
           </>
         ) : (
-          <p className="muted small rv-lock">La radio s&apos;allume quand le niveau 1 est certifié. Tu l&apos;entendras vraiment : Radio Labo et Radio Lingua t&apos;attendent sur le cadran.</p>
+          <p className="muted small rv-lock">La radio s&apos;allume quand le niveau 1 est certifié. Tu l&apos;entendras vraiment : Radio Labo et Radio Ondine t&apos;attendent sur le cadran.</p>
         )}
       </div>
     </section>
@@ -224,7 +224,7 @@ function useRadioAudio(power: boolean, freq: number, vol: number): "on" | "off" 
       o.start(t); o.stop(t + dur + 0.05);
     };
     timers.push(window.setInterval(() => { note(st[0], STATIONS[0].ton * air[k++ % air.length], 0.32, "triangle"); }, 300));
-    // Radio Lingua : un indicatif en morse (O H M N I A) sur son ton de 250 Hz.
+    // Radio Ondine : un indicatif en morse (O H M N I A) sur son ton de 250 Hz.
     const morse = "--- .... -- -. .. .-".split("");
     let m = 0, wait = 0;
     timers.push(window.setInterval(() => {

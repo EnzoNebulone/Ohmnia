@@ -1,0 +1,145 @@
+/** Section 3 · Le suiveur : le tampon entre la radio et l'ampli. */
+import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
+
+export const SUIVEUR_2: Lecon[] = [
+  {
+    ref: "2.3A",
+    section: 3,
+    title: "L'émetteur suit la base",
+    minutes: 10,
+    goal: "Comprendre le suiveur d'émetteur : gain en tension proche de 1, mais un courant pris à l'alimentation.",
+    ecrans: [
+      notion("Le montage", [
+        "Collecteur au +, charge entre l'émetteur et la masse, signal sur la base. Tant que le transistor conduit, l'émetteur se tient **0,65 V sous la base** : il la **suit**.",
+        "La sortie recopie donc l'entrée, décalée de 0,65 V. Le gain en tension vaut presque **1**.",
+        "Ce qui change, c'est le **courant** : la charge est alimentée par le collecteur, donc par l'alimentation. La base n'en fournit qu'un β-ième.",
+      ], { schema: "bjt-suiveur", formule: "VE = VB − 0,65" }),
+      calcul("Base à 4 V, résistance d'émetteur de 1,5 kΩ. Quel courant d'émetteur ?", 3.35 / 1500, "A",
+        "Trouve d'abord la tension d'émetteur.",
+        ["VE = 4 − 0,65 = 3,35 V.", "IE = 3,35 / 1 500 ≈ **2,23 mA**."], { tol: 0.03 }),
+      calcul("Avec β = 200, quel courant la base doit-elle fournir ?", 3.35 / 1500 / 201, "A",
+        "IB = IE / (β + 1).",
+        ["IB = 2,23 mA / 201.", "IB ≈ **11 µA** : deux cents fois moins que la charge."], { tol: 0.05 }),
+      labo("Le suiveur", "bjt-suiveur", "Fais varier la tension de base et la résistance d'émetteur. Observe ce que fournit l'alimentation et ce que fournit la base.", { but: "suit", texte: ["Trouve un réglage où la charge reçoit au moins 5 mA alors que la base en fournit moins de 50 µA."] }),
+      qcm("Que gagne-t-on avec un suiveur, si sa tension de sortie vaut celle d'entrée ?", ["Rien, c'est inutile", "Du courant : la charge ne pèse presque plus sur la source", "De la tension : la sortie vaut β fois l'entrée", "De la fréquence"], 1,
+        "Le gain en puissance vient du courant : la source ne fournit qu'un β-ième de ce que reçoit la charge."),
+      bilan(
+        "Suiveur : **VE = VB − 0,65**, gain en tension ≈ 1.",
+        "La charge est nourrie par l'alimentation ; la base ne fournit que **IE / (β + 1)**.",
+        "C'est un amplificateur de **courant**.",
+      ),
+    ],
+  },
+  {
+    ref: "2.3B",
+    section: 3,
+    title: "Ce que voit la source, ce que voit la charge",
+    minutes: 11,
+    goal: "Calculer les impédances d'entrée et de sortie d'un suiveur et voir pourquoi il sert de tampon.",
+    ecrans: [
+      notion("Vu de l'entrée : une charge multipliée", [
+        "La source qui attaque la base ne fournit que le courant de base. Une résistance d'émetteur RE lui paraît donc **β + 1 fois plus grande**.",
+        "Impédance d'entrée : **Zin ≈ (β + 1) × RE** (en parallèle avec ce qui polarise la base).",
+      ], { formule: "Zin ≈ (β + 1) × RE" }),
+      calcul("β = 200 et RE = 2,2 kΩ. Quelle impédance voit la source ?", 201 * 2200, "Ω",
+        "Multiplie RE par β + 1.",
+        ["Zin ≈ 201 × 2 200.", "Zin ≈ **442 kΩ**."], { tol: 0.03 }),
+      notion("Vu de la sortie : une source divisée", [
+        "Côté sortie, c'est l'inverse : la résistance de la source qui attaque la base paraît **β + 1 fois plus petite**.",
+        "Impédance de sortie : **Zout ≈ Rsource / (β + 1)**, plus une petite résistance interne de l'émetteur, re, qu'on verra en section 5.",
+        "Le suiveur transforme une source **faible** (grande résistance) en source **robuste** (petite résistance).",
+      ], { formule: "Zout ≈ Rsource / (β + 1)" }),
+      calcul("La source a 47 kΩ de résistance interne, β = 200. Quelle impédance de sortie, sans compter re ?", 47000 / 201, "Ω",
+        "Divise par β + 1.",
+        ["Zout ≈ 47 000 / 201.", "Zout ≈ **234 Ω**."], { tol: 0.03 }),
+      radio("Le détecteur ne tient pas le potentiomètre", [
+        "La sortie du détecteur de la radio se comporte comme une source d'environ **47 kΩ**. Le potentiomètre de volume de l'ampli fait **10 kΩ**.",
+        "Branchés directement, ils forment un **diviseur** : la plus grande partie du signal se perd dans la résistance du détecteur.",
+        "D'où le premier module du chemin du signal : un **suiveur tampon** entre la radio et le volume.",
+      ]),
+      calcul("Sans tampon, quel pourcentage du signal du détecteur (47 kΩ) arrive sur le potentiomètre de 10 kΩ ?", 1000 / 57, "%",
+        "C'est un diviseur : 10 / (47 + 10).",
+        ["Fraction = 10 / 57 ≈ 0,175.", "Il ne reste que **17,5 %** du signal."], { tol: 0.03 }),
+      qcm("Le suiveur est un « tampon » parce que…", ["Il amplifie la tension par β", "Il présente une grande impédance à la source et une petite à la charge", "Il bloque le continu", "Il supprime le bruit"], 1,
+        "Il découple la source de la charge : chacune voit une impédance commode."),
+      bilan(
+        "**Zin ≈ (β + 1) × RE** : la source est peu chargée.",
+        "**Zout ≈ Rsource / (β + 1)** : la charge voit une source robuste.",
+        "Le détecteur de la radio a besoin d'un tampon avant le volume.",
+      ),
+    ],
+  },
+  {
+    ref: "2.3C",
+    section: 3,
+    title: "Polariser un suiveur pour le son",
+    minutes: 12,
+    goal: "Polariser un suiveur sur une seule alimentation pour qu'il recopie un signal alternatif, et calculer ses condensateurs de liaison.",
+    ecrans: [
+      notion("Le problème d'une alimentation unique", [
+        "Le signal audio oscille autour de 0 V. Sur une alimentation unique de 12 V, l'émetteur ne peut pas descendre sous la masse : les alternances négatives seraient coupées.",
+        "On **centre** donc le montage : un pont diviseur place la base au repos vers le milieu de l'alimentation, et l'émetteur suit vers **6 V**.",
+        "Des **condensateurs de liaison** laissent passer le signal et bloquent le continu, à l'entrée comme à la sortie.",
+      ]),
+      notion("Le pont doit être raide… mais pas trop", [
+        "Le courant du pont doit être grand devant le courant de base (au moins dix fois), sinon la tension de base dépend de β.",
+        "Mais un pont trop gourmand a des résistances faibles, qui **chargent la source** : elles se retrouvent en parallèle avec l'entrée du suiveur.",
+        "Pour un tampon, on choisit donc le pont le plus résistant que permet la règle des dix fois.",
+      ]),
+      exemple("Le tampon de la radio, sur 12 V", "On vise IE = 1 mA et l'émetteur au repos vers 6 V, avec un transistor de β ≥ 200.", [
+        "RE = 6 / 0,001 ≈ 6 kΩ : on prend **6,2 kΩ**. VE ≈ 6,2 V, donc VB ≈ 6,85 V.",
+        "IB ≤ 1 mA / 200 = 5 µA. Le pont fera **50 µA**, dix fois plus : environ 240 kΩ en tout.",
+        "R1 (vers le +) ≈ (12 − 6,85) / 50 µA ≈ 103 kΩ → **100 kΩ**. R2 (vers la masse) ≈ 6,85 / 50 µA ≈ 137 kΩ → **130 kΩ**.",
+        "Impédance d'entrée : 100 k ∥ 130 k ∥ (201 × 6,2 k) ≈ **54 kΩ**.",
+      ]),
+      calcul("Le condensateur d'entrée forme un passe-haut avec ces 54 kΩ. Quelle capacité pour une coupure à 30 Hz ?", 1 / (2 * Math.PI * 30 * 54000), "F",
+        "C = 1 / (2π × f × R).",
+        ["C = 1 / (2π × 30 × 54 000).", "C ≈ **98 nF** : un 100 nF convient."], { tol: 0.04 }),
+      piege("La base qui n'a pas de chemin continu", [
+        "Si la base n'est reliée qu'à un condensateur, aucun courant continu ne peut l'alimenter : le transistor se bloque, ou dérive au gré des fuites.",
+        "Règle : **chaque base a un chemin continu** vers une tension de polarisation, par des résistances.",
+      ]),
+      qcm("Avec un pont de 10 kΩ / 13 kΩ au lieu de 100 kΩ / 130 kΩ, que se passe-t-il ?", ["Rien de mesurable", "La polarisation est un peu plus raide, mais l'entrée tombe vers 5,6 kΩ et charge fortement le détecteur", "Le gain passe à 10", "Le transistor sature"], 1,
+        "Le pont se retrouve en parallèle sur l'entrée : on perd ce que le tampon devait apporter."),
+      bilan(
+        "Sur alimentation unique, on **centre** l'émetteur vers la moitié de l'alimentation.",
+        "Pont : au moins **10 × IB**, et pas plus, pour ne pas charger la source.",
+        "Condensateur d'entrée : **C = 1 / (2π f Zin)**.",
+        "Toute base a un chemin continu.",
+      ),
+    ],
+  },
+  {
+    ref: "2.3D",
+    section: 3,
+    title: "Les limites du suiveur",
+    minutes: 10,
+    goal: "Savoir jusqu'où un suiveur NPN peut descendre, et pourquoi il ne suffira pas pour le haut-parleur.",
+    ecrans: [
+      notion("Il pousse, mais il ne tire pas", [
+        "Un NPN ne fait que **fournir** du courant à sa charge. Pour faire descendre la sortie, il compte sur la résistance d'émetteur, qui tire vers la masse.",
+        "Quand la charge (reliée par un condensateur) demande à son tour du courant vers le bas, seule RE peut le donner. Au-delà, le transistor se **bloque** et la sortie est écrêtée.",
+      ]),
+      calcul("Un suiveur au repos à IE = 1 mA, RE = 6,2 kΩ, attaque une charge de 1 kΩ par un condensateur. Quelle amplitude négative peut-il sortir avant d'écrêter ? (IE × RE ∥ Rcharge)", 0.001 * (6200 * 1000) / 7200, "V",
+        "Calcule RE ∥ Rcharge, puis multiplie par le courant de repos.",
+        ["RE ∥ Rcharge = 6 200 × 1 000 / 7 200 ≈ 861 Ω.", "Amplitude ≈ 1 mA × 861 Ω ≈ **0,86 V**."], { tol: 0.03 }),
+      labo("Écrêter un suiveur", "bjt-suiveur", "Charge le suiveur par une petite résistance et augmente le signal : regarde quelle alternance s'aplatit d'abord.", { but: "ecrete", texte: ["Mets la charge la plus faible et repère l'écrêtage du bas."] }),
+      piege("Le gain n'est pas tout à fait 1", [
+        "L'émetteur a sa propre petite résistance interne re (25 mV / IE). Avec la charge, elle forme un diviseur : le gain vaut RE / (RE + re), un peu moins que 1.",
+        "À 1 mA et sur 6,2 kΩ, la perte est négligeable. Sur un haut-parleur de 8 Ω, elle ne l'est plus du tout.",
+      ]),
+      radio("Pourquoi le haut-parleur demandera mieux", [
+        "Pour sortir 0,35 A crête vers le bas dans le haut-parleur, un suiveur simple devrait tourner **en permanence à 0,35 A**, même en silence.",
+        "Le tampon d'entrée, lui, ne voit que le potentiomètre de 10 kΩ : un suiveur simple lui va très bien. Pour la sortie, il faudra un étage qui **pousse et tire** : le push-pull de la section 7.",
+      ]),
+      qcm("Ton suiveur écrête le bas du signal sur une charge faible. Quelle correction marche ?", ["Diminuer le courant de repos", "Augmenter le courant de repos (RE plus faible)", "Retirer le condensateur de sortie", "Mettre un PNP à la place, base à la masse"], 1,
+        "Plus de courant de repos, c'est plus de marge pour tirer la sortie vers le bas. Au prix de la chaleur."),
+      bilan(
+        "Un suiveur NPN pousse ; vers le bas, il ne peut donner que son **courant de repos**.",
+        "Amplitude négative maximale ≈ **IE × (RE ∥ Rcharge)**.",
+        "Gain réel : RE / (RE + re), légèrement sous 1.",
+        "Parfait pour le tampon d'entrée, insuffisant pour le haut-parleur.",
+      ),
+    ],
+  },
+];
