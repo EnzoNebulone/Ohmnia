@@ -13,6 +13,7 @@ import { BOSSES } from "@/content/boss";
 import { LECONS_1 } from "@/content/lecons/niveau-1";
 import { LECONS_2 } from "@/content/lecons/niveau-2";
 import { LECONS_3 } from "@/content/lecons/niveau-3";
+import { LECONS_4 } from "@/content/lecons/niveau-4";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { COMPOSANTS } from "@/content/composants";
 import { ITEMS } from "@/content/boutique";
@@ -36,7 +37,7 @@ export function toutDebloque(base: Progress, today: string): Progress {
     if (level === 1) Object.assign(p, { read, quizPassed: passed, acquis: passed });
     else p.courses = { ...p.courses, [level]: { read, quiz: {}, passed } };
   }
-  p.lecons = { ...p.lecons, ...all([...LECONS_1, ...LECONS_2, ...LECONS_3].map((l) => l.ref), 3) };
+  p.lecons = { ...p.lecons, ...all([...LECONS_1, ...LECONS_2, ...LECONS_3, ...LECONS_4].map((l) => l.ref), 3) };
 
   // Épreuves : 3 étoiles partout, y compris les étapes du fil rouge et les challenges.
   const missions = [...ALL_CONCEPTIONS.map((m) => m.id), ...CHALLENGES.map((c) => challengeSchema(c).id), ...PARCOURS.filter((n) => n.kind === "mission").map((n) => n.ref)];

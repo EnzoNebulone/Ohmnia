@@ -1,5 +1,5 @@
 /**
- * Défis du niveau 4 · Amplificateurs opérationnels (chapitre 4 de The Art of Electronics).
+ * Défis du niveau 4 · le studio de la radio, à amplificateurs opérationnels.
  * Mêmes règles que les autres défis : trois paliers, plusieurs modèles par famille.
  */
 import { choice, fr, numq, type DefiDef, type Tpl } from "./defi";
@@ -15,7 +15,7 @@ export const DEFIS_AOP: DefiDef[] = [
   { id: "o-unique", level: 4, title: "Une seule pile", pitch: "Polarisation à mi-tension, liaisons, rail à rail : faire tenir le signal entre 0 et V.", kinds: ["o-unique"], mode: "serie" },
   { id: "o-typique", level: 4, title: "Alim, oscillateur, filtres", pitch: "Calculer une alimentation stabilisée, un oscillateur à relaxation et un filtre actif.", kinds: ["o-typique"], mode: "serie" },
   { id: "o-stab", level: 4, title: "Stabilité", pitch: "Marge de phase, pôle dominant, charge capacitive : pourquoi un montage oscille et comment le calmer.", kinds: ["o-stab"], mode: "serie" },
-  { id: "o-eclair", level: 4, title: "AOP éclair", pitch: "Tout le chapitre mélangé, 60 secondes chrono. C'est le défi qui compte pour la certification du niveau 4.", kinds: ["o-gain", "o-montage", "o-reel", "o-precis", "o-unique", "o-typique", "o-stab"], mode: "chrono" },
+  { id: "o-eclair", level: 4, title: "AOP éclair", pitch: "Tout le niveau mélangé, 60 secondes chrono. C'est le défi qui compte pour la certification du niveau 4.", kinds: ["o-gain", "o-montage", "o-reel", "o-precis", "o-unique", "o-typique", "o-stab"], mode: "chrono" },
 ];
 
 const RS = [1000, 2200, 4700, 10000, 22000];

@@ -1,5 +1,5 @@
 /** Schémas du niveau 4 · Amplificateurs opérationnels. */
-import { ACC, Axes, BLUE, C, D, Dot, Frame, Gnd, I, INK, MUT, OK, Op, Plot, Q, R, RED, T, W } from "./parts";
+import { ACC, Axes, C, D, Dot, Frame, Gnd, I, INK, MUT, OK, Op, Plot, Q, R, RED, T, W } from "./parts";
 
 const log10 = (x: number) => Math.log(x) / Math.LN10;
 /** Gain en boucle ouverte d'un AOP à un pôle (A0 = 2·10⁵, produit gain-bande 3 MHz), en dB. */
@@ -113,7 +113,7 @@ export const S5 = {
       <W p={[[375, 130], [430, 130]]} /><Dot at={[400, 130]} /><T at={[438, 134]} c={ACC} anchor="start" bold>Vs</T>
       <W p={[[285, 145], [265, 145], [265, 175]]} /><Gnd at={[265, 175]} />
       <Axes x={470} y={150} w={110} h={80} />
-      <Plot x={470} y={160} w={110} h={60} from={0} to={2} min={-1.2} max={1.2} f={(t) => ((t % 1) < 0.5 ? 1 : -1)} c={BLUE} n={200} />
+      <Plot x={470} y={160} w={110} h={60} from={0} to={2} min={-1.2} max={1.2} f={(t) => ((t % 1) < 0.5 ? 1 : -1)} c={MUT} n={200} />
       <Plot x={470} y={160} w={110} h={60} from={0} to={2} min={-1.2} max={1.2} f={(t) => { const ph = t % 1; return ph < 0.5 ? 1 - 4 * ph : -1 + 4 * (ph - 0.5); }} c={ACC} />
       <T at={[290, 235]} c={ACC} bold>Vs = −(1 / RC) × ∫ Ve dt</T>
       <T at={[525, 250]} c={MUT} size={11}>carré → triangle</T>
@@ -140,10 +140,10 @@ export const S5 = {
       <Axes x={60} y={20} w={500} h={210} yl="gain (dB)" />
       <T at={[310, 272]} c={MUT} size={12}>fréquence (Hz, échelle logarithmique)</T>
       <Plot x={60} y={20} w={500} h={210} from={0} to={7} min={0} max={120} f={(t) => openLoopDb(10 ** t)} c={ACC} n={200} />
-      <Plot x={60} y={20} w={500} h={210} from={0} to={7} min={0} max={120} f={(t) => Math.min(40, openLoopDb(10 ** t))} c={BLUE} n={200} dash />
+      <Plot x={60} y={20} w={500} h={210} from={0} to={7} min={0} max={120} f={(t) => Math.min(40, openLoopDb(10 ** t))} c={MUT} n={200} dash />
       <Plot x={60} y={20} w={500} h={210} from={0} to={7} min={0} max={120} f={(t) => Math.min(20, openLoopDb(10 ** t))} c={OK} n={200} dash />
       <T at={[130, 40]} c={ACC} size={12}>boucle ouverte : 106 dB</T>
-      <T at={[200, 150]} c={BLUE} size={12}>gain 100 (40 dB) : jusqu'à 30 kHz</T>
+      <T at={[200, 150]} c={MUT} size={12}>gain 100 (40 dB) : jusqu'à 30 kHz</T>
       <T at={[200, 185]} c={OK} size={12}>gain 10 (20 dB) : jusqu'à 300 kHz</T>
       <T at={[520, 220]} c={INK} size={12}>3 MHz</T>
       {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => <T key={k} at={[60 + (500 * k) / 7, 248]} c={MUT} size={10}>{["1", "10", "100", "1k", "10k", "100k", "1M", "10M"][k]}</T>)}
@@ -152,9 +152,9 @@ export const S5 = {
   "aop-slew": () => (
     <Frame w={560} h={240} label="Vitesse de balayage : une sinusoïde trop rapide devient un triangle">
       <Axes x={50} y={20} w={480} h={180} xl="t" zero={110} />
-      <Plot x={50} y={30} w={480} h={160} from={0} to={2} min={-1.1} max={1.1} f={(t) => Math.sin(2 * Math.PI * t)} c={BLUE} dash />
+      <Plot x={50} y={30} w={480} h={160} from={0} to={2} min={-1.1} max={1.1} f={(t) => Math.sin(2 * Math.PI * t)} c={MUT} dash />
       <Plot x={50} y={30} w={480} h={160} from={0} to={2} min={-1.1} max={1.1} f={(t) => { const ph = (t + 0.25) % 1; return ph < 0.5 ? 0.62 - 2.48 * ph : -0.62 + 2.48 * (ph - 0.5); }} c={ACC} />
-      <T at={[150, 40]} c={BLUE} size={12}>sortie attendue</T><T at={[150, 176]} c={ACC} size={12}>sortie réelle : pente maximale</T>
+      <T at={[150, 40]} c={MUT} size={12}>sortie attendue</T><T at={[150, 176]} c={ACC} size={12}>sortie réelle : pente maximale</T>
       <T at={[290, 228]} c={ACC} bold>sans déformation : 2π × f × Vcrête &lt; SR</T>
     </Frame>
   ),
@@ -231,7 +231,7 @@ export const S5 = {
       <R a={[240, 210]} b={[240, 265]} label="R1" /><Gnd at={[240, 265]} />
       <Axes x={440} y={160} w={145} h={100} />
       <Plot x={440} y={165} w={145} h={90} from={0} to={2} min={-1.2} max={1.2} f={(t) => ((t % 1) < 0.5 ? 1 : -1)} c={ACC} n={200} />
-      <Plot x={440} y={165} w={145} h={90} from={0} to={2} min={-1.2} max={1.2} f={(t) => { const ph = t % 1; return ph < 0.5 ? -0.5 + 1.5 * (1 - Math.exp(-ph * 2.2)) / (1 - Math.exp(-1.1)) * 0.667 : 0.5 - 1.5 * (1 - Math.exp(-(ph - 0.5) * 2.2)) / (1 - Math.exp(-1.1)) * 0.667; }} c={BLUE} />
+      <Plot x={440} y={165} w={145} h={90} from={0} to={2} min={-1.2} max={1.2} f={(t) => { const ph = t % 1; return ph < 0.5 ? -0.5 + 1.5 * (1 - Math.exp(-ph * 2.2)) / (1 - Math.exp(-1.1)) * 0.667 : 0.5 - 1.5 * (1 - Math.exp(-(ph - 0.5) * 2.2)) / (1 - Math.exp(-1.1)) * 0.667; }} c={MUT} />
       <T at={[512, 280]} c={MUT} size={11}>sortie et tension de C</T>
       <T at={[120, 280]} c={ACC} size={13} bold>R1 = R2 : T ≈ 2,2 RC</T>
     </Frame>
@@ -282,7 +282,7 @@ export const S5 = {
       <Plot x={60} y={20} w={500} h={110} from={0} to={7} min={-40} max={110} f={(t) => openLoopDb(10 ** t) - 20 * log10(Math.sqrt(1 + (10 ** t / 5e6) ** 2))} c={ACC} n={200} />
       <W p={[[60, 100], [560, 100]]} c={MUT} dash /><T at={[555, 95]} c={MUT} size={11} anchor="end">0 dB</T>
       <Axes x={60} y={150} w={500} h={110} yl="phase" zero={150} />
-      <Plot x={60} y={150} w={500} h={110} from={0} to={7} min={-200} max={0} f={(t) => -(Math.atan(10 ** t / 15) + Math.atan(10 ** t / 5e6)) * 180 / Math.PI} c={BLUE} n={200} />
+      <Plot x={60} y={150} w={500} h={110} from={0} to={7} min={-200} max={0} f={(t) => -(Math.atan(10 ** t / 15) + Math.atan(10 ** t / 5e6)) * 180 / Math.PI} c={MUT} n={200} />
       <W p={[[60, 260], [560, 260]]} c={RED} dash /><T at={[555, 254]} c={RED} size={11} anchor="end">−180° : oscillation</T>
       <T at={[320, 200]} c={OK} size={12}>marge de phase ≈ 60° : stable</T>
     </Frame>
