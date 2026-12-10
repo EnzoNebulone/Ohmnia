@@ -3,7 +3,7 @@
  * Chaque sujet est un cahier des charges du même format que les challenges (correction par le comportement),
  * construit avec les seuls composants que le joueur a dans sa collection, et livré avec un corrigé :
  * c'est ce corrigé que le bot câble, pièce par pièce. Un sujet n'est retenu que si son corrigé passe la correction.
- * v4.39 : la difficulté d (0 à 1, liée au rang classé) règle la taille du sujet, l'exigence du cahier des charges,
+ * v4.40 : la difficulté d (0 à 1, liée au rang classé) règle la taille du sujet, l'exigence du cahier des charges,
  * les familles tirées, et la vitesse du bot. Le bot n'est plus choisi : il est généré (nom, tenue, poste, rang).
  */
 import { itemsOf, SLOTS_PERSO, SLOTS_POSTE, type Item, type Look, type Rarete, type Setup } from "@/content/boutique";

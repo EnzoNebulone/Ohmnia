@@ -1478,7 +1478,7 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .acc-titre{white-space:nowrap;overflow:hidden;text-overflow:clip}
 @media(min-width:1001px){.accueil .acc-hero>div{flex:0 1 auto;max-width:calc(50% - 40px)}}
 
-/* ——— v4.39 : rang classé du versus et recherche d'adversaire ——— */
+/* ——— v4.40 : rang classé du versus et recherche d'adversaire ——— */
 .rang-emb{display:inline-block;flex:none;overflow:visible;filter:drop-shadow(0 3px 8px rgba(0,0,0,.5))}
 .rang-emb .rang-pulse{animation:rang-pulse 2.4s ease-in-out infinite;transform-origin:50% 50%}
 .rang-emb.pop{animation:rang-pop .9s cubic-bezier(.2,1.6,.4,1) both}

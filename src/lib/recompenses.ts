@@ -191,7 +191,7 @@ export const AUTO_BADGES: AutoBadge[] = [
   // Versus.
   { id: "vs-1", cat: "versus", name: "Premier duel", description: "Gagner un match de versus", prog: (p) => n(p.versus?.gagnes ?? 0, 1) },
   { id: "vs-10", cat: "versus", name: "Duelliste", description: "Gagner 10 matchs de versus", prog: (p) => n(p.versus?.gagnes ?? 0, 10) },
-  // Le rang classé (v4.39) ; les ids des anciens badges contre Marc et contre les trois bots sont gardés.
+  // Le rang classé (v4.40) ; les ids des anciens badges contre Marc et contre les trois bots sont gardés.
   { id: "vs-expert", cat: "versus", name: "Médaille d'or", description: "Atteindre le palier Or en versus", prog: (p) => n(p.versus?.rang?.best ?? 0, 900) },
   { id: "vs-tous", cat: "versus", name: "Diamant brut", description: "Atteindre le palier Diamant en versus", prog: (p) => n(p.versus?.rang?.best ?? 0, 1500) },
   { id: "vs-argent", cat: "versus", name: "Sorti du cuivre", description: "Atteindre le palier Argent en versus", prog: (p) => n(p.versus?.rang?.best ?? 0, 600) },

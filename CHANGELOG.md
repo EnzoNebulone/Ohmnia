@@ -1,6 +1,6 @@
 # Journal des versions
 
-## 4.39.0 (2026-12-10)
+## 4.40.0 (2026-12-10)
 
 - **Versus refondu, rang classé** : plus de choix de bot ni de page dédiée. La tuile « Contre un bot » de l'accueil ouvre directement une recherche d'adversaire animée (ondes hexagonales, trace d'oscilloscope, adversaires qui défilent), puis l'écran « Adversaire trouvé » : les deux personnages face à face, leurs rangs, le sujet et l'enjeu en points. Entrée lance le match.
 - **Bots générés** : nom, surnom, tenue, silhouette et poste tirés au hasard dans le catalogue de la boutique ; plus le rang est haut, plus les articles sont rares. Le bot est classé près de toi.

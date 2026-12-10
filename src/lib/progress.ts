@@ -85,9 +85,9 @@ export interface Progress {
   /** v4.14 : mode versus. Matchs joués et gagnés par adversaire, meilleur temps de victoire (s). */
   versus?: {
     joues: number; gagnes: number;
-    /** Avant v4.39 (trois bots fixes) ; gardé pour les badges déjà gagnés. */
+    /** Avant v4.40 (trois bots fixes) ; gardé pour les badges déjà gagnés. */
     parBot: Record<string, { joues: number; gagnes: number; best?: number }>;
-    /** v4.39 : le rang classé (points, série, sujets déjà vus, match en cours). */
+    /** v4.40 : le rang classé (points, série, sujets déjà vus, match en cours). */
     rang?: RangState;
     /** Meilleur temps de victoire, en secondes. */
     best?: number;
