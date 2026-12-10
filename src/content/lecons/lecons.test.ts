@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LECONS_1, LECONS_1_V42, LECONS_1_V43, LECONS_1_V52 } from "./niveau-1";
+import { LECONS_1, LECONS_1_V42, LECONS_1_V43, LECONS_1_V52, REPRISES_1 } from "./niveau-1";
 import { RADIO_MODULES } from "./niveau-1/radio";
 import { AMPLI_MODULES, CHAPITRES_2, LECONS_2 } from "./niveau-2";
 import { CHAPITRES_3, LECONS_3, NOMADE_MODULES } from "./niveau-3";
@@ -58,7 +58,11 @@ describe("leçons interactives du niveau 1", () => {
     for (const o of LECONS_1_V42) for (const v of o.vers) expect(v52, o.ref).toContain(v44.get(v));
     expect(new Set(LECONS_1_V42.flatMap((o) => o.vers).map((v) => v44.get(v)))).toEqual(v52);
     // v4.53 : chaque leçon d'aujourd'hui reprend au moins une leçon de la v4.52, et rien ne pointe dans le vide.
-    expect(new Set(LECONS_1_V52.flatMap(([, n]) => n))).toEqual(refs);
+    // Chaque réécriture pointe vers les leçons que connaît la suivante ; la dernière, vers celles d'aujourd'hui.
+    REPRISES_1.forEach((rep, k) => {
+      const suite = new Set(REPRISES_1[k + 1]?.ordre.map(([o]) => o) ?? refs);
+      expect(new Set(rep.ordre.flatMap(([, n]) => n)), `v${rep.v}`).toEqual(suite);
+    });
   });
 
   it("aucune mention d'un livre ni de ses exercices dans les leçons", () => {

@@ -150,8 +150,10 @@ export function LabMarquage({ but, onGoal }: LabProps) {
   const [k, setK] = useState(0);
   const [choix, setChoix] = useState<number | null>(null);
   const [serie, setSerie] = useState(0);
-  const item = CODES[k % CODES.length];
-  useGoal(but === "serie" ? serie >= 5 : false, onGoal);
+  // « resistances » : seulement les marquages de résistances (les autres pièces viennent plus tard dans le cours).
+  const liste = but === "resistances" ? CODES.filter((c) => c.type.startsWith("Résistance")) : CODES;
+  const item = liste[k % liste.length];
+  useGoal(but === "serie" ? serie >= 5 : but === "resistances" ? serie >= 3 : false, onGoal);
   const pick = (i: number) => {
     if (choix !== null) return;
     setChoix(i);

@@ -68,10 +68,28 @@ export const LEXIQUE: Terme[] = [
   t("2M", "source de courant", "Source qui impose un courant ; sa tension s'adapte.", re("sources? de courant")),
   t("2M", "compliance", "Tension maximale que peut fournir une source de courant.", re("compliance")),
   t("2N", "théorème de Thévenin", "Tout montage de piles et de résistances, vu de deux bornes, vaut une source Eth et une résistance Rth en série.", re("Thévenin|Rth|Eth", false)),
+  t("3A", "inverseur", "Contact à trois pattes : la patte commune est reliée à l'une ou à l'autre de deux sorties.", re("inverseurs?")),
+  t("3A", "pôle", "Chaque contact d'un interrupteur multiple. Deux pôles = deux circuits commandés d'un seul geste.", re("pôles?")),
+  t("2L", "poussoir", "Contact qui revient au repos quand on le relâche. NO : ouvert au repos. NC : fermé au repos.", re("poussoirs?")),
+  t("3B", "antenne", "Fil qui capte les ondes radio.", re("antennes?")),
+  t("3B", "ET, OU", "ET : contacts en série, tous fermés. OU : contacts en parallèle, un seul suffit."),
+  t("3B", "table de vérité", "Tableau de toutes les combinaisons de contacts, avec le résultat de chacune.", re("tables? de vérité")),
+  t("3B", "va-et-vient", "Deux inverseurs reliés par deux fils : une lampe commandée de deux endroits.", re("va-et-vient")),
+  t("3C", "relais", "Contact fermé par un électroaimant : un petit courant en commande un grand, sans liaison entre les deux.", re("relais")),
+  t("3C", "électroaimant", "Fil enroulé autour d'un morceau de fer : il devient aimant quand un courant le traverse.", re("électroaimants?")),
+  t("3D", "LED", "Petite pièce qui éclaire quand un courant la traverse, dans un seul sens. Toujours avec une résistance en série.", re("LED", false)),
+  t("3D", "tension de seuil", "Tension presque fixe aux bornes d'une LED allumée : 1,8 V en rouge, 3,4 V en bleu.", re("tensions? de seuil")),
+  t("3E", "résistance variable", "Potentiomètre utilisé par deux pattes pour régler un courant.", re("résistances? variables?")),
+  t("3E", "ajustable", "Petit potentiomètre réglé une fois au tournevis, à l'intérieur de l'appareil.", re("ajustables?")),
+  t("3F", "connecteur", "Prise démontable, dont les contacts se touchent par pression.", re("connecteurs?")),
+  t("3F", "faux contact", "Liaison qui s'ouvre et se referme au hasard.", re("faux contacts?")),
+  t("3F", "polarité", "Sens de branchement du + et du −.", re("polarités?")),
+  t("3F", "détrompé", "Se dit d'un connecteur qui ne s'enfiche que dans un seul sens.", re("détromp\\p{L}*")),
+  t("3G", "CMS", "Composant monté en surface : soudé à plat, marqué par un code à chiffres.", re("CMS", false)),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
-  ...(["transistor", "diode", "LED", "condensateur", "bobine", "décibel", "impédance", "fréquence", "résonance", "préampli", "ampli", "polarisation",
-    "conductance", "siemens", "signal", "signaux", "antenne", "filtre", "alternatif", "sinus", "logarithmique", "tampon", "Norton", "gain", "phase", "porteuse", "modulation"] as const)
-    .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`, m !== "LED"))),
+  ...(["transistor", "diode", "condensateur", "bobine", "décibel", "impédance", "fréquence", "résonance", "préampli", "ampli", "polarisation",
+    "conductance", "siemens", "signal", "signaux", "filtre", "alternatif", "sinus", "logarithmique", "tampon", "Norton", "gain", "phase", "porteuse", "modulation"] as const)
+    .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
 ];
 
 /** Rang de lecture d'une leçon dans son niveau : section, puis lettre. */

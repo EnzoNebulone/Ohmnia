@@ -6,7 +6,7 @@ import type { RangState } from "./rang";
 import { CONCEPTIONS } from "@/engine/conceptions";
 import { COURS } from "@/content/cours";
 import { LEGACY_FICHES, OLD_FICHE_SECTION, OLD_TO_SECTION, SECTION_V44 } from "@/content/niveau-1/cours";
-import { LECONS_1_V42, LECONS_1_V43, LECONS_1_V52 } from "@/content/lecons/niveau-1";
+import { LECONS_1_V42, LECONS_1_V43, LECONS_1_V52, REPRISES_1 } from "@/content/lecons/niveau-1";
 import { PARCOURS, nodeDone, type NodeKind, type PathNode } from "./parcours";
 
 export type Goal = "decouverte" | "bricolage" | "reconversion" | "pro";
@@ -153,7 +153,7 @@ const SECTION_V47: Record<number, number> = { 1: 1, 2: 5, 3: 3, 4: 8, 5: 7, 6: 1
 const SECTION_V50: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 6, 5: 8, 6: 5, 7: 4, 8: 7, 9: 10 };
 
 /** Version actuelle du cours du niveau 1. */
-export const COURS_V = 48;
+export const COURS_V = 49;
 
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
@@ -295,25 +295,29 @@ export function migrate(raw: unknown): Progress {
     if (p.bosses) p.bosses = Object.fromEntries(Object.entries(p.bosses).map(([k, v]) => [/^4\.\d+$/.test(k) ? `4.${SECTION_V50[Number(k.slice(2))] ?? k.slice(2)}` : k, v]));
     p.coursV = COURS_V;
   }
-  // v4.53 : les sections 1 et 2 du niveau 1 sont réécrites pour un débutant complet (20 leçons au lieu de 11).
-  // Chaque nouvelle leçon hérite de la lecture et des étoiles de l'ancienne dont elle reprend le sujet ;
-  // une section entièrement lue reste acquise. Les erreurs et rappels des leçons réécrites ne correspondent plus à rien.
-  if ((r.coursV ?? 0) < 48) {
+  // v4.53 et suivantes : le niveau 1 est réécrit section par section pour un débutant complet.
+  // À chaque réécriture, une nouvelle leçon hérite de la lecture et des étoiles de l'ancienne dont elle reprend le sujet,
+  // et une section entièrement lue reste acquise. Les erreurs et rappels des leçons réécrites ne correspondent plus à rien.
+  REPRISES_1.forEach((rep, k) => {
+    if ((r.coursV ?? 0) >= rep.v) return;
     const old = new Set(p.read);
     const lues = new Set<string>();
-    LECONS_1_V52.forEach(([, vers], i) => { if (old.has(i)) for (const v of vers) lues.add(v); });
-    const done = [1, 2].filter((sec) => LECONS_1_V52.every(([ref], i) => Number(ref.slice(0, -1)) !== sec || old.has(i)));
+    rep.ordre.forEach(([, vers], i) => { if (old.has(i)) for (const v of vers) lues.add(v); });
+    const sec = (ref: string) => Number(ref.slice(0, -1));
+    const done = rep.sections.filter((x) => rep.ordre.every(([ref], i) => sec(ref) !== x || old.has(i)));
     if (done.length) p.acquis = [...new Set([...(p.acquis ?? []), ...done])].sort((a, b) => a - b);
-    p.read = COURS[1].fiches.map((f, j) => (f.ref && lues.has(f.ref) ? j : -1)).filter((j) => j >= 0);
-    const vers = new Map(LECONS_1_V52);
+    // Les positions lues se comptent dans l'ordre que connaît la reprise suivante, ou dans celui d'aujourd'hui.
+    const suite = REPRISES_1[k + 1]?.ordre.map(([ref]) => ref) ?? COURS[1].fiches.map((f) => f.ref);
+    p.read = suite.map((ref, j) => (ref && lues.has(ref) ? j : -1)).filter((j) => j >= 0);
+    const vers = new Map(rep.ordre);
     const stars: Record<string, number> = {};
-    for (const [k, v] of Object.entries(p.lecons ?? {})) for (const n of vers.get(k) ?? [k]) stars[n] = Math.max(stars[n] ?? 0, v);
+    for (const [key, v] of Object.entries(p.lecons ?? {})) for (const n of vers.get(key) ?? [key]) stars[n] = Math.max(stars[n] ?? 0, v);
     p.lecons = stars;
-    const vieux = (k: string) => /^lecon:[12][A-I]#/.test(k);
-    if (p.erreurs) p.erreurs = Object.fromEntries(Object.entries(p.erreurs).filter(([k]) => !vieux(k)));
-    if (p.revision?.boxes) p.revision = { ...p.revision, boxes: Object.fromEntries(Object.entries(p.revision.boxes).filter(([k]) => !vieux(k))) };
+    const vieux = (key: string) => { const m = /^lecon:(\d+)[A-Z]#/.exec(key); return !!m && rep.sections.includes(Number(m[1])); };
+    if (p.erreurs) p.erreurs = Object.fromEntries(Object.entries(p.erreurs).filter(([key]) => !vieux(key)));
+    if (p.revision?.boxes) p.revision = { ...p.revision, boxes: Object.fromEntries(Object.entries(p.revision.boxes).filter(([key]) => !vieux(key))) };
     p.coursV = COURS_V;
-  }
+  });
   if (!p.lecons || typeof p.lecons !== "object") p.lecons = {};
   if (p.profile && (typeof p.profile.name !== "string" || !p.profile.name.trim())) p.profile = null;
   return p;
