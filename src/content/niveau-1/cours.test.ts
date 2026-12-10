@@ -93,13 +93,31 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
       erreurs: { "lecon:4A#3": { n: 1 } as never, "lecon:5A#2": { n: 1 } as never },
     });
     expect(p.coursV).toBe(COURS_V);
-    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["4A", "4B", "4C", "4D", "4K", "5A"]);
-    expect(p.lecons).toEqual({ "4A": 3, "4B": 3, "4C": 3, "4D": 3, "4K": 2, "5A": 1 });
-    expect(Object.keys(p.erreurs ?? {})).toEqual(["lecon:5A#2"]);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["4A", "4B", "4C", "4D", "4K", "5A", "5B", "5D", "5E"]);
+    expect(p.lecons).toEqual({ "4A": 3, "4B": 3, "4C": 3, "4D": 3, "4K": 2, "5A": 1, "5B": 1, "5D": 1, "5E": 1 });
+    // v4.56 : la section 5 est réécrite à son tour, ses erreurs ne correspondent plus à rien.
+    expect(Object.keys(p.erreurs ?? {})).toEqual([]);
     // Une section 4 entièrement lue reste acquise malgré ses six leçons de plus.
     const q = migrate({ ...EMPTY_PROGRESS, coursV: 49, read: [27, 28, 29, 30, 31], quizPassed: [4] });
     expect(q.acquis).toEqual([4]);
     expect(chapterDone(q, 1, 4)).toBe(true);
+  });
+
+  it("v4.56 : la section 5 réécrite reprend la lecture et les étoiles des anciennes leçons", () => {
+    // v4.55 : positions 38 à 43 = anciennes 5A à 5F ; 44 = 6A.
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 50, read: [39, 43, 44], lecons: { "5B": 3, "5F": 2, "6A": 1 },
+      erreurs: { "lecon:5B#3": { n: 1 } as never, "lecon:6A#2": { n: 1 } as never },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["5C", "5F", "5G", "5L", "5M", "6A"]);
+    expect(p.lecons).toEqual({ "5C": 3, "5F": 3, "5G": 3, "5L": 2, "5M": 2, "6A": 1 });
+    expect(Object.keys(p.erreurs ?? {})).toEqual(["lecon:6A#2"]);
+    const q = migrate({ ...EMPTY_PROGRESS, coursV: 50, read: [38, 39, 40, 41, 42, 43], quizPassed: [5] });
+    expect(q.acquis).toEqual([5]);
+    expect(chapterDone(q, 1, 5)).toBe(true);
+    // La leçon facultative 5M n'est pas exigée pour valider la section.
+    expect(FICHES.filter((f) => f.chapitre === 5 && f.plus).map((f) => f.ref)).toEqual(["5M"]);
   });
 
   it("v4.42 : une progression sur les anciennes leçons est reprise sur les nouvelles", () => {
