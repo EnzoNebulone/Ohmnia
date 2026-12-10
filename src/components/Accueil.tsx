@@ -402,7 +402,7 @@ export function Accueil() {
     { href: "/challenges", kicker: "Cahiers des charges", title: "Challenges", stat: <>{ch.stars}<em>/{ch.total} ★</em></>, line: "Un vrai client, un schéma, puis le câblage en bac libre.", icon: <IcoChallenge /> },
   ];
   const versus: TileProps[] = [
-    { href: "/versus", kicker: `Rang ${rg.nom}`, title: "Contre un bot", stat: <>{rg.points.toLocaleString("fr-FR")}<em> pts · {vs?.gagnes ?? 0}/{vs?.joues ?? 0} gagnés</em></>, line: "Un adversaire à ton rang, trouvé en quelques secondes.", icon: <RangEmblem rang={rg} size={44} /> },
+    { href: "/versus", kicker: `Rang ${rg.nom}`, title: "Contre un bot", stat: <>{rg.points.toLocaleString("fr-FR")}<em> pts · {vs?.gagnes ?? 0}/{vs?.joues ?? 0} gagnés</em></>, line: "Câblage, dépannage, mesure ou optimisation, contre un adversaire à ton rang.", icon: <RangEmblem rang={rg} size={44} /> },
     { href: "#joueur", kicker: "À venir", title: "Contre un joueur", stat: <em>en préparation</em>, line: "Affronte un autre électricien en direct.", icon: <IcoJoueur />, soon: true },
   ];
   const quotidien: TileProps[] = [

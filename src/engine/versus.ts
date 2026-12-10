@@ -67,7 +67,19 @@ export interface Sujet {
   tray: Tray;
   /** Multiplicateur de prime selon la difficulté du sujet. */
   bonus: number;
+  /** L'épreuve (v4.41) : câblage par défaut ; voir engine/epreuves.ts. */
+  epreuve?: Epreuve;
+  /** La plaque posée sur la table au départ (dépannage, mesure, optimisation). */
+  start?: Part[];
+  /** Mesure : les relevés demandés. */
+  taches?: Tache[];
+  /** Optimisation : nombre maximal de composants (hors fils). */
+  maxParts?: number;
 }
+
+export type Epreuve = "cablage" | "depannage" | "mesure" | "optimisation";
+/** Un relevé demandé : où poser les sondes, sur quel calibre, et la valeur attendue (V, mA ou Ω). */
+export interface Tache { mode: "V" | "A" | "ohm"; texte: string; /** Les deux bandes sous les sondes (V, Ω) ; vide pour l'ampèremètre. */ strips: string[]; attendu: number }
 
 export type Famille = "feux" | "guirlande" | "pupitre" | "alarme";
 export const FAMILLES: Record<Famille, string> = { feux: "Signalisation", guirlande: "Guirlande économe", pupitre: "Pupitre de régie", alarme: "Alarme de chaleur" };
@@ -452,16 +464,43 @@ export type Step =
   | { t: number; kind: "add"; part: Part }
   | { t: number; kind: "remove"; id: string }
   | { t: number; kind: "power" }
+  | { t: number; kind: "mesure" }
   | { t: number; kind: "done" };
 
-/** Le plan du bot : le corrigé pièce par pièce, avec ses hésitations et ses erreurs (une mauvaise résistance, retirée ensuite). */
+/** Le plan du bot : la plaque de départ, puis le corrigé pièce par pièce (ou ses relevés), avec ses hésitations et ses erreurs. */
 export function botPlan(s: Sujet, bot: Bot, seed: number): Step[] {
   const r = rngOf(seed ^ 0x9e3779b9);
-  const steps: Step[] = [];
+  const start = s.start ?? [];
+  // La plaque livrée est là dès le départ (t = 0, hors progression).
+  const steps: Step[] = start.map((p) => ({ t: 0, kind: "add", part: p }));
   let t = 2.5;
-  for (const p of s.solution.parts) {
+  if (s.epreuve === "mesure") {
+    for (let k = 0; k < (s.taches?.length ?? 0); k++) {
+      t += bot.perPart * 2.4 * (0.7 + r() * 0.6);
+      steps.push({ t, kind: "mesure" });
+    }
+    t += 2 + r() * 2;
+    steps.push({ t, kind: "done" });
+    return steps;
+  }
+  const keep = new Set(s.solution.parts.map((p) => p.id));
+  const had = new Set(start.map((p) => p.id));
+  // Dépannage : il cherche chaque panne avant de la réparer ; optimisation : il démonte d'abord.
+  const search = s.epreuve === "depannage" ? 2.2 : 0.45;
+  const removals = start.filter((p) => !keep.has(p.id));
+  const adds = s.solution.parts.filter((p) => !had.has(p.id));
+  for (const p of removals) {
+    t += bot.perPart * search * (0.65 + r() * 0.7);
+    steps.push({ t, kind: "remove", id: p.id });
+    // Dépannage : la pièce corrigée suit tout de suite la pièce fautive.
+    if (s.epreuve === "depannage") {
+      const fix = adds.find((x) => x.id === p.id.replace(/f$/, ""));
+      if (fix) { t += bot.perPart * (0.65 + r() * 0.7); steps.push({ t, kind: "add", part: fix }); adds.splice(adds.indexOf(fix), 1); }
+    }
+  }
+  for (const p of adds) {
     const base = p.kind === "wire" ? bot.perPart * 0.6 : bot.perPart;
-    t += base * (0.65 + r() * 0.7);
+    t += base * (s.epreuve === "depannage" ? search : 1) * (0.65 + r() * 0.7);
     if (p.kind === "resistor" && !p.role && r() < bot.mistake) {
       const i = VS_RESISTORS.indexOf(p.ohms ?? 1000);
       const wrong = VS_RESISTORS[Math.min(VS_RESISTORS.length - 1, Math.max(0, i + (r() < 0.5 ? -3 : 3)))];
@@ -480,6 +519,12 @@ export function botPlan(s: Sujet, bot: Bot, seed: number): Step[] {
   return steps;
 }
 
+/** Où en est le bot : actions faites sur actions prévues (la plaque de départ ne compte pas). */
+export function botProgress(plan: Step[], t: number): { fait: number; total: number } {
+  const acts = plan.filter((s) => s.t > 0 && (s.kind === "add" || s.kind === "remove" || s.kind === "mesure"));
+  return { fait: acts.filter((s) => s.t <= t).length, total: acts.length };
+}
+
 /** La plaque du bot à l'instant t. */
 export function botBoard(plan: Step[], t: number): { parts: Part[]; power: boolean; done: boolean; next: Part | null } {
   let parts: Part[] = [];
@@ -490,7 +535,7 @@ export function botBoard(plan: Step[], t: number): { parts: Part[]; power: boole
     if (s.kind === "add") parts = [...parts, s.part];
     else if (s.kind === "remove") parts = parts.filter((p) => p.id !== s.id);
     else if (s.kind === "power") power = true;
-    else done = true;
+    else if (s.kind === "done") done = true;
   }
   return { parts, power, done, next };
 }

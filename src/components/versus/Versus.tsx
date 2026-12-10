@@ -13,7 +13,9 @@ import { etoilesMax } from "@/lib/mur";
 import type { Montage } from "@/content/niveau-1/montages";
 import { boardChecks } from "@/content/challenges";
 import { simulate } from "@/engine/breadboard";
-import { FAMILLES, botBoard, botPlan, canPlay, genererBot, genererSujet, primeOf, signature, VS_MIN, type Bot, type Step } from "@/engine/versus";
+import { FAMILLES, botBoard, botPlan, botProgress, canPlay, genererBot, primeOf, signature, VS_MIN, type Bot, type Epreuve, type Step, type Sujet } from "@/engine/versus";
+import { EPREUVES, genererMatch, tacheFaite } from "@/engine/epreuves";
+import type { Check, MontageCtx } from "@/content/niveau-1/montages";
 import { crediter, fmtCr } from "@/lib/credits";
 import { addXpTo, dayKey } from "@/lib/progress";
 import { carteNom } from "@/lib/collection";
@@ -112,7 +114,9 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
   const { progress, update, toast } = useProgress();
   const bot = useMemo(() => genererBot(seed, points), [seed, points]);
   const diff = Math.min(1, difficulte(points));
-  const sujet = useMemo(() => genererSujet(unlocked, seed, { diff, avoid: vus }), [unlocked, seed, diff, vus]);
+  // Mode test : « ?epreuve=depannage » force l'épreuve, pour tout essayer.
+  const force = useMemo(() => { if (!progress.sandbox || typeof window === "undefined") return undefined; const e = new URLSearchParams(window.location.search).get("epreuve"); return e && e in EPREUVES ? (e as Epreuve) : undefined; }, [progress.sandbox]);
+  const sujet = useMemo(() => genererMatch(unlocked, seed, { diff, avoid: vus, epreuve: force }), [unlocked, seed, diff, vus, force]);
   const plan = useMemo<Step[]>(() => (sujet ? botPlan(sujet, bot, seed) : []), [sujet, bot, seed]);
   const enjeu = enjeuOf(points, serie);
   const moi = rangOf(points), lui = rangOf(bot.points);
@@ -206,16 +210,17 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
   const montage = useMemo<Montage | null>(() => sujet && ({
     id: `vs-${seed}`, level: 1, difficulty: "difficile", title: sujet.challenge.title, client: sujet.challenge.client,
     brief: `${sujet.challenge.story} Cahier des charges : ${sujet.challenge.specs.join(" ")}`,
-    tips: sujet.challenge.tips, start: [], tray: sujet.tray,
-    checks: (x) => boardChecks(sujet.challenge, x.board), xpPerStar: 1,
+    tips: sujet.challenge.tips, start: sujet.start ?? [], tray: sujet.tray,
+    checks: checksOf(sujet), xpPerStar: 1,
   }), [sujet, seed]);
 
   if (!sujet || !montage) {
     return <div className="vs-arena"><section className="locked-screen"><h2>Aucun sujet possible</h2><p className="muted">Débloque plus de composants dans ta collection.</p><Link className="btn pri" href="/">Accueil</Link></section></div>;
   }
 
-  const total = sujet.solution.parts.length;
-  const botDone = bb.parts.filter((p) => sujet.solution.parts.some((s) => s.id === p.id)).length;
+  const prog = botProgress(plan, phase === "race" || phase === "won" || phase === "lost" || phase === "review" ? elapsed : 0);
+  const epreuve = sujet.epreuve ?? "cablage";
+  const unite = epreuve === "mesure" ? "relevés" : epreuve === "depannage" ? "réparations" : "pièces";
   const versus: MontageVersus = { opp, over: phase === "won" || phase === "lost" || phase === "review" };
   const hud = (
     <div className="vs-hud" role="status">
@@ -224,8 +229,8 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
       <span className="vs-side them">
         <RangEmblem rang={lui} size={30} />
         <b>{bot.nom}</b>
-        <span className="vs-bar"><i style={{ width: `${(botDone / total) * 100}%` }} /></span>
-        <small>{bb.done ? "a fini" : bb.power ? "vérifie sa fiche" : `${botDone}/${total} pièces`}</small>
+        <span className="vs-bar"><i style={{ width: `${(prog.fait / Math.max(1, prog.total)) * 100}%` }} /></span>
+        <small>{bb.done ? "a fini" : bb.power ? "vérifie sa fiche" : `${prog.fait}/${prog.total} ${unite}`}</small>
       </span>
       <span className="vs-prime"><span className="vs-plus">{pts(enjeu.gain)}</span> / <span className="vs-minus">{pts(-enjeu.perte)}</span></span>
     </div>
@@ -260,7 +265,8 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
                 </div>
               </div>
               <div className="vs-card vs-brief">
-                <p className="kicker">Sujet · {FAMILLES[sujet.famille]} · {sujet.challenge.size.parts} pièces, {sujet.challenge.size.wires} fils</p>
+                <p className="kicker">Épreuve · {EPREUVES[epreuve].nom} · {FAMILLES[sujet.famille]}{epreuve === "cablage" ? ` · ${sujet.challenge.size.parts} pièces, ${sujet.challenge.size.wires} fils` : ""}</p>
+                <p className={`vs-epreuve e-${epreuve}`}>{EPREUVES[epreuve].verbe}</p>
                 <h2>{sujet.challenge.title}</h2>
                 <p className="muted">{sujet.challenge.story}</p>
                 <ul className="vs-specs">{sujet.challenge.specs.map((s, i) => <li key={i}>{s}</li>)}</ul>
@@ -288,7 +294,7 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
             <h2>{phase === "won" ? `Tu as battu ${bot.nom} !` : `${bot.nom} a terminé avant toi`}</h2>
             <BilanRang bilan={result.bilan} />
             <p className="muted">
-              {phase === "won" ? `Montage validé en ${fmtClock(result.secs)}. +${fmtCr(result.prime)} · +${VS_XP_WIN} XP.` : `Son montage passait toute la fiche, en ${fmtClock(result.secs)}. Il avait posé ${total} pièces.`}
+              {phase === "won" ? `Montage validé en ${fmtClock(result.secs)}. +${fmtCr(result.prime)} · +${VS_XP_WIN} XP.` : `Son montage passait toute la fiche, en ${fmtClock(result.secs)}. Il avait fait ses ${prog.total} ${unite}.`}
               {result.bilan.serie >= 2 ? ` Série de ${result.bilan.serie} victoires.` : ""}
             </p>
             <div className="seg center">
@@ -341,4 +347,27 @@ function palmaresOf(bot: Bot): Trophees {
     certs: LEVELS.map((l, i) => ({ n: i + 1, nom: l.cert, date: i < certs ? `2026-1${Math.min(2, i + 1)}-0${i + 2}` : undefined })),
     badges: all.map((b, i) => ({ nom: b.name, ok: i < Math.round(badges * all.length) })),
   };
+}
+
+/** La fiche de contrôle du match, selon l'épreuve. */
+function checksOf(s: Sujet): (c: MontageCtx) => Check[] {
+  if (s.epreuve === "mesure") {
+    // Un relevé fait reste acquis, même s'il sort du carnet de mesures.
+    const faits = new Set<number>();
+    return (c) => {
+      s.taches!.forEach((t, i) => { if (c.log.some((m) => tacheFaite(t, m))) faits.add(i); });
+      const marche = boardChecks(s.challenge, c.board).filter((x, i) => i < 3).every((x) => x.ok);
+      return [
+        ...s.taches!.map((t, i) => ({ label: t.texte, ok: faits.has(i) })),
+        { label: "Le montage fonctionne toujours (rien de débranché, rien de grillé)", ok: marche },
+      ];
+    };
+  }
+  if (s.epreuve === "optimisation") {
+    return (c) => {
+      const n = c.board.parts.filter((p) => p.kind !== "wire").length;
+      return [...boardChecks(s.challenge, c.board), { label: `Au plus ${s.maxParts} composants (${n} sur la plaque)`, ok: n <= s.maxParts! }];
+    };
+  }
+  return (c) => boardChecks(s.challenge, c.board);
 }
