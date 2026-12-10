@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 4.62.0 (2026-12-10)
+
+- **Niveau 2, section 1 réécrite pour un débutant complet** : la réécriture commencée au niveau 1 continue avec l'ampli de la radio. Les 4 leçons de la section deviennent 7, une idée neuve chacune : le projet (faire parler la radio dans un haut-parleur), amplifier c'est doser, le transistor et ses trois pattes, le tester au multimètre, les 0,65 V entre base et émetteur, le gain en courant, puis bloqué, actif, saturé.
+- **Dans le prolongement du niveau 1** : chaque leçon rappelle ce qu'elle réutilise (détecteur, puissance, diode, loi des nœuds) avec le repère de la leçon d'origine. Le robinet sert d'image du début à la fin de la section.
+- **Lexique du niveau 2** : 11 premiers mots (haut-parleur, transistor, composant actif, base, collecteur, émetteur, NPN, PNP, fiche technique, VBE, résistance de base, gain en courant, VCE…). Le test « aucun mot avant sa leçon » couvre maintenant le niveau 1 et la section 1 du niveau 2.
+- **Progression gardée au niveau 2 aussi** : la reprise de la lecture, des étoiles et des sections acquises fonctionne désormais pour tous les niveaux.
+
 ## 4.61.0 (2026-12-10)
 
 - **Niveau 1, section 10 réécrite pour un débutant complet** : les 2 leçons deviennent 6, une idée neuve chacune. Ce que l'oscilloscope ajoute au circuit, la sonde ×10, régler sa sonde (la compensation), la méthode du dépanneur, puis deux leçons de cas d'atelier : les pannes d'alimentation et les pannes de signal.

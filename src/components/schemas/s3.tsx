@@ -10,7 +10,7 @@ export const S3 = {
       <T at={[95, 112]} c={MUT} size={12}>B</T><T at={[175, 70]} c={MUT} size={12}>C</T><T at={[175, 178]} c={MUT} size={12}>E</T>
       <Q at={[390, 120]} pnp label="PNP" />
       <T at={[335, 112]} c={MUT} size={12}>B</T><T at={[415, 70]} c={MUT} size={12}>C</T><T at={[415, 178]} c={MUT} size={12}>E</T>
-      <T at={[280, 225]} c={ACC} bold>IE = IC + IB   ·   IC = β × IB</T>
+      <T at={[280, 225]} c={ACC} bold>B : base   ·   C : collecteur   ·   E : émetteur</T>
     </Frame>
   ),
   "bjt-regles": () => (
