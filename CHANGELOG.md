@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.63.0 (2026-12-10)
+
+- **Niveau 2, section 2 réécrite pour un débutant complet** : les 4 leçons du transistor en interrupteur deviennent 9, une idée neuve chacune. Un interrupteur que l'on commande, saturer franchement, calculer la résistance de base, commander une bobine sans casser le transistor, un relais qui lâche plus vite, la lampe froide et la LED, couper le fil du +, quand la commande est trop basse, puis le projet du relais anti-ploc.
+- **Plus d'exponentielle ni de logarithme** : le retard de l'anti-ploc se lit dans le tableau des constantes de temps du niveau 1 (seuil à la moitié de l'alimentation : 0,7 × R × C). Le projet vérifie aussi que le transistor sature avec le gain minimal garanti.
+- **Nouveau labo et nouveau schéma** : le PNP commandé en direct ou par un NPN intermédiaire (la charge ne s'éteint qu'avec le NPN), et le schéma du PNP seul. Le labo du relais sert deux fois : trouver la saturation avec le pire transistor, puis choisir la résistance de base avec marge.
+- **Lexique** : 8 mots de plus (commuter, tout ou rien, βmin, VCE max, appel de courant, IC max, résistance de rappel, NPN intermédiaire). Le test « aucun mot avant sa leçon » couvre maintenant les sections 1 et 2 du niveau 2.
+- **Progression gardée** : lecture, étoiles et section acquise sont reprises sur les nouvelles leçons.
+
 ## 4.62.0 (2026-12-10)
 
 - **Niveau 2, section 1 réécrite pour un débutant complet** : la réécriture commencée au niveau 1 continue avec l'ampli de la radio. Les 4 leçons de la section deviennent 7, une idée neuve chacune : le projet (faire parler la radio dans un haut-parleur), amplifier c'est doser, le transistor et ses trois pattes, le tester au multimètre, les 0,65 V entre base et émetteur, le gain en courant, puis bloqué, actif, saturé.

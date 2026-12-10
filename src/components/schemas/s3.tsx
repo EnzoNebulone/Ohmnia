@@ -38,7 +38,7 @@ export const S3 = {
       <R a={[140, 150]} b={[278, 150]} label="RB" />
       <T at={[470, 110]} c={ACC} bold>saturé :</T>
       <T at={[470, 135]} c={INK} size={13}>VCE ≈ 0,1 V</T>
-      <T at={[470, 160]} c={INK} size={13}>IB ≥ IC / 10</T>
+      <T at={[470, 160]} c={INK} size={13}>IB = IC / 10</T>
     </Frame>
   ),
   "bjt-suiveur": () => (

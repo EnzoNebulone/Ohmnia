@@ -8,7 +8,7 @@ const NIVEAUX: Record<number, Lecon[]> = { 1: LECONS_1, 2: LECONS_2 };
 /** Sections déjà réécrites pour un débutant complet : la règle s'y applique. */
 const REECRITES: [number, Lecon][] = [
   ...LECONS_1.map((l): [number, Lecon] => [1, l]),
-  ...LECONS_2.filter((l) => l.section <= 1).map((l): [number, Lecon] => [2, l]),
+  ...LECONS_2.filter((l) => l.section <= 2).map((l): [number, Lecon] => [2, l]),
 ];
 
 describe("lexique : aucun mot avant sa leçon", () => {

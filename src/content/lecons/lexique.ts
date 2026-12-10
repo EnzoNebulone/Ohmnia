@@ -204,6 +204,14 @@ export const LEXIQUE: Terme[] = [
   t2("2.1F", "gain en courant (β)", "Rapport entre courant de collecteur et courant de base : IC = β × IB. Entre 100 et 500.", re("β|gains? en courant")),
   t2("2.1G", "bloqué, actif, saturé", "Les trois états d'un transistor : robinet fermé, entrouvert, grand ouvert.", re("satur[\\p{L}]*")),
   t2("2.1G", "VCE", "Tension entre collecteur et émetteur : elle trahit l'état du transistor.", re("VCE", false)),
+  t2("2.2A", "commuter", "Faire passer une charge d'éteinte à allumée, ou l'inverse, avec un transistor bloqué ou saturé."),
+  t2("2.2A", "tout ou rien", "Façon d'employer un transistor en interrupteur : bloqué ou saturé, jamais entre les deux."),
+  t2("2.2B", "βmin", "Le plus petit gain en courant garanti par la fiche technique (110 pour un BC547).", re("βmin", false)),
+  t2("2.2D", "VCE max", "Tension la plus haute qu'un transistor supporte entre collecteur et émetteur (45 V pour un BC547).", re("VCE max", false)),
+  t2("2.2F", "appel de courant", "Pointe de courant au démarrage d'une charge : dix fois le courant normal pour une lampe froide.", re("appels? de courant")),
+  t2("2.2F", "IC max", "Le plus grand courant de collecteur qu'un transistor supporte (100 mA pour un BC547).", re("IC max", false)),
+  t2("2.2G", "résistance de rappel", "Résistance qui ramène une base à un niveau sûr quand plus rien ne la commande.", re("résistances? de rappel")),
+  t2("2.2H", "NPN intermédiaire", "Petit NPN placé entre une commande basse tension et la base d'un PNP relié au +."),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["polarisation",
     "conductance", "siemens", "logarithmique", "tampon", "Norton"] as const)

@@ -49,7 +49,7 @@ export function LabInter({ but, onGoal }: LabProps) {
   const ib = (5 - VBE) / rb;
   const ok = (beta: number) => beta * ib >= ic0;
   const pire = ok(110), vce = pire ? 0.1 : 12 - 110 * ib * 400;
-  useGoal(but === "sature" ? pire && ib * 110 >= ic0 * 1.5 && ib <= 0.005 : false, onGoal);
+  useGoal(but === "sature" ? pire && ib * 110 >= ic0 * 1.5 && ib <= 0.005 : but === "pire" ? pire : false, onGoal);
   return (
     <LabBox view={
       <svg viewBox="0 0 540 240" className="lv">
@@ -66,6 +66,48 @@ export function LabInter({ but, onGoal }: LabProps) {
     }>
       <Pick label="Résistance de base" values={RBS} value={rb} onChange={setRb} fmt={(x) => eng(x, "Ω")} />
       <Readouts items={[["Courant de bobine visé", eng(ic0, "A")], ["IB", eng(ib, "A"), ib > 0.005 ? "bad" : undefined], ["IC / IB", fr(ic0 / ib, 1)], ["VCE avec β = 110", `${fr(Math.max(0.1, vce))} V`, pire ? "ok" : "bad"]]} />
+    </LabBox>
+  );
+}
+
+/** Un PNP côté + sur 12 V, commandé depuis une sortie 5 V : en direct ou par un NPN intermédiaire. */
+export function LabPnp({ but, onGoal }: LabProps) {
+  const [montage, setMontage] = useState<"direct" | "npn">("direct");
+  const [cmd, setCmd] = useState<"0" | "5">("0");
+  const npn = montage === "npn";
+  const on = npn ? cmd === "5" : true;
+  useGoal(but === "eteint" ? !on : false, onGoal);
+  return (
+    <LabBox view={
+      <svg viewBox="0 0 540 250" className="lv">
+        <W p={[[150, 25], [400, 25]]} /><T at={[120, 29]} c={INK}>+12 V</T>
+        <Q at={[388, 75]} pnp flip label="PNP" />
+        <W p={[[400, 25], [400, 35]]} /><W p={[[400, 115], [400, 140]]} />
+        <R a={[400, 140]} b={[400, 205]} label="préampli" labelSide={-1} c={on ? ACC : MUT} hot={on} />
+        <Gnd at={[400, 205]} />
+        <R a={[300, 25]} b={[300, 75]} label="rappel" labelSide={-1} />
+        <W p={[[300, 75], [358, 75]]} /><Dot at={[300, 75]} />
+        {npn ? (
+          <>
+            <R a={[300, 75]} b={[300, 130]} label="R" labelSide={-1} />
+            <Q at={[288, 170]} label="NPN" />
+            <W p={[[300, 210], [300, 225]]} /><Gnd at={[300, 225]} />
+            <R a={[150, 170]} b={[258, 170]} label="RB" />
+            <W p={[[120, 170], [150, 170]]} /><T at={[95, 174]} c={ACC} bold>{`${cmd} V`}</T>
+          </>
+        ) : (
+          <>
+            <W p={[[300, 75], [300, 170]]} />
+            <R a={[150, 170]} b={[300, 170]} label="RB" />
+            <W p={[[120, 170], [150, 170]]} /><T at={[95, 174]} c={ACC} bold>{`${cmd} V`}</T>
+          </>
+        )}
+        <T at={[480, 80]} c={on ? ACC : OK} bold size={18}>{on ? "allumé" : "éteint"}</T>
+      </svg>
+    }>
+      <Toggle items={[["direct", "Commande directe"], ["npn", "Avec un NPN intermédiaire"]]} value={montage} onPick={setMontage} />
+      <Toggle items={[["0", "Sortie de la carte : 0 V"], ["5", "Sortie de la carte : 5 V"]]} value={cmd} onPick={setCmd} />
+      <Readouts items={[["Émetteur du PNP", "12 V"], npn ? ["Base du PNP", on ? "tirée vers la masse" : "rappelée au +"] : ["Sortie de la carte sous l'émetteur", `${12 - Number(cmd)} V`, "bad" as const], ["PNP", on ? "saturé" : "bloqué"], ["Préampli", on ? "alimenté" : "éteint", on ? undefined : "ok" as const]]} />
     </LabBox>
   );
 }
