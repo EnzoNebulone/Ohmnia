@@ -360,10 +360,10 @@ export const S2 = {
   "am-signal": () => (
     <Frame w={600} h={240} label="Modulation d'amplitude : la hauteur de la porteuse suit le son">
       <Axes x={30} y={20} w={550} h={200} xl="t" zero={120} />
-      <Plot x={30} y={20} w={530} h={200} from={0} to={1} min={-2} max={2} n={1400} f={(t) => (1 + 0.6 * Math.sin(TAU * 2 * t)) * Math.sin(TAU * 40 * t)} c={BLUE} />
+      <Plot x={30} y={20} w={530} h={200} from={0} to={1} min={-2} max={2} n={1400} f={(t) => (1 + 0.6 * Math.sin(TAU * 2 * t)) * Math.sin(TAU * 40 * t)} c={INK} />
       <Plot x={30} y={20} w={530} h={200} from={0} to={1} min={-2} max={2} f={(t) => 1 + 0.6 * Math.sin(TAU * 2 * t)} />
       <T at={[480, 40]} c={ACC} bold>enveloppe = le son</T>
-      <T at={[120, 232]} c={BLUE} size={12}>porteuse haute fréquence</T>
+      <T at={[120, 232]} c={INK} size={12}>porteuse haute fréquence</T>
     </Frame>
   ),
   "am-recepteur": () => (

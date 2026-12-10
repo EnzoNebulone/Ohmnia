@@ -7,10 +7,9 @@ const near = (x: number, t: number, tol: number) => Math.abs(x - t) <= Math.abs(
 const nf = (x: number, d = 2) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
 
 /** Un écran d'oscilloscope : 10 divisions horizontales, 8 verticales. */
-export function Scope({ traces, tdiv, vdiv, w = 460, h = 260, labels }: {
-  traces: { f: (t: number) => number; c: string }[]; tdiv: number; vdiv: number; w?: number; h?: number; labels?: string[];
+export function Scope({ traces, tdiv, vdiv, w = 460, h = 260, labels, n = 400 }: {
+  traces: { f: (t: number) => number; c: string }[]; tdiv: number; vdiv: number; w?: number; h?: number; labels?: string[]; n?: number;
 }) {
-  const n = 400;
   const path = (f: (t: number) => number) => {
     const pts: string[] = [];
     for (let k = 0; k <= n; k++) {

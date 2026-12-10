@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.60.0 (2026-12-10)
+
+- **Niveau 1, section 9 réécrite pour un débutant complet** : les 3 leçons sur la radio complète deviennent 7, une idée neuve chacune. Ce que l'antenne reçoit (l'onde radio, la porteuse), déposer le son sur la porteuse (la modulation d'amplitude), la place d'une station, accorder la radio sur une station, du détecteur à l'oreille, la main qui dérègle la radio, et un projet final qui suit le signal de l'antenne au haut-parleur.
+- **Plus de formule de modulation** : les crêtes d'une porteuse modulée se calculent par « A × (1 + taux) » et « A × (1 − taux) ». Le rapport d'impédances du transformateur, retiré de la section 6, revient pour l'écouteur, expliqué en une ligne.
+- **Un seul fil** : recevoir Radio Labo sur 1 MHz, puis comprendre pourquoi on n'entend rien dans un écouteur de téléphone et pourquoi la main fait fuir la station.
+- **Lexique** : 10 mots de plus (onde radio, porteuse, modulation d'amplitude, taux de modulation, surmodulation, bandes latérales, sélectivité, prise, haute impédance, blindage). Le test « aucun mot avant sa leçon » couvre les sections 1 à 9.
+- **Labos et schéma** de la section sans bleu, libellés en français courant.
+- **Boss « La Porteuse »** : explications alignées sur le cours.
+- **Progression gardée**, comme pour les sections précédentes.
+
 ## 4.59.0 (2026-12-10)
 
 - **Niveau 1, section 8 réécrite pour un débutant complet** : les 8 leçons sur la fréquence deviennent 10, une idée neuve chacune. Le condensateur face à la fréquence (la réactance), la bobine face à la fréquence (et le mot « impédance »), le filtre passe-bas, loin de la coupure, le passe-haut et le condensateur de liaison, ce qui entoure un filtre, la résonance, la finesse du pic, le projet du circuit d'accord, et une leçon facultative sur résistance et réactance ensemble (8J).
