@@ -66,8 +66,8 @@ export const BOBINES: Lecon[] = [
         "L varie comme le carré du nombre de spires.",
         ["Rapport : 45 / 30 = 1,5.", "L = 50 × 1,5² = 50 × 2,25 = **112,5 µH**."], { tol: 0.02 }),
       notion("Une formule de bobineur", [
-        "Pour une bobine à air à une seule couche, une formule empirique ancienne donne une bonne estimation : **L (µH) ≈ r² N² / (9r + 10ℓ)**, avec r le rayon et ℓ la longueur, en **pouces**.",
-        "En centimètres, avec r et ℓ en cm : **L (µH) ≈ r² N² / (22,9 r + 25,4 ℓ)**. Elle est juste à quelques pour cent tant que la bobine n'est pas trop courte.",
+        "Pour une bobine à air à une seule couche, la formule de Wheeler (1928), écrite en centimètres : **L (µH) ≈ r² N² / (22,9 r + 25,4 ℓ)**, avec r le rayon et ℓ la longueur.",
+        "Elle est juste à quelques pour cent tant que la bobine n'est pas trop courte.",
         "Le club s'en sert pour savoir combien de spires enrouler avant de mesurer.",
       ], { formule: "L ≈ r²N² / (22,9r + 25,4ℓ)", sous: "L en µH, r et ℓ en cm" }),
       exemple("La self d'accord du poste", "On veut environ 240 µH sur un tube en carton de 3 cm de diamètre (r = 1,5 cm), bobiné sur 5 cm de long. Combien de spires ?", [

@@ -83,11 +83,11 @@ export const SIGNAUX: Lecon[] = [
       calcul("Un préampli fait passer le signal de l'antenne de 2 mV à 200 mV. Quel gain, en décibels ?", 40, "dB",
         "Rapport de tensions, puis 20 log.",
         ["200 / 2 = 100.", "20 × log(100) = 20 × 2 = **40 dB**."]),
-      exemple("Les dB de tête, en partant de deux repères", "Sans calculatrice, retrouve le rapport de puissance de 1 dB à 9 dB.", [
-        "Deux repères suffisent : **3 dB ≈ ×2** et **10 dB = ×10**.",
-        "6 dB = 3 + 3 → ×4 ; 9 dB → ×8. 7 dB = 10 − 3 → ×5 ; 4 dB = 7 − 3 → ×2,5.",
-        "1 dB = 4 − 3 → ×1,25 ; 2 dB = 1 + 1 → ×1,6 ; 5 dB = 2 + 3 → ×3,2 ; 8 dB = 5 + 3 → ×6,3.",
-        "Chaque valeur est juste à quelques pour cent : largement assez pour estimer.",
+      exemple("Le budget de gain de la radio, en dB", "Le son sort du détecteur, passe le préampli (×100 en tension), le volume réglé au quart (×0,25), puis l'ampli (×20). Gain total ?", [
+        "En rapports, il faut multiplier : 100 × 0,25 × 20 = 500.",
+        "En décibels, on additionne : préampli **+40 dB**, volume **−12 dB** (20 log 0,25), ampli **+26 dB** (20 log 20).",
+        "Total : 40 − 12 + 26 = **+54 dB**, et 20 log 500 ≈ 54 dB : les deux méthodes concordent.",
+        "C'est tout l'intérêt des dB : une chaîne d'étages devient une simple addition, qu'on peut faire de tête au banc.",
       ]),
       notion("Les dB absolus", [
         "Un dB seul est un **rapport**. Pour exprimer un niveau, on fixe la référence et on l'écrit dans l'unité : **dBV** (par rapport à 1 V efficace), **dBm** (par rapport à 1 mW), **dBµV** en radio.",

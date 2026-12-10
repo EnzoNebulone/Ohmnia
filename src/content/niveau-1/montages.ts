@@ -779,7 +779,7 @@ export const MONTAGES: Montage[] = [
     chapitre: 8,
     title: "Accorder la radio sur l'établi",
     client: "Radio-club",
-    brief: "Le GBF joue l'antenne : deux stations à la fois, Radio Labo à 2 kHz et Radio Lingua à 5 kHz (à l'échelle de l'établi). Monte le circuit d'accord : une résistance d'antenne depuis T+, puis la bobine de 100 mH et un condensateur en parallèle jusqu'à T−. Accorde-le sur Radio Labo : à l'oscilloscope, sur le circuit LC, elle doit sortir au moins 4 fois plus fort que Radio Lingua, avec 1 V crête à crête au moins.",
+    brief: "Le GBF joue l'antenne : deux stations à la fois, Radio Labo à 2 kHz et Radio Ondine à 5 kHz (à l'échelle de l'établi). Monte le circuit d'accord : une résistance d'antenne depuis T+, puis la bobine de 100 mH et un condensateur en parallèle jusqu'à T−. Accorde-le sur Radio Labo : à l'oscilloscope, sur le circuit LC, elle doit sortir au moins 4 fois plus fort que Radio Ondine, avec 1 V crête à crête au moins.",
     tips: [
       "f0 = 1 / (2π √(L C)) : avec L = 0,1 H, cherche C pour f0 ≈ 2 kHz.",
       "La résistance d'antenne règle la finesse du pic : trop faible, le circuit est écrasé et laisse tout passer ; trop forte, il ne reste presque plus de signal.",
@@ -801,7 +801,7 @@ export const MONTAGES: Montage[] = [
         { label: "Bobine et condensateur en parallèle, jusqu'à T−", ok: lc },
         { label: "Une résistance d'antenne entre T+ et le circuit LC", ok: !!ant },
         { label: "Sonde sur le circuit LC, masse sur T−", ok: onLC },
-        { label: `Radio Labo au moins 4 fois plus forte que Radio Lingua${sel ? ` (× ${sel.ratio.toLocaleString("fr-FR", { maximumFractionDigits: 1 })})` : ""}`, ok: !!sel && sel.ratio >= 4 },
+        { label: `Radio Labo au moins 4 fois plus forte que Radio Ondine${sel ? ` (× ${sel.ratio.toLocaleString("fr-FR", { maximumFractionDigits: 1 })})` : ""}`, ok: !!sel && sel.ratio >= 4 },
         { label: `Radio Labo : 1 V crête à crête au moins${sel ? ` (${sel.labo.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} V)` : ""}`, ok: !!sel && sel.labo >= 1 },
       ];
     },

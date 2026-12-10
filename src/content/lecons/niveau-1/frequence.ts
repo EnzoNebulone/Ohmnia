@@ -27,14 +27,14 @@ export const FREQUENCE: Lecon[] = [
       calcul("Quelle est la réactance de ta self d'antenne de 240 µH à 1 MHz ?", TAU * 1e6 * 240e-6, "Ω",
         "XL = 2πfL.",
         ["XL = 6,28 × 10⁶ × 240 × 10⁻⁶.", "XL ≈ **1,51 kΩ**."], { tol: 0.02 }),
-      calcul("Un condensateur de 470 nF est branché sur le secteur 230 V, 50 Hz. Courant efficace ?", 230 * TAU * 50 * 470e-9, "A",
+      calcul("Le condensateur de liaison de 1 µF reçoit 0,5 V efficaces de son à 200 Hz. Quel courant efficace le traverse ?", 0.5 * TAU * 200 * 1e-6, "A",
         "I = U / Xc = U × 2πfC.",
-        ["Xc = 1 / (6,28 × 50 × 470 × 10⁻⁹) ≈ 6,8 kΩ.", "I ≈ 230 / 6 800 ≈ **34 mA**."], { tol: 0.03 }),
+        ["Xc = 1 / (6,28 × 200 × 10⁻⁶) ≈ 796 Ω.", "I ≈ 0,5 / 796 ≈ **0,63 mA**."], { tol: 0.03 }),
       qcm("On double la fréquence. La réactance d'un condensateur…", ["Double", "Est divisée par deux", "Ne change pas", "Est divisée par quatre"], 1,
         "Xc = 1/(2πfC) : inversement proportionnelle à f."),
       piege("Un condensateur ne consomme pas de puissance", [
         "Le courant dans un condensateur (ou une bobine idéale) est **décalé d'un quart de période** par rapport à la tension. Pendant une moitié du temps il absorbe de l'énergie, pendant l'autre il la rend.",
-        "En moyenne, la puissance est nulle : 34 mA sous 230 V ne coûtent presque rien sur la facture (section 7F).",
+        "En moyenne, la puissance est nulle : un condensateur parfait ne chauffe pas, quel que soit le courant qui le traverse (section 7F).",
       ]),
       bilan(
         "**Xc = 1/(2πfC)** : baisse avec f. En continu, C est un circuit ouvert.",
@@ -195,9 +195,9 @@ export const FREQUENCE: Lecon[] = [
       qcm("Tu veux intégrer proprement un carré de 2 kHz avec un RC. Où placer le coude ?", [
         "À 20 kHz", "À 2 kHz", "Vers 200 Hz ou moins", "Peu importe",
       ], 2, "Pour intégrer, le signal doit être bien au-dessus du coude : une décade suffit."),
-      calcul("À quelle fréquence un passe-bas RC dont le coude est à 1 kHz atténue-t-il de moitié en tension (−6 dB) ?", Math.sqrt(3) * 1000, "Hz",
-        "Résous 1/√(1 + x²) = 1/2.",
-        ["1 + x² = 4, donc x = √3.", "f = √3 × fc ≈ **1,73 kHz**."], { tol: 0.02 }),
+      calcul("Le passe-bas anti-sifflement de la radio coupe à 5 kHz. Quel gain, en dB, sur la porteuse résiduelle de 1 MHz ?", 20 * Math.log10(1 / Math.sqrt(1 + 200 ** 2)), "dB",
+        "1 MHz est 200 fois au-dessus du coude : |H| ≈ 1/200.",
+        ["|H| = 1 / √(1 + 200²) ≈ 0,005.", "20 × log(0,005) ≈ **−46 dB** : la porteuse résiduelle est divisée par 200 en tension."], { tol: 0.02 }),
       labo("Vérifie : −6 dB", "filtre-rc", "Avec n'importe quel filtre, trouve la fréquence où le gain vaut **−6 dB**. Compare-la au coude.", { but: "-6" }),
       notion("Pôles et pentes", [
         "Chaque cellule RC indépendante ajoute un **pôle** : −20 dB par décade de pente supplémentaire. Deux pôles : −40 dB/décade ; trois : −60 dB/décade.",
@@ -213,7 +213,7 @@ export const FREQUENCE: Lecon[] = [
       bilan(
         "Phaseurs : tension sur R dans l'axe, sur C à 90°, entrée = hypoténuse.",
         "Dérivateur = passe-haut sous son coude ; intégrateur = passe-bas au-dessus.",
-        "Un passe-bas RC atténue de 6 dB à **√3 × fc**.",
+        "Loin au-dessus du coude, |H| ≈ **fc / f** : 200 fois au-dessus, −46 dB.",
         "Chaque **pôle** ajoute −20 dB/décade ; attention à la charge entre cellules.",
       ),
     ],
@@ -237,11 +237,11 @@ export const FREQUENCE: Lecon[] = [
       calcul("Un moteur de ventilateur tire 0,4 A sous 230 V avec un facteur de puissance de 0,7. Puissance réellement consommée ?", 230 * 0.4 * 0.7, "W",
         "P = U × I × cos φ.",
         ["P = 230 × 0,4 × 0,7 ≈ **64 W**, pour 92 VA apparents."], { tol: 0.02 }),
-      exemple("Un RC série sur le secteur", "Une résistance de 2,2 kΩ en série avec un condensateur de 1 µF sur 230 V, 50 Hz. Quelle puissance moyenne ?", [
-        "Xc = 1 / (2π × 50 × 10⁻⁶) ≈ 3 183 Ω.",
-        "|Z| = √(2 200² + 3 183²) ≈ 3 869 Ω ; I = 230 / 3 869 ≈ 59 mA.",
-        "Seule la résistance consomme : P = R × I² = 2 200 × 0,059² ≈ **7,8 W**.",
-        "Vérification avec cos φ = R / |Z| ≈ 0,57 : 230 × 0,059 × 0,57 ≈ 7,8 W.",
+      exemple("Le moteur du cadran sur son transformateur", "Le petit moteur qui fait tourner l'aiguille du cadran se modélise par 47 Ω en série avec 0,2 H. Il est alimenté en 12 V efficaces, 50 Hz. Quelle puissance moyenne ?", [
+        "XL = 2π × 50 × 0,2 ≈ 62,8 Ω.",
+        "|Z| = √(47² + 62,8²) ≈ 78,4 Ω ; I = 12 / 78,4 ≈ 153 mA.",
+        "Seule la résistance consomme : P = R × I² = 47 × 0,153² ≈ **1,1 W**.",
+        "Vérification avec cos φ = R / |Z| ≈ 0,6 : 12 × 0,153 × 0,6 ≈ 1,1 W. Le transformateur, lui, doit fournir 12 × 0,153 ≈ 1,8 VA.",
       ]),
       notion("Pourquoi le fournisseur d'électricité s'en soucie", [
         "Une installation au mauvais facteur de puissance fait circuler plus de courant pour la même puissance utile. Les câbles et transformateurs du réseau chauffent pour rien.",
@@ -305,7 +305,7 @@ export const FREQUENCE: Lecon[] = [
   {
     ref: "7H",
     section: 7,
-    title: "Découplage, réservoirs et Thévenin généralisé",
+    title: "Le condensateur à tout faire",
     minutes: 11,
     goal: "Choisir et placer un condensateur de découplage, connaître les autres rôles des condensateurs, et appliquer Thévenin aux impédances.",
     ecrans: [

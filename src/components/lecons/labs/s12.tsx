@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { E12, formatOhms } from "@/engine/e12";
 import { ACC, Bat, BLUE, D, Dot, Gnd, I, INK, M, MUT, Op, Pot, R, RED, Sw, T, U, W } from "../../schemas/parts";
 import { Graph, LabBox, type LabProps, Pick, Readouts, Slider, Toggle, eng, useGoal } from "./kit";
@@ -246,43 +246,46 @@ export function LabZener({ but, onGoal }: LabProps) {
   );
 }
 
-/** L'alarme « pile faible » de la radio : un diviseur sur la pile, une référence de 2,5 V, un comparateur et une LED. */
-export function LabPileFaible({ but, onGoal }: LabProps) {
-  const [vbat, setVbat] = useState(9);
-  const [r1, setR1] = useState(12000);
-  const [r5, setR5] = useState(2200);
-  const r2 = 10000, vref = 2.5;
-  const vx = (vbat * r2) / (r1 + r2);
-  const on = vx < vref;
-  const iled = on ? Math.max(0, vbat - 2) / r5 : 0;
-  // Le seuil : la tension de pile pour laquelle X vaut exactement la référence.
-  const seuil = (vref * (r1 + r2)) / r2;
-  const iSeuil = (seuil - 2) / r5;
-  useGoal(but === "7V" ? Math.abs(seuil - 7) <= 0.05 : but === "led" ? Math.abs(seuil - 7) <= 0.05 && iSeuil >= 0.0045 && iSeuil <= 0.0055 : false, onGoal);
+/** Le testeur de pile : une charge qui imite la radio, une lecture à vide et une en charge. */
+const PILES = { A: { e: 9.4, r: 1.5 }, B: { e: 9.1, r: 6 }, C: { e: 8.9, r: 22 } } as const;
+type PileId = keyof typeof PILES;
+export function LabTesteurPile({ but, onGoal }: LabProps) {
+  const [pile, setPile] = useState<PileId>("A");
+  const [rc, setRc] = useState(1000);
+  const [appui, setAppui] = useState(false);
+  const [vus, setVus] = useState<Set<PileId>>(new Set());
+  const { e, r } = PILES[pile];
+  const i = appui ? e / (r + rc) : 0;
+  const u = e - r * i;
+  const p = u * i;
+  useEffect(() => {
+    if (appui && rc === 330) setVus((s) => (s.has(pile) ? s : new Set(s).add(pile)));
+  }, [appui, rc, pile]);
+  useGoal(but === "charge" ? appui && i >= 0.02 && i <= 0.03 : but === "verdict" ? vus.size === 3 : false, onGoal);
   return (
     <LabBox view={
-      <svg viewBox="0 0 540 260" className="lv">
-        <W p={[[60, 20], [430, 20]]} /><T at={[50, 24]} c={ACC} anchor="end" bold>{`${vbat.toLocaleString("fr-FR")} V`}</T>
-        <W p={[[110, 240], [430, 240]]} /><Gnd at={[270, 240]} />
-        <Pot a={[110, 20]} b={[110, 128]} label={`R1 ${eng(r1, "Ω")}`} labelSide={1} />
-        <R a={[110, 128]} b={[110, 240]} label="R2 10k" labelSide={1} />
-        <R a={[430, 20]} b={[430, 128]} label="R3" />
-        <D a={[430, 240]} b={[430, 128]} zener label="réf. 2,5 V" />
-        <W p={[[110, 128], [180, 128], [180, 113], [215, 113]]} /><Dot at={[110, 128]} /><T at={[150, 120]} c={ACC} bold>X</T>
-        <W p={[[430, 128], [385, 128], [385, 195], [200, 195], [200, 143], [215, 143]]} /><Dot at={[430, 128]} /><T at={[400, 120]} c={ACC} bold>Y</T>
-        <Op at={[260, 128]} flip />
-        <W p={[[305, 128], [340, 128]]} />
-        <W p={[[340, 20], [340, 40]]} />
-        <D a={[340, 40]} b={[340, 80]} led={on ? RED : undefined} />
-        <R a={[340, 80]} b={[340, 128]} label={eng(r5, "Ω")} />
-        <T at={[270, 226]} c={on ? RED : MUT} bold>{on ? "LED allumée : change la pile !" : "LED éteinte : pile en forme"}</T>
-        <T at={[270, 176]} size={12}>{`X = ${vx.toFixed(2)} V · Y = ${vref.toFixed(2)} V`}</T>
+      <svg viewBox="0 0 540 240" className="lv">
+        <rect x={30} y={30} width={150} height={180} rx={10} fill="none" stroke={MUT} strokeDasharray="6 5" />
+        <T at={[105, 202]} size={12}>{`pile ${pile} (r cachée)`}</T>
+        <W p={[[70, 190], [70, 60], [110, 60]]} />
+        <Bat a={[70, 180]} b={[70, 90]} label={`E`} labelSide={1} />
+        <R a={[110, 60]} b={[180, 60]} label="r ?" />
+        <W p={[[180, 60], [250, 60]]} />
+        <Sw a={[250, 60]} b={[330, 60]} closed={appui} label="poussoir" />
+        <W p={[[330, 60], [380, 60], [380, 85]]} />
+        <R a={[380, 85]} b={[380, 165]} label={eng(rc, "Ω")} labelSide={-1} c={ACC} hot={p > 0.25} />
+        <W p={[[380, 165], [380, 190], [70, 190]]} />
+        <W p={[[210, 60], [210, 100]]} /><Dot at={[210, 60]} />
+        <M a={[210, 100]} b={[210, 160]} letter="V" />
+        <W p={[[210, 160], [210, 190]]} /><Dot at={[210, 190]} />
+        <T at={[470, 110]} c={ACC} bold size={22}>{`${u.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} V`}</T>
+        <T at={[470, 136]} size={12}>{appui ? "lecture en charge" : "lecture à vide"}</T>
       </svg>
     }>
-      <Slider label="Tension de la pile" value={vbat} onChange={setVbat} min={6} max={9.6} step={0.05} fmt={(x) => `${x.toLocaleString("fr-FR")} V`} />
-      <Slider label="R1 (potentiomètre de réglage)" value={r1} onChange={setR1} min={5000} max={25000} step={100} unit="Ω" />
-      {but === "led" && <Slider label="R5 (LED)" value={r5} onChange={setR5} min={220} max={3300} step={10} unit="Ω" />}
-      <Readouts items={[["Seuil d'alarme", `${seuil.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} V`, Math.abs(seuil - 7) <= 0.05 ? "ok" : "acc"], ["Courant LED", eng(iled, "A"), on ? "acc" : undefined], ["Comparateur", on ? "X < Y : sortie à la masse" : "X > Y : sortie haute"]]} />
+      <Toggle items={[["A", "Pile A"], ["B", "Pile B"], ["C", "Pile C"]]} value={pile} onPick={setPile} />
+      <Pick label="Résistance de charge" values={[100, 150, 220, 330, 470, 680, 1000]} value={rc} onChange={setRc} fmt={(x) => eng(x, "Ω")} />
+      <Toggle items={[["0", "Poussoir relâché"], ["1", "Poussoir appuyé"]]} value={appui ? "1" : "0"} onPick={(v) => setAppui(v === "1")} />
+      <Readouts items={[["Voltmètre", `${u.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} V`, "acc"], ["Courant", eng(i, "A"), i >= 0.02 && i <= 0.03 ? "ok" : undefined], ["Puissance dans la charge", eng(p, "W"), p > 0.25 ? "bad" : undefined], ["Piles testées à 330 Ω", `${vus.size} / 3`]]} />
     </LabBox>
   );
 }

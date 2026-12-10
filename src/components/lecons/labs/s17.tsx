@@ -128,25 +128,25 @@ export function LabAM({ but, onGoal }: LabProps) {
       <Toggle items={[["antenne", "Signal reçu"], ["diode", "Après la diode"], ["rc", "Après la diode + RC"]]} value={etage} onPick={setEtage} />
       <Slider label="Taux de modulation" value={m} onChange={setM} min={0} max={1.2} step={0.01} fmt={(x) => `${Math.round(x * 100)} %`} />
       <Slider label="Constante R·C du détecteur" value={rc} onChange={setRc} min={0.1e-6} max={1e-3} log unit="s" />
-      <Readouts items={[["Période porteuse (1 MHz)", "1 µs"], ["Période audio max (5 kHz)", "200 µs"], ["τ = RC", eng(rc, "s"), ok ? "ok" : rc < 5e-6 ? "bad" : "bad"]]} />
+      <Readouts items={[["Période porteuse (1 MHz)", "1 µs"], ["Période audio max (4,5 kHz)", "222 µs"], ["τ = RC", eng(rc, "s"), ok ? "ok" : rc < 5e-6 ? "bad" : "bad"]]} />
     </LabBox>
   );
 }
 
-const STATIONS = [{ f: 612e3, nom: "Station 612" }, { f: 900e3, nom: "Radio Lingua" }, { f: 1000e3, nom: "Radio Labo" }, { f: 1404e3, nom: "Station 1404" }];
+const STATIONS = [{ f: 612e3, nom: "Station 612" }, { f: 900e3, nom: "Radio Ondine" }, { f: 1000e3, nom: "Radio Labo" }, { f: 1404e3, nom: "Station 1404" }];
 
-/** Le poste à galène complet : accord, détection, écoute. Avec, en option, la main de l'opérateur ou un cordon de mesure près du point chaud. */
+/** Le poste à galène complet : accord, détection, écoute. Avec, en option, la main de l'opérateur ou le couvercle métallique rabattu. */
 export function LabPoste({ but, onGoal }: LabProps) {
   const [c, setC] = useState(200e-12);
-  const [cable, setCable] = useState<"non" | "main" | "cordon">("non");
+  const [cable, setCable] = useState<"non" | "main" | "couvercle">("non");
   const l = 240e-6;
-  const cTot = c + (cable === "main" ? 25e-12 : cable === "cordon" ? 60e-12 : 0);
+  const cTot = c + (cable === "main" ? 25e-12 : cable === "couvercle" ? 15e-12 : 0);
   const f0 = 1 / (2 * Math.PI * Math.sqrt(l * cTot));
   const q = 15;
   const lvl = (fs: number) => 1 / Math.hypot(1, q * (fs / f0 - f0 / fs));
   const best = STATIONS.map((s) => ({ ...s, a: lvl(s.f) })).sort((a, b) => b.a - a.a)[0];
   const capte = best.a > 0.5 ? best : null;
-  useGoal(but === "labo" ? capte?.nom === "Radio Labo" && cable === "non" : but === "main" ? capte?.nom === "Radio Lingua" && cable === "main" : false, onGoal);
+  useGoal(but === "labo" ? capte?.nom === "Radio Labo" && cable === "non" : but === "main" ? capte?.nom === "Radio Ondine" && cable === "main" : false, onGoal);
   return (
     <LabBox view={
       <div className="lv2">
@@ -159,8 +159,8 @@ export function LabPoste({ but, onGoal }: LabProps) {
         </div>
       </div>
     }>
-      <Slider label="Condensateur variable C1" value={c} onChange={setC} min={30e-12} max={365e-12} log unit="F" />
-      <Toggle items={[["non", "Mains loin du poste"], ["main", "Main posée près de C1 (≈ 25 pF)"], ["cordon", "Cordon de mesure pendu au point X (≈ 60 pF)"]]} value={cable} onPick={setCable} />
+      <Slider label="Condensateur variable CV" value={c} onChange={setC} min={30e-12} max={365e-12} log unit="F" />
+      <Toggle items={[["non", "Mains loin du poste"], ["main", "Main posée près de CV (≈ 25 pF)"], ["couvercle", "Couvercle métallique fermé (≈ 15 pF)"]]} value={cable} onPick={setCable} />
       <Readouts items={[["L (ta bobine)", "240 µH"], ["C totale", eng(cTot, "F")], ["f0", eng(f0, "Hz"), "acc"]]} />
     </LabBox>
   );

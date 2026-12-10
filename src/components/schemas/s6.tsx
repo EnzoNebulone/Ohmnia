@@ -1,5 +1,5 @@
 /** Schémas des leçons interactives du niveau 1 (v4.2). */
-import { ACC, Axes, BG, BLUE, C, D, Dot, Frame, Gnd, INK, L, MUT, OK, Op, Plot, Pot, R, RED, T, W } from "./parts";
+import { ACC, Axes, Bat, BG, BLUE, C, D, Dot, Frame, Gnd, INK, L, M, MUT, OK, Op, Plot, Pot, R, RED, Sw, T, W } from "./parts";
 
 const Box = ({ x, y, w, h, title, sub, c = INK }: { x: number; y: number; w: number; h: number; title: string; sub?: string; c?: string }) => (
   <g>
@@ -24,20 +24,20 @@ export const S6 = {
       <path d="M30 30 V90 M14 30 L30 48 L46 30" stroke={INK} strokeWidth={2.2} fill="none" />
       <T at={[30, 112]} size={11}>antenne</T>
       <Arrow a={[46, 70]} b={[66, 70]} />
-      <Box x={68} y={40} w={96} h={60} title="Accord LC" sub="1.5 · 1.7" c={BLUE} />
+      <Box x={68} y={40} w={96} h={60} title="Accord LC" sub="sections 5 · 7" c={BLUE} />
       <Arrow a={[164, 70]} b={[184, 70]} />
-      <Box x={186} y={40} w={96} h={60} title="Détecteur" sub="diode · 1.6" c={ACC} />
+      <Box x={186} y={40} w={96} h={60} title="Détecteur" sub="diode · section 6" c={ACC} />
       <Arrow a={[282, 70]} b={[302, 70]} />
-      <Box x={304} y={40} w={96} h={60} title="Filtre RC" sub="1.4" c={OK} />
+      <Box x={304} y={40} w={96} h={60} title="Filtre RC" sub="sections 4 · 7" c={OK} />
       <Arrow a={[400, 70]} b={[420, 70]} />
-      <Box x={422} y={40} w={80} h={60} title="Volume" sub="1.2" />
+      <Box x={422} y={40} w={80} h={60} title="Volume" sub="section 2" />
       <Arrow a={[502, 70]} b={[522, 70]} />
-      <Box x={524} y={40} w={80} h={60} title="Ampli" sub="ch. 2" />
+      <Box x={524} y={40} w={80} h={60} title="Ampli" sub="niveau 2" />
       <Arrow a={[604, 70]} b={[622, 70]} />
       <path d="M624 56 h12 l14 -14 v56 l-14 -14 h-12 Z" fill={BG} stroke={ACC} strokeWidth={2.2} />
-      <Box x={186} y={160} w={214} h={56} title="Alimentation 9 V" sub="régulation zener 1.2 · redressement 1.6" c={RED} />
+      <Box x={186} y={160} w={214} h={56} title="Alimentation 9 V" sub="redressement · zener · section 6" c={RED} />
       <Arrow a={[400, 188]} b={[560, 188]} c={RED} /><Arrow a={[560, 188]} b={[560, 104]} c={RED} />
-      <Box x={430} y={160} w={110} h={56} title="Voyants" sub="LED · 1.2 · 1.9" />
+      <Box x={430} y={160} w={110} h={56} title="Voyants" sub="LED · section 9" />
       <T at={[340, 242]} size={12}>Chaque section du niveau ajoute un module au poste.</T>
     </Frame>
   ),
@@ -72,22 +72,22 @@ export const S6 = {
       <T at={[360, 60]} c={OK} anchor="start" size={12}>×10 : 91 %</T>
     </Frame>
   ),
-  "pile-faible": () => (
-    <Frame w={540} h={260} label="Alarme « pile faible » : un diviseur sur la pile, une référence, un comparateur, une LED">
-      <W p={[[60, 20], [430, 20]]} /><T at={[50, 24]} c={ACC} anchor="end" bold>pile</T>
-      <W p={[[110, 240], [430, 240]]} /><Gnd at={[270, 240]} />
-      <Pot a={[110, 20]} b={[110, 128]} label="R1" sub="réglage" labelSide={1} />
-      <R a={[110, 128]} b={[110, 240]} label="R2 10k" labelSide={1} />
-      <R a={[430, 20]} b={[430, 128]} label="R3" />
-      <D a={[430, 240]} b={[430, 128]} zener label="réf. 2,5 V" />
-      <W p={[[110, 128], [180, 128], [180, 113], [215, 113]]} /><Dot at={[110, 128]} /><T at={[150, 120]} c={ACC} bold>X</T>
-      <W p={[[430, 128], [385, 128], [385, 195], [200, 195], [200, 143], [215, 143]]} /><Dot at={[430, 128]} /><T at={[400, 120]} c={ACC} bold>Y</T>
-      <Op at={[260, 128]} flip label="comp." />
-      <W p={[[305, 128], [340, 128]]} />
-      <W p={[[340, 20], [340, 40]]} />
-      <D a={[340, 40]} b={[340, 80]} led={RED} />
-      <R a={[340, 80]} b={[340, 128]} label="R5" />
-      <T at={[270, 226]} size={12}>X &lt; Y (pile trop basse) : sortie à la masse, la LED s'allume</T>
+  "testeur-pile": () => (
+    <Frame w={540} h={240} label="Testeur de pile : la pile réelle, un poussoir, une charge qui imite la radio, un voltmètre">
+      <rect x={30} y={30} width={150} height={180} rx={10} fill="none" stroke={MUT} strokeDasharray="6 5" />
+      <T at={[105, 202]} size={12}>la pile réelle</T>
+      <W p={[[70, 190], [70, 60], [110, 60]]} />
+      <Bat a={[70, 180]} b={[70, 90]} label="E" labelSide={1} />
+      <R a={[110, 60]} b={[180, 60]} label="r" />
+      <W p={[[180, 60], [250, 60]]} />
+      <Sw a={[250, 60]} b={[330, 60]} label="poussoir" />
+      <W p={[[330, 60], [380, 60], [380, 85]]} />
+      <R a={[380, 85]} b={[380, 165]} label="charge" sub="330 Ω · 1/2 W" labelSide={-1} c={ACC} />
+      <W p={[[380, 165], [380, 190], [70, 190]]} />
+      <W p={[[210, 60], [210, 100]]} /><Dot at={[210, 60]} />
+      <M a={[210, 100]} b={[210, 160]} letter="V" />
+      <W p={[[210, 160], [210, 190]]} /><Dot at={[210, 190]} />
+      <T at={[470, 120]} size={12}>à vide : E · en charge : E − r·I</T>
     </Frame>
   ),
   "lc-accord": () => (

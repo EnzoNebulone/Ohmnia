@@ -194,22 +194,22 @@ export const DIODES: Lecon[] = [
     minutes: 14,
     goal: "Utiliser des diodes pour combiner deux alimentations, écrêter, limiter, restaurer le continu et détecter l'enveloppe d'un signal.",
     ecrans: [
-      notion("Le OU à diodes : la pile de secours", [
-        "Deux sources reliées chacune par une diode à la même charge : c'est la **plus haute** qui alimente, l'autre est bloquée. Aucune ne débite dans l'autre.",
-        "Ta radio peut ainsi fonctionner sur secteur (alimentation à 10 V) et basculer seule sur la pile (9 V) quand on la débranche.",
-        "Avec des **Schottky**, on perd moins de tension dans les diodes : précieux sur une pile.",
+      notion("Pile ou secteur, sans inverseur", [
+        "Ta radio a deux entrées d'alimentation : l'adaptateur secteur (10 V) et la pile (9 V). Relie chacune par une diode au même rail : la **plus haute** alimente la radio, l'autre diode est bloquée.",
+        "Adaptateur débranché : le rail retombe, la diode de la pile conduit, et la radio continue de jouer sans coupure. Aucune source ne débite dans l'autre : la pile ne « recharge » jamais rien.",
+        "Chaque diode coûte sa chute : avec des **Schottky** (0,3 V au lieu de 0,7 V), la pile garde plus de marge avant le décrochage.",
       ]),
-      calcul("Une pile de sauvegarde de 220 mAh garde l'horloge de la radio, qui consomme 2 µA. Autonomie théorique, en heures ?", 0.22 / 2e-6, "h",
-        "Capacité / courant.",
-        ["0,22 / 0,000002 = **110 000 h**, plus de 12 ans : c'est la fuite propre de la pile qui limitera."]),
+      calcul("Sur pile, la radio décroche sous 7 V au rail. La pile usée descend à 7,5 V. Avec une diode silicium (0,7 V) puis une Schottky (0,3 V), combien de volts de marge reste-t-il avec la Schottky ?", 7.5 - 0.3 - 7, "V",
+        "Rail = pile − chute de la diode ; marge = rail − 7 V.",
+        ["Silicium : 7,5 − 0,7 = 6,8 V, la radio a déjà décroché.", "Schottky : 7,5 − 0,3 = 7,2 V, soit **0,2 V** de marge : la Schottky fait gagner des heures d'écoute."], { tol: 0.05 }),
       notion("L'écrêteur", [
         "Une diode reliée à une tension de référence **coupe** tout ce qui dépasse cette référence plus 0,6 V. Le reste du signal passe inchangé (à travers une résistance série).",
         "Deux diodes tête-bêche vers la masse forment un **limiteur** à ±0,6 V : elles protègent une entrée sensible contre les surtensions.",
       ]),
       labo("Compare les écrêteurs", "ecreteur", "Essaie **les quatre** montages sur un triangle de grande amplitude, et compare les sorties.", { but: "tous" }),
-      piege("Une référence molle écrête mal", [
-        "Si la référence vient d'un pont diviseur à forte résistance, le courant d'écrêtage la fait **monter** : la coupure s'arrondit et glisse.",
-        "Remèdes : un pont plus raide, ou un **condensateur** de découplage sur la référence pour qu'elle tienne pendant les crêtes.",
+      piege("La résistance série n'est pas décorative", [
+        "Sans résistance devant elles, les diodes d'un écrêteur court-circuitent la source dès qu'elles conduisent : un courant énorme, une diode qui grille, une source qui souffre.",
+        "C'est la résistance série qui encaisse la différence entre le signal et le niveau d'écrêtage. Dimensionne-la avec le **pire** signal possible, pas le signal normal.",
       ]),
       exemple("Protéger l'entrée de l'ampli", "L'entrée de l'ampli de la radio ne doit jamais dépasser ±1 V. Le signal peut, par accident, atteindre ±12 V. Que faire ?", [
         "Une résistance série de 1 kΩ limite le courant de défaut : (12 − 0,6) / 1 000 ≈ 11 mA au pire.",
@@ -232,7 +232,7 @@ export const DIODES: Lecon[] = [
         "Ce module et l'alimentation forment le module de la section 6. Le choix exact de R et C viendra en section 8, quand tu connaîtras la porteuse.",
       ]),
       bilan(
-        "**OU à diodes** : la plus haute source alimente ; idéal pour une pile de secours.",
+        "**OU à diodes** : la plus haute source alimente ; la radio passe du secteur à la pile sans coupure.",
         "**Écrêteur** et **limiteur** : couper ce qui dépasse ; une référence molle écrête mal.",
         "**Restauration de continu** : recaler un signal sur la masse.",
         "**Détecteur d'enveloppe** : diode + RC, le cœur du récepteur AM.",
