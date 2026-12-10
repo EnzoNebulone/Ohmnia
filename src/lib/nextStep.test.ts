@@ -10,7 +10,7 @@ const ch1 = { ...EMPTY_PROGRESS, read: upTo(1), quizPassed: [1] };
 describe("prochaine étape", () => {
   it("commence par la première fiche de la section 1.1", () => {
     expect(nextStep(EMPTY_PROGRESS).href).toBe(`/niveau/1/cours?f=${ORDER[0] + 1}`);
-    expect(nextStep(EMPTY_PROGRESS).title).toContain("Introduction");
+    expect(nextStep(EMPTY_PROGRESS).title).toContain("Démarrer");
     expect(nextStep({ ...EMPTY_PROGRESS, read: upTo(1) }).href).toBe("/niveau/1/cours?f=quiz-1");
     // Ordre de lecture : la fiche suivante de la même section.
     expect(nextStep({ ...EMPTY_PROGRESS, read: [ORDER[0]] }).href).toBe(`/niveau/1/cours?f=${ORDER[1] + 1}`);

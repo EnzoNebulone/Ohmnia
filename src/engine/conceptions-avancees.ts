@@ -383,7 +383,7 @@ export const AVANCEES: ConceptionMission[] = [
   // ——— Section 1.9 : interrupteurs et voyants de la radio ———
   {
     id: "voyant-radio", title: "Le voyant de la radio", client: "Ta radio AM", difficulty: "facile", chapitre: 9,
-    brief: (v) => `La façade de ta radio reçoit un interrupteur marche/arrêt et un voyant rouge, sur la pile de ${v.volts} V. Le livre conseille 2 à 10 mA pour un voyant : vise ${v.min} à ${v.max} mA, pour ménager la pile.`,
+    brief: (v) => `La façade de ta radio reçoit un interrupteur marche/arrêt et un voyant rouge, sur la pile de ${v.volts} V. Avec les LED actuelles, 2 à 10 mA suffisent pour un voyant : vise ${v.min} à ${v.max} mA, pour ménager la pile.`,
     specs: (v) => ["Interrupteur fermé : la LED rouge s'allume.", "Interrupteur ouvert : elle s'éteint.", `Courant de la LED entre ${v.min} et ${v.max} mA.`],
     palette: { led: ["rouge"], inter: 1, resistances: 2 }, need: { "led:rouge": 1, inter: 1 }, range: true,
     logics: [(s) => ({ "led:rouge": s[0] })],
@@ -392,12 +392,12 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.facile,
   },
   {
-    id: "alarme-portiere", title: "L'alarme de portière", client: "Exemple du livre, voiture du club", difficulty: "moyen", chapitre: 9,
-    brief: (v) => `Une alarme (LED rouge, sur ${v.volts} V) doit s'allumer si le conducteur est assis ET qu'une portière est ouverte. Trois interrupteurs : le siège, la porte gauche, la porte droite.`,
-    specs: (v) => ["Siège fermé et au moins une porte fermée (ouverte côté voiture) : l'alarme s'allume.", "Siège ouvert : jamais d'alarme, quelles que soient les portes.", `Courant de la LED entre ${v.min} et ${v.max} mA.`],
+    id: "alarme-portiere", title: "L'alarme de la valise de chantier", client: "Radio de chantier du club", difficulty: "moyen", chapitre: 9,
+    brief: (v) => `La radio de chantier voyage dans une valise. Une alarme (LED rouge, sur ${v.volts} V) doit s'allumer si l'alarme est armée ET que le couvercle ou la trappe à piles est ouvert. Trois contacts : l'armement, le couvercle, la trappe.`,
+    specs: (v) => ["Armée et au moins un des deux autres contacts fermé (couvercle ou trappe ouverts) : l'alarme s'allume.", "Non armée : jamais d'alarme, quels que soient le couvercle et la trappe.", `Courant de la LED entre ${v.min} et ${v.max} mA.`],
     palette: { led: ["rouge"], inter: 3, resistances: 2 }, need: { "led:rouge": 1, inter: 3 }, range: true,
     logics: [0, 1, 2].map((k) => (s: boolean[]) => ({ "led:rouge": s[k] && s.some((x, j) => j !== k && x) })),
-    hint: "Série = ET, parallèle = OU : le siège en série avec les deux portes mises en parallèle.",
+    hint: "Série = ET, parallèle = OU : l'armement en série avec les deux autres contacts mis en parallèle.",
     variants: [{ volts: 12, min: 8, max: 15 }, { volts: 9, min: 8, max: 15 }],
     xpPerStar: XP.moyen,
   },
@@ -652,7 +652,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "alarme-chaud", title: "L'alarme « Il fait trop chaud ! »", client: "Radio-club", difficulty: "difficile", chapitre: 10,
+    id: "alarme-chaud", title: "L'alarme de surchauffe de l'émetteur", client: "Radio-club", difficulty: "difficile", chapitre: 10,
     brief: (v) => `L'émetteur du club chauffe. Une thermistance CTN de ${v.p!.ctn} Ω (à 25 °C) commande la bobine d'un relais ${v.volts} V ; le contact du relais fait sonner un buzzer. Sans transistor : c'est la CTN qui laisse passer assez de courant quand il fait chaud.`,
     specs: () => ["À 25 °C et à 40 °C : le buzzer se tait.", "À 75 °C : le buzzer sonne.", "Le relais colle à 70 % de sa tension nominale."],
     palette: { ctn: 1, relais: 1, buzzer: 1, resistances: 1 }, need: { ctn: 1, relais: 1, buzzer: 1 }, logics: [() => ({})],
@@ -823,27 +823,27 @@ export const AVANCEES: ConceptionMission[] = [
   },
   {
     id: "anti-ronflement", title: "Le filtre anti-ronflement", client: "Radio-club", difficulty: "moyen", chapitre: 10,
-    brief: () => "Exercice 1.39 du chapitre : un filtre « anti-rumble » pour l'audio de ta radio. Il coupe les grondements très graves et laisse tout passer au-dessus de 20 Hz : un passe-haut RC dont le point à −3 dB tombe sur 10 Hz. La charge qui suit fait au moins 10 kΩ : pour qu'elle ne perturbe pas le filtre, R reste sous 1 kΩ.",
-    specs: () => ["À 10 Hz : entre 60 et 80 % passe (−3 dB).", "À 100 Hz : au moins 95 %.", "R de 1 kΩ au plus. Voie 1 sur la résistance."],
-    palette: { secteur: () => ({ label: "Audio", wave: { shape: "sine", peak: 1, freq: 100 } }), condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, condensateur: 1, oscillo: 1 }, minR: 1,
-    time: () => ({ tEnd: 0.08, dt: 1e-4 }),
+    brief: () => "Branchée sur le secteur, ta radio ronfle : le redressement laisse passer du 50 et du 100 Hz jusqu'à l'ampli. Un passe-haut RC devant l'ampli doit couper ce grondement et garder la voix : point à −3 dB vers 200 Hz. L'ampli qui suit présente 47 kΩ : pour qu'il ne fausse pas le filtre, R reste à 4,7 kΩ au plus.",
+    specs: () => ["À 200 Hz : entre 60 et 80 % passe (le coude).", "À 50 Hz : au plus 30 %.", "À 2 kHz : au moins 95 %.", "R de 4,7 kΩ au plus. Voie 1 sur la résistance."],
+    palette: { secteur: () => ({ label: "Audio", wave: { shape: "sine", peak: 1, freq: 200 } }), condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, condensateur: 1, oscillo: 1 }, minR: 1,
+    time: () => ({ tEnd: 0.04, dt: 2e-5 }),
     variants: [{ volts: 0, min: 0, max: 0 }],
     extra: (c) => {
       const r = c.of("resistance")[0];
-      const out = gainChecks(c, [[10, 0.6, "min"], [10, 0.8, "max"], [100, 0.95, "min"]], "resistance");
-      out.push(chk(!!r && (r.ohms ?? 0) <= 1000, "R reste sous 1 kΩ : la charge ne gêne pas.", "R dépasse 1 kΩ : la charge de 10 kΩ fausserait le filtre."));
+      const out = gainChecks(c, [[200, 0.6, "min"], [200, 0.8, "max"], [50, 0.3, "max"], [2000, 0.95, "min"]], "resistance");
+      out.push(chk(!!r && (r.ohms ?? 0) <= 4700, "R reste à 4,7 kΩ au plus : l'ampli ne gêne pas.", "R dépasse 4,7 kΩ : l'entrée de 47 kΩ de l'ampli fausserait le filtre."));
       return out;
     },
     xpPerStar: XP.moyen,
   },
   {
-    id: "passe-bande-rc", title: "Le passe-bande RC à deux étages", client: "Radio-club", difficulty: "difficile", chapitre: 10,
-    brief: () => "Exercices 1.24 et 1.42 : un passe-bande de 100 Hz à 10 kHz pour l'audio de ta radio. Un passe-haut (coude à 100 Hz) suivi d'un passe-bas (coude à 10 kHz), et le second étage doit être 10 fois plus « léger » que le premier pour ne pas le charger.",
-    specs: () => ["À 1 kHz : au moins 85 % passe.", "À 10 Hz et à 100 kHz : au plus 15 %.", "Voie 1 aux bornes du condensateur de sortie (le second, vers la masse)."],
+    id: "passe-bande-rc", title: "La bande de la voix", client: "Radio-club", difficulty: "difficile", chapitre: 10,
+    brief: () => "Pour une écoute claire de la parole, le club veut ne garder que la bande de la voix, de 300 Hz à 4 kHz environ : un passe-haut (coude vers 300 Hz) suivi d'un passe-bas (coude vers 4 kHz). Le second étage doit être 10 fois plus « léger » que le premier pour ne pas le charger.",
+    specs: () => ["À 1 kHz : au moins 80 % passe.", "À 50 Hz : au plus 20 %.", "À 40 kHz : au plus 15 %.", "Voie 1 aux bornes du condensateur de sortie (le second, vers la masse)."],
     palette: { secteur: () => ({ label: "Audio", wave: { shape: "sine", peak: 1, freq: 1000 } }), condensateur: 2, oscillo: 1, resistances: 2 }, need: { gbf: 1, condensateur: 2, oscillo: 1 }, minR: 2,
     time: () => ({ tEnd: 0.008, dt: 1e-5 }),
     variants: [{ volts: 0, min: 0, max: 0 }],
-    extra: (c) => gainChecks(c, [[1000, 0.85, "min"], [10, 0.15, "max"], [100000, 0.15, "max"]], "condensateur"),
+    extra: (c) => gainChecks(c, [[1000, 0.8, "min"], [50, 0.2, "max"], [40000, 0.15, "max"]], "condensateur"),
     xpPerStar: XP.difficile,
   },
   {

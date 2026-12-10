@@ -2,7 +2,7 @@
 import { QUIZ_PLUS } from "./quiz-legacy";
 import { QUIZ_1_POOL } from "../quiz/plus";
 import { QUIZ_1_V22 } from "../quiz/v22";
-import { QUIZ_AOE_1 } from "../quiz/aoe1";
+import { QUIZ_1_COMPLEMENTS } from "../quiz/complements";
 import type { Ecran } from "../lecons/types";
 import { LECONS_1 } from "../lecons/niveau-1";
 export type Bloc =
@@ -18,24 +18,24 @@ export type Bloc =
   | { kind: "astuce"; text: string };
 
 /**
- * Les chapitres du niveau 1 = les sections du chapitre 1 de « The Art of Electronics »
- * (Horowitz et Hill), dans l'ordre du livre. Les textes sont originaux.
+ * Les dix sections du niveau 1, organisées autour du fil rouge : un récepteur AM
+ * dont chaque section apporte un module.
  */
 export const CHAPITRES = [
-  "Introduction",
-  "Tension, courant et résistance",
+  "Démarrer : la radio et le schéma",
+  "Tension, courant, résistance",
   "Signaux",
-  "Condensateurs et circuits alternatifs",
-  "Inductances et transformateurs",
-  "Diodes et circuits à diodes",
-  "Impédance et réactance",
-  "Tout assembler : une radio AM",
-  "Autres composants passifs",
-  "Marquages déroutants et composants minuscules",
+  "Condensateurs et temps",
+  "Bobines et transformateurs",
+  "Diodes : alimentation et détection",
+  "Fréquence : impédance et filtres",
+  "Le récepteur AM",
+  "La façade : commandes et composants",
+  "Mesurer et dépanner",
 ];
 
 /**
- * v3.0 : les 15 chapitres de la v2.2 sont rangés dans les 10 sections du livre.
+ * v3.0 : les 15 chapitres de la v2.2 sont rangés dans les 10 sections du niveau.
  * Index = ancien numéro de chapitre, valeur = section (1.x).
  */
 export const OLD_TO_SECTION = [0, 2, 1, 1, 2, 2, 2, 10, 3, 3, 4, 5, 6, 7, 8, 2];
@@ -52,7 +52,7 @@ export interface Fiche {
   retenir: string[];
   /** Position de la fiche avant la v2.2 : la progression enregistrée pointe sur cette position. */
   legacy?: number;
-  /** v4.2 : numéro de sous-section du livre (1.2.3) et écrans de la leçon interactive. */
+  /** Repère de la leçon (« 2F » = section 2, leçon F) et écrans de la leçon interactive. */
   ref?: string;
   ecrans?: Ecran[];
 }
@@ -81,7 +81,7 @@ const QUIZ_BASE: QuizQuestion[] = [
 const sq = (q: QuizQuestion): QuizQuestion => ({ ...q, chapitre: OLD_TO_SECTION[q.chapitre] });
 
 /**
- * v4.2 : chaque fiche du niveau 1 est une leçon interactive, une par sous-section du livre.
+ * Chaque fiche du niveau 1 est une leçon interactive.
  * Les fiches d'avant (v3.0) sont remplacées ; leur section de rattachement est gardée
  * dans OLD_FICHE_SECTION pour reprendre une ancienne progression.
  */
@@ -101,4 +101,4 @@ export const ORDER: number[] = FICHES.map((_, i) => i);
 export const LEGACY_FICHES = 21;
 /** v3.0 à v4.1 : section de chaque fiche, à sa position enregistrée dans la progression. */
 export const OLD_FICHE_SECTION = [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 4, 4, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 10, 10, 10, 3, 3, 3, 3, 3, 3, 3, 4, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 8, 8, 8, 2, 1, 9, 9, 9, 9, 10, 10];
-export const QUIZ: QuizQuestion[] = [...[...QUIZ_BASE, ...QUIZ_PLUS, ...QUIZ_1_POOL, ...QUIZ_1_V22].map(sq), ...QUIZ_AOE_1];
+export const QUIZ: QuizQuestion[] = [...[...QUIZ_BASE, ...QUIZ_PLUS, ...QUIZ_1_POOL, ...QUIZ_1_V22].map(sq), ...QUIZ_1_COMPLEMENTS];

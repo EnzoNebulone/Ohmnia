@@ -72,22 +72,22 @@ export const S6 = {
       <T at={[360, 60]} c={OK} anchor="start" size={12}>×10 : 91 %</T>
     </Frame>
   ),
-  "trop-chaud": () => (
-    <Frame w={540} h={260} label="Montage « trop chaud » : deux diviseurs, un comparateur, une LED">
-      <W p={[[60, 20], [430, 20]]} /><T at={[50, 24]} c={ACC} anchor="end" bold>+5</T>
+  "pile-faible": () => (
+    <Frame w={540} h={260} label="Alarme « pile faible » : un diviseur sur la pile, une référence, un comparateur, une LED">
+      <W p={[[60, 20], [430, 20]]} /><T at={[50, 24]} c={ACC} anchor="end" bold>pile</T>
       <W p={[[110, 240], [430, 240]]} /><Gnd at={[270, 240]} />
-      <R a={[110, 20]} b={[110, 128]} label="R3 10k" labelSide={1} />
-      <R a={[110, 128]} b={[110, 240]} label="R4" sub="CTN" labelSide={1} c={BLUE} />
-      <R a={[430, 20]} b={[430, 128]} label="R1 10k" />
-      <Pot a={[430, 128]} b={[430, 240]} label="R2" sub="5k + pot 5k" />
+      <Pot a={[110, 20]} b={[110, 128]} label="R1" sub="réglage" labelSide={1} />
+      <R a={[110, 128]} b={[110, 240]} label="R2 10k" labelSide={1} />
+      <R a={[430, 20]} b={[430, 128]} label="R3" />
+      <D a={[430, 240]} b={[430, 128]} zener label="réf. 2,5 V" />
       <W p={[[110, 128], [180, 128], [180, 113], [215, 113]]} /><Dot at={[110, 128]} /><T at={[150, 120]} c={ACC} bold>X</T>
       <W p={[[430, 128], [385, 128], [385, 195], [200, 195], [200, 143], [215, 143]]} /><Dot at={[430, 128]} /><T at={[400, 120]} c={ACC} bold>Y</T>
       <Op at={[260, 128]} flip label="comp." />
       <W p={[[305, 128], [340, 128]]} />
       <W p={[[340, 20], [340, 40]]} />
       <D a={[340, 40]} b={[340, 80]} led={RED} />
-      <R a={[340, 80]} b={[340, 128]} label="R5 680" />
-      <T at={[270, 226]} size={12}>X &lt; Y (chaud) : sortie à la masse, la LED s'allume</T>
+      <R a={[340, 80]} b={[340, 128]} label="R5" />
+      <T at={[270, 226]} size={12}>X &lt; Y (pile trop basse) : sortie à la masse, la LED s'allume</T>
     </Frame>
   ),
   "lc-accord": () => (

@@ -1,24 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { CHAPITRES, FICHES, LEGACY_FICHES, ORDER, QUIZ } from "./cours";
 import { SCHEMA_IDS } from "@/components/schemas";
-import { EMPTY_PROGRESS, migrate } from "@/lib/progress";
+import { COURS_V, EMPTY_PROGRESS, migrate } from "@/lib/progress";
 import { chapterDone } from "@/lib/parcours";
 
-describe("cours du niveau 1 (v4.2, leçons des sections 1.1 à 1.10 du livre)", () => {
+describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => {
   it("10 sections, chacune avec au moins deux fiches", () => {
     expect(CHAPITRES).toHaveLength(10);
-    expect(CHAPITRES[0]).toBe("Introduction");
+    expect(CHAPITRES[0]).toBe("Démarrer : la radio et le schéma");
     CHAPITRES.forEach((_, c) => expect(FICHES.filter((f) => f.chapitre === c + 1).length, CHAPITRES[c]).toBeGreaterThanOrEqual(2));
   });
 
-  it("v4.2 : chaque fiche est une leçon interactive, une par sous-section du livre", () => {
+  it("chaque fiche est une leçon interactive, repérée par sa section et une lettre", () => {
     expect(new Set(FICHES.map((f) => f.ref)).size).toBe(FICHES.length);
     for (const f of FICHES) {
-      expect(f.ref, f.title).toMatch(/^1\.\d+/);
-      expect(f.ref!.split(/[. ]/)[1], f.ref).toBe(String(f.chapitre));
+      expect(f.ref, f.title).toMatch(/^\d+[A-Z]$/);
+      expect(f.ref!.slice(0, -1), f.ref).toBe(String(f.chapitre));
       expect(f.ecrans?.length ?? 0, f.ref).toBeGreaterThanOrEqual(6);
     }
-    expect(FICHES[0].ref).toBe("1.1");
+    expect(FICHES[0].ref).toBe("1A");
     expect(LEGACY_FICHES).toBe(21);
   });
 
@@ -49,7 +49,7 @@ describe("cours du niveau 1 (v4.2, leçons des sections 1.1 à 1.10 du livre)", 
   it("une progression d'avant la v3.0 garde ses acquis, rangés par section", () => {
     // v2.2 : anciens chapitres 1, 4, 5, 6 et 15 (devenus la section 1.2) et 8, 9 (section 1.3) validés.
     const p = migrate({ coursV: 22, read: [0, 1, 2, 3], acquis: [1, 4, 5, 6, 15], quizPassed: [1, 4, 5, 6, 15, 8, 9, 2], courses: { 2: { read: [0], quiz: {} } }, certificates: { niveau1: { date: "2026-12-06", code: "X" }, niveau2: { date: "2026-12-06", code: "Y" } } });
-    expect(p.coursV).toBe(42);
+    expect(p.coursV).toBe(COURS_V);
     expect(p.acquis).toEqual([2]);
     // v4.2 : les positions lues correspondaient aux anciennes fiches, elles repartent de zéro.
     expect(p.read).toEqual([]);
@@ -63,5 +63,16 @@ describe("cours du niveau 1 (v4.2, leçons des sections 1.1 à 1.10 du livre)", 
     expect(migrate({ ...EMPTY_PROGRESS, read: [0, 1, 2, 3] }).acquis).toBeUndefined();
     expect(chapterDone({ ...EMPTY_PROGRESS, read: [0], quizPassed: [1] }, 1, 1)).toBe(false);
     expect(chapterDone({ ...EMPTY_PROGRESS, read: [0, 1], quizPassed: [1] }, 1, 1)).toBe(true);
+  });
+
+  it("v4.42 : une progression sur les anciennes leçons est reprise sur les nouvelles", () => {
+    // Anciennes positions 0 et 1 (section 1) lues, plus 1.2.6 (zener, position 11) avec 3 étoiles.
+    const p = migrate({ ...EMPTY_PROGRESS, coursV: 42, read: [0, 1, 11], lecons: { "1.1": 2, "1.1 B": 3, "1.2.6": 3 }, erreurs: { "lecon:1.2.6#3": { n: 1 } as never, "defi:x": { n: 1 } as never } });
+    expect(p.coursV).toBe(COURS_V);
+    expect(p.acquis).toContain(1);
+    expect(p.acquis).not.toContain(2);
+    expect(p.lecons).toEqual({ "1A": 2, "1B": 3, "6D": 3 });
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1B", "6D"]);
+    expect(Object.keys(p.erreurs ?? {})).toEqual(["defi:x"]);
   });
 });

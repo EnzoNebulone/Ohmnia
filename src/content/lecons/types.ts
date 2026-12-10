@@ -1,5 +1,5 @@
 /**
- * Les leçons interactives : une leçon = une sous-section du livre (1.2.3…), découpée en écrans.
+ * Les leçons interactives : une leçon = une notion du niveau, découpée en écrans.
  * Chaque écran tient sur la hauteur de l'écran, sans défilement. Ce qui est entre ** est mis en gras.
  */
 export type Ecran =
@@ -24,7 +24,7 @@ export type Ecran =
   | { k: "bilan"; points: string[] };
 
 export interface Lecon {
-  /** Numéro de sous-section, par exemple « 1.2.3 ». */
+  /** Repère de la leçon : la section puis une lettre, par exemple « 2F ». */
   ref: string;
   /** Section du niveau (1 à 10). */
   section: number;

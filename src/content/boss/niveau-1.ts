@@ -1,5 +1,5 @@
 /**
- * Les boss du niveau 1 (sections 1.1 à 1.10 de The Art of Electronics).
+ * Les boss du niveau 1, un par section.
  * Questions, schémas et montages inédits : on ne les retrouve nulle part ailleurs.
  */
 import { formatFarads, formatHz, measureSignal } from "@/engine/schema";
@@ -23,7 +23,7 @@ export function capCode(farads: number): string {
 }
 
 export const BOSS_1: BossContent[] = [
-  // ——— 1.1 Introduction : mesurer, lire et dessiner ———
+  // ——— 1.1 Démarrer : mesurer, lire et dessiner ———
   {
     level: 1, chapter: 1, name: "Le Contrôleur", pitch: "Il ne croit que ce qu'on mesure : chaque grandeur doit être prouvée, au bon calibre et au bon endroit.",
     quiz: [
@@ -523,7 +523,7 @@ export const BOSS_1: BossContent[] = [
       xpPerStar: 90,
     },
   },
-  // ——— 1.9 Autres composants passifs : interrupteurs, relais, voyants, composants variables ———
+  // ——— 1.9 La façade : interrupteurs, relais, voyants, composants variables ———
   {
     level: 1, chapter: 9, name: "Le Commutateur", pitch: "Il garde la façade de ta radio : contacts, relais, voyants et réglages. Une erreur de logique, et la radio reste muette.",
     quiz: [
@@ -531,8 +531,8 @@ export const BOSS_1: BossContent[] = [
       { question: "Un potentiomètre monté en résistance variable limite une LED. Curseur en butée, il tombe à 0 Ω. Que faut-il prévoir ?", options: ["Une résistance fixe en série, qui limite le courant même à 0 Ω", "Rien, un potentiomètre ne descend jamais à 0 Ω", "Une diode en parallèle", "Un condensateur sur le curseur"], answer: 0, explain: "En butée, il ne reste que la LED sur la pile : elle grille. Une résistance fixe en série garde un minimum de protection." },
       { question: "Un interrupteur « DPDT » commande :", options: ["Deux circuits, chacun vers deux positions", "Un circuit, deux positions", "Deux circuits, une position", "Un seul contact momentané"], answer: 0, explain: "Double Pole (deux circuits commandés ensemble), Double Throw (deux positions chacun)." },
       { question: "Un poussoir « NC » est :", options: ["Fermé au repos, ouvert quand on appuie", "Ouvert au repos, fermé quand on appuie", "Toujours fermé", "Un inverseur"], answer: 0, explain: "NC = normalement fermé : l'appui ouvre le contact." },
-      { question: "Lampe commandée depuis quatre endroits. Il faut :", options: ["Deux inverseurs et deux permutateurs (DPDT croisés)", "Quatre inverseurs", "Quatre interrupteurs en parallèle", "Deux relais"], answer: 0, explain: "Exercice 1.36 : deux SPDT aux extrémités et N − 2 DPDT câblés en croisement entre les navettes." },
-      { question: "Siège en série avec deux portes en parallèle. Le buzzer sonne pour :", options: ["Siège ET (porte G OU porte D)", "Siège OU porte G OU porte D", "Siège ET porte G ET porte D", "Porte G ET porte D seulement"], answer: 0, explain: "Série = ET, parallèle = OU : c'est l'exemple de l'alarme de portière du livre." },
+      { question: "Lampe du local commandée depuis trois portes. Il faut :", options: ["Deux inverseurs et un permutateur (DPDT croisé) entre eux", "Trois inverseurs", "Trois interrupteurs en parallèle", "Deux relais"], answer: 0, explain: "Un inverseur à chaque bout, et un permutateur intercalé sur les deux fils de liaison pour chaque point de commande en plus." },
+      { question: "Valise de chantier : l'interrupteur d'armement en série avec deux contacts en parallèle (couvercle, trappe à piles). Le buzzer sonne pour :", options: ["Armée ET (couvercle OU trappe)", "Armée OU couvercle OU trappe", "Armée ET couvercle ET trappe", "Couvercle ET trappe seulement"], answer: 0, explain: "Série = ET, parallèle = OU." },
       { question: "Un relais 24 V a une bobine de 480 Ω. Courant de commande ?", options: ["50 mA", "20 mA", "5 mA", "0,5 A"], answer: 0, explain: "I = 24 / 480 = 0,05 A." },
       { question: "Le principal avantage d'un relais statique (SSR) sur un relais à contacts :", options: ["Pas de rebond, commutation au zéro de tension", "Il isole mieux", "Il coûte moins cher", "Il supporte mieux les surcharges"], answer: 0, explain: "Le SSR commute sans rebond et, en alternatif, au passage par zéro." },
       { question: "Voyant bleu (3,4 V) sur 5 V à 8 mA. Résistance ?", options: ["200 Ω", "625 Ω", "425 Ω", "68 Ω"], answer: 0, explain: "R = (5 − 3,4) / 0,008 = 200 Ω." },

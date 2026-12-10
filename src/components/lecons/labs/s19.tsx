@@ -9,7 +9,7 @@ import { Scope } from "./s13";
 const Ω = formatOhms;
 const nf = (x: number, d = 2) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
 
-/** Exemple du livre : l'alarme « portière ouverte », siège ET (porte gauche OU porte droite). */
+/** La valise de la radio de chantier : l'alarme sonne si elle est armée ET (couvercle OU trappe à piles ouverts). */
 export function LabPortiere({ but, onGoal }: LabProps) {
   const [s, setS] = useState({ siege: false, g: false, d: false });
   const [vus, setVus] = useState<string[]>(["000"]);
@@ -27,20 +27,20 @@ export function LabPortiere({ but, onGoal }: LabProps) {
       <div className="lv2">
         <svg viewBox="0 0 440 210" className="lv">
           <W p={[[60, 170], [60, 30], [130, 30]]} />
-          <Bat a={[60, 140]} b={[60, 70]} label="12 V" labelSide={1} />
+          <Bat a={[60, 140]} b={[60, 70]} label="9 V" labelSide={1} />
           <W p={[[230, 30], [250, 30]]} />
           <rect x={130} y={14} width={100} height={32} rx={6} fill={sonne ? "#4a3d10" : "#141416"} stroke={sonne ? ACC : INK} strokeWidth={2.2} />
           <T at={[180, 36]} c={sonne ? ACC : INK} bold>{sonne ? "BIIIP !" : "buzzer"}</T>
-          <Sw a={[250, 30]} b={[330, 30]} closed={s.siege} label="siège" />
+          <Sw a={[250, 30]} b={[330, 30]} closed={s.siege} label="armée" />
           <W p={[[330, 30], [360, 30], [360, 70]]} />
           <W p={[[300, 70], [420, 70]]} /><Dot at={[360, 70]} />
-          <Sw a={[300, 70]} b={[300, 150]} closed={s.g} label="porte G" labelSide={1} />
-          <Sw a={[420, 70]} b={[420, 150]} closed={s.d} label="porte D" labelSide={-1} />
+          <Sw a={[300, 70]} b={[300, 150]} closed={s.g} label="couvercle" labelSide={1} />
+          <Sw a={[420, 70]} b={[420, 150]} closed={s.d} label="trappe" labelSide={-1} />
           <W p={[[300, 150], [300, 170], [420, 170], [420, 150]]} />
           <W p={[[60, 170], [300, 170]]} /><Gnd at={[200, 170]} />
         </svg>
         <table className="ltab">
-          <thead><tr><th>siège</th><th>G</th><th>D</th><th>buzzer</th></tr></thead>
+          <thead><tr><th>armée</th><th>couv.</th><th>trappe</th><th>buzzer</th></tr></thead>
           <tbody>{rows.map((r) => {
             const on = r[0] === "1" && (r[1] === "1" || r[2] === "1");
             const cur = r === `${+s.siege}${+s.g}${+s.d}`;
@@ -52,11 +52,11 @@ export function LabPortiere({ but, onGoal }: LabProps) {
       </div>
     }>
       <div className="lt">
-        <button type="button" aria-pressed={s.siege} onClick={() => flip("siege")}>Conducteur assis</button>
-        <button type="button" aria-pressed={s.g} onClick={() => flip("g")}>Porte gauche ouverte</button>
-        <button type="button" aria-pressed={s.d} onClick={() => flip("d")}>Porte droite ouverte</button>
+        <button type="button" aria-pressed={s.siege} onClick={() => flip("siege")}>Alarme armée</button>
+        <button type="button" aria-pressed={s.g} onClick={() => flip("g")}>Couvercle ouvert</button>
+        <button type="button" aria-pressed={s.d} onClick={() => flip("d")}>Trappe à piles ouverte</button>
       </div>
-      <Readouts items={[["Combinaisons essayées", `${vus.length} / 8`, vus.length === 8 ? "ok" : undefined], ["Logique", "siège ET (G OU D)", "acc"]]} />
+      <Readouts items={[["Combinaisons essayées", `${vus.length} / 8`, vus.length === 8 ? "ok" : undefined], ["Logique", "armée ET (couvercle OU trappe)", "acc"]]} />
     </LabBox>
   );
 }
@@ -143,7 +143,8 @@ const CODES: { m: string; type: string; options: string[]; ok: number; why: stri
   { m: "4R7", type: "Résistance CMS", options: ["4,7 Ω", "47 Ω", "4,7 kΩ", "470 Ω"], ok: 0, why: "Le R tient lieu de virgule : 4,7 Ω." },
   { m: "1002", type: "Résistance CMS 1 %", options: ["1 002 Ω", "100 Ω", "10 kΩ", "1 kΩ"], ok: 2, why: "Code à 4 chiffres : 100 suivi de 2 zéros, 10 000 Ω." },
   { m: "2R2", type: "Inductance CMS", options: ["2,2 µH", "22 µH", "2,2 mH", "2,2 nH"], ok: 0, why: "Les bobines CMS se lisent en µH : 2R2 = 2,2 µH." },
-  { m: "UA7812 · 7924", type: "Circuit intégré à 3 pattes", options: ["Un régulateur −24 V", "Un régulateur +12 V fabriqué la 24e semaine de 1979", "Deux composants", "Un transistor"], ok: 1, why: "7924 est un code de date (aa ss) qui ressemble à une référence : le piège du livre." },
+  { m: "LM7805 · 7915", type: "Circuit intégré à 3 pattes", options: ["Un régulateur −15 V", "Un régulateur +5 V fabriqué la 15e semaine de 1979", "Deux régulateurs dans un boîtier", "Un transistor"], ok: 1, why: "La référence est 7805 (+5 V). « 7915 » est un code de date (année, semaine) qui ressemble par malchance à la référence d'un régulateur −15 V." },
+  { m: "3n3", type: "Condensateur film", options: ["3,3 nF", "33 nF", "3,3 µF", "33 pF"], ok: 0, why: "Le n tient lieu de virgule : 3n3 = 3,3 nF." },
 ];
 
 export function LabMarquage({ but, onGoal }: LabProps) {
@@ -174,10 +175,10 @@ export function LabMarquage({ but, onGoal }: LabProps) {
   );
 }
 
-/** Exercice 1.44 : la sonde ×10 et son réglage (compensation). */
+/** La sonde ×10 et son réglage (compensation). */
 export function LabSonde({ but, onGoal }: LabProps) {
   const [cp, setCp] = useState(5e-12);
-  const rp = 9e6, rs = 1e6, cs = 120e-12;
+  const rp = 9e6, rs = 1e6, cs = 100e-12;
   const v0 = cp / (cp + cs), vInf = rs / (rp + rs);
   const tau = ((rp * rs) / (rp + rs)) * (cp + cs);
   const f = 1e3;
@@ -188,13 +189,13 @@ export function LabSonde({ but, onGoal }: LabProps) {
     const lvl = vInf + (v0 - vInf) * Math.exp(-x / tau);
     return (up ? lvl : -lvl) * 5 - 0;
   };
-  const ok = Math.abs(cp - 13.33e-12) / 13.33e-12 <= 0.04;
+  const ok = Math.abs(cp - 11.11e-12) / 11.11e-12 <= 0.04;
   useGoal(but === "compense" ? ok : false, onGoal);
   const zin = { r: rp + rs, c: (cp * cs) / (cp + cs) };
   return (
     <LabBox view={<Scope tdiv={2e-4} vdiv={0.2} labels={[ok ? "carré net : sonde compensée" : v0 > vInf ? "pointes : surcompensée" : "fronts arrondis : sous-compensée"]} traces={[{ f: sq, c: "#ffc700" }]} />}>
       <Slider label="Condensateur de la sonde Cp" value={cp} onChange={setCp} min={2e-12} max={40e-12} step={0.1e-12} unit="F" />
-      <Readouts items={[["Rp (dans la sonde)", "9 MΩ"], ["Entrée scope + câble", "1 MΩ ∥ 120 pF"], ["Rp·Cp", eng(rp * cp, "s"), ok ? "ok" : undefined], ["Rs·Cs", eng(rs * cs, "s")], ["Vu du circuit", `${eng(zin.r, "Ω")} ∥ ${eng(zin.c, "F")}`]]} />
+      <Readouts items={[["Rp (dans la sonde)", "9 MΩ"], ["Entrée scope + câble", "1 MΩ ∥ 100 pF"], ["Rp·Cp", eng(rp * cp, "s"), ok ? "ok" : undefined], ["Rs·Cs", eng(rs * cs, "s")], ["Vu du circuit", `${eng(zin.r, "Ω")} ∥ ${eng(zin.c, "F")}`]]} />
     </LabBox>
   );
 }

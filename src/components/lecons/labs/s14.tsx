@@ -83,31 +83,31 @@ export function LabRCCarre({ but, onGoal }: LabProps) {
   );
 }
 
-/** « Une minute de puissance » : comparateur, référence à 37 %, décharge de C1 dans R2. */
+/** L'arrêt automatique de la radio : comparateur, référence réglable, décharge de C1 dans R2. Cible : 2 minutes. */
 export function LabMinuterie({ but, onGoal }: LabProps) {
   const [r2, setR2] = useState(1e6);
   const [c1, setC1] = useState(10e-6);
-  const [ref, setRef] = useState(0.37);
+  const [ref, setRef] = useState(0.5);
   const tau = r2 * c1;
   const duree = tau * Math.log(1 / ref);
-  useGoal(but === "minute" ? near(duree, 60, 0.04) : false, onGoal);
-  const tmax = Math.max(90, duree * 1.4);
+  useGoal(but === "veille" ? near(duree, 120, 0.04) : false, onGoal);
+  const tmax = Math.max(180, duree * 1.4);
   return (
     <LabBox view={
       <div className="lv2">
         <svg viewBox="0 0 420 70" className="lv">
-          <T at={[210, 26]} c={INK} bold size={16}>{`Bouton → C1 chargé à 5 V → décharge dans R2`}</T>
-          <T at={[210, 52]} c={MUT}>{`Sortie HAUTE tant que V(C1) > Vréf = ${nf(5 * ref)} V`}</T>
+          <T at={[210, 26]} c={INK} bold size={16}>{`Bouton « veille » → C1 chargé à 5 V → décharge dans R2`}</T>
+          <T at={[210, 52]} c={MUT}>{`Radio allumée tant que V(C1) > Vréf = ${nf(5 * ref)} V`}</T>
         </svg>
         <Graph h={190} x={[0, tmax]} y={[0, 5.2]} xl="temps (s)" yl="V(C1) et sortie"
           curves={[{ f: (t) => 5 * Math.exp(-t / tau), c: "#ffc700" }, { f: (t) => (t < duree ? 5 : 0), c: "#4fd685", dash: true, n: 400 }]}
-          marks={[{ y: 5 * ref, c: "#5b8cff", label: "Vréf" }, { x: 60, c: "#ff5a4a", label: "60 s" }]} />
+          marks={[{ y: 5 * ref, c: "#5b8cff", label: "Vréf" }, { x: 120, c: "#ff5a4a", label: "2 min" }]} />
       </div>
     }>
       <Pick label="R2" values={[1e5, 2.2e5, 4.7e5, 1e6, 2.2e6, 3.3e6, 4.7e6, 5.6e6, 6.2e6, 6.8e6, 10e6]} value={r2} onChange={setR2} fmt={(x) => eng(x, "Ω")} />
       <Pick label="C1" values={[1e-6, 2.2e-6, 4.7e-6, 10e-6, 22e-6, 47e-6]} value={c1} onChange={setC1} fmt={(x) => eng(x, "F")} />
       <Slider label="Vréf / V+ (diviseur R3–R4)" value={ref} onChange={setRef} min={0.1} max={0.9} step={0.01} fmt={(x) => `${Math.round(x * 100)} %`} />
-      <Readouts items={[["τ = R2·C1", eng(tau, "s")], ["Durée HAUTE", eng(duree, "s"), near(duree, 60, 0.04) ? "ok" : "acc"], ["ln(V+/Vréf)", nf(Math.log(1 / ref), 3)]]} />
+      <Readouts items={[["τ = R2·C1", eng(tau, "s")], ["Durée HAUTE", eng(duree, "s"), near(duree, 120, 0.04) ? "ok" : "acc"], ["ln(V+/Vréf)", nf(Math.log(1 / ref), 3)]]} />
     </LabBox>
   );
 }

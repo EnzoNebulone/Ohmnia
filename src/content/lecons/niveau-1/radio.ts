@@ -1,4 +1,4 @@
-/** Le fil rouge du niveau 1 : un module de la radio AM par section du livre. */
+/** Le fil rouge du niveau 1 : un module de la radio AM par section. */
 export const RADIO_MODULES: { section: number; nom: string }[] = [
   { section: 1, nom: "Plan de la radio" },
   { section: 2, nom: "Volume, voyant, alarme" },

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { LECONS_1 } from "./niveau-1";
+import { LECONS_1, LECONS_1_V42 } from "./niveau-1";
 import { RADIO_MODULES } from "./niveau-1/radio";
 import { etoiles, juste, parseValeur } from "./types";
 import { SCHEMA_IDS } from "@/components/schemas";
 import { LABS } from "@/components/lecons/labs";
 
 describe("leçons interactives du niveau 1", () => {
-  it("couvrent les 10 sections du livre, dans l'ordre", () => {
+  it("couvrent les 10 sections du niveau, dans l'ordre", () => {
     const secs = LECONS_1.map((l) => l.section);
     expect(secs).toEqual([...secs].sort((a, b) => a - b));
     expect(new Set(secs)).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
@@ -42,6 +42,19 @@ describe("leçons interactives du niveau 1", () => {
         if (e.k === "exemple") expect(e.etapes.length, at).toBeGreaterThanOrEqual(2);
       }
     }
+  });
+
+  it("chaque ancienne leçon pointe vers des leçons qui existent", () => {
+    const refs = new Set(LECONS_1.map((l) => l.ref));
+    expect(LECONS_1_V42).toHaveLength(44);
+    for (const o of LECONS_1_V42) for (const v of o.vers) expect(refs, o.ref).toContain(v);
+    // Chaque nouvelle leçon reprend au moins une ancienne.
+    expect(new Set(LECONS_1_V42.flatMap((o) => o.vers))).toEqual(refs);
+  });
+
+  it("aucune mention d'un livre ni de ses exercices dans les leçons", () => {
+    const text = JSON.stringify(LECONS_1);
+    expect(text).not.toMatch(/du livre|exercice \d|Art of Electronics|Horowitz/i);
   });
 
   it("lit les valeurs comme on les écrit sur l'établi", () => {

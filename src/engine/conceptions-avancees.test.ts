@@ -200,10 +200,10 @@ const SOL: Record<string, (v: Variant) => P[]> = {
     { kind: "condensateur", farads: 6.8e-7, a: [4, 0], b: [4, 8] }, wire([0, 8], [2, 8]), wire([2, 8], [4, 8]),
     wire([4, 0], [5, 0]), { kind: "oscillo", ch: 1, a: [5, 0], b: [5, 8] }, wire([5, 8], [4, 8]),
   ],
-  "anti-ronflement": () => [...branches(GBF(preset("anti-ronflement", m("anti-ronflement").variants[0])), [C(1.5e-5)], [[R(1000)]]), ...scopeOn(4)],
+  "anti-ronflement": () => [...branches(GBF(preset("anti-ronflement", m("anti-ronflement").variants[0])), [C(1.5e-7)], [[R(4700)]]), ...scopeOn(4)],
   "passe-bande-rc": () => [
-    ...GBF(preset("passe-bande-rc", m("passe-bande-rc").variants[0])), { kind: "condensateur", farads: 1.5e-6, a: [0, 0], b: [2, 0] }, { kind: "resistance", ohms: 1000, a: [2, 0], b: [2, 8] },
-    { kind: "resistance", ohms: 10000, a: [2, 0], b: [4, 0] }, { kind: "condensateur", farads: 1.5e-9, a: [4, 0], b: [4, 8] }, wire([0, 8], [2, 8]), wire([2, 8], [4, 8]),
+    ...GBF(preset("passe-bande-rc", m("passe-bande-rc").variants[0])), { kind: "condensateur", farads: 1e-7, a: [0, 0], b: [2, 0] }, { kind: "resistance", ohms: 4700, a: [2, 0], b: [2, 8] },
+    { kind: "resistance", ohms: 47000, a: [2, 0], b: [4, 0] }, { kind: "condensateur", farads: 1e-9, a: [4, 0], b: [4, 8] }, wire([0, 8], [2, 8]), wire([2, 8], [4, 8]),
     wire([4, 0], [5, 0]), { kind: "oscillo", ch: 1, a: [5, 0], b: [5, 8] }, wire([5, 8], [4, 8]),
   ],
   "marquages-filtre": (v) => [...branches(GBF(preset("marquages-filtre", v)), [R(v.p!.rc === 1 ? 4700 : v.p!.rc === 2 ? 1000 : 2200)], [[C(v.p!.cc === 1 ? 1e-8 : v.p!.cc === 2 ? 4.7e-8 : 2.2e-8)]]), ...scopeOn(4)],
@@ -242,7 +242,7 @@ describe("les erreurs typiques échouent", () => {
     const bad = SOL["radio-complete"]({ ...v, p: { cible: 2 } });
     expect(fails(mi, bad, v).some((t) => t.includes("autre station passe"))).toBe(true);
   });
-  it("alarme de portière : trois interrupteurs en série, il faut les deux portes ouvertes", () => {
+  it("alarme de la valise : trois contacts en série, il faudrait couvercle et trappe ouverts", () => {
     const v = v0("alarme-portiere");
     expect(fails(m("alarme-portiere"), branches(G, [S, S, S], [[R(ledR(v)), { kind: "led", color: "rouge" }]]), v).length).toBeGreaterThan(0);
   });
