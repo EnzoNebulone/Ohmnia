@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.41.0 (2026-12-10)
+
+- **Trois nouvelles épreuves en versus**, tirées au hasard avec le câblage. Plus le rang monte, plus elles reviennent souvent :
+  - **Dépannage** : la plaque est livrée câblée avec 1 à 3 pannes (LED à l'envers, mauvaise résistance, fil de retour manquant). Il faut les trouver et les réparer sans tout recâbler. À partir du Platine, le nombre de pannes n'est plus annoncé. Mettre sous tension avant d'avoir réparé peut griller une LED.
+  - **Mesure** : le montage marche. Il faut faire 2 à 4 relevés au multimètre (tension aux bornes d'une résistance, courant d'une branche à l'ampèremètre, valeur d'une résistance à l'ohmmètre hors tension), puis rendre la plaque en état de marche. Un relevé validé reste acquis.
+  - **Optimisation** : le prototype allume tout, mais une résistance par LED vide la pile et dépasse le budget. Il faut le refaire en tenant le cahier des charges avec un nombre maximal de composants.
+- Le bot joue chaque épreuve : il cherche puis répare les pannes, fait ses relevés ou démonte puis recâble. Sa barre affiche ses réparations, ses relevés ou ses pièces.
+- L'écran « Adversaire trouvé » annonce l'épreuve. En mode test, `/versus?epreuve=depannage` (ou `mesure`, `optimisation`, `cablage`) force l'épreuve.
+
 ## 4.40.0 (2026-12-10)
 
 - **Versus refondu, rang classé** : plus de choix de bot ni de page dédiée. La tuile « Contre un bot » de l'accueil ouvre directement une recherche d'adversaire animée (ondes hexagonales, trace d'oscilloscope, adversaires qui défilent), puis l'écran « Adversaire trouvé » : les deux personnages face à face, leurs rangs, le sujet et l'enjeu en points. Entrée lance le match.
