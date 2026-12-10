@@ -87,7 +87,7 @@ export function LabTransfo({ but, onGoal }: LabProps) {
         <Coil a={[290, 40]} b={[290, 150]} label={`${n2} sp.`} labelSide={-1} />
         <W p={[[290, 40], [400, 40], [400, 60]]} /><W p={[[290, 150], [400, 150], [400, 130]]} />
         <R a={[400, 60]} b={[400, 130]} label={eng(rl, "Ω")} labelSide={-1} c="#ffc700" />
-        <T at={[90, 100]} c="#5b8cff" bold>230 V</T>
+        <T at={[90, 100]} c="#f2f2f2" bold>230 V</T>
         <T at={[345, 100]} c="#ffc700" bold>{`${nf(vs, 1)} V`}</T>
       </svg>
     }>

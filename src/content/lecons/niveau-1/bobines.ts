@@ -1,4 +1,4 @@
-/** Bobines (section 7, leçons 7A–7B) et transformateur (section 6, leçon 6A) : la self d'antenne et l'alimentation secteur de la radio. */
+/** Section 7 · Bobines (leçons 7A et 7B) : la self d'antenne de la radio. */
 import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
 
 export const BOBINES: Lecon[] = [
@@ -92,55 +92,6 @@ export const BOBINES: Lecon[] = [
         "L grandit avec **N²**, la section et le **noyau**.",
         "Formule de bobineur : L (µH) ≈ r²N² / (22,9r + 25,4ℓ), cm.",
         "Self du poste : **240 µH** ; on bobine large, on ajuste à la mesure.",
-      ),
-    ],
-  },
-  {
-    ref: "6A",
-    section: 6,
-    title: "Le transformateur",
-    minutes: 13,
-    goal: "Calculer tensions, courants et impédance ramenée d'un transformateur, et connaître ses usages et ses limites.",
-    ecrans: [
-      notion("Deux bobines sur un même noyau", [
-        "Un **transformateur** couple deux enroulements par un noyau magnétique. Une tension alternative sur le **primaire** fait apparaître une tension sur le **secondaire**.",
-        "Le rapport des tensions suit le rapport des spires : **Us / Up = Ns / Np**. Comme un transformateur idéal ne consomme rien, les courants suivent le rapport **inverse** : Up·Ip = Us·Is.",
-        "Primaire et secondaire n'ont **aucun contact électrique** : le transformateur **isole** du secteur.",
-      ], { schema: "transfo", formule: "Us/Up = Ns/Np" }),
-      calcul("Transformateur 230 V → 9 V ; le secondaire débite 0,5 A. Courant au primaire (idéal) ?", (9 * 0.5) / 230, "A",
-        "Puissance égale des deux côtés.",
-        ["P = 9 × 0,5 = 4,5 W.", "Ip = 4,5 / 230 ≈ **20 mA**."], { tol: 0.03 }),
-      labo("Fabrique un 12 V", "transfo", "Choisis les nombres de spires pour obtenir **12 V** au secondaire à partir du secteur 230 V.", { but: "12V" }),
-      notion("L'impédance vue à travers le transformateur", [
-        "Une résistance RL au secondaire apparaît, vue du primaire, **multipliée par (Np/Ns)²**.",
-        "C'est ainsi qu'on adapte un petit haut-parleur de 8 Ω à un étage qui préfère voir plusieurs centaines d'ohms, ou un écouteur basse impédance au détecteur de ta radio.",
-      ]),
-      calcul("Un écouteur de 32 Ω au secondaire d'un transformateur de rapport Np/Ns = 6. Quelle résistance voit-on au primaire ?", 32 * 36, "Ω",
-        "Multiplie par le carré du rapport.",
-        ["6² = 36.", "32 × 36 = **1 152 Ω**, environ 1,2 kΩ."]),
-      notion("Le transformateur d'alimentation", [
-        "Le petit transformateur d'une alimentation abaisse le secteur (230 V, 50 Hz) vers une tension utile et isole l'utilisateur. Sa tension secondaire est donnée **en efficace**, à pleine charge.",
-        "À vide, il donne un peu plus : c'est son **taux de régulation**. Un modèle de 12 V peut afficher 13 à 14 V sans rien de branché.",
-        "Un transformateur 50 Hz est lourd : à basse fréquence, il faut beaucoup de fer pour ne pas saturer. Les alimentations modernes hachent à des dizaines de kHz, avec des transformateurs minuscules.",
-      ]),
-      qcm("Pourquoi un transformateur prévu pour 50 Hz ne convient-il pas à 100 kHz, ni l'inverse ?", [
-        "Il n'y a aucune différence",
-        "Le noyau et le bobinage sont dimensionnés pour une plage de fréquence : pertes du fer en haute fréquence, saturation en basse fréquence",
-        "Seul le nombre de spires compte",
-        "Il faut juste changer le fusible",
-      ], 1, "Les tôles d'un 50 Hz chauffent à 100 kHz ; un petit noyau de ferrite saturerait à 50 Hz."),
-      piege("Pas de transformateur en continu", [
-        "Une tension **continue** sur le primaire ne crée **aucune** variation de flux, donc rien au secondaire. Pire : le primaire n'a plus que sa petite résistance de fil, le courant monte jusqu'à faire fondre le fusible… ou le bobinage.",
-      ]),
-      radio("Atelier radio : l'alimentation secteur", [
-        "Pour écouter sans pile, le club prévoit une alimentation : un transformateur **230 V → 9 V**, puis un redresseur et un condensateur de lissage (section 6).",
-        "Le transformateur apporte la **sécurité** : aucune partie de la radio n'est reliée au secteur.",
-      ]),
-      bilan(
-        "**Us/Up = Ns/Np** ; courants dans le rapport inverse.",
-        "Impédance ramenée au primaire : **× (Np/Ns)²**.",
-        "Il **isole** du secteur ; tension secondaire donnée en efficace, à pleine charge.",
-        "**Jamais en continu** : rien au secondaire, et le primaire surchauffe.",
       ),
     ],
   },

@@ -217,8 +217,8 @@ export const S2 = {
     </Frame>
   ),
   transfo: () => (
-    <Frame w={520} h={240} label="Le transformateur : deux bobines sur le même noyau">
-      <AC a={[60, 170]} b={[60, 70]} label="230 V" labelSide={1} />
+    <Frame w={520} h={240} label="Le transformateur : deux enroulements sur le même noyau">
+      <AC a={[60, 170]} b={[60, 70]} /><T at={[100, 28]} c={INK} bold>230 V</T>
       <W p={[[60, 40], [190, 40], [190, 70]]} /><W p={[[60, 200], [190, 200], [190, 170]]} />
       <W p={[[60, 40], [60, 70]]} /><W p={[[60, 170], [60, 200]]} />
       <L a={[190, 70]} b={[190, 170]} />
@@ -226,8 +226,22 @@ export const S2 = {
       <L a={[290, 170]} b={[290, 70]} />
       <W p={[[290, 70], [290, 40], [420, 40]]} /><W p={[[290, 170], [290, 200], [420, 200]]} />
       <T at={[440, 125]} c={ACC} anchor="start" bold>12 V</T>
-      <T at={[160, 230]} size={12}>N1 spires</T><T at={[320, 230]} size={12}>N2 spires</T>
-      <T at={[400, 20]} c={ACC} bold>U2 / U1 = N2 / N1</T>
+      <T at={[150, 230]} size={13}>primaire · Np spires</T><T at={[340, 230]} size={13}>secondaire · Ns spires</T>
+      <T at={[400, 20]} c={ACC} bold>Us = Up × Ns / Np</T>
+    </Frame>
+  ),
+  "diode-sens": () => (
+    <Frame w={480} h={230} label="La diode : le courant passe de l'anode vers la cathode, repérée par un anneau">
+      <W p={[[60, 70], [190, 70]]} /><W p={[[290, 70], [420, 70]]} />
+      <D a={[190, 70]} b={[290, 70]} />
+      <T at={[110, 55]} c={INK} bold>anode</T><T at={[370, 55]} c={INK} bold>cathode</T>
+      <path d="M150 100 H330 M318 93 L330 100 L318 107" stroke={ACC} strokeWidth={2} fill="none" />
+      <T at={[240, 124]} c={ACC} bold>sens permis</T>
+      <path d="M90 180 H170 M310 180 H390" stroke={INK} strokeWidth={3} />
+      <rect x={170} y={164} width={140} height={32} rx={8} fill="#1d1d1d" stroke="#bbb" strokeWidth={2} />
+      <rect x={278} y={164} width={14} height={32} fill="#ddd" />
+      <T at={[285, 216]} size={13}>anneau = cathode</T>
+      <T at={[130, 216]} size={13}>anode</T>
     </Frame>
   ),
   "diode-carac": () => (
