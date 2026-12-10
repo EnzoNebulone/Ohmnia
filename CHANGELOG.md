@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.43.0 (2026-12-10)
+
+- **Épreuves du niveau 2 autour de l'ampli** : chaque section a ses défis, ses missions de schéma et ses montages 3D, et une épreuve de module exigée avant le boss.
+- **Défis** : textes réécrits autour de l'ampli, 4 familles nouvelles (paire différentielle, push-pull, alimentation régulée, dépannage). VBE pris à 0,65 V partout.
+- **9 nouvelles missions de schéma** : sourdine PNP, anti-ploc (relais retardé), tampon d'entrée, paire différentielle (repos puis gain), contre-réaction collecteur-base, limitation de courant, dépannage d'un préampli fautif, et la certification « Assemble ton ampli » (préampli BC547 + push-pull BD139/BD140 + haut-parleur 8 Ω).
+- **Établi 3D** : vrais boîtiers BC547, BC557, BD139 et BD140 avec leur brochage (le BD en TO-126 avec semelle), haut-parleur 8 Ω, générateur qui se branche sur un trou pendant que la pile alimente le montage.
+- **10 nouveaux montages 3D** : brochage, sourdine, relais anti-ploc, tampon avec potentiomètre de volume, préampli, paire différentielle, étage de sortie sur haut-parleur, boucle de contre-réaction, régulateur zener + BD139 sous ondulation, et une plaque en panne à réparer.
+- **Parcours** : le niveau 2 suit le plan par module. La certification ouvre quand les dix boss sont battus (un boss = un module de l'ampli installé).
+
 ## 4.42.0 (2026-12-10)
 
 - **Niveau 2 refait, fil rouge « l'ampli de la radio »** : construire, module par module, l'ampli à transistors qui fait sonner la radio du niveau 1 dans un haut-parleur de 8 Ω. Dix sections, une par module : démarrer, interrupteur (sourdine et anti-ploc), suiveur (tampon d'entrée), sources et miroirs de courant, étage de gain (préampli), différentiel (entrée), push-pull (sortie), contre-réaction, alimentation régulée, contrôle et dépannage.

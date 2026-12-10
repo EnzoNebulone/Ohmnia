@@ -202,9 +202,9 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
     ...((pal.relais ?? 0) > 0 ? [{ t: "relais" as Tool, label: "Relais", kind: "relais" as SKind }] : []),
     ...((pal.fusible ?? 0) > 0 ? [{ t: "fusible" as Tool, label: "Fusible", kind: "fusible" as SKind }] : []),
     ...((pal.buzzer ?? 0) > 0 ? [{ t: "buzzer" as Tool, label: "Buzzer", kind: "buzzer" as SKind }] : []),
-    ...((pal.ecouteur ?? 0) > 0 ? [{ t: "ecouteur" as Tool, label: "Écouteur", kind: "ecouteur" as SKind }] : []),
-    ...((pal.npn ?? 0) > 0 ? [{ t: "npn" as Tool, label: (pal.npn ?? 0) > 1 ? `NPN (×${pal.npn})` : "Transistor NPN", kind: "npn" as SKind }] : []),
-    ...((pal.pnp ?? 0) > 0 ? [{ t: "pnp" as Tool, label: (pal.pnp ?? 0) > 1 ? `PNP (×${pal.pnp})` : "Transistor PNP", kind: "pnp" as SKind }] : []),
+    ...((pal.ecouteur ?? 0) > 0 ? [{ t: "ecouteur" as Tool, label: (pal.ecouteurValues ?? [32]).every((x) => x <= 16) ? "Haut-parleur" : "Écouteur", kind: "ecouteur" as SKind }] : []),
+    ...((pal.npn ?? 0) > 0 ? [{ t: "npn" as Tool, label: `${pal.npnRef ? `NPN ${pal.npnRef}` : (pal.npn ?? 0) > 1 ? "NPN" : "Transistor NPN"}${(pal.npn ?? 0) > 1 ? ` (×${pal.npn})` : ""}`, kind: "npn" as SKind }] : []),
+    ...((pal.pnp ?? 0) > 0 ? [{ t: "pnp" as Tool, label: `${pal.pnpRef ? `PNP ${pal.pnpRef}` : (pal.pnp ?? 0) > 1 ? "PNP" : "Transistor PNP"}${(pal.pnp ?? 0) > 1 ? ` (×${pal.pnp})` : ""}`, kind: "pnp" as SKind }] : []),
     ...((pal.nmos ?? 0) > 0 ? [{ t: "nmos" as Tool, label: (pal.nmos ?? 0) > 1 ? `MOSFET N (×${pal.nmos})` : "MOSFET N", kind: "nmos" as SKind }] : []),
     ...((pal.pmos ?? 0) > 0 ? [{ t: "pmos" as Tool, label: (pal.pmos ?? 0) > 1 ? `MOSFET P (×${pal.pmos})` : "MOSFET P", kind: "pmos" as SKind }] : []),
     ...((pal.njfet ?? 0) > 0 ? [{ t: "njfet" as Tool, label: (pal.njfet ?? 0) > 1 ? `JFET N (×${pal.njfet})` : "JFET N", kind: "njfet" as SKind }] : []),
@@ -518,7 +518,7 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
           )}
           {sel.kind === "ecouteur" && (
             <label className="prop-row">Écouteur
-              <select value={sel.ohms ?? 32} onChange={(e) => patch(sel.id, { ohms: +e.target.value })}>{(pal.ecouteurValues ?? [sel.ohms ?? 32]).map((x) => <option key={x} value={x}>{formatOhms(x)}{x >= 1000 ? " (haute impédance)" : " (casque)"}</option>)}</select>
+              <select value={sel.ohms ?? 32} onChange={(e) => patch(sel.id, { ohms: +e.target.value })}>{(pal.ecouteurValues ?? [sel.ohms ?? 32]).map((x) => <option key={x} value={x}>{formatOhms(x)}{x >= 1000 ? " (haute impédance)" : x <= 16 ? " (haut-parleur)" : " (casque)"}</option>)}</select>
             </label>
           )}
           {sel.kind === "buzzer" && <p className="small muted">Buzzer actif : sonne à partir de 3 V, borne + vers le +.</p>}

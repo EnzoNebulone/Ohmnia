@@ -1,9 +1,11 @@
 /**
- * Niveau 2 · Transistors bipolaires : montages de l'établi 3D.
- * Le transistor (TO-92, face plate vers soi) occupe trois trous voisins : émetteur, base, collecteur.
+ * Niveau 2 · L'ampli de la radio : montages de l'établi 3D.
+ * Un transistor occupe trois trous voisins. Le 2N3904 / 2N3906 : émetteur, base, collecteur ;
+ * le BC547 / BC557 : collecteur, base, émetteur ; le BD139 / BD140 : émetteur, collecteur, base (bjtHoles).
  */
 import type { Board, HoleId, Part } from "@/engine/breadboard";
-import { midHole, stripOf } from "@/engine/breadboard";
+import { bjtHoles, midHole, relayPins, stripOf } from "@/engine/breadboard";
+import { MONTAGES_AMPLI } from "./fil-rouge";
 import type { Measure, Montage, MontageCtx } from "../niveau-1/montages";
 
 /** Les bandes reliées par des fils forment un même nœud. */
@@ -17,13 +19,40 @@ const alive = (c: MontageCtx, k: Part["kind"]) => c.board.parts.filter((p) => p.
 const qs = (c: MontageCtx) => alive(c, "transistor");
 const ic = (c: MontageCtx, p: Part) => Math.abs(c.sim.parts[p.id]?.current ?? 0) * 1000;
 const ib = (c: MontageCtx, p: Part) => Math.abs(c.sim.parts[p.id]?.ib ?? 0) * 1000;
-const pins = (p: Part) => ({ e: p.a, b: midHole(p), c: p.b });
+const pins = (p: Part) => bjtHoles(p);
 const litLeds = (c: MontageCtx) => alive(c, "led").filter((p) => c.sim.parts[p.id]?.lit);
 const ledMA = (c: MontageCtx, p: Part) => (c.sim.parts[p.id]?.current ?? 0) * 1000;
 const noDead = (c: MontageCtx) => !c.board.parts.some((p) => p.dead);
 /** Une mesure posée entre deux nœuds (sonde rouge sur `a`, noire sur `b`). */
 const between = (c: MontageCtx, m: Measure, a: string, b: string) => { const n = nets(c.board); return n(m.red) === n(a) && n(m.black) === n(b); };
 const ammeter = (c: MontageCtx, lo: number, hi: number) => c.log.some((m) => m.mode === "A" && m.power && m.value >= lo && m.value <= hi);
+
+/** Les transistors d'un modèle donné. */
+const qOf = (c: MontageCtx, model: NonNullable<Part["model"]>) => qs(c).filter((q) => q.model === model);
+/** Une résistance (ou une pièce à deux pattes) relie-t-elle ces deux nœuds ? */
+const linked = (c: MontageCtx, p: Part, x: string, y: string) => { const n = nets(c.board); const a = n(p.a), b = n(p.b); return (a === n(x) && b === n(y)) || (a === n(y) && b === n(x)); };
+/** La sonde de l'oscilloscope est sur ce nœud, la pince sur le rail −. */
+const scopeOn = (c: MontageCtx, node: string) => { const n = nets(c.board); return !!c.scope?.tip && n(c.scope.tip) === n(node) && !!c.scope.gnd && n(c.scope.gnd) === n("T-"); };
+/** Le signal à l'écran n'est pas écrêté : il monte autant qu'il descend autour de sa moyenne. */
+const unclipped = (st: { max: number; min: number; mean: number } | null | undefined) => {
+  if (!st) return false;
+  const up = st.max - st.mean, down = st.mean - st.min;
+  return up > 0 && down > 0 && Math.min(up, down) / Math.max(up, down) > 0.75;
+};
+/** Le préampli à émetteur commun : transistor, RC vers le +, RE vers le −. */
+function ecChecks(c: MontageCtx, vin: number): { label: string; ok: boolean }[] {
+  const q = qOf(c, "bc547")[0];
+  const st = c.scope?.stats;
+  const g = st ? st.pp / (2 * vin) : 0;
+  const onC = !!q && scopeOn(c, pins(q).c);
+  return [
+    { label: "BC547 en conduction (collecteur, base, émetteur dans le bon ordre)", ok: !!q && ic(c, q) > 0.2 && ic(c, q) < 5 },
+    { label: "Oscilloscope sur le collecteur, pince sur le rail −", ok: onC },
+    { label: `Gain entre 8 et 12 (sortie de ${(1.6 * vin * 10).toLocaleString("fr-FR")} à ${(2.4 * vin * 10).toLocaleString("fr-FR")} V crête à crête)`, ok: onC && g >= 8 && g <= 12 },
+    { label: "Sortie non écrêtée", ok: onC && unclipped(st) },
+    { label: "Aucun composant détruit", ok: noDead(c) },
+  ];
+}
 
 export const MONTAGES_BJT: Montage[] = [
   {
@@ -175,4 +204,269 @@ export const MONTAGES_BJT: Montage[] = [
     },
     xpPerStar: 100,
   },
+  // ——— Les montages de l'ampli ———
+  {
+    id: "a-m-brochage", level: 2, chapitre: 1, difficulty: "facile",
+    title: "Le BC547 et son brochage", client: "Ton ampli · démarrer",
+    brief: "Le bac de l'ampli contient des BC547. Attention au brochage : face plate vers toi, ses pattes sont collecteur, base, émetteur de gauche à droite. Monte le voyant « ampli en marche » : une résistance et la LED rouge du rail + au collecteur, l'émetteur au rail −, et une résistance du rail + à la base.",
+    tips: [
+      "Prends le BC547 dans le bac : clique d'abord le trou du collecteur, puis celui de l'émetteur deux colonnes plus loin. La base tombe au milieu.",
+      "Résistance de base : 4,7 kΩ donne environ 1,8 mA, de quoi saturer les 15 mA de la LED.",
+      "Cathode de la LED (patte courte) dans la bande du collecteur.",
+    ],
+    start: [],
+    tray: { resistors: [470, 1000, 4700, 47000], leds: ["rouge"], transistors: ["bc547"] },
+    checks: (c) => {
+      const q = qOf(c, "bc547")[0];
+      const led = litLeds(c)[0];
+      const n = nets(c.board);
+      return [
+        { label: "Un BC547 sur la plaque", ok: !!q },
+        { label: "LED allumée, cathode dans la bande du collecteur", ok: !!q && !!led && n(led.b) === n(pins(q).c) },
+        { label: "Courant de base de 2 mA au plus", ok: !!q && ib(c, q) > 0.05 && ib(c, q) <= 2 },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 50,
+  },
+  {
+    id: "a-m-sourdine", level: 2, chapitre: 2, difficulty: "moyen",
+    title: "Le PNP de la sourdine", client: "Ton ampli · sourdine",
+    brief: "Le voyant vert « préampli alimenté » s'allume quand le PNP conduit : un BC557 côté haut, émetteur au rail +. Une résistance de 4,7 kΩ tire la base vers le rail −, une de 10 kΩ relie la base à l'émetteur. Une résistance et la LED vont du collecteur au rail −. Puis mesure la tension entre émetteur et collecteur : saturé, il n'en reste presque rien.",
+    tips: [
+      "BC557, face plate vers toi : collecteur, base, émetteur. L'émetteur va au rail + par un fil.",
+      "La 10 kΩ entre base et émetteur bloque le PNP si la commande lâche : la sourdine se met d'elle-même.",
+      "Mesure : sonde rouge dans la bande de l'émetteur, noire dans celle du collecteur.",
+    ],
+    start: [],
+    tray: { resistors: [470, 1000, 4700, 10000], leds: ["vert"], transistors: ["bc557"] },
+    checks: (c) => {
+      const q = qOf(c, "bc557")[0];
+      const n = nets(c.board);
+      const led = litLeds(c)[0];
+      const pu = !!q && alive(c, "resistor").some((r) => (r.ohms ?? 0) >= 4700 && linked(c, r, pins(q).b, pins(q).e));
+      return [
+        { label: "BC557 avec l'émetteur au rail +", ok: !!q && n(pins(q).e) === n("T+") },
+        { label: "Une résistance entre base et émetteur", ok: pu },
+        { label: "LED verte allumée, entre 5 et 20 mA", ok: !!led && ledMA(c, led) >= 5 && ledMA(c, led) <= 20 && !!q && ic(c, q) > 4 },
+        { label: "Tension émetteur-collecteur mesurée : moins de 0,3 V (saturé)", ok: !!q && c.log.some((m) => m.mode === "V" && m.power && between(c, m, pins(q).e, pins(q).c) && m.value >= 0 && m.value < 0.3) },
+      ];
+    },
+    xpPerStar: 70,
+  },
+  {
+    id: "a-m-relais", level: 2, chapitre: 2, difficulty: "difficile",
+    title: "Le relais du haut-parleur", client: "Ton ampli · anti-ploc",
+    brief: "Le relais qui branche le haut-parleur est commandé par un BC547 : bobine du rail + au collecteur, émetteur au rail −, une résistance du rail + à la base. Une diode de roue libre aux bornes de la bobine, cathode côté +. Le contact travail du relais allume le voyant vert « haut-parleur branché ».",
+    tips: [
+      "Le relais enjambe la tranchée : bobine en e et f de la première colonne, contact commun en e et contact travail en f trois colonnes plus loin.",
+      "Bobine de 9 V : environ 20 à 40 mA. 4,7 kΩ dans la base suffit à saturer le BC547.",
+      "Diode : anode du côté du collecteur, cathode (bague) du côté du rail +.",
+    ],
+    start: [],
+    tray: { resistors: [470, 1000, 4700], leds: ["vert"], transistors: ["bc547"], diodes: true, extras: ["relais:5", "relais:9", "relais:24"] },
+    checks: (c) => {
+      const q = qOf(c, "bc547")[0];
+      const k = alive(c, "relay")[0];
+      const n = nets(c.board);
+      const coil = k ? relayPins(k) : null;
+      const inC = !!q && !!coil && (n(coil.c1) === n(pins(q).c) || n(coil.c2) === n(pins(q).c));
+      const d = coil ? alive(c, "diode").find((x) => !x.zener && linked(c, x, coil.c1, coil.c2)) : undefined;
+      const dOk = !!d && n(d.b) === n("T+");
+      return [
+        { label: "Bobine du relais dans le collecteur du BC547", ok: inC },
+        { label: "Relais collé", ok: !!k && !!c.sim.parts[k.id]?.closed },
+        { label: "Diode de roue libre aux bornes de la bobine, cathode côté +", ok: dOk },
+        { label: "Voyant vert allumé par le contact du relais", ok: litLeds(c).length > 0 },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "a-m-tampon", level: 2, chapitre: 3, difficulty: "difficile",
+    title: "Le tampon et le volume", client: "Ton ampli · tampon d'entrée",
+    gen: { wave: { shape: "sine", peak: 0.5, freq: 1000 }, ohms: 50, label: "Détecteur · 0,5 V · 1 kHz", at: "j3" },
+    scope: true,
+    brief: "Le câble jaune du générateur joue le détecteur de la radio : 0,5 V crête sur la bande de l'ENTRÉE, la pile reste sur les rails. Il passe par un condensateur vers la base d'un BC547 en suiveur, tenue à mi-pile par un pont. Dans l'émetteur, le potentiomètre de volume de 10 kΩ, vers le rail −. Oscilloscope sur le curseur : au milieu de sa course, la moitié du signal.",
+    tips: [
+      "Pont de base : deux 22 kΩ, du rail + et du rail −. Assez grand pour ne pas charger le détecteur.",
+      "Condensateur de 10 µF : borne + du côté de la base (elle est à 4,5 V), borne − du côté du générateur.",
+      "Potentiomètre : une patte dans la bande de l'émetteur, l'autre au rail −, le curseur au milieu. Sonde sur le curseur, pince sur le rail −.",
+    ],
+    start: [],
+    tray: { resistors: [1000, 4700, 22000, 100000], leds: [], caps: [1e-7, 1e-5], transistors: ["bc547"], extras: ["pot:10000"] },
+    checks: (c) => {
+      const q = qOf(c, "bc547")[0];
+      const pot = c.board.parts.find((p) => p.role === "pot");
+      const n = nets(c.board);
+      const ends = !!q && !!pot && [n(pot.a), n(pot.b)].includes(n(pins(q).e)) && [n(pot.a), n(pot.b)].includes(n("T-"));
+      const onW = !!pot && scopeOn(c, midHole(pot));
+      const st = c.scope?.stats;
+      const cap = alive(c, "capacitor").find((x) => !!q && linked(c, x, "j3", pins(q).b));
+      return [
+        { label: "BC547 en suiveur : collecteur au +, en conduction", ok: !!q && n(pins(q).c) === n("T+") && ic(c, q) > 0.05 },
+        { label: "Liaison par condensateur entre l'entrée et la base", ok: !!cap },
+        { label: "Potentiomètre de volume entre l'émetteur et le rail −", ok: ends },
+        { label: "Oscilloscope sur le curseur : 0,35 à 0,95 V crête à crête, non écrêté", ok: onW && !!st && st.pp >= 0.35 && st.pp <= 0.95 && unclipped(st) },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "a-m-preampli", level: 2, chapitre: 5, difficulty: "moyen",
+    title: "Le préampli sur la plaque", client: "Ton ampli · préampli",
+    gen: { wave: { shape: "sine", peak: 0.05, freq: 1000 }, ohms: 50, label: "Radio · 50 mV · 1 kHz", at: "j3" },
+    scope: true,
+    brief: "Le signal de la radio (50 mV crête) arrive sur la bande de l'ENTRÉE. Monte un émetteur commun avec un BC547 : pont de base, RC vers le rail +, RE vers le rail −, liaison par condensateur. À l'oscilloscope, sur le collecteur, le signal doit être environ dix fois plus grand, sans écrêtage.",
+    tips: [
+      "G ≈ RC / RE : 4,7 kΩ et 470 Ω donnent environ 10.",
+      "Pour un collecteur vers 4,5 V, il faut environ 1 mA : VE ≈ 0,47 V, donc VB ≈ 1,1 V. Pont : 47 kΩ en haut, 6,8 kΩ en bas.",
+      "Condensateur de 10 µF : borne + côté base.",
+    ],
+    start: [],
+    tray: { resistors: [470, 1000, 4700, 6800, 47000], leds: [], caps: [1e-5], transistors: ["bc547"] },
+    checks: (c) => ecChecks(c, 0.05),
+    xpPerStar: 70,
+  },
+  {
+    id: "a-m-paire", level: 2, chapitre: 6, difficulty: "moyen",
+    title: "La paire équilibrée", client: "Ton ampli · entrée différentielle",
+    brief: "Deux BC547 côte à côte, bases reliées à mi-pile par un pont, émetteurs reliés et une résistance de queue vers le rail −. Dans chaque collecteur, une résistance et une LED rouge vers le rail +. Les deux LED doivent briller pareil. Puis mesure le courant de queue à l'ampèremètre.",
+    tips: [
+      "Pont de base : deux 10 kΩ. Les émetteurs sont alors vers 3,9 V.",
+      "Queue de 1 kΩ : environ 3,9 mA, partagés en deux.",
+      "Pour l'ampèremètre, fais passer la queue par un fil vers le rail −, puis remplace ce fil par le multimètre.",
+    ],
+    start: [],
+    tray: { resistors: [1000, 2200, 10000], leds: ["rouge"], transistors: ["bc547", "bc547"] },
+    checks: (c) => {
+      const [q1, q2] = qOf(c, "bc547");
+      const n = nets(c.board);
+      const both = !!q1 && !!q2 && ic(c, q1) > 1 && ic(c, q2) > 1;
+      const tied = both && n(pins(q1).e) === n(pins(q2).e) && n(pins(q1).b) === n(pins(q2).b);
+      const same = both && Math.min(ic(c, q1), ic(c, q2)) / Math.max(ic(c, q1), ic(c, q2)) > 0.9;
+      return [
+        { label: "Deux BC547, bases reliées et émetteurs reliés", ok: tied },
+        { label: "Les deux LED allumées, même courant à 10 % près", ok: same && litLeds(c).length >= 2 },
+        { label: "Courant de queue mesuré (3 à 8 mA)", ok: ammeter(c, 3, 8) },
+      ];
+    },
+    xpPerStar: 70,
+  },
+  {
+    id: "a-m-sortie", level: 2, chapitre: 7, difficulty: "difficile",
+    title: "Le push-pull et le haut-parleur", client: "Épreuve du module · Push-pull",
+    gen: { wave: { shape: "sine", peak: 1, freq: 1000 }, ohms: 50, label: "Préampli · 1 V · 1 kHz", at: "j3" },
+    scope: true,
+    brief: "L'étage de sortie, pour de vrai : un BD139 pousse, un BD140 tire, émetteurs reliés. Leurs bases sont séparées par deux diodes, alimentées par une résistance depuis le rail + et une autre vers le rail −. Le signal entre au milieu des diodes par un condensateur. Le point milieu attaque le haut-parleur de 8 Ω à travers un gros condensateur. Un fusible de 0,5 A protège l'alimentation du BD139.",
+    tips: [
+      "BD139 et BD140, face marquée vers toi : émetteur, collecteur, base. Clique l'émetteur, puis la base.",
+      "Chaîne de polarisation : 1 kΩ, diode, diode, 1 kΩ. Base du BD139 en haut de la première diode, base du BD140 en bas de la seconde.",
+      "Condensateur de sortie de 470 µF, + côté émetteurs (4,5 V). Oscilloscope aux bornes du haut-parleur.",
+    ],
+    start: [],
+    tray: { resistors: [100, 1000, 10000], leds: [], caps: [1e-5, 4.7e-4], diodes: true, transistors: ["bd139", "bd140"], extras: ["ecouteur:8", "fusible:0.05", "fusible:0.5"] },
+    checks: (c) => {
+      const qn = qOf(c, "bd139")[0], qp = qOf(c, "bd140")[0];
+      const n = nets(c.board);
+      const hp = c.board.parts.find((p) => p.role === "ecouteur" && (p.ohms ?? 32) <= 16);
+      const fuse = c.board.parts.find((p) => p.role === "fusible" && !p.dead && (p.rating ?? 0) >= 0.2);
+      const push = !!qn && !!qp && n(pins(qn).e) === n(pins(qp).e);
+      const onHp = !!hp && (scopeOn(c, hp.a) || scopeOn(c, hp.b));
+      const st = c.scope?.stats;
+      const diodes = alive(c, "diode").filter((d) => !d.zener).length >= 2;
+      return [
+        { label: "BD139 et BD140, émetteurs reliés", ok: push },
+        { label: "Deux diodes de polarisation entre les bases", ok: diodes && !!qn && !!qp && n(pins(qn).b) !== n(pins(qp).b) },
+        { label: "Fusible de calibre adapté sur l'alimentation, intact", ok: !!fuse && [n(fuse.a), n(fuse.b)].includes(n("T+")) },
+        { label: "Oscilloscope aux bornes du haut-parleur de 8 Ω", ok: onHp },
+        { label: "Au moins 1,5 V crête à crête dans le haut-parleur, sans écrêtage", ok: onHp && !!st && st.pp >= 1.5 && unclipped(st) },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "a-m-boucle", level: 2, chapitre: 8, difficulty: "moyen",
+    title: "Le repos qui se corrige", client: "Ton ampli · contre-réaction",
+    brief: "Un BC547, une résistance de 4,7 kΩ du rail + au collecteur, l'émetteur au rail −. La base ne reçoit son courant que par une grande résistance tirée du collecteur : si le collecteur monte, la base reçoit plus et le ramène. Mesure la tension du collecteur : elle doit tomber entre 2,7 et 7,2 V.",
+    tips: [
+      "Résistance de retour de 680 kΩ entre la bande du collecteur et celle de la base.",
+      "Aucune autre résistance ne va du rail + à la base.",
+      "Mesure : sonde rouge dans la bande du collecteur, noire sur le rail −.",
+    ],
+    start: [],
+    tray: { resistors: [4700, 100000, 680000, 4700000], leds: [], transistors: ["bc547"] },
+    checks: (c) => {
+      const q = qOf(c, "bc547")[0];
+      const n = nets(c.board);
+      const fb = !!q && alive(c, "resistor").some((r) => linked(c, r, pins(q).c, pins(q).b));
+      const fixed = !!q && alive(c, "resistor").some((r) => linked(c, r, "T+", pins(q).b));
+      const vc = !!q && c.log.some((m) => m.mode === "V" && m.power && n(m.red) === n(pins(q).c) && n(m.black) === n("T-") && m.value >= 2.7 && m.value <= 7.2);
+      return [
+        { label: "Résistance de retour entre collecteur et base", ok: fb },
+        { label: "Pas de résistance du rail + vers la base", ok: !!q && !fixed },
+        { label: "Collecteur mesuré entre 2,7 et 7,2 V", ok: vc },
+      ];
+    },
+    xpPerStar: 70,
+  },
+  {
+    id: "a-m-regul", level: 2, chapitre: 9, difficulty: "difficile",
+    title: "Écraser l'ondulation", client: "Épreuve du module · Alimentation régulée",
+    gen: { wave: { shape: "sine", peak: 1, freq: 100, offset: 12 }, ohms: 1, label: "Redresseur · 12 V · ondulé" },
+    scope: true,
+    brief: "Les rails reçoivent la sortie du redresseur : 12 V avec 2 V d'ondulation à 100 Hz. Monte le régulateur de l'ampli : une zener tient la base d'un BD139 ballast, la charge de 220 Ω est sur l'émetteur, un fusible de 0,5 A protège le collecteur. À l'oscilloscope, sur la charge : environ 6 V, et presque plus d'ondulation.",
+    tips: [
+      "BD139, face marquée vers toi : émetteur, collecteur, base.",
+      "Zener de 6,8 V, cathode (bague) côté base, alimentée par 470 Ω depuis le rail +. Sortie ≈ 6,8 − 0,7 = 6,1 V.",
+      "Sonde sur l'émetteur, pince sur le rail −. Avant, l'ondulation fait 2 V crête à crête.",
+    ],
+    start: [],
+    tray: { resistors: [220, 470, 4700], leds: [], zeners: [5.1, 6.8, 9.1], transistors: ["bd139"], extras: ["fusible:0.05", "fusible:0.5"] },
+    checks: (c) => {
+      const q = qOf(c, "bd139")[0];
+      const n = nets(c.board);
+      const z = alive(c, "diode").find((d) => !!d.zener && !!q && n(d.b) === n(pins(q).b));
+      const fuse = c.board.parts.find((p) => p.role === "fusible" && !p.dead && (p.rating ?? 0) >= 0.2);
+      const st = c.scope?.stats;
+      const onE = !!q && scopeOn(c, pins(q).e);
+      return [
+        { label: "Zener sur la base du BD139, cathode côté base", ok: !!z },
+        { label: "Fusible intact entre le rail + et le collecteur", ok: !!fuse && !!q && linked(c, fuse, "T+", pins(q).c) },
+        { label: "Oscilloscope sur l'émetteur : entre 5,6 et 6,6 V en moyenne", ok: onE && !!st && st.mean >= 5.6 && st.mean <= 6.6 },
+        { label: "Ondulation de sortie sous 0,2 V crête à crête", ok: onE && !!st && st.pp <= 0.2 },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "a-m-panne", level: 2, chapitre: 10, difficulty: "difficile",
+    title: "Le préampli qui ne marche pas", client: "Épreuve du module · Contrôle et dépannage",
+    gen: { wave: { shape: "sine", peak: 0.05, freq: 1000 }, ohms: 50, label: "Radio · 50 mV · 1 kHz", at: "j3" },
+    scope: true,
+    brief: "Un membre du club a monté le préampli, mais il ne sort rien de propre. Trois erreurs se cachent sur la plaque : une de brochage, une dans le pont de base, une dans l'émetteur. Mesure les tensions de repos, trouve-les, corrige, puis prouve un gain d'environ 10 à l'oscilloscope.",
+    tips: [
+      "Commence hors signal : VB, VE, VC au voltmètre. Un transistor sain a VBE ≈ 0,65 V.",
+      "Le BC547 se pique collecteur, base, émetteur : s'il a été posé comme un 2N3904, ses pattes extérieures sont inversées.",
+      "G ≈ RC / RE. Pont prévu : 47 kΩ en haut, 6,8 kΩ en bas. RC = 4,7 kΩ, RE = 470 Ω.",
+    ],
+    start: [
+      { id: "q", kind: "transistor", a: "f7", b: "f5", bjt: "npn", model: "bc547" },
+      { id: "ci", kind: "capacitor", a: "i6", b: "i3", farads: 1e-5 },
+      { id: "r1", kind: "resistor", a: "T+:5", b: "g6", ohms: 47000 },
+      { id: "r2", kind: "resistor", a: "h6", b: "T-:7", ohms: 680 },
+      { id: "rc", kind: "resistor", a: "T+:4", b: "g5", ohms: 4700 },
+      { id: "re", kind: "resistor", a: "g7", b: "T-:8", ohms: 47 },
+    ],
+    tray: { resistors: [47, 470, 680, 4700, 6800, 47000], leds: [], caps: [1e-5], transistors: ["bc547"] },
+    checks: (c) => ecChecks(c, 0.05),
+    xpPerStar: 100,
+  },
 ];
+
+for (const m of MONTAGES_BJT) { const f = MONTAGES_AMPLI[m.id]; if (f) Object.assign(m, f); }
+

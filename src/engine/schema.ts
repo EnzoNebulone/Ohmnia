@@ -571,7 +571,7 @@ export const formatHz = (f: number) => (f >= 1000 ? `${fr(f / 1000)} kHz` : `${f
 export const CAPS: number[] = [1e-9, 1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3].flatMap((d) => [1, 1.5, 2.2, 3.3, 4.7, 6.8].map((m) => +(m * d).toPrecision(2))).filter((f) => f <= 4.7e-3);
 /** Bobines disponibles, de 100 µH à 1 H. */
 export const INDUCTANCES: number[] = [1e-4, 1e-3, 1e-2, 1e-1].flatMap((d) => [1, 2.2, 4.7].map((m) => +(m * d).toPrecision(2))).concat([1]);
-export const ZENERS = [3.3, 4.7, 5.1, 6.2, 9.1, 12];
+export const ZENERS = [3.3, 4.7, 5.1, 5.6, 6.2, 6.8, 9.1, 12];
 export const WATTS = [0.25, 0.5, 1, 2, 5];
 export const SECONDARIES = [6, 9, 12, 18, 24];
 

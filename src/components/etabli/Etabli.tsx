@@ -9,7 +9,7 @@ import { mesTrophees } from "@/lib/mur";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
 import { Stars } from "../niveau1/ui";
-import { Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, relayPins, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
+import { BJT_PINS, BJT_TYPE, isBjtModel, Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, relayPins, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
 import { formatOhms } from "@/engine/e12";
 import { formatFarads, formatHenries } from "@/engine/schema";
 import { LiveBench, type ScopeProbes } from "@/engine/live";
@@ -300,7 +300,7 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
   }), [m, JSON.stringify(checks), incidents, stars, allOk, done]);
 
   useEffect(() => {
-    scene.current?.update({ parts: board.parts, sim: sceneSim, power: board.power, board: { temp: board.temp, lux: board.lux }, red: probes.red, black: probes.black, pending, lcd, mode: probes.mode, tool, fuse, tray, sheet, gen: m.gen?.label ?? null, scope: m.scope ? scopeP : null });
+    scene.current?.update({ parts: board.parts, sim: sceneSim, power: board.power, board: { temp: board.temp, lux: board.lux }, red: probes.red, black: probes.black, pending, lcd, mode: probes.mode, tool, fuse, tray, sheet, gen: m.gen?.label ?? null, genAt: m.gen?.at ?? null, scope: m.scope ? scopeP : null });
   }, [board, sceneSim, probes, pending, lcd, tool, fuse, tray, sheet, tick, scopeP, m]);
 
   useEffect(() => { scene.current?.drawScope(scopeView.v, scopeView.info, scopeView.vdiv); }, [scopeView, tick]);
@@ -421,7 +421,9 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
         : kind === "fusible" ? { id, kind: "resistor", a: pending, b: h, role: "fusible", rating: Number(value) }
         : kind === "buzzer" ? { id, kind: "resistor", a: pending, b: h, role: "buzzer" }
         : kind === "ecouteur" ? { id, kind: "resistor", a: pending, b: h, role: "ecouteur", ohms: Number(value) }
-        : kind === "transistor" ? (isFetQ(value) ? { id, kind: "transistor", a: pending, b: h, fet: value } : { id, kind: "transistor", a: pending, b: h, bjt: value as "npn" | "pnp" })
+        : kind === "transistor" ? (isFetQ(value) ? { id, kind: "transistor", a: pending, b: h, fet: value }
+          : isBjtModel(value) ? { id, kind: "transistor", a: pending, b: h, bjt: BJT_TYPE[value], model: value }
+          : { id, kind: "transistor", a: pending, b: h, bjt: value as "npn" | "pnp" })
         : { id, kind: "led", a: pending, b: h, color: value as LedColor };
       if (part.kind !== "wire" && part.kind !== "transistor" && part.role !== "pot" && stripOf(part.a) === stripOf(part.b)) setMsg("Attention : les deux pattes sont dans la même bande, le composant est court-circuité.");
       setBoard((b) => ({ ...b, parts: [...b.parts, part] }));
@@ -507,7 +509,7 @@ function InHand({ tool, pending, drop, pick, hide }: { tool: string; pending: Ho
   else if (kind === "diode") { icon = <span className="sw dio" />; name = "Diode 1N4007"; }
   else if (kind === "zener") { icon = <span className="sw dio" />; name = `Zener ${String(value).replace(".", ",")} V`; }
   else if (EXTRA_NAMES[kind]) { icon = <span className="sw dio" />; name = EXTRA_NAMES[kind](value); }
-  else if (kind === "transistor") { icon = <span className="sw dio" />; name = isFetQ(value) ? `${value === "njfet" ? "JFET N" : value === "nmos" ? "MOSFET N" : "MOSFET P"} ${Q3_REF[value]}` : value === "pnp" ? "Transistor PNP 2N3906" : "Transistor NPN 2N3904"; }
+  else if (kind === "transistor") { icon = <span className="sw dio" />; name = isFetQ(value) ? `${value === "njfet" ? "JFET N" : value === "nmos" ? "MOSFET N" : "MOSFET P"} ${Q3_REF[value]}` : isBjtModel(value) ? `Transistor ${BJT_TYPE[value].toUpperCase()} ${Q3_REF[value]}` : value === "pnp" ? "Transistor PNP 2N3906" : "Transistor NPN 2N3904"; }
   else if (kind === "opamp") { icon = <span className="sw dio" />; name = `AOP ${Q8_INFO[value as Q8].ref} (DIP-8)`; }
   else if (kind === "scope") { icon = <span className="sw ico">∿</span>; name = "Sonde de l'oscilloscope"; }
   else if (kind === "led") { icon = <span className="sw led" style={{ background: LEDS[value as LedColor].hex }} />; name = `LED ${LEDS[value as LedColor].name.toLowerCase()}`; }
@@ -541,6 +543,11 @@ function toolLine(tool: string, probes: Probes, scope: ScopeProbes, hide?: boole
   if (EXTRA_LINES[kind]) return EXTRA_LINES[kind](value);
   if (kind === "diode") return "Diode en main : clique l'anode, puis la cathode (côté bague grise).";
   if (kind === "transistor" && isFetQ(value)) return "FET en main, face plate vers toi : clique le trou de la source (patte gauche), puis celui du drain deux colonnes plus loin. La grille tombe au milieu.";
+  if (kind === "transistor" && isBjtModel(value)) {
+    const w: Record<string, string> = { e: "l'émetteur", b: "la base", c: "le collecteur" };
+    const [first, middle, last] = BJT_PINS[value].split("").map((x) => w[x]);
+    return `${Q3_REF[value]} en main, ${value.startsWith("bd") ? "face marquée" : "face plate"} vers toi : clique ${first} (patte gauche), puis ${last} deux colonnes plus loin. Au milieu : ${middle}.`;
+  }
   if (kind === "transistor") return "Transistor en main, face plate vers toi : clique le trou de l'émetteur (patte gauche), puis celui du collecteur deux colonnes plus loin. La base tombe au milieu.";
   if (kind === "opamp") return `${Q8_INFO[value as Q8].ref} en main (${Q8_INFO[value as Q8].name}) : clique le trou de la broche 1, sur la rangée e. Le boîtier enjambe la tranchée vers la droite, encoche à gauche.`;
   if (kind === "scope") return scope.tip && !scope.gnd ? "Sonde posée : clique maintenant le point de masse (en général T−)." : "Sonde en main : clique le point à observer.";
@@ -557,7 +564,7 @@ const EXTRA_NAMES: Record<string, (v: string) => string> = {
   ldr: () => "Photorésistance",
   fusible: (v) => `Fusible ${fuseName(Number(v))}`,
   buzzer: () => "Buzzer actif",
-  ecouteur: (v) => `Écouteur ${formatOhms(Number(v))}`,
+  ecouteur: (v) => `${Number(v) <= 16 ? "Haut-parleur" : "Écouteur"} ${formatOhms(Number(v))}`,
   relais: (v) => `Relais ${v} V`,
 };
 const EXTRA_LINES: Record<string, (v: string) => string> = {
@@ -567,7 +574,7 @@ const EXTRA_LINES: Record<string, (v: string) => string> = {
   ldr: () => "Photorésistance en main : deux trous, pas de sens. Posée, clique-la mains libres pour la cacher sous ta main.",
   fusible: (v) => `Fusible ${fuseName(Number(v))} en main : deux trous, en série dans le fil qu'il protège.`,
   buzzer: () => "Buzzer en main : borne + (patte longue) d'abord, puis la borne −. Il sonne à partir de 3 V.",
-  ecouteur: (v) => `Écouteur ${formatOhms(Number(v))} en main : deux trous, pas de sens.`,
+  ecouteur: (v) => `${Number(v) <= 16 ? "Haut-parleur" : "Écouteur"} ${formatOhms(Number(v))} en main : deux trous, pas de sens.`,
   relais: (v) => `Relais ${v} V en main : clique un trou de la rangée e, il enjambe la tranchée vers la droite. Bobine sur la première colonne (e et f), contact COM et NO trois colonnes plus loin. Il colle à partir de ${String(Math.round(Number(v) * 7) / 10).replace(".", ",")} V.`,
 };
 
@@ -578,14 +585,14 @@ function partName(p: Part, hide?: boolean) {
   if (p.role === "ldr") return "Photorésistance";
   if (p.role === "fusible") return `Fusible ${fuseName(p.rating ?? 0.5)}`;
   if (p.role === "buzzer") return "Buzzer";
-  if (p.role === "ecouteur") return "Écouteur";
+  if (p.role === "ecouteur") return (p.ohms ?? 32) <= 16 ? "Haut-parleur" : "Écouteur";
   if (p.kind === "diode" && p.schottky) return "Diode Schottky";
   if (p.kind === "resistor") return hide ? "Résistance" : `Résistance ${formatOhms(p.ohms ?? 0)}`;
   if (p.kind === "capacitor") return `Condensateur ${formatFarads(p.farads ?? 0)}`;
   if (p.kind === "inductor") return `Bobine ${formatHenries(p.henries ?? 0)}`;
   if (p.kind === "diode") return p.zener ? `Zener ${String(p.zener).replace(".", ",")} V` : "Diode";
   if (p.kind === "transistor" && p.fet) return p.fet === "njfet" ? "JFET N" : `MOSFET ${p.fet === "nmos" ? "N" : "P"}`;
-  if (p.kind === "transistor") return `Transistor ${(p.bjt ?? "npn").toUpperCase()}`;
+  if (p.kind === "transistor") return `Transistor ${(p.bjt ?? "npn").toUpperCase()}${p.model ? ` ${Q3_REF[p.model]}` : ""}`;
   if (p.kind === "opamp") return `AOP ${Q8_INFO[p.op ?? "tl071"].ref}`;
   if (p.kind === "relay") return `Relais ${p.rating ?? 9} V`;
   return `LED ${LEDS[p.color ?? "rouge"].name.toLowerCase()}`;

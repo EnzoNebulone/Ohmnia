@@ -5,35 +5,35 @@
 import type { Check, ConceptionMission, Ctx } from "./conceptions";
 import { bjtPins as pins, measureSignal, simulate, simulateTime, type Sheet } from "./schema";
 
-const XP = { facile: 50, moyen: 70, difficile: 100 } as const;
-const fr = (x: number, d = 2) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
-const fV = (x: number, d = 2) => `${fr(x, d)} V`;
-const fmA = (x: number) => `${fr(x, 1)} mA`;
-const near = (x: number, target: number, tol: number) => Math.abs(x - target) <= tol * Math.abs(target);
-const chk = (ok: boolean, okText: string, badText: string, hard = true): Check => ({ ok, hard, text: ok ? okText : badText });
-const tail = <T,>(xs: T[], frac = 0.5) => xs.slice(Math.floor(xs.length * (1 - frac)));
-const allClosed = (c: Ctx) => Object.fromEntries(c.of("inter").map((p) => [p.id, true]));
+export const XP = { facile: 50, moyen: 70, difficile: 100 } as const;
+export const fr = (x: number, d = 2) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
+export const fV = (x: number, d = 2) => `${fr(x, d)} V`;
+export const fmA = (x: number) => `${fr(x, 1)} mA`;
+export const near = (x: number, target: number, tol: number) => Math.abs(x - target) <= tol * Math.abs(target);
+export const chk = (ok: boolean, okText: string, badText: string, hard = true): Check => ({ ok, hard, text: ok ? okText : badText });
+export const tail = <T,>(xs: T[], frac = 0.5) => xs.slice(Math.floor(xs.length * (1 - frac)));
+export const allClosed = (c: Ctx) => Object.fromEntries(c.of("inter").map((p) => [p.id, true]));
 
 /** Tension aux bornes d'un composant à deux bornes, en continu (voltmètre virtuel). */
-function dcAcross(c: Ctx, id: string, volts = c.v.volts): number {
+export function dcAcross(c: Ctx, id: string, volts = c.v.volts): number {
   const p = c.sheet.parts.find((x) => x.id === id)!;
   const probe: Sheet = { parts: [...c.sheet.parts, { id: "__v", kind: "voltmetre", a: p.a, b: p.b }] };
   return simulate(probe, volts, { closed: allClosed(c), nominal: c.v.nominal }).volts.__v ?? 0;
 }
 
 /** La voie de l'oscilloscope : sa trace une fois le régime établi. */
-function scopeTrace(sim: ReturnType<Ctx["time"]>, ch: 1 | 2 = 1) {
+export function scopeTrace(sim: ReturnType<Ctx["time"]>, ch: 1 | 2 = 1) {
   const s = sim.scopes.find((x) => x.ch === ch) ?? sim.scopes[0];
   return s ? measureSignal(tail(sim.t), tail(s.v)) : null;
 }
 
 /** Le même schéma, avec un autre gain pour chaque transistor. */
-const withBeta = (sheet: Sheet, beta: number): Sheet => ({ parts: sheet.parts.map((p) => (p.kind === "npn" || p.kind === "pnp" ? { ...p, beta } : p)) });
+export const withBeta = (sheet: Sheet, beta: number): Sheet => ({ parts: sheet.parts.map((p) => (p.kind === "npn" || p.kind === "pnp" ? { ...p, beta } : p)) });
 
-const ampSource = (label: string) => (v: { p?: Record<string, number> }) => ({ label: `${label} ${fV(v.p!.vin)} crête, 1 kHz`, wave: { shape: "sine" as const, peak: v.p!.vin, freq: 1000 } });
+export const ampSource = (label: string) => (v: { p?: Record<string, number> }) => ({ label: `${label} ${fV(v.p!.vin)} crête, 1 kHz`, wave: { shape: "sine" as const, peak: v.p!.vin, freq: 1000 } });
 
 /** Contrôles d'un étage amplificateur : gain mesuré à l'oscilloscope, sans écrêtage. */
-function gainChecks(c: Ctx, sim: ReturnType<Ctx["time"]>, gain: number, tol: number): Check[] {
+export function gainChecks(c: Ctx, sim: ReturnType<Ctx["time"]>, gain: number, tol: number): Check[] {
   const m = scopeTrace(sim);
   if (!m) return [chk(false, "", "Branche l'oscilloscope sur la sortie : la pointe sur le collecteur, la pince à la masse.")];
   const g = m.pp / (2 * c.v.p!.vin);
@@ -49,12 +49,12 @@ function gainChecks(c: Ctx, sim: ReturnType<Ctx["time"]>, gain: number, tol: num
 export const BJT_CONCEPTIONS: ConceptionMission[] = [
   // ——— 2.1 · Introduction ———
   {
-    id: "b-commande", level: 2, chapitre: 2, title: "Le bouton qui ne chauffe pas", client: "Atelier du lycée", difficulty: "facile",
+    id: "b-commande", level: 2, chapitre: 1, title: "Le bouton qui ne chauffe pas", client: "Atelier du lycée", difficulty: "facile",
     brief: (v) => `Le bouton du pupitre est minuscule : il ne supporte que 2 mA. Il doit pourtant allumer une LED rouge à ${v.min}–${v.max} mA sur la pile de ${v.volts} V. Le bouton commande la base d'un transistor NPN, la LED est dans son collecteur.`,
     specs: (v) => ["Bouton fermé : LED allumée. Ouvert : éteinte.", `LED entre ${v.min} et ${v.max} mA.`, "Le bouton ne laisse passer que 2 mA au plus.", "Émetteur à la masse, une résistance dans la base, une dans le collecteur."],
     palette: { led: ["rouge"], inter: 1, npn: 1, resistances: 2 }, need: { "led:rouge": 1, inter: 1, npn: 1 }, minR: 2,
     logics: [(s) => ({ "led:rouge": s[0] })], range: true,
-    hint: "Le transistor ne conduit que si un petit courant entre dans sa base (VBE ≈ 0,6 V).",
+    hint: "Le transistor ne conduit que si un petit courant entre dans sa base (VBE ≈ 0,65 V).",
     variants: [{ volts: 9, min: 12, max: 20 }, { volts: 12, min: 15, max: 25 }, { volts: 5, min: 8, max: 15 }],
     extra: (c) => {
       const s = c.dc({ closed: allClosed(c) });
@@ -86,7 +86,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
   {
     id: "b-suiveur", level: 2, chapitre: 3, title: "Un pont qui ne s'écroule pas", client: "Club de robotique", difficulty: "facile",
     brief: (v) => `Le capteur (module de ${v.load} Ω) veut ${fV(v.target!, 1)}. Un pont seul s'écroulerait sous une charge aussi lourde : le pont fixe la tension d'une base, et un suiveur d'émetteur fournit le courant.`,
-    specs: (v) => [`Tension sur le module : ${fV(v.target!, 1)} à 6 % près.`, "Le module est dans l'émetteur du transistor, le collecteur au +.", "Rappel : VE = VB − 0,6 V. Le pont vise donc la tension voulue + 0,6 V.", "La pile ne fournit pas plus de 25 % en plus du courant du module : le pont reste léger."],
+    specs: (v) => [`Tension sur le module : ${fV(v.target!, 1)} à 6 % près.`, "Le module est dans l'émetteur du transistor, le collecteur au +.", "Rappel : VE = VB − 0,65 V. Le pont vise donc la tension voulue + 0,65 V.", "La pile ne fournit pas plus de 25 % en plus du courant du module : le pont reste léger."],
     palette: { charge: true, voltmetre: true, npn: 1, resistances: 2 }, need: { npn: 1, charge: 1 }, minR: 2, logics: [() => ({})],
     variants: [{ volts: 12, min: 0, max: 0, load: 220, target: 5 }, { volts: 9, min: 0, max: 0, load: 100, target: 3.3 }, { volts: 15, min: 0, max: 0, load: 330, target: 6 }],
     extra: (c) => {
@@ -95,7 +95,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
       const s = c.dc();
       const iLoad = (u / (c.v.load ?? 1000)) * 1000;
       return [
-        chk(near(u, c.v.target!, 0.06), `Le module reçoit ${fV(u)}.`, `Le module reçoit ${fV(u)} au lieu de ${fV(c.v.target!, 1)}. Le pont doit donner VB = ${fV(c.v.target! + 0.6, 1)} sur la base.`),
+        chk(near(u, c.v.target!, 0.06), `Le module reçoit ${fV(u)}.`, `Le module reçoit ${fV(u)} au lieu de ${fV(c.v.target!, 1)}. Le pont doit donner VB = ${fV(c.v.target! + 0.65, 1)} sur la base.`),
         chk(s.sourceMA <= 1.25 * iLoad + 0.5, `Le pont ne consomme que ${fmA(Math.max(0, s.sourceMA - iLoad))}.`, `La pile fournit ${fmA(s.sourceMA)} pour ${fmA(iLoad)} dans le module : ton pont est trop gourmand, prends des résistances plus grandes (le transistor divise la charge par β).`, false),
       ];
     },
@@ -104,7 +104,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
   {
     id: "b-source", level: 2, chapitre: 4, title: "Une LED qui ignore la pile", client: "Fabricant de lampes frontales", difficulty: "moyen",
     brief: (v) => `La lampe frontale doit garder la même lumière que la pile soit neuve ou fatiguée. Fais passer ${v.min}–${v.max} mA dans la LED blanche avec une source de courant à transistor, et que le courant ne bouge presque pas si la pile monte de 3 V.`,
-    specs: (v) => [`LED entre ${v.min} et ${v.max} mA, sur ${v.volts} V.`, `Sur ${v.volts + 3} V, le courant de la LED varie de moins de 10 %.`, "La LED est dans le collecteur ; IC ≈ (VB − 0,6) / RE.", "Pour que VB ne dépende pas de la pile, une zener la fixe."],
+    specs: (v) => [`LED entre ${v.min} et ${v.max} mA, sur ${v.volts} V.`, `Sur ${v.volts + 3} V, le courant de la LED varie de moins de 10 %.`, "La LED est dans le collecteur ; IC ≈ (VB − 0,65) / RE.", "Pour que VB ne dépende pas de la pile, une zener la fixe."],
     palette: { led: ["blanc"], npn: 1, zener: 1, resistances: 3 }, need: { "led:blanc": 1, npn: 1 }, minR: 2, range: true,
     hint: "Une zener polarisée par une résistance fixe la tension de base ; RE fixe le courant.",
     variants: [{ volts: 12, min: 18, max: 23 }, { volts: 9, min: 9, max: 12 }, { volts: 15, min: 13, max: 17 }],
@@ -215,7 +215,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
   {
     id: "b-miroir", level: 2, chapitre: 4, title: "Recopier un courant", client: "Laboratoire de capteurs", difficulty: "difficile",
     brief: (v) => `Une seule résistance programme un courant de ${v.min}–${v.max} mA dans un transistor monté en diode ; un second transistor, base et émetteur communs, le recopie dans la LED rouge.`,
-    specs: (v) => [`LED entre ${v.min} et ${v.max} mA.`, "Les deux transistors conduisent le même courant, à 15 % près.", "Transistor de référence : collecteur relié à sa base. Iprog ≈ (V − 0,6) / Rprog."],
+    specs: (v) => [`LED entre ${v.min} et ${v.max} mA.`, "Les deux transistors conduisent le même courant, à 15 % près.", "Transistor de référence : collecteur relié à sa base. Iprog ≈ (V − 0,65) / Rprog."],
     palette: { led: ["rouge"], npn: 2, resistances: 2 }, need: { "led:rouge": 1, npn: 2 }, minR: 1, range: true,
     variants: [{ volts: 9, min: 9, max: 11.5 }, { volts: 12, min: 4.5, max: 5.8 }, { volts: 5, min: 13.5, max: 17 }],
     extra: (c) => {

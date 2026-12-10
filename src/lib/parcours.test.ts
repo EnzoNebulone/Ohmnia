@@ -6,7 +6,7 @@ import { criteria } from "./progress";
 import { FICHES, QUIZ } from "@/content/niveau-1";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { CONCEPTIONS } from "@/engine/conceptions";
-import { openNodes, unlockedBy } from "./parcours";
+import { openNodes, unlockedBy, nodeById, isOpen, SECTIONS_2 } from "./parcours";
 
 const everything = {
   ...EMPTY_PROGRESS,
@@ -119,8 +119,12 @@ describe("niveau 2", () => {
       courses: { 2: { read: c.fiches.map((_, i) => i), quiz: {}, passed: c.chapitres.map((_, k) => k + 1) } },
       missions: { ...certified.missions, ...Object.fromEntries(CONCEPTIONS.filter((m) => m.level === 2).map((m) => [m.id, 2])) },
       montages: { ...certified.montages, ...Object.fromEntries(MONTAGES.filter((m) => m.level === 2).map((m) => [m.id, 1])) },
-      defiRecords: { ...certified.defiRecords, "b-inter": 9, "b-suiveur": 9, "b-source": 9, "b-ec": 9, "b-em": 9, "b-cr": 9, "b-eclair": 9 },
+      defiRecords: { ...certified.defiRecords, ...Object.fromEntries(["b-em", "b-inter", "b-suiveur", "b-source", "b-ec", "b-diff", "b-push", "b-cr", "b-alim", "b-panne", "b-eclair"].map((d) => [d, 9])) },
+      bosses: { ...certified.bosses, ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`2.${i + 1}`, { date: "2026-12-10", best: 3, lives: 3, wins: 1 }])) },
     };
+    // Sans les dix boss, l'ampli complet reste fermé : chaque boss installe un module.
+    const sansBoss = { ...all, bosses: certified.bosses, missions: Object.fromEntries(Object.entries(all.missions).filter(([k]) => k !== "ampli-complet")) };
+    expect(isOpen(sansBoss, nodeById("mission-ampli-complet")!)).toBe(false);
     expect(currentIndex(all)).toBe(PARCOURS.findIndex((n) => n.id === "n2-certif"));
     expect(criteria(all, 2).every((x) => x.ok)).toBe(true);
     expect(levelProgress(all)[1]).toBe(1);
@@ -128,8 +132,15 @@ describe("niveau 2", () => {
   it("chaque section du niveau 2 a du cours, et les missions s'ouvrent après leur section", () => {
     const n2 = levelNodes(2);
     expect(n2.filter((n) => n.kind === "cours").map((n) => n.ref)).toEqual(Array.from({ length: 10 }, (_, i) => `2.${i + 1}`));
-    expect(n2.find((n) => n.id === "mission-b-commande")!.after).toEqual(["n2-cours-2"]);
-    expect(n2.find((n) => n.id === "montage-b-m-miroir")!.after).toEqual(["n2-cours-4"]);
+    expect(n2.find((n) => n.id === "mission-b-commande")!.after).toEqual(["defi-b-em"]);
+    expect(n2.find((n) => n.id === "montage-b-m-miroir")!.after).toEqual(["defi-b-source"]);
+    // Une épreuve de module par section, exigée ; l'ampli complet ferme le niveau et vaut certification.
+    expect(SECTIONS_2.map((s) => s.ch)).toEqual(Array.from({ length: 10 }, (_, i) => i + 1));
+    for (const s of SECTIONS_2) expect(n2.find((n) => n.ref === s.module)?.module, s.module).toBe(true);
+    expect(n2.find((n) => n.id === "n2-certif")!.href).toContain("ampli-complet");
+    // Toutes les missions et tous les montages du niveau 2 sont sur le chemin.
+    const refs = new Set(n2.map((n) => n.ref));
+    for (const m of [...CONCEPTIONS.filter((x) => x.level === 2), ...MONTAGES.filter((x) => x.level === 2)]) expect(refs.has(m.id), m.id).toBe(true);
     for (const d of ["facile", "moyen", "difficile"]) expect(n2.filter((n) => n.difficulty === d).length).toBeGreaterThanOrEqual(3);
   });
 });

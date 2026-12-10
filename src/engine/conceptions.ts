@@ -4,10 +4,12 @@
  * pour chaque position des interrupteurs ; la correction est commune à toutes.
  */
 import { MISSIONS_RADIO, RETIRES } from "@/content/niveau-1/fil-rouge";
+import { MISSIONS_AMPLI } from "@/content/niveau-2/fil-rouge";
 import { LEDS, type LedColor } from "./leds";
 import { labels, nodesOf, simulate, simulateTime, type SKind, type SPart, type Sheet, type SimOpts, type SimState, type TimeSim } from "./schema";
 import type { OpModel, Wave } from "./circuit";
 import { AVANCEES } from "./conceptions-avancees";
+import { AMPLI_CONCEPTIONS } from "./conceptions-ampli";
 import { BJT_CONCEPTIONS } from "./conceptions-bjt";
 import { FET_CONCEPTIONS } from "./conceptions-fet";
 import { AOP_CONCEPTIONS } from "./conceptions-aop";
@@ -69,6 +71,9 @@ export interface Palette {
   /** Transistors fournis. */
   npn?: number;
   pnp?: number;
+  /** Référence affichée des transistors bipolaires fournis (BC547, BD139…). */
+  npnRef?: string;
+  pnpRef?: string;
   nmos?: number;
   pmos?: number;
   njfet?: number;
@@ -608,9 +613,15 @@ const BASE: ConceptionMission[] = [
 ];
 
 /** Le fil rouge du niveau 1 : chaque mission sert la radio, son titre et son client le disent. */
-const radio = (m: ConceptionMission): ConceptionMission => ((m.level ?? 1) === 1 && MISSIONS_RADIO[m.id] ? { ...m, ...MISSIONS_RADIO[m.id] } : m);
+const radio = (m: ConceptionMission): ConceptionMission => {
+  if ((m.level ?? 1) === 1) return MISSIONS_RADIO[m.id] ? { ...m, ...MISSIONS_RADIO[m.id] } : m;
+  const a = m.level === 2 ? MISSIONS_AMPLI[m.id] : undefined;
+  if (!a) return m;
+  const { npnRef, pnpRef, ...fil } = a;
+  return { ...m, ...fil, palette: { ...m.palette, ...(npnRef ? { npnRef } : {}), ...(pnpRef ? { pnpRef } : {}) } };
+};
 /** Toutes les missions, y compris celles retirées du jeu (gardées pour les tests de non-régression du moteur). */
-export const ALL_CONCEPTIONS: ConceptionMission[] = [...BASE, ...AVANCEES, ...BJT_CONCEPTIONS, ...FET_CONCEPTIONS, ...AOP_CONCEPTIONS].map(radio);
+export const ALL_CONCEPTIONS: ConceptionMission[] = [...BASE, ...AVANCEES, ...BJT_CONCEPTIONS, ...AMPLI_CONCEPTIONS, ...FET_CONCEPTIONS, ...AOP_CONCEPTIONS].map(radio);
 export const CONCEPTIONS: ConceptionMission[] = ALL_CONCEPTIONS.filter((m) => !RETIRES.missions.includes(m.id));
 
 /** Les missions d'une difficulté, dans l'ordre. */
