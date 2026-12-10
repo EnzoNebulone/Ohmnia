@@ -108,4 +108,14 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     expect(q.courses[2]).toEqual({ read: [4], quiz: {}, passed: [6] });
     expect(q.bosses).toEqual({ "2.6": 2 });
   });
+
+  it("v4.47 : le niveau 3 passe à 10 sections, quiz réussis et boss suivent", () => {
+    const p = migrate({ ...EMPTY_PROGRESS, coursV: 45, courses: { 3: { read: [0, 2], quiz: {}, passed: [2, 4, 6] } }, bosses: { "2.4": 3, "3.2": 2, "3.5": 1, "3.6": 3 } });
+    expect(p.coursV).toBe(COURS_V);
+    expect(p.courses[3]).toEqual({ read: [], quiz: {}, passed: [5, 8, 10] });
+    expect(p.bosses).toEqual({ "2.4": 3, "3.5": 2, "3.7": 1, "3.10": 3 });
+    const q = migrate({ ...EMPTY_PROGRESS, courses: { 3: { read: [4], quiz: {}, passed: [9] } }, bosses: { "3.9": 2 } });
+    expect(q.courses[3]).toEqual({ read: [4], quiz: {}, passed: [9] });
+    expect(q.bosses).toEqual({ "3.9": 2 });
+  });
 });

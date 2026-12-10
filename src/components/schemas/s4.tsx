@@ -1,5 +1,5 @@
 /** Schémas du niveau 3 · Transistors à effet de champ. */
-import { ACC, Axes, BLUE, C, D, Dot, F, Frame, Gnd, I, INK, Lamp, M, MUT, OK, Plot, R, RED, Sw, T, W } from "./parts";
+import { ACC, Axes, C, D, Dot, F, Frame, Gnd, I, INK, Lamp, M, MUT, OK, Plot, R, RED, Sw, T, W } from "./parts";
 
 export const S4 = {
   "fet-familles": () => (
@@ -15,8 +15,8 @@ export const S4 = {
     <Frame w={560} h={250} label="Caractéristique de transfert : ID en fonction de VGS">
       <Axes x={60} y={20} w={440} h={190} xl="VGS" yl="ID" />
       <Plot x={60} y={20} w={440} h={190} from={-3} to={6} min={0} max={10} f={(v) => (v < 2 ? 0 : 0.5 * (v - 2) ** 2)} c={ACC} />
-      <Plot x={60} y={20} w={440 / 3} h={190} from={-3} to={0} min={0} max={10} f={(v) => (v < -1.5 ? 0 : 4 * (1 - v / -1.5) ** 2)} c={BLUE} />
-      <T at={[430, 60]} c={ACC} bold>MOSFET N</T><T at={[150, 100]} c={BLUE} bold>JFET N</T>
+      <Plot x={60} y={20} w={440 / 3} h={190} from={-3} to={0} min={0} max={10} f={(v) => (v < -1.5 ? 0 : 4 * (1 - v / -1.5) ** 2)} c={MUT} />
+      <T at={[430, 60]} c={ACC} bold>MOSFET N</T><T at={[150, 100]} c={MUT} bold>JFET N</T>
       <T at={[315, 235]} c={MUT} size={12}>MOSFET : bloqué sous Vth (≈ 2 V) · JFET : conduit à VGS = 0, bloqué sous Vp</T>
     </Frame>
   ),
@@ -25,7 +25,7 @@ export const S4 = {
       <Axes x={60} y={20} w={440} h={190} xl="VDS" yl="ID" />
       {[3, 4, 5].map((vgs, i) => {
         const ov = vgs - 2;
-        return <Plot key={vgs} x={60} y={20} w={440} h={190} from={0} to={10} min={0} max={5} f={(v) => (v < ov ? 0.5 * (2 * ov * v - v * v) / 2 : 0.25 * ov * ov)} c={[BLUE, OK, ACC][i]} />;
+        return <Plot key={vgs} x={60} y={20} w={440} h={190} from={0} to={10} min={0} max={5} f={(v) => (v < ov ? 0.5 * (2 * ov * v - v * v) / 2 : 0.25 * ov * ov)} c={[MUT, OK, ACC][i]} />;
       })}
       <W p={[[105, 40], [105, 205]]} c={MUT} dash />
       <T at={[85, 35]} c={INK} size={12}>ohmique</T><T at={[330, 35]} c={INK} size={12}>saturation : ID ne dépend presque plus de VDS</T>
@@ -162,8 +162,8 @@ export const S4 = {
   "fet-vcr": () => (
     <Frame w={560} h={230} label="Le FET comme résistance commandée en tension (zone ohmique, petits VDS)">
       <Axes x={60} y={20} w={440} h={170} xl="VDS (±0,2 V)" yl="ID" zero={105} />
-      {[0.3, 0.6, 1].map((g, i) => <Plot key={g} x={60} y={20} w={440} h={170} from={-1} to={1} min={-1.2} max={1.2} f={(v) => g * v} c={[BLUE, OK, ACC][i]} />)}
-      <T at={[460, 40]} c={ACC} bold>VGS fort</T><T at={[460, 120]} c={BLUE} bold>VGS faible</T>
+      {[0.3, 0.6, 1].map((g, i) => <Plot key={g} x={60} y={20} w={440} h={170} from={-1} to={1} min={-1.2} max={1.2} f={(v) => g * v} c={[MUT, OK, ACC][i]} />)}
+      <T at={[460, 40]} c={ACC} bold>VGS fort</T><T at={[460, 120]} c={MUT} bold>VGS faible</T>
       <T at={[280, 218]} c={MUT} size={12}>pente = 1 / RDS : un atténuateur réglé par une tension</T>
     </Frame>
   ),

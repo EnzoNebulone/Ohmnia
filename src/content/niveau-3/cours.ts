@@ -1,17 +1,16 @@
-/** Niveau 3 · Transistors à effet de champ (chapitre 3 de « The Art of Electronics »). Textes originaux. */
-import type { Fiche, QuizQuestion } from "../niveau-1/cours";
-import { S31, S32, S33 } from "./s31-33";
-import { S34, S35, S36 } from "./s34-36";
-import { QUIZ_FET } from "./quiz";
+/** Niveau 3 · la radio nomade, à transistors à effet de champ : les fiches sont les leçons interactives. */
+import type { Fiche } from "../niveau-1/cours";
+import { CHAPITRES_3, LECONS_3 } from "../lecons/niveau-3";
+export { QUIZ_3 } from "./quiz";
+export { CHAPITRES_3 };
 
-export const CHAPITRES_3 = [
-  "Introduction",
-  "Circuits linéaires à FET",
-  "Un regard sur les JFET",
-  "Les FET en commutation",
-  "Les MOSFET de puissance",
-  "Les MOSFET en régime linéaire",
-];
-
-export const FICHES_3: Fiche[] = [...S31, ...S32, ...S33, ...S34, ...S35, ...S36];
-export const QUIZ_3: QuizQuestion[] = QUIZ_FET;
+export const FICHES_3: Fiche[] = LECONS_3.map((l) => ({
+  chapitre: l.section,
+  title: l.title,
+  minutes: l.minutes,
+  goal: l.goal,
+  blocs: [],
+  retenir: l.ecrans.flatMap((e) => (e.k === "bilan" ? e.points : [])),
+  ref: l.ref,
+  ecrans: l.ecrans,
+}));

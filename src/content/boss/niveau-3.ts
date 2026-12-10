@@ -1,5 +1,5 @@
 /**
- * Les boss du niveau 3 · Transistors à effet de champ (sections 3.1 à 3.6).
+ * Les boss du niveau 3 · la radio nomade (sections 1, 3, 5, 7, 8 et 10 ; les sections 2, 4, 6 et 9 sont dans niveau-3-nomade.ts).
  * Questions, schémas et montages inédits.
  */
 import { bjtPins, measureSignal } from "@/engine/schema";
@@ -18,7 +18,7 @@ const resBetween = (c: MontageCtx, x: string, y: string, min = 0) => {
 };
 
 export const BOSS_3: BossContent[] = [
-  // ——— 3.1 Introduction ———
+  // ——— Section 1 · Démarrer (identifiants d'avant la v4.47 gardés) ———
   {
     level: 3, chapter: 1, name: "Le Seuil", pitch: "Deux volts, rien. Deux volts et demi, tout. Entre les deux, une zone étroite qu'il faut viser au millivolt.",
     quiz: [
@@ -76,9 +76,9 @@ export const BOSS_3: BossContent[] = [
       xpPerStar: 100,
     },
   },
-  // ——— 3.2 Circuits de base ———
+  // ——— Section 5 · Sélecteur et CAG (identifiants d'avant la v4.47 gardés) ———
   {
-    level: 3, chapter: 2, name: "Le Pincement", pitch: "Une grille négative, un canal qui se resserre, une résistance qui obéit à une tension. Si tu sais où tu es sur la courbe.",
+    level: 3, chapter: 5, name: "Le Pincement", pitch: "Une grille négative, un canal qui se resserre, une résistance qui obéit à une tension. Si tu sais où tu es sur la courbe.",
     quiz: [
       { question: "Un JFET N : IDSS = 8 mA, VP = −2 V. Courant à VGS = −1 V ?", options: ["2 mA", "4 mA", "1 mA", "6 mA"], answer: 0, explain: "ID = IDSS (1 − VGS/VP)² = 8 × (0,5)² = 2 mA." },
       { question: "Le même JFET, autopolarisé avec RS = 500 Ω. Que vaut à peu près ID ?", options: ["≈ 2 mA (VGS ≈ −1 V)", "8 mA", "≈ 4 mA", "0 mA"], answer: 0, explain: "On cherche ID tel que ID × 500 = −VGS : 2 mA donne −1 V et ID = 2 mA, cohérent." },
@@ -93,7 +93,7 @@ export const BOSS_3: BossContent[] = [
       { question: "L'impédance d'entrée d'un suiveur à JFET vient surtout de :", options: ["La résistance de polarisation de grille", "RS", "La charge", "gm"], answer: 0, explain: "La grille elle-même prend des picoampères : c'est la résistance de polarisation qui fixe l'entrée." },
     ],
     mission: {
-      id: "boss-3-2-m", level: 3, title: "L'atténuateur commandé en tension", client: "Le Pincement", difficulty: "difficile", chapitre: 2,
+      id: "boss-3-2-m", level: 3, title: "L'atténuateur commandé en tension", client: "Le Pincement", difficulty: "difficile", chapitre: 5,
       brief: (v) => `Un signal de 50 mV crête doit ressortir à ${fr(v.p!.att * 100, 0)} % de son amplitude. Le pont diviseur : une résistance série, puis le canal d'un JFET vers la masse. Sa grille, rendue négative par une pile retournée et un pont, règle la résistance du canal.`,
       specs: (v) => [`Sortie : ${fr(v.p!.att * 100, 0)} % de l'entrée, à 10 % près.`, "Grille négative par rapport à la source, mais au-dessus de VP (−1,5 V).", "Oscilloscope sur le drain du JFET."],
       palette: { secteur: () => ({ label: "Signal 50 mV crête, 1 kHz", wave: { shape: "sine", peak: 0.05, freq: 1000 } }), piles: 1, njfet: 1, resistances: 3, oscillo: 1 },
@@ -116,7 +116,7 @@ export const BOSS_3: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-3-2-e", level: 3, difficulty: "difficile", chapitre: 2,
+      id: "boss-3-2-e", level: 3, difficulty: "difficile", chapitre: 5,
       title: "Deux LED, zéro résistance", client: "Le Pincement",
       brief: "Une LED rouge et une LED verte en série, du rail + au drain d'un JFET N, et aucune résistance sur la breadboard. Le JFET (grille reliée à sa source, source au rail −) fixe le courant tout seul. Prouve au voltmètre qu'il lui reste au moins 1,5 V entre drain et source.",
       tips: [],
@@ -139,7 +139,7 @@ export const BOSS_3: BossContent[] = [
       xpPerStar: 100,
     },
   },
-  // ——— 3.3 FET linéaires : mesures et appariement ———
+  // ——— Section 3 · Voyant de marche (identifiants d'avant la v4.47 gardés) ———
   {
     level: 3, chapter: 3, name: "Le Jumeau", pitch: "Deux JFET du même sachet n'ont jamais le même IDSS. Il te faut le mesurer, puis viser une fraction précise.",
     quiz: [
@@ -193,9 +193,9 @@ export const BOSS_3: BossContent[] = [
       xpPerStar: 100,
     },
   },
-  // ——— 3.4 Interrupteurs à FET ———
+  // ——— Section 8 · Marche/veille, logique CMOS (identifiants d'avant la v4.47 gardés) ———
   {
-    level: 3, chapter: 4, name: "La Porte", pitch: "Quatre MOSFET, deux entrées, une seule sortie. Et pas un microampère de gaspillé au repos.",
+    level: 3, chapter: 8, name: "La Porte", pitch: "Quatre MOSFET, deux entrées, une seule sortie. Et pas un microampère de gaspillé au repos.",
     quiz: [
       { question: "Une porte NON-ET CMOS a, côté +, ses deux MOSFET P :", options: ["En parallèle", "En série", "En diode", "Absents"], answer: 0, explain: "La sortie monte si A OU B est bas : deux P en parallèle. Les N sont en série." },
       { question: "Une porte NON-OU CMOS a ses deux MOSFET N :", options: ["En parallèle vers la masse", "En série", "Côté +", "En miroir"], answer: 0, explain: "Il suffit d'une entrée haute pour tirer la sortie à la masse : N en parallèle, P en série." },
@@ -210,7 +210,7 @@ export const BOSS_3: BossContent[] = [
       { question: "La sortie d'un inverseur CMOS chargé par 1 kΩ vers la masse, à l'état haut, est un peu sous le + à cause de :", options: ["RDS(on) du MOSFET P", "La fuite du N", "La grille", "Rien"], answer: 0, explain: "La charge tire un courant à travers le canal du P : V = I × RDS(on)." },
     ],
     mission: {
-      id: "boss-3-4-m", level: 3, title: "La porte NON-ET en quatre MOSFET", client: "La Porte", difficulty: "difficile", chapitre: 4,
+      id: "boss-3-4-m", level: 3, title: "La porte NON-ET en quatre MOSFET", client: "La Porte", difficulty: "difficile", chapitre: 8,
       brief: (v) => `Construis une porte NON-ET CMOS : deux boutons (A et B) commandent quatre MOSFET. La LED verte de sortie est éteinte seulement si A ET B sont fermés. Pile de ${v.volts} V. Au repos, la porte ne doit rien gaspiller.`,
       specs: (v) => ["LED verte éteinte seulement si A et B sont fermés.", `LED entre ${v.min} et ${v.max} mA quand elle est allumée.`, "Chaque grille a sa résistance de rappel : jamais en l'air.", "Dans chaque position, la pile ne fournit pas plus de 0,5 mA de plus que la LED."],
       palette: { led: ["vert"], inter: 2, nmos: 2, pmos: 2, resistances: 3 }, need: { "led:vert": 1, inter: 2, nmos: 2, pmos: 2 }, minR: 3, range: true,
@@ -230,7 +230,7 @@ export const BOSS_3: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-3-4-e", level: 3, difficulty: "difficile", chapitre: 4,
+      id: "boss-3-4-e", level: 3, difficulty: "difficile", chapitre: 8,
       title: "La porte NON-OU sur la breadboard", client: "La Porte",
       brief: "Deux MOSFET P en série du rail + à la sortie, deux MOSFET N en parallèle de la sortie au rail −. L'entrée A commande un P et un N, l'entrée B l'autre paire. Mesure la sortie avec les deux entrées au rail − (haute), puis avec une entrée au rail + (basse). Aucune entrée en l'air.",
       tips: [],
@@ -258,9 +258,9 @@ export const BOSS_3: BossContent[] = [
       xpPerStar: 100,
     },
   },
-  // ——— 3.5 MOSFET de puissance ———
+  // ——— Section 7 · Interrupteur général côté haut (identifiants d'avant la v4.47 gardés) ———
   {
-    level: 3, chapter: 5, name: "Le Pilote", pitch: "Vingt-quatre volts sur la charge, mais pas plus de douze sur une grille. Il faut deux étages et de la retenue.",
+    level: 3, chapter: 7, name: "Le Pilote", pitch: "Vingt-quatre volts sur la charge, mais pas plus de douze sur une grille. Il faut deux étages et de la retenue.",
     quiz: [
       { question: "La tension grille-source maximale typique d'un MOSFET de puissance est :", options: ["±20 V", "±200 V", "±2 V", "Illimitée"], answer: 0, explain: "L'oxyde de grille est très fin : au-delà de ±20 V (parfois ±12 V), il claque." },
       { question: "Un MOSFET P côté haut sur 24 V, grille tirée à la masse : VGS vaut :", options: ["−24 V : l'oxyde risque de claquer", "−10 V", "0 V", "+24 V"], answer: 0, explain: "Il faut limiter la tirée de grille par un pont ou une zener." },
@@ -275,7 +275,7 @@ export const BOSS_3: BossContent[] = [
       { question: "Le pont pour limiter VGS d'un P côté haut à 10 V sur 24 V, avec R1 entre source et grille :", options: ["R1 / (R1 + R2) ≈ 0,42", "R1 = R2", "R2 / R1 = 0,42", "R1 = 0"], answer: 0, explain: "Quand le N conduit, VGS = 24 × R1 / (R1 + R2) : 10 / 24 ≈ 0,42." },
     ],
     mission: {
-      id: "boss-3-5-m", level: 3, title: "Le côté haut en 24 V", client: "Le Pilote", difficulty: "difficile", chapitre: 5,
+      id: "boss-3-5-m", level: 3, title: "Le côté haut en 24 V", client: "Le Pilote", difficulty: "difficile", chapitre: 7,
       brief: (v) => `Un moteur de ${v.volts} V, relié à la masse, se commute côté + par un MOSFET P. Un bouton commande le tout par un MOSFET N. Aucune grille ne doit voir plus de 12 V, le bouton ne porte pas plus de 0,1 mA, et une diode protège le moteur.`,
       specs: (v) => ["Bouton fermé : moteur en marche. Ouvert : arrêté.", "MOSFET P : |VGS| entre 5 et 12 V quand il conduit.", "MOSFET N : grille sous 12 V.", "Bouton : 0,1 mA au plus.", `Diode de roue libre aux bornes du moteur, cathode côté +. Pile de ${v.volts} V.`],
       palette: { moteur: 1, inter: 1, nmos: 1, pmos: 1, diode: 1, resistances: 4 }, need: { moteur: 1, inter: 1, nmos: 1, pmos: 1, diode: 1 }, minR: 3,
@@ -302,7 +302,7 @@ export const BOSS_3: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-3-5-e", level: 3, difficulty: "difficile", chapitre: 5,
+      id: "boss-3-5-e", level: 3, difficulty: "difficile", chapitre: 7,
       title: "Le démarrage en douceur", client: "Le Pilote",
       brief: "Une LED rouge et 470 Ω dans le drain d'un MOSFET N. Sa grille monte lentement : une grosse résistance depuis le rail +, un condensateur vers le rail −. Branche l'oscilloscope sur la grille et regarde-la monter en douceur à la mise sous tension, jusqu'à ce que la LED soit pleinement allumée.",
       tips: [],
@@ -325,9 +325,9 @@ export const BOSS_3: BossContent[] = [
       xpPerStar: 100,
     },
   },
-  // ——— 3.6 Applications linéaires de puissance ———
+  // ——— Section 10 · Chargeur, MOSFET linéaire (identifiants d'avant la v4.47 gardés) ———
   {
-    level: 3, chapter: 6, name: "La Fournaise", pitch: "Un courant constant, c'est facile. Le tenir sans faire fondre le transistor, c'est autre chose.",
+    level: 3, chapter: 10, name: "La Fournaise", pitch: "Un courant constant, c'est facile. Le tenir sans faire fondre le transistor, c'est autre chose.",
     quiz: [
       { question: "L'aire de sécurité (SOA) d'un MOSFET indique :", options: ["Les couples tension-courant qu'il supporte, selon la durée", "Sa tension de seuil", "Sa capacité de grille", "Sa couleur"], answer: 0, explain: "En continu, la SOA est bien plus petite qu'en impulsions : c'est elle qui limite le mode linéaire." },
       { question: "En mode linéaire, un MOSFET à faible courant peut s'emballer thermiquement car :", options: ["Sous le point de croisement, il conduit plus en chauffant", "RDS(on) augmente", "La grille fond", "Il ne peut pas"], answer: 0, explain: "À faible VGS, l'effet du seuil (qui baisse) domine : des points chauds se forment." },
@@ -342,7 +342,7 @@ export const BOSS_3: BossContent[] = [
       { question: "La résistance thermique jonction-air d'un TO-220 sans dissipateur est d'environ :", options: ["60 °C/W", "1 °C/W", "600 °C/W", "6 °C/W"], answer: 0, explain: "2 W le portent à environ 120 °C au-dessus de l'ambiante : limite atteinte." },
     ],
     mission: {
-      id: "boss-3-6-m", level: 3, title: "Le courant constant qui ne fond pas", client: "La Fournaise", difficulty: "difficile", chapitre: 6,
+      id: "boss-3-6-m", level: 3, title: "Le courant constant qui ne fond pas", client: "La Fournaise", difficulty: "difficile", chapitre: 10,
       brief: (v) => `Le module de ${v.load} Ω doit recevoir ${fmA(v.p!.i)} constants, sur la pile de ${v.volts} V. Un MOSFET N règle le courant ; un NPN tire sa grille quand Rsense dépasse 0,6 V. Le MOSFET n'a pas de dissipateur : pas plus de ${fW(v.p!.pmax)}.`,
       specs: (v) => [`Courant du module : ${fmA(v.p!.i)} à 10 % près.`, `MOSFET : ${fW(v.p!.pmax)} au plus.`, "Une résistance de ballast prend le reste, avec la puissance qu'il faut.", "Le MOSFET garde assez de VDS pour réguler (il est en saturation)."],
       palette: { charge: true, nmos: 1, npn: 1, resistances: 3, watts: true }, need: { charge: 1, nmos: 1, npn: 1 }, minR: 3, logics: [() => ({})],
@@ -362,7 +362,7 @@ export const BOSS_3: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-3-6-e", level: 3, difficulty: "difficile", chapitre: 6,
+      id: "boss-3-6-e", level: 3, difficulty: "difficile", chapitre: 10,
       title: "Commander par un mégohm", client: "La Fournaise",
       brief: "Prouve qu'un MOSFET se commande sans courant : sa grille n'est tenue que par un pont de deux résistances de 1 MΩ (une vers le +, une vers le −). Dans le drain, une LED rouge et 470 Ω, pleinement allumée. Mesure VDS : moins de 0,3 V, le MOSFET est un interrupteur fermé.",
       tips: [],

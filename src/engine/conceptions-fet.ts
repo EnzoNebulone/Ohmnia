@@ -72,7 +72,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: XP.facile,
   },
   {
-    id: "f-lampe", level: 3, chapitre: 1, title: "Une lampe de 2 W, un MOSFET froid", client: "Éclairage de serre", difficulty: "facile",
+    id: "f-lampe", level: 3, chapitre: 6, title: "Une lampe de 2 W, un MOSFET froid", client: "Éclairage de serre", difficulty: "facile",
     brief: (v) => `Une lampe de ${v.volts} V · 2 W commandée par un interrupteur, à travers un MOSFET N côté masse. Le MOSFET doit être franchement passant (région ohmique) pour ne pas chauffer${v.volts > 15 ? `. Attention : la grille ne supporte pas plus de 15 V, et la pile en fait ${v.volts}` : ""}.`,
     specs: (v) => ["Interrupteur fermé : la lampe éclaire normalement. Ouvert : éteinte.", "MOSFET en région ohmique, il dissipe moins de 0,1 W.", "VGS ne dépasse jamais 15 V.", v.volts > 15 ? "Un pont de deux résistances sur la grille limite VGS." : "Une résistance de tirage garde la grille à 0 V quand l'interrupteur est ouvert."],
     palette: { lampe: 1, inter: 1, nmos: 1, resistances: 2 }, need: { lampe: 1, inter: 1, nmos: 1 }, minR: 1,
@@ -93,7 +93,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   },
   // ——— 3.2 · Circuits linéaires ———
   {
-    id: "f-jfet-led", level: 3, chapitre: 2, title: "La LED à courant constant", client: "Fabricant de veilleuses", difficulty: "facile",
+    id: "f-jfet-led", level: 3, chapitre: 3, title: "La LED à courant constant", client: "Fabricant de veilleuses", difficulty: "facile",
     brief: (v) => `Une veilleuse branchée sur une alimentation qui varie de ${v.volts} à ${v.volts + 3} V. Le courant de la LED rouge doit rester entre ${v.min} et ${v.max} mA sans aucune résistance : un JFET N dont la grille est reliée à la source fait une source de courant à lui seul.`,
     specs: (v) => [`LED entre ${v.min} et ${v.max} mA (le JFET donne IDSS ≈ 5 mA).`, `À ${v.volts + 3} V, le courant change de moins de 10 %.`, "La LED est dans le drain ; la grille est reliée directement à la source."],
     palette: { led: ["rouge"], njfet: 1, resistances: 1 }, need: { "led:rouge": 1, njfet: 1 }, range: true,
@@ -108,7 +108,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: XP.facile,
   },
   {
-    id: "f-jfet-regle", level: 3, chapitre: 2, title: "Régler la source de courant", client: "Laboratoire de photométrie", difficulty: "moyen",
+    id: "f-jfet-regle", level: 3, chapitre: 3, title: "Régler la source de courant", client: "Laboratoire de photométrie", difficulty: "moyen",
     brief: (v) => `Le capteur de référence veut ${v.min}–${v.max} mA, moins que l'IDSS du JFET (≈ 5 mA, pincement ≈ −1,5 V). Une résistance de source RS rend la grille négative : ID × RS = −VGS. À toi de trouver RS.`,
     specs: (v) => [`LED rouge entre ${v.min} et ${v.max} mA, sur ${v.volts} V.`, `À ${v.volts + 3} V, le courant change de moins de 10 %.`, "La grille revient au bas de RS ; RS est entre la source et la masse.", "Loi : ID = IDSS (1 − VGS / VP)²."],
     palette: { led: ["rouge"], njfet: 1, resistances: 1 }, need: { "led:rouge": 1, njfet: 1 }, minR: 1, range: true,
@@ -143,7 +143,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "f-ampli", level: 3, chapitre: 2, title: "Préampli de guitare", client: "Luthier du quartier", difficulty: "difficile",
+    id: "f-ampli", level: 3, chapitre: 4, title: "Préampli de guitare", client: "Luthier du quartier", difficulty: "difficile",
     brief: (v) => `La guitare donne ${fV(v.p!.vin)} crête et ne supporte aucune charge : l'entrée doit faire au moins 470 kΩ. Un JFET N en source commune, autopolarisé, doit donner un gain de ${v.p!.gain} sur ${v.volts} V.`,
     specs: (v) => [`Gain ${v.p!.gain} à 25 % près, mesuré sur le drain.`, "Une résistance d'au moins 470 kΩ de la grille à la masse : c'est l'impédance d'entrée.", "RS non découplée : G ≈ RD / (RS + 1/gm), avec 1/gm ≈ 250 Ω vers 2 mA.", "La guitare passe par un condensateur de liaison. Oscilloscope sur le drain."],
     palette: { secteur: ampSource("Guitare"), piles: 1, njfet: 1, resistances: 3, condensateur: 1, oscillo: 1 },
@@ -170,7 +170,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   },
   // ——— 3.3 · Les JFET de plus près ———
   {
-    id: "f-apparie", level: 3, chapitre: 3, title: "Un suiveur sans décalage", client: "Fabricant de sondes de mesure", difficulty: "difficile",
+    id: "f-apparie", level: 3, chapitre: 2, title: "Un suiveur sans décalage", client: "Fabricant de sondes de mesure", difficulty: "difficile",
     brief: (v) => `La sonde doit recopier ${fV(v.target!, 1)} sans décalage : VS = VG à 0,1 V près. Un JFET seul décale de |VGS| ; deux JFET identiques empilés s'annulent : celui du bas, grille à sa source, impose IDSS ; celui du haut porte le même courant, donc VGS = 0.`,
     specs: (v) => [`Le voltmètre, sur la source du JFET du haut, lit ${fV(v.target!, 1)} à 5 % près.`, "Écart entre la grille du haut et la sortie : moins de 0,1 V.", "Un pont de deux résistances fixe la grille du haut.", "JFET du bas : drain sur la sortie, grille et source à la masse."],
     palette: { voltmetre: true, njfet: 2, resistances: 2 }, need: { njfet: 2, voltmetre: 1 }, minR: 2, volt: true, logics: [() => ({})],
@@ -187,7 +187,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   },
   // ——— 3.4 · Les FET en commutation ———
   {
-    id: "f-analog", level: 3, chapitre: 4, title: "Couper le son sans clic", client: "Studio de répétition", difficulty: "moyen",
+    id: "f-analog", level: 3, chapitre: 5, title: "Couper le son sans clic", client: "Studio de répétition", difficulty: "moyen",
     brief: (v) => `Le signal audio (${fV(v.p!.vin)} crête, centré sur 0 V) doit passer jusqu'au module (${v.load} Ω) quand on appuie, et être coupé sinon. Un MOSFET N fait l'interrupteur analogique : sa grille doit dépasser le signal de plus de Vth pour le laisser passer, et rester sous le signal pour le bloquer.`,
     specs: (v) => ["Bouton fermé : le module reçoit au moins 90 % de l'amplitude.", "Bouton ouvert : moins de 10 %.", `La grille est commandée depuis la pile de ${v.volts} V par le bouton, et tirée à la masse sinon.`, "Oscilloscope aux bornes du module."],
     palette: { secteur: ampSource("Signal"), piles: 1, inter: 1, nmos: 1, resistances: 1, charge: true, oscillo: 1 },
@@ -206,7 +206,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "f-high-side", level: 3, chapitre: 4, title: "Couper le plus, pas la masse", client: "Constructeur de vélos électriques", difficulty: "moyen",
+    id: "f-high-side", level: 3, chapitre: 7, title: "Couper le plus, pas la masse", client: "Constructeur de vélos électriques", difficulty: "moyen",
     brief: (v) => `Le phare (${v.volts} V · 2 W) est vissé sur le cadre : une de ses bornes est à la masse, impossible de la couper. Il faut couper le + avec un MOSFET P, source au +. L'interrupteur du guidon tire la grille vers la masse.`,
     specs: (v) => ["Interrupteur fermé : le phare éclaire. Ouvert : éteint.", "Une borne du phare est reliée directement à la masse.", "Une résistance de rappel ramène la grille au + quand l'interrupteur est ouvert.", `Le MOSFET P a sa source au + de la pile (${v.volts} V).`],
     palette: { lampe: 1, inter: 1, pmos: 1, resistances: 1 }, need: { lampe: 1, inter: 1, pmos: 1 }, minR: 1,
@@ -221,7 +221,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "f-cmos", level: 3, chapitre: 4, title: "La porte qui ne consomme rien", client: "Fabricant de montres", difficulty: "moyen",
+    id: "f-cmos", level: 3, chapitre: 8, title: "La porte qui ne consomme rien", client: "Fabricant de montres", difficulty: "moyen",
     brief: (v) => `La montre doit tenir des années sur sa pile de ${v.volts} V. Construis un inverseur CMOS : MOSFET P en haut, MOSFET N en bas, grilles reliées (entrée), drains reliés (sortie). La sortie allume une LED verte quand l'entrée est basse.`,
     specs: (v) => ["Bouton ouvert (entrée basse, tirée à la masse) : LED allumée. Bouton fermé (entrée au +) : LED éteinte.", `LED entre ${v.min} et ${v.max} mA.`, "LED débranchée, les deux MOSFET ne laissent passer aucun courant, dans les deux positions."],
     palette: { led: ["vert"], inter: 1, nmos: 1, pmos: 1, resistances: 2 }, need: { "led:vert": 1, inter: 1, nmos: 1, pmos: 1 }, minR: 2, range: true,
@@ -240,7 +240,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "f-mli", level: 3, chapitre: 4, title: "Ventilateur à mi-vitesse", client: "Fabricant d'imprimantes 3D", difficulty: "difficile",
+    id: "f-mli", level: 3, chapitre: 6, title: "Ventilateur à mi-vitesse", client: "Fabricant d'imprimantes 3D", difficulty: "difficile",
     brief: (v) => `Le ventilateur (moteur ${v.volts} V · 3 W) doit tourner à mi-régime. La carte fournit un signal carré 0–5 V à 1 kHz. Un MOSFET N le hache : la tension moyenne du moteur doit valoir la moitié de ${v.volts} V, sans que le MOSFET chauffe.`,
     specs: (v) => [`Tension moyenne du moteur : ${fV(v.volts / 2, 1)} à 12 % près.`, "Le MOSFET dissipe moins de 0,25 W en moyenne.", "Une résistance de grille (100 Ω environ) entre le signal et la grille, une résistance de tirage grille-source.", "Oscilloscope aux bornes du moteur."],
     palette: { secteur: () => ({ label: "MLI 0–5 V, 1 kHz, 50 %", wave: { shape: "square" as const, peak: 2.5, offset: 2.5, freq: 1000 } }), piles: 1, nmos: 1, moteur: 1, diode: 1, resistances: 2, oscillo: 1 },
@@ -263,7 +263,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   },
   // ——— 3.5 · MOSFET de puissance ———
   {
-    id: "f-gache", level: 3, chapitre: 5, title: "La gâche électrique", client: "Résidence Les Tilleuls", difficulty: "moyen",
+    id: "f-gache", level: 3, chapitre: 9, title: "La gâche électrique", client: "Résidence Les Tilleuls", difficulty: "moyen",
     brief: (v) => `La gâche de la porte est un électroaimant (bobine ${v.volts} V). Commandée par un MOSFET N, elle doit tirer franchement, et à la coupure, la surtension de la bobine ne doit pas dépasser ${fV(v.volts + 2, 0)} sur le drain.`,
     specs: (v) => ["Interrupteur fermé : la bobine reçoit au moins 90 % de son courant.", `À la coupure, VDS ne dépasse pas ${fV(v.volts + 2, 0)}.`, "Une diode de roue libre aux bornes de la bobine, cathode côté +.", "Une résistance de tirage sur la grille."],
     palette: { bobine: 1, inter: 1, nmos: 1, diode: 1, resistances: 1 }, need: { bobine: 1, inter: 1, nmos: 1, diode: 1 }, minR: 1,
@@ -285,7 +285,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "f-protection", level: 3, chapitre: 5, title: "Pile à l'envers, rien ne casse", client: "Fabricant de jouets", difficulty: "moyen",
+    id: "f-protection", level: 3, chapitre: 7, title: "Pile à l'envers, rien ne casse", client: "Fabricant de jouets", difficulty: "moyen",
     brief: (v) => `Les enfants mettent les piles à l'envers. Le module (${v.load} Ω) doit être protégé, mais une diode série volerait 0,7 V sur ${v.volts} V. Un MOSFET P en série, grille à la masse, ne perd presque rien et bloque tout si la pile est inversée.`,
     specs: (v) => [`Pile dans le bon sens : le module reçoit au moins 97 % de la tension (${fV(v.volts * 0.97, 2)}).`, "Pile inversée : moins de 0,01 mA dans le module.", "MOSFET P entre le + de la pile et le module, grille à la masse."],
     palette: { charge: true, pmos: 1, resistances: 1 }, need: { pmos: 1, charge: 1 }, logics: [() => ({})],
@@ -304,7 +304,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "f-pont-h", level: 3, chapitre: 5, title: "Marche avant, marche arrière", client: "Club de robotique", difficulty: "difficile",
+    id: "f-pont-h", level: 3, chapitre: 9, title: "Marche avant, marche arrière", client: "Club de robotique", difficulty: "difficile",
     brief: () => "Le robot doit pouvoir avancer et reculer. Construis un pont en H : de chaque côté du moteur, un demi-pont CMOS (MOSFET P en haut, N en bas, grilles reliées). Un inverseur commande chaque demi-pont en mettant ses grilles au + ou à la masse.",
     specs: () => ["Inverseurs dans des positions différentes : le moteur tourne, dans un sens puis dans l'autre.", "Inverseurs dans la même position : le moteur est arrêté (freiné).", "Aucune position ne court-circuite la pile.", "Inverseur : commun sur les grilles, une sortie au +, l'autre à la masse."],
     palette: { moteur: 1, inverseur: 2, nmos: 2, pmos: 2 }, need: { moteur: 1, inverseur: 2, nmos: 2, pmos: 2 },
@@ -325,7 +325,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   },
   // ——— 3.6 · MOSFET en linéaire ———
   {
-    id: "f-puits", level: 3, chapitre: 6, title: "Driver de LED de puissance", client: "Fabricant de lampes de plongée", difficulty: "difficile",
+    id: "f-puits", level: 3, chapitre: 10, title: "Driver de LED de puissance", client: "Fabricant de lampes de plongée", difficulty: "difficile",
     brief: (v) => `La LED blanche doit recevoir ${v.min}–${v.max} mA, que la batterie soit à ${v.volts} V ou à ${v.volts + 3} V. Un MOSFET N en régime linéaire, une zener qui fixe sa grille et une résistance de source font un puits de courant : I = (VZ − VGS) / RS.`,
     specs: (v) => [`LED entre ${v.min} et ${v.max} mA.`, `À ${v.volts + 3} V, le courant change de moins de 5 %.`, "LED dans le drain, RS entre la source et la masse.", "Une résistance alimente la zener ; VGS ≈ 2,3 V à ces courants."],
     palette: { led: ["blanc"], nmos: 1, zener: 1, resistances: 3 }, need: { "led:blanc": 1, nmos: 1, zener: 1 }, minR: 2, range: true,
