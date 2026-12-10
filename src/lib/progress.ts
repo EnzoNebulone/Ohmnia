@@ -5,8 +5,8 @@
 import type { RangState } from "./rang";
 import { CONCEPTIONS } from "@/engine/conceptions";
 import { COURS } from "@/content/cours";
-import { LEGACY_FICHES, OLD_FICHE_SECTION, OLD_TO_SECTION } from "@/content/niveau-1/cours";
-import { LECONS_1_V42 } from "@/content/lecons/niveau-1";
+import { LEGACY_FICHES, OLD_FICHE_SECTION, OLD_TO_SECTION, SECTION_V44 } from "@/content/niveau-1/cours";
+import { LECONS_1_V42, LECONS_1_V43 } from "@/content/lecons/niveau-1";
 import { PARCOURS, nodeDone, type NodeKind, type PathNode } from "./parcours";
 
 export type Goal = "decouverte" | "bricolage" | "reconversion" | "pro";
@@ -143,7 +143,7 @@ export function quizPassed(p: Progress, level: number, ch: number): boolean {
 }
 
 /** Version actuelle du cours du niveau 1. */
-export const COURS_V = 43;
+export const COURS_V = 44;
 
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
@@ -230,13 +230,35 @@ export function migrate(raw: unknown): Progress {
         if (read.has(i)) lues.add(v);
       }
     });
-    p.read = COURS[1].fiches.map((f, j) => (f.ref && lues.has(f.ref) ? j : -1)).filter((j) => j >= 0);
-    p.lecons = stars;
+    // Repères v4.43 : on les passe aussitôt dans le rangement v4.44.
+    const v44 = new Map(LECONS_1_V43);
+    p.read = COURS[1].fiches.map((f, j) => (f.ref && [...lues].some((o) => v44.get(o) === f.ref) ? j : -1)).filter((j) => j >= 0);
+    p.lecons = Object.fromEntries(Object.entries(stars).map(([k, v]) => [v44.get(k) ?? k, v]));
     // Les erreurs et rappels des anciennes leçons ne correspondent plus à rien.
     const vieux = (k: string) => /^lecon:1\./.test(k);
     if (p.erreurs) p.erreurs = Object.fromEntries(Object.entries(p.erreurs).filter(([k]) => !vieux(k)));
     if (p.revision?.boxes) p.revision = { ...p.revision, boxes: Object.fromEntries(Object.entries(p.revision.boxes).filter(([k]) => !vieux(k))) };
     p.coursV = COURS_V;
+  }
+  // v4.44 : le niveau 1 est rangé par module de la radio. Les leçons changent de repère
+  // (« 9A » devient « 3A »…) : fiches lues, étoiles, erreurs et rappels suivent leur leçon.
+  if (r.coursV === 43) {
+    const v44 = new Map(LECONS_1_V43);
+    const lues = new Set(p.read.map((i) => LECONS_1_V43[i]?.[1]).filter(Boolean));
+    p.read = COURS[1].fiches.map((f, j) => (f.ref && lues.has(f.ref) ? j : -1)).filter((j) => j >= 0);
+    p.lecons = Object.fromEntries(Object.entries(r.lecons ?? {}).map(([k, v]) => [v44.get(k) ?? k, v]));
+    const cle = (k: string) => k.replace(/^lecon:([^#]+)/, (m, ref: string) => `lecon:${v44.get(ref) ?? ref}`);
+    if (p.erreurs) p.erreurs = Object.fromEntries(Object.entries(p.erreurs).map(([k, v]) => [cle(k), v]));
+    if (p.revision?.boxes) p.revision = { ...p.revision, boxes: Object.fromEntries(Object.entries(p.revision.boxes).map(([k, v]) => [cle(k), v])) };
+    p.coursV = COURS_V;
+  }
+  // v4.44 : tout ce qui est rangé par section du niveau 1 (sections acquises, quiz réussis, boss battus)
+  // passe dans le nouvel ordre. Avant la v4.44, toutes les migrations ci-dessus parlent l'ancien ordre.
+  if ((r.coursV ?? 0) < 44) {
+    const sec = (k: number) => SECTION_V44[k] ?? k;
+    if (p.acquis) p.acquis = [...new Set(p.acquis.map(sec))].sort((a, b) => a - b);
+    if (p.quizPassed) p.quizPassed = [...new Set(p.quizPassed.map(sec))].sort((a, b) => a - b);
+    if (p.bosses) p.bosses = Object.fromEntries(Object.entries(p.bosses).map(([k, v]) => [/^1\.\d+$/.test(k) ? `1.${sec(Number(k.slice(2)))}` : k, v]));
   }
   if (!p.lecons || typeof p.lecons !== "object") p.lecons = {};
   if (p.profile && (typeof p.profile.name !== "string" || !p.profile.name.trim())) p.profile = null;

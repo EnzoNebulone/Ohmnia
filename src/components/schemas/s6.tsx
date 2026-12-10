@@ -24,11 +24,11 @@ export const S6 = {
       <path d="M30 30 V90 M14 30 L30 48 L46 30" stroke={INK} strokeWidth={2.2} fill="none" />
       <T at={[30, 112]} size={11}>antenne</T>
       <Arrow a={[46, 70]} b={[66, 70]} />
-      <Box x={68} y={40} w={96} h={60} title="Accord LC" sub="sections 5 · 7" c={BLUE} />
+      <Box x={68} y={40} w={96} h={60} title="Accord LC" sub="sections 7 · 8" c={BLUE} />
       <Arrow a={[164, 70]} b={[184, 70]} />
       <Box x={186} y={40} w={96} h={60} title="Détecteur" sub="diode · section 6" c={ACC} />
       <Arrow a={[282, 70]} b={[302, 70]} />
-      <Box x={304} y={40} w={96} h={60} title="Filtre RC" sub="sections 4 · 7" c={OK} />
+      <Box x={304} y={40} w={96} h={60} title="Filtre RC" sub="sections 5 · 8" c={OK} />
       <Arrow a={[400, 70]} b={[420, 70]} />
       <Box x={422} y={40} w={80} h={60} title="Volume" sub="section 2" />
       <Arrow a={[502, 70]} b={[522, 70]} />
@@ -37,7 +37,7 @@ export const S6 = {
       <path d="M624 56 h12 l14 -14 v56 l-14 -14 h-12 Z" fill={BG} stroke={ACC} strokeWidth={2.2} />
       <Box x={186} y={160} w={214} h={56} title="Alimentation 9 V" sub="redressement · zener · section 6" c={RED} />
       <Arrow a={[400, 188]} b={[560, 188]} c={RED} /><Arrow a={[560, 188]} b={[560, 104]} c={RED} />
-      <Box x={430} y={160} w={110} h={56} title="Voyants" sub="LED · section 9" />
+      <Box x={430} y={160} w={110} h={56} title="Voyants" sub="LED · section 3" />
       <T at={[340, 242]} size={12}>Chaque section du niveau ajoute un module au poste.</T>
     </Frame>
   ),

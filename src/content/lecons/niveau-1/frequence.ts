@@ -1,12 +1,12 @@
-/** Section 7 · Fréquence : impédance, filtres et résonance, pour accorder et nettoyer la radio. */
+/** Section 8 · Fréquence : impédance, filtres et résonance, pour accorder et nettoyer la radio. */
 import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
 
 const TAU = 2 * Math.PI;
 
 export const FREQUENCE: Lecon[] = [
   {
-    ref: "7A",
-    section: 7,
+    ref: "8A",
+    section: 8,
     title: "La réactance, une résistance qui dépend de la fréquence",
     minutes: 12,
     goal: "Calculer la réactance d'un condensateur et d'une bobine, et prévoir de tête comment ils se comportent en basse et en haute fréquence.",
@@ -19,7 +19,7 @@ export const FREQUENCE: Lecon[] = [
       notion("Et dans une bobine", [
         "Avec U = L·dI/dt, la bobine fait l'inverse : son rapport U / I vaut **2πfL**, la réactance **XL**.",
         "XL **monte** avec la fréquence : une bobine est presque un fil en continu et presque un circuit ouvert en haute fréquence.",
-        "Résistance, réactance et leur combinaison, l'**impédance** (notée Z), s'expriment toutes en ohms. On verra en 7D comment les combiner proprement.",
+        "Résistance, réactance et leur combinaison, l'**impédance** (notée Z), s'expriment toutes en ohms. On verra en 8D comment les combiner proprement.",
       ], { schema: "valeurs", formule: "XL = 2πfL" }),
       calcul("Quelle est la réactance d'un condensateur de 100 nF à 1 kHz ?", 1 / (TAU * 1e3 * 100e-9), "Ω",
         "Xc = 1 / (2πfC).",
@@ -34,7 +34,7 @@ export const FREQUENCE: Lecon[] = [
         "Xc = 1/(2πfC) : inversement proportionnelle à f."),
       piege("Un condensateur ne consomme pas de puissance", [
         "Le courant dans un condensateur (ou une bobine idéale) est **décalé d'un quart de période** par rapport à la tension. Pendant une moitié du temps il absorbe de l'énergie, pendant l'autre il la rend.",
-        "En moyenne, la puissance est nulle : un condensateur parfait ne chauffe pas, quel que soit le courant qui le traverse (section 7F).",
+        "En moyenne, la puissance est nulle : un condensateur parfait ne chauffe pas, quel que soit le courant qui le traverse (section 8F).",
       ]),
       bilan(
         "**Xc = 1/(2πfC)** : baisse avec f. En continu, C est un circuit ouvert.",
@@ -44,8 +44,8 @@ export const FREQUENCE: Lecon[] = [
     ],
   },
   {
-    ref: "7B",
-    section: 7,
+    ref: "8B",
+    section: 8,
     title: "Filtres RC : passe-bas et passe-haut",
     minutes: 14,
     goal: "Calculer le gain et le déphasage d'un filtre RC, placer sa fréquence de coupure, et savoir ce qu'il fait une décade plus loin.",
@@ -87,8 +87,8 @@ export const FREQUENCE: Lecon[] = [
     ],
   },
   {
-    ref: "7C",
-    section: 7,
+    ref: "8C",
+    section: 8,
     title: "Liaison, attaque et charge des filtres",
     minutes: 13,
     goal: "Dimensionner un condensateur de liaison, estimer l'affaissement d'une impulsion, et éviter qu'un filtre soit faussé par ce qui l'entoure.",
@@ -130,8 +130,8 @@ export const FREQUENCE: Lecon[] = [
     ],
   },
   {
-    ref: "7D",
-    section: 7,
+    ref: "8D",
+    section: 8,
     title: "Nombres complexes et loi d'Ohm généralisée",
     minutes: 14,
     goal: "Représenter tensions et courants sinusoïdaux par des nombres complexes, et calculer n'importe quel circuit R, L, C comme un circuit de résistances.",
@@ -148,7 +148,7 @@ export const FREQUENCE: Lecon[] = [
       ], { formule: "U = Z·I", sous: "ZR = R · ZC = −j/(ωC) · ZL = jωL" }),
       notion("Module et phase", [
         "Pour Z = a + jb, le **module** |Z| = √(a² + b²) donne le rapport des amplitudes ; l'**argument** φ = arctan(b/a) donne le déphasage.",
-        "Un R en série avec un C ne vaut donc pas R + Xc, mais **√(R² + Xc²)** en module. C'est le triangle rectangle de la leçon 7B, écrit proprement.",
+        "Un R en série avec un C ne vaut donc pas R + Xc, mais **√(R² + Xc²)** en module. C'est le triangle rectangle de la leçon 8B, écrit proprement.",
       ]),
       calcul("Une résistance de 2,2 kΩ en série avec un condensateur de 100 nF, à 1 kHz. Module de l'impédance ?", Math.hypot(2200, 1 / (TAU * 1e3 * 100e-9)), "Ω",
         "Xc d'abord, puis le triangle.",
@@ -176,8 +176,8 @@ export const FREQUENCE: Lecon[] = [
     ],
   },
   {
-    ref: "7E",
-    section: 7,
+    ref: "8E",
+    section: 8,
     title: "Bode, phaseurs et filtres en cascade",
     minutes: 13,
     goal: "Lire un diagramme de phaseurs, relier dérivateurs et intégrateurs aux filtres, et prévoir la pente d'une cascade de filtres.",
@@ -188,7 +188,7 @@ export const FREQUENCE: Lecon[] = [
       ]),
       labo("Trouve 45°", "phaseur", "Règle le rapport Xc/R pour que le déphasage vaille **45°**. Regarde alors la tension de sortie.", { but: "45" }),
       notion("Dérivateur et intégrateur, vus en fréquence", [
-        "Le dérivateur de la section 4 est un **passe-haut** utilisé bien **en dessous** de son coude, là où le gain monte comme f.",
+        "Le dérivateur de la section 5 est un **passe-haut** utilisé bien **en dessous** de son coude, là où le gain monte comme f.",
         "L'intégrateur est un **passe-bas** utilisé bien **au-dessus** de son coude, là où le gain baisse comme 1/f.",
         "Les deux regards (temps et fréquence) décrivent le même circuit : choisis celui qui rend le problème simple.",
       ]),
@@ -219,8 +219,8 @@ export const FREQUENCE: Lecon[] = [
     ],
   },
   {
-    ref: "7F",
-    section: 7,
+    ref: "8F",
+    section: 8,
     title: "La puissance en alternatif",
     minutes: 11,
     goal: "Calculer la puissance moyenne quand tension et courant sont déphasés, et comprendre le facteur de puissance.",
@@ -258,8 +258,8 @@ export const FREQUENCE: Lecon[] = [
     ],
   },
   {
-    ref: "7G",
-    section: 7,
+    ref: "8G",
+    section: 8,
     title: "Résonance : le cœur du circuit d'accord",
     minutes: 15,
     goal: "Calculer la fréquence de résonance et le facteur de qualité d'un circuit LC, distinguer circuit bouchon et circuit série, et voir pourquoi un LC sélectionne bien mieux qu'un RC.",
@@ -292,7 +292,7 @@ export const FREQUENCE: Lecon[] = [
       ], 1, "Seul un circuit résonant assez sélectif sépare des porteuses aussi proches."),
       radio("Module « Accord et filtres »", [
         "Ta self de 240 µH et un condensateur variable de 30 à 365 pF forment le **circuit bouchon** de la radio. En tournant le condensateur, tu déplaces le pic sur la bande AM.",
-        "Les filtres RC de cette section nettoient le son derrière le détecteur. Le module de la section 7 est installé.",
+        "Les filtres RC de cette section nettoient le son derrière le détecteur. Le module de la section 8 est installé.",
       ], { schema: "lc-accord" }),
       bilan(
         "**f0 = 1/(2π√(LC))** : les réactances s'annulent.",
@@ -303,8 +303,8 @@ export const FREQUENCE: Lecon[] = [
     ],
   },
   {
-    ref: "7H",
-    section: 7,
+    ref: "8H",
+    section: 8,
     title: "Le condensateur à tout faire",
     minutes: 11,
     goal: "Choisir et placer un condensateur de découplage, connaître les autres rôles des condensateurs, et appliquer Thévenin aux impédances.",
@@ -322,7 +322,7 @@ export const FREQUENCE: Lecon[] = [
         "Au plus près, avec un retour de masse court. La place compte plus que la valeur.",
       ]),
       notion("Les autres rôles", [
-        "**Réservoir** d'énergie après un redresseur (section 6), **temporisation** avec une résistance (section 4), **mise en forme** des signaux (intégrateurs, dérivateurs), **accord** avec une bobine (7G).",
+        "**Réservoir** d'énergie après un redresseur (section 6), **temporisation** avec une résistance (section 5), **mise en forme** des signaux (intégrateurs, dérivateurs), **accord** avec une bobine (8G).",
         "Le même composant, des rôles très différents : c'est le schéma autour qui décide.",
       ]),
       notion("Thévenin avec des impédances", [

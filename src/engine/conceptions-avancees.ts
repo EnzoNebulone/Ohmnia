@@ -122,7 +122,7 @@ export const AVANCEES: ConceptionMission[] = [
   },
   // ——— Chapitre 8 : les signaux ———
   {
-    id: "gbf-efficace", title: "Signal de test", client: "Atelier de réparation audio", difficulty: "facile", chapitre: 3,
+    id: "gbf-efficace", title: "Signal de test", client: "Atelier de réparation audio", difficulty: "facile", chapitre: 4,
     brief: (v) => `Règle le générateur pour envoyer un sinus de ${fV(v.p!.rms, 1)} efficaces à ${formatHz(v.p!.f)} dans un module de 10 kΩ, et contrôle-le à l'oscilloscope.`,
     specs: (v) => [`Sinus de ${fV(v.p!.rms, 1)} efficaces : la crête vaut Ueff × √2 = ${fV(v.p!.rms * Math.SQRT2)}.`, `Fréquence ${formatHz(v.p!.f)}.`, "Voie 1 de l'oscilloscope aux bornes du module."],
     palette: { gbf: true, oscillo: 1, charge: true, resistances: 0 }, need: { gbf: 1, oscillo: 1, charge: 1 },
@@ -142,7 +142,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.facile,
   },
   {
-    id: "horloge-carre", title: "Horloge pour un compteur", client: "Club de robotique", difficulty: "moyen", chapitre: 3,
+    id: "horloge-carre", title: "Horloge pour un compteur", client: "Club de robotique", difficulty: "moyen", chapitre: 4,
     brief: (v) => `Un compteur logique veut un signal carré qui va de 0 à ${fV(v.p!.high, 1)}, à ${formatHz(v.p!.f)}. Jamais négatif.`,
     specs: (v) => [`Carré : bas à 0 V, haut à ${fV(v.p!.high, 1)} (à 0,2 V près).`, `Fréquence ${formatHz(v.p!.f)}.`, "Un générateur fait ± crête autour de son décalage (offset) : règle les deux.", "Voie 1 de l'oscilloscope aux bornes du compteur."],
     palette: { gbf: true, oscillo: 1, charge: true, resistances: 0 }, need: { gbf: 1, oscillo: 1, charge: 1 },
@@ -163,7 +163,7 @@ export const AVANCEES: ConceptionMission[] = [
   },
   // ——— Chapitre 9 : l'oscilloscope à deux voies ———
   {
-    id: "oscillo-deux-voies", title: "Atténuateur à vérifier", client: "Studio de répétition", difficulty: "moyen", chapitre: 3,
+    id: "oscillo-deux-voies", title: "Atténuateur à vérifier", client: "Studio de répétition", difficulty: "moyen", chapitre: 4,
     brief: (v) => `Un atténuateur doit diviser un signal par ${v.p!.k}. Fabrique-le avec deux résistances, puis prouve-le : voie 1 sur l'entrée, voie 2 sur la sortie. Les pinces de masse vont toutes à la masse du générateur.`,
     specs: (v) => [`Sortie = entrée ÷ ${v.p!.k}, à 5 % près.`, "Voie 1 : sortie du générateur. Voie 2 : sortie de l'atténuateur.", "Les deux masses de l'oscilloscope sont reliées entre elles (et à la terre) : elles vont au même point."],
     palette: { gbf: true, oscillo: 2, resistances: 3 }, need: { gbf: 1, oscillo: 2 }, minR: 2,
@@ -186,7 +186,7 @@ export const AVANCEES: ConceptionMission[] = [
   },
   // ——— Chapitre 10 : le condensateur ———
   {
-    id: "rc-tau", title: "Démarrage en douceur", client: "Atelier de modélisme ferroviaire", difficulty: "moyen", chapitre: 4,
+    id: "rc-tau", title: "Démarrage en douceur", client: "Atelier de modélisme ferroviaire", difficulty: "moyen", chapitre: 5,
     brief: (v) => `La tension d'un condensateur doit monter en douceur à la mise sous tension : constante de temps τ = ${fs(v.p!.tau)}. Vérifie-la à l'oscilloscope.`,
     specs: (v) => [`τ = R × C = ${fs(v.p!.tau)} à 10 % près : la tension atteint 63 % en τ.`, "Voie 1 de l'oscilloscope aux bornes du condensateur.", "Un électrolytique (≥ 1 µF) se monte + vers le +."],
     palette: { condensateur: 1, oscillo: 1, resistances: 1 }, need: { condensateur: 1, oscillo: 1 }, minR: 1,
@@ -207,7 +207,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "minuterie", title: "Le voyant qui s'efface", client: "Ta radio · façade", difficulty: "difficile", chapitre: 4,
+    id: "minuterie", title: "Le voyant qui s'efface", client: "Ta radio · façade", difficulty: "difficile", chapitre: 5,
     brief: (v) => `Quand on coupe la radio, le voyant rouge de la façade doit rester allumé encore ${fs(v.p!.min)} à ${fs(v.p!.max)}, le temps de montrer que l'arrêt est bien pris en compte, puis s'éteindre de lui-même. Un condensateur fait réservoir.`,
     specs: (v) => [`Après la coupure, la LED reste allumée entre ${fs(v.p!.min)} et ${fs(v.p!.max)}.`, "Radio en marche : la LED à 20 mA au plus.", "Le condensateur se charge par l'interrupteur et se vide dans la LED et sa résistance."],
     palette: { led: ["rouge"], inter: 1, condensateur: 1, resistances: 2 }, need: { "led:rouge": 1, inter: 1, condensateur: 1 },
@@ -232,7 +232,7 @@ export const AVANCEES: ConceptionMission[] = [
   },
   // ——— Chapitre 11 : bobines et transformateur ———
   {
-    id: "roue-libre", title: "Protéger le contact du relais", client: "Portail automatique", difficulty: "moyen", chapitre: 5,
+    id: "roue-libre", title: "Protéger le contact du relais", client: "Portail automatique", difficulty: "moyen", chapitre: 7,
     brief: (v) => `La bobine d'un relais (${v.volts} V) est commandée par un interrupteur. À chaque coupure, une étincelle ronge le contact. Ajoute ce qu'il faut pour que la tension sur l'interrupteur ouvert ne dépasse jamais ${fV(2 * v.volts, 0)}.`,
     specs: (v) => ["Interrupteur fermé : la bobine est alimentée.", `À la coupure, au plus ${fV(2 * v.volts, 0)} aux bornes de l'interrupteur.`, "Une diode, montée en inverse aux bornes de la bobine, offre un chemin au courant."],
     palette: { bobine: 1, inter: 1, diode: 1, resistances: 0 }, need: { bobine: 1, inter: 1, diode: 1 },
@@ -253,7 +253,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "transfo-lampe", title: "Éclairage de jardin basse tension", client: "Jardin de M. Leroy", difficulty: "facile", chapitre: 5,
+    id: "transfo-lampe", title: "Éclairage de jardin basse tension", client: "Jardin de M. Leroy", difficulty: "facile", chapitre: 6,
     brief: (v) => `Des lampes de jardin ${v.nominal} V, alimentées depuis le secteur 230 V par un transformateur. Choisis le bon secondaire.`,
     specs: (v) => [`La lampe reçoit ${v.nominal} V efficaces, à 10 % près.`, "Le secteur va au primaire, la lampe au secondaire : rien ne relie les deux côtés."],
     palette: { secteur: () => ({ label: "Secteur 230 V~", wave: { shape: "sine", peak: 325, freq: 50 } }), transfo: true, lampe: 1, resistances: 0 }, need: { gbf: 1, transfo: 1, lampe: 1 },
@@ -348,7 +348,7 @@ export const AVANCEES: ConceptionMission[] = [
   },
   // ——— Chapitre 13 : filtres ———
   {
-    id: "passe-bas", title: "Couper le sifflement", client: "Radio associative", difficulty: "moyen", chapitre: 7,
+    id: "passe-bas", title: "Couper le sifflement", client: "Radio associative", difficulty: "moyen", chapitre: 8,
     brief: (v) => `Un sifflement à ${formatHz(v.p!.f2)} pollue la voix (autour de ${formatHz(v.p!.f1)}). Un filtre RC passe-bas doit laisser la voix et couper le sifflement.`,
     specs: (v) => [`À ${formatHz(v.p!.f1)} : au moins 80 % du signal passe.`, `À ${formatHz(v.p!.f2)} : au plus 25 % passe.`, "fc = 1 / (2π R C), entre les deux. Voie 1 de l'oscilloscope sur le condensateur (la sortie)."],
     palette: { secteur: (v) => ({ label: "Source audio", wave: { shape: "sine", peak: 1, freq: v.p!.f1 } }), condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, condensateur: 1, oscillo: 1 }, minR: 1,
@@ -358,7 +358,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "passe-haut", title: "Bloquer le continu", client: "Table de mixage", difficulty: "moyen", chapitre: 7,
+    id: "passe-haut", title: "Bloquer le continu", client: "Table de mixage", difficulty: "moyen", chapitre: 8,
     brief: (v) => `Le signal sort d'un préampli avec ${fV(v.p!.offset, 0)} de continu en plus. Il faut garder le son (${formatHz(v.p!.f)}) et retirer le continu, avec un condensateur de liaison.`,
     specs: (v) => ["Sortie centrée sur 0 V : valeur moyenne sous 0,1 V.", `À ${formatHz(v.p!.f)}, au moins 90 % de l'amplitude passe.`, "Condensateur en série, résistance vers la masse. Voie 1 sur la résistance."],
     palette: { secteur: (v) => ({ label: "Préampli", wave: { shape: "sine", peak: 1, freq: v.p!.f, offset: v.p!.offset } }), condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, condensateur: 1, oscillo: 1 }, minR: 1,
@@ -380,9 +380,9 @@ export const AVANCEES: ConceptionMission[] = [
     },
     xpPerStar: XP.moyen,
   },
-  // ——— Section 1.9 : interrupteurs et voyants de la radio ———
+  // ——— Section 3 (ex 1.9) : interrupteurs et voyants de la radio ———
   {
-    id: "voyant-radio", title: "Le voyant de la radio", client: "Ta radio AM", difficulty: "facile", chapitre: 9,
+    id: "voyant-radio", title: "Le voyant de la radio", client: "Ta radio AM", difficulty: "facile", chapitre: 3,
     brief: (v) => `La façade de ta radio reçoit un interrupteur marche/arrêt et un voyant rouge, sur la pile de ${v.volts} V. Avec les LED actuelles, 2 à 10 mA suffisent pour un voyant : vise ${v.min} à ${v.max} mA, pour ménager la pile.`,
     specs: (v) => ["Interrupteur fermé : la LED rouge s'allume.", "Interrupteur ouvert : elle s'éteint.", `Courant de la LED entre ${v.min} et ${v.max} mA.`],
     palette: { led: ["rouge"], inter: 1, resistances: 2 }, need: { "led:rouge": 1, inter: 1 }, range: true,
@@ -392,7 +392,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.facile,
   },
   {
-    id: "alarme-portiere", title: "Le voyant « PRÊT » du banc", client: "Banc d'essai du club · logique de contacts", difficulty: "moyen", chapitre: 9,
+    id: "alarme-portiere", title: "Le voyant « PRÊT » du banc", client: "Banc d'essai du club · logique de contacts", difficulty: "moyen", chapitre: 3,
     brief: (v) => `Le banc d'essai de la radio a un voyant « PRÊT » (LED rouge, sur ${v.volts} V). Il doit s'allumer si l'antenne est branchée ET que l'alimentation est sur secteur, OU si l'on appuie sur le bouton test. Trois contacts : antenne, secteur, test.`,
     specs: (v) => ["Antenne ET secteur fermés : le voyant s'allume.", "Bouton test fermé : le voyant s'allume, quels que soient les deux autres.", "Un seul des contacts antenne ou secteur, sans test : voyant éteint.", `Courant de la LED entre ${v.min} et ${v.max} mA.`],
     palette: { led: ["rouge"], inter: 3, resistances: 2 }, need: { "led:rouge": 1, inter: 3 }, range: true,
@@ -456,7 +456,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.difficile,
   },
   {
-    id: "niveau-ligne", title: "L'atténuateur d'entrée", client: "Radio-club", difficulty: "difficile", chapitre: 3,
+    id: "niveau-ligne", title: "L'atténuateur d'entrée", client: "Radio-club", difficulty: "difficile", chapitre: 4,
     brief: (v) => `Le signal de test du club sort à ${fV(v.p!.vin, 1)} crête, mais l'entrée de ta radio veut un niveau atténué de ${Math.abs(v.p!.db)} dB. Fabrique l'atténuateur avec deux résistances, sans tirer plus de ${v.p!.imax} mA crête sur le générateur.`,
     specs: (v) => [`Gain = 10^(${v.p!.db} / 20) = ${(10 ** (v.p!.db / 20)).toLocaleString("fr-FR", { maximumFractionDigits: 3 })}, à 0,6 dB près, mesuré à l'oscilloscope.`, `Le générateur fournit au plus ${v.p!.imax} mA crête.`, "Voie 1 aux bornes de la résistance du bas (la sortie)."],
     palette: { secteur: (v) => ({ label: "Signal de test", wave: { shape: "sine", peak: v.p!.vin, freq: 1000 } }), oscillo: 1, resistances: 2 }, need: { gbf: 1, oscillo: 1 }, minR: 2,
@@ -478,7 +478,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.difficile,
   },
   {
-    id: "rl-tau", title: "Le temps de réponse de la bobine", client: "Radio-club", difficulty: "difficile", chapitre: 5,
+    id: "rl-tau", title: "Le temps de réponse de la bobine", client: "Radio-club", difficulty: "difficile", chapitre: 7,
     brief: (v) => `Le GBF envoie des créneaux de 0 à 10 V à ${formatHz(v.p!.f)} dans une bobine en série avec une résistance. Le courant doit monter en douceur, avec une constante de temps entre ${fs(v.p!.lo)} et ${fs(v.p!.hi)}, et atteindre son palier avant le front suivant.`,
     specs: (v) => [`τ = L / R(total) entre ${fs(v.p!.lo)} et ${fs(v.p!.hi)}, mesurée à l'oscilloscope (63 % du palier).`, "R(total) compte aussi le fil de la bobine (réglable avec elle).", "Le courant atteint son palier en fin de demi-période.", "Voie 1 aux bornes de la résistance : c'est l'image du courant."],
     palette: { secteur: (v) => ({ label: "GBF carré", wave: { shape: "square", peak: 5, offset: 5, freq: v.p!.f } }), bobine: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, bobine: 1, oscillo: 1 }, minR: 1,
@@ -502,7 +502,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.difficile,
   },
   {
-    id: "passe-bande", title: "Le passe-bande RLC", client: "Radio-club", difficulty: "moyen", chapitre: 7,
+    id: "passe-bande", title: "Le passe-bande RLC", client: "Radio-club", difficulty: "moyen", chapitre: 8,
     brief: (v) => `Pour isoler la tonalité de test à ${formatHz(v.p!.f0)}, un circuit RLC série : la bobine et le condensateur en série depuis le générateur, la résistance vers la masse. À la résonance, les réactances s'annulent et presque tout passe ; loin de la résonance, presque rien.`,
     specs: (v) => [`À ${formatHz(v.p!.f0)} : au moins 80 % passe.`, `À ${formatHz(v.p!.f0 / 5)} et ${formatHz(v.p!.f0 * 5)} : au plus 30 %.`, "f0 = 1 / (2π √(L C)). Voie 1 sur la résistance (la sortie)."],
     palette: { secteur: (v) => ({ label: "Générateur", wave: { shape: "sine", peak: 1, freq: v.p!.f0 } }), bobine: 1, condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, bobine: 1, condensateur: 1, oscillo: 1 }, minR: 1,
@@ -512,7 +512,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "rejecteur", title: "Le piège à sifflement", client: "Radio-club", difficulty: "difficile", chapitre: 7,
+    id: "rejecteur", title: "Le piège à sifflement", client: "Radio-club", difficulty: "difficile", chapitre: 8,
     brief: (v) => `Un sifflement à ${formatHz(v.p!.f)} gâche l'écoute. Piège-le : une résistance en série depuis la source, puis une bobine et un condensateur en série vers la masse. À la résonance, ce couple devient presque un court-circuit et avale le sifflement ; ailleurs, il laisse passer.`,
     specs: (v) => [`À ${formatHz(v.p!.f)} : au plus 10 % passe.`, `À ${formatHz(v.p!.f / 4)} et ${formatHz(v.p!.f * 4)} : au moins 70 % passe.`, "Voie 1 aux bornes du couple bobine + condensateur (la sortie)."],
     palette: { secteur: (v) => ({ label: "Signal sifflant", wave: { shape: "sine", peak: 1, freq: v.p!.f } }), bobine: 1, condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, bobine: 1, condensateur: 1, oscillo: 1 }, minR: 1,
@@ -538,7 +538,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.difficile,
   },
   {
-    id: "selectivite", title: "Une seule station à la fois", client: "Radio-club", difficulty: "difficile", chapitre: 8,
+    id: "selectivite", title: "Une seule station à la fois", client: "Radio-club", difficulty: "difficile", chapitre: 9,
     brief: (v) => `Ton circuit d'accord reçoit enfin l'antenne, qui capte Radio Labo (${formatHz(RADIO.labo.freq)}) et Radio Ondine (${formatHz(RADIO.lingua.freq)}). Branche une résistance d'antenne puis le circuit LC vers la masse, et accorde-le sur ${v.p!.cible === 1 ? "Radio Labo" : "Radio Ondine"}. Une résistance trop faible écrase le pic : l'autre station passerait aussi.`,
     specs: (v) => [`Résonance sur ${formatHz(v.p!.cible === 1 ? RADIO.labo.freq : RADIO.lingua.freq)}.`, "Sur le circuit LC, la station visée au moins 5 fois plus forte que l'autre (sélectivité).", "Et au moins 0,4 V de porteuse pour la station visée.", "Voie 1 aux bornes du condensateur."],
     palette: { secteur: () => ({ label: "Antenne", wave: { ...RADIO.labo, others: [RADIO.lingua] } }), bobine: 1, condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, bobine: 1, condensateur: 1, oscillo: 1 }, minR: 1,
@@ -579,7 +579,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "capteur-lumiere", title: "Le capteur de lumière", client: "Radio-club", difficulty: "moyen", chapitre: 3,
+    id: "capteur-lumiere", title: "Le capteur de lumière", client: "Radio-club", difficulty: "moyen", chapitre: 4,
     brief: (v) => `La radio s'allume seule à la nuit tombée : une entrée logique alimentée en ${v.volts} V lit une photorésistance montée en diviseur. Dans le noir (1 lux), il faut un HAUT franc ; sous la lampe de bureau (1 000 lux), un BAS franc.`,
     specs: (v) => [`Dans le noir : au moins ${fV(v.p!.hi, 1)} (HAUT).`, `Sous la lampe : ${fV(v.p!.lo, 1)} au plus (BAS).`, "Le voltmètre remplace l'entrée logique, par rapport au −."],
     palette: { ldr: 1, resistances: 1, voltmetre: true }, need: { ldr: 1, voltmetre: 1 }, minR: 1, logics: [() => ({})],
@@ -596,7 +596,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "relais-moteur", title: "Le relais du moteur d'antenne", client: "Radio-club", difficulty: "moyen", chapitre: 5,
+    id: "relais-moteur", title: "Le relais du moteur d'antenne", client: "Radio-club", difficulty: "moyen", chapitre: 7,
     brief: (v) => `Le moteur qui oriente l'antenne tire trop de courant pour le petit interrupteur du pupitre. L'interrupteur commande la bobine d'un relais ${v.volts} V, et le contact du relais alimente le moteur. Une bobine qu'on coupe, ça mord : protège le contact du pupitre.`,
     specs: () => ["Interrupteur fermé : le relais colle, le moteur tourne.", "Interrupteur ouvert : le moteur s'arrête.", "Une diode de roue libre aux bornes de la bobine, cathode côté +."],
     palette: { inter: 1, relais: 1, moteur: 1, diode: 1, resistances: 0 }, need: { inter: 1, relais: 1, moteur: 1, diode: 1 },
@@ -633,7 +633,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "ecoute-casque", title: "Écouter au casque", client: "Radio-club", difficulty: "moyen", chapitre: 8,
+    id: "ecoute-casque", title: "Écouter au casque", client: "Radio-club", difficulty: "moyen", chapitre: 9,
     brief: () => "Ton détecteur reçoit la porteuse de 20 kHz modulée par un son à 500 Hz. Branche-lui un écouteur : une diode, un condensateur, et l'écouteur qui sert lui-même de résistance de charge. Choisis l'écouteur et le condensateur pour bien entendre le son, sans sifflement de porteuse.",
     specs: () => ["Le son (500 Hz) arrive aux bornes de l'écouteur avec au moins 0,5 V.", "La porteuse (20 kHz) y est au moins 4 fois plus faible que le son.", "Un écouteur de 32 Ω charge trop le détecteur ; un écouteur haute impédance (2 kΩ) le laisse travailler."],
     palette: { secteur: () => ({ label: "Antenne accordée", wave: { shape: "sine", peak: 3, freq: 20000, am: { freq: 500, depth: 0.6 } } }), diode: 1, condensateur: 1, ecouteur: 1, ecouteurValues: [32, 2000], resistances: 0 }, need: { gbf: 1, diode: 1, condensateur: 1, ecouteur: 1 },
@@ -691,7 +691,7 @@ export const AVANCEES: ConceptionMission[] = [
   },
   // ——— v4.5 : sections équilibrées, chaque élément du cours pratiqué ———
   {
-    id: "cable-accord", title: "Le cadran à étalonner", client: "Radio-club", difficulty: "moyen", chapitre: 8,
+    id: "cable-accord", title: "Le cadran à étalonner", client: "Radio-club", difficulty: "moyen", chapitre: 9,
     brief: (v) => `Le condensateur variable en butée et le câblage du cadran présentent déjà ${formatFarads(v.p!.m * 1e-10)} en parallèle sur la bobine (déjà dessinés). La bobine de 10 mH est imposée. Ajoute le condensateur d'étalonnage qui ramène l'accord sur ${formatHz(v.p!.f0)}, la graduation du cadran.`,
     specs: (v) => [`Résonance de l'ensemble (capacité du cadran comprise) sur ${formatHz(v.p!.f0)}, à 4 % près.`, "La bobine de 10 mH et la capacité du cadran restent en place.", "Tous les condensateurs en parallèle sur la bobine s'additionnent."],
     palette: { bobine: 1, condensateur: 2, resistances: 0 }, need: { pile: 0, bobine: 1, condensateur: 2 }, logics: [() => ({})],
@@ -713,7 +713,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "seuil-logique", title: "Du 5 V vers une entrée 3,3 V", client: "Radio-club", difficulty: "moyen", chapitre: 3,
+    id: "seuil-logique", title: "Du 5 V vers une entrée 3,3 V", client: "Radio-club", difficulty: "moyen", chapitre: 4,
     brief: (v) => `Le module d'affichage de la radio sort un HAUT de ${v.volts} V, mais l'entrée du microcontrôleur n'accepte que ${fV(v.target!, 1)} au plus. Ramène le niveau HAUT à ${fV(v.target!, 1)} avec deux résistances et prouve-le au voltmètre, sans tirer plus de ${v.total} mA.`,
     specs: (v) => [`Le voltmètre lit ${fV(v.target!, 1)} à 5 % près : un HAUT franc, sans dépasser le maximum de l'entrée.`, `Courant tiré sur la sortie : ${v.total} mA au plus.`, "Le voltmètre remplace l'entrée : entre le point milieu et le −."],
     palette: { voltmetre: true, resistances: 2 }, need: { voltmetre: 1 }, minR: 2, volt: true, total: true, logics: [() => ({})],
@@ -721,7 +721,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "derivateur", title: "Le dérivateur RC", client: "Radio-club", difficulty: "moyen", chapitre: 4,
+    id: "derivateur", title: "Le dérivateur RC", client: "Radio-club", difficulty: "moyen", chapitre: 5,
     brief: (v) => `Un créneau de 0 à 10 V à ${formatHz(v.p!.f)} doit devenir une suite de pics, un par front : c'est le dérivateur. Le condensateur en série, la résistance vers la masse.`,
     specs: (v) => ["Juste après chaque front, le pic atteint au moins 8 V.", `Avant le front suivant, la sortie est retombée sous 1 V : τ = RC bien plus court que ${fs(0.5 / v.p!.f)}.`, "Voie 1 aux bornes de la résistance."],
     palette: { secteur: (v) => ({ label: "GBF carré", wave: { shape: "square", peak: 5, offset: 5, freq: v.p!.f } }), condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, condensateur: 1, oscillo: 1 }, minR: 1,
@@ -740,7 +740,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "integrateur", title: "L'intégrateur RC", client: "Radio-club", difficulty: "difficile", chapitre: 4,
+    id: "integrateur", title: "L'intégrateur RC", client: "Radio-club", difficulty: "difficile", chapitre: 5,
     brief: (v) => `Un créneau de ± 5 V à ${formatHz(v.p!.f)} doit devenir un triangle : c'est l'intégrateur. La résistance en série, le condensateur vers la masse. Pour que la charge reste presque linéaire, τ = RC doit être bien plus long que la période, mais le triangle doit rester lisible.`,
     specs: () => ["Triangle entre 0,3 et 2 V crête à crête.", "Centré sur 0 V (moyenne sous 0,2 V).", "Voie 1 aux bornes du condensateur."],
     palette: { secteur: (v) => ({ label: "GBF carré ± 5 V", wave: { shape: "square", peak: 5, freq: v.p!.f } }), condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, condensateur: 1, oscillo: 1 }, minR: 1,
@@ -758,7 +758,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.difficile,
   },
   {
-    id: "retard-logique", title: "Retarder un signal logique", client: "Radio-club", difficulty: "moyen", chapitre: 4,
+    id: "retard-logique", title: "Retarder un signal logique", client: "Radio-club", difficulty: "moyen", chapitre: 5,
     brief: (v) => `Le signal de mise en marche (0 à 5 V) doit arriver ${fs(v.p!.d)} plus tard au module suivant, qui bascule à 2,5 V. Un réseau RC retarde le front : la sortie franchit 2,5 V au bout de 0,7 RC.`,
     specs: (v) => [`La sortie franchit 2,5 V ${fs(v.p!.d)} après le front, à 10 % près.`, "La résistance en série, le condensateur vers la masse.", "Voie 1 aux bornes du condensateur."],
     palette: { secteur: (v) => ({ label: "Signal logique", wave: { shape: "square", peak: 2.5, offset: 2.5, freq: 1 / (20 * v.p!.d) } }), condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, condensateur: 1, oscillo: 1 }, minR: 1,
@@ -776,7 +776,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "rl-passe-bas", title: "La bobine qui coupe les aigus", client: "Radio-club", difficulty: "moyen", chapitre: 5,
+    id: "rl-passe-bas", title: "La bobine qui coupe les aigus", client: "Radio-club", difficulty: "moyen", chapitre: 7,
     brief: (v) => `Une bobine en série, une résistance vers la masse : la bobine laisse passer les basses et freine les aigus. Garde le son à ${formatHz(v.p!.f1)}, coupe le sifflement à ${formatHz(v.p!.f2)}.`,
     specs: (v) => [`À ${formatHz(v.p!.f1)} : au moins 80 % passe.`, `À ${formatHz(v.p!.f2)} : au plus 30 %.`, "fc = R(total) / (2π L), avec le fil de la bobine dans R(total). Voie 1 sur la résistance."],
     palette: { secteur: (v) => ({ label: "Source audio", wave: { shape: "sine", peak: 1, freq: v.p!.f1 } }), bobine: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, bobine: 1, oscillo: 1 }, minR: 1,
@@ -867,7 +867,7 @@ export const AVANCEES: ConceptionMission[] = [
   },
   // ——— Chapitres 13 et 14 : circuit accordé, radio AM ———
   {
-    id: "circuit-accorde", title: "Accorder la radio", client: "Club de radioamateurs", difficulty: "difficile", chapitre: 8,
+    id: "circuit-accorde", title: "Accorder la radio", client: "Club de radioamateurs", difficulty: "difficile", chapitre: 9,
     brief: (v) => `Le circuit d'accord d'un récepteur doit résonner sur ${formatHz(v.p!.f0)}. Une bobine et un condensateur en parallèle.`,
     specs: (v) => [`f0 = 1 / (2π √(L C)) = ${formatHz(v.p!.f0)}, à 5 % près.`, "La bobine et le condensateur sont branchés aux deux mêmes points.", "Pas de source : c'est l'antenne qui l'excitera."],
     palette: { bobine: 1, condensateur: 1, resistances: 0 }, need: { pile: 0, bobine: 1, condensateur: 1 }, logics: [() => ({})],
@@ -884,7 +884,7 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.difficile,
   },
   {
-    id: "detecteur-am", title: "Écouter la station", client: "Récepteur à galène du musée", difficulty: "difficile", chapitre: 8,
+    id: "detecteur-am", title: "Écouter la station", client: "Récepteur à galène du musée", difficulty: "difficile", chapitre: 9,
     brief: () => "Le circuit d'accord fournit une porteuse à 20 kHz modulée par un son à 500 Hz. Récupère le son : une diode et un filtre RC qui suit l'enveloppe sans suivre la porteuse.",
     specs: () => ["La sortie suit l'enveloppe (le son) à 15 % près.", "τ = R × C : bien plus long qu'une période de porteuse (50 µs), bien plus court qu'une période du son (2 ms).", "Voie 1 de l'oscilloscope sur la sortie."],
     palette: { secteur: (v) => ({ label: "Antenne accordée", wave: { shape: "sine", peak: 3, freq: 20000, am: { freq: 500, depth: v.p?.depth ?? 0.5 } } }), diode: 1, condensateur: 1, oscillo: 1, resistances: 1 }, need: { gbf: 1, diode: 1, condensateur: 1, oscillo: 1 }, minR: 1,

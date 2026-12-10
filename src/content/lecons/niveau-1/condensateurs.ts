@@ -1,10 +1,10 @@
-/** Section 4 · Condensateurs et temps : la liaison audio, le lissage et l'anti-ploc de la radio. */
+/** Section 5 · Condensateurs et temps : la liaison audio, le lissage et l'anti-ploc de la radio. */
 import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
 
 export const CONDENSATEURS: Lecon[] = [
   {
-    ref: "4A",
-    section: 4,
+    ref: "5A",
+    section: 5,
     title: "Le condensateur, réservoir de charges",
     minutes: 13,
     goal: "Comprendre Q = C·U et I = C·dU/dt, et savoir à quoi servent la plupart des condensateurs d'un montage.",
@@ -49,8 +49,8 @@ export const CONDENSATEURS: Lecon[] = [
     ],
   },
   {
-    ref: "4B",
-    section: 4,
+    ref: "5B",
+    section: 5,
     title: "Énergie, familles et associations",
     minutes: 11,
     goal: "Calculer l'énergie stockée, associer des condensateurs en série et en parallèle, et choisir la bonne famille.",
@@ -93,8 +93,8 @@ export const CONDENSATEURS: Lecon[] = [
     ],
   },
   {
-    ref: "4C",
-    section: 4,
+    ref: "5C",
+    section: 5,
     title: "Charge et décharge RC",
     minutes: 14,
     goal: "Prévoir la tension d'un condensateur qui se charge ou se décharge à travers une résistance, et manier la constante de temps τ = RC.",
@@ -122,7 +122,7 @@ export const CONDENSATEURS: Lecon[] = [
         "10 % est atteint quand e^(−t/τ) = 0,9 : t1 = τ × ln(1/0,9) ≈ 0,105 τ.",
         "90 % est atteint quand e^(−t/τ) = 0,1 : t2 = τ × ln(10) ≈ 2,303 τ.",
         "Temps de montée : t2 − t1 ≈ **2,2 τ**.",
-        "Combiné à la règle de la section 3 : bande passante ≈ 0,35 / (2,2 τ) ≈ **1 / (2πτ)**. Tu retrouveras ce nombre en section 7.",
+        "Combiné à la règle de la section 4 : bande passante ≈ 0,35 / (2,2 τ) ≈ **1 / (2πτ)**. Tu retrouveras ce nombre en section 8.",
       ]),
       piege("Un RC avec un pont devant", [
         "Si le condensateur est alimenté à travers un **pont diviseur**, ne cherche pas la bonne résistance au hasard : remplace le pont par son **équivalent de Thévenin** (section 2).",
@@ -140,8 +140,8 @@ export const CONDENSATEURS: Lecon[] = [
     ],
   },
   {
-    ref: "4D",
-    section: 4,
+    ref: "5D",
+    section: 5,
     title: "Projet : la mise en marche sans « ploc »",
     minutes: 13,
     goal: "Utiliser la charge d'un RC dans un vrai montage : retarder la mise en route du haut-parleur pour supprimer le bruit d'allumage de la radio.",
@@ -190,8 +190,8 @@ export const CONDENSATEURS: Lecon[] = [
     ],
   },
   {
-    ref: "4E",
-    section: 4,
+    ref: "5E",
+    section: 5,
     title: "Le dérivateur RC",
     minutes: 11,
     goal: "Construire un dérivateur RC, connaître sa condition de validité, et reconnaître ceux qui se forment sans qu'on le veuille.",
@@ -227,8 +227,8 @@ export const CONDENSATEURS: Lecon[] = [
     ],
   },
   {
-    ref: "4F",
-    section: 4,
+    ref: "5F",
+    section: 5,
     title: "Intégrateur, rampe et condensateurs réels",
     minutes: 12,
     goal: "Construire un intégrateur RC, produire une rampe avec une source de courant, et connaître les défauts des vrais condensateurs.",
@@ -261,7 +261,7 @@ export const CONDENSATEURS: Lecon[] = [
         "C'est impossible",
       ], 1, "D'où l'habitude de stocker les gros condensateurs avec un fil de court-circuit entre leurs bornes."),
       radio("Module « Liaison RC » de ta radio", [
-        "Tu as les outils pour les deux pièces RC du poste : le **condensateur de liaison** qui transmet le son à l'ampli sans son continu, et le **RC du détecteur** qui lisse l'enveloppe du signal AM (section 8).",
+        "Tu as les outils pour les deux pièces RC du poste : le **condensateur de liaison** qui transmet le son à l'ampli sans son continu, et le **RC du détecteur** qui lisse l'enveloppe du signal AM (section 9).",
         "Pour le détecteur, τ doit être assez grand pour ignorer la porteuse, assez petit pour suivre le son : une affaire d'ordre de grandeur que tu maîtrises désormais.",
       ]),
       bilan(

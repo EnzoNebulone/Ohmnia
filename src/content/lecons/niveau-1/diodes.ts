@@ -1,9 +1,9 @@
-/** Section 6 · Diodes : l'alimentation secteur, la référence zener et le détecteur de la radio. */
+/** Section 6 · Diodes et alimentation (avec la leçon 6A sur le transformateur), plus la leçon 7C : couper une bobine. */
 import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
 
 export const DIODES: Lecon[] = [
   {
-    ref: "6A",
+    ref: "6B",
     section: 6,
     title: "La diode, clapet anti-retour",
     minutes: 12,
@@ -48,7 +48,7 @@ export const DIODES: Lecon[] = [
     ],
   },
   {
-    ref: "6B",
+    ref: "6C",
     section: 6,
     title: "Redresser et lisser",
     minutes: 14,
@@ -68,7 +68,7 @@ export const DIODES: Lecon[] = [
         "La sortie présente alors une petite **ondulation** en dents de scie. En pratique, on vise une ondulation de quelques pour cent de la tension continue.",
       ], { schema: "lissage" }),
       exemple("Estimer l'ondulation", "Comment trouver l'ondulation crête à crête ΔU pour un courant de charge I ?", [
-        "Entre deux recharges, le condensateur fournit seul le courant I. Sa tension baisse à la vitesse I/C (on l'a vu en section 4).",
+        "Entre deux recharges, le condensateur fournit seul le courant I. Sa tension baisse à la vitesse I/C (on l'a vu en section 5).",
         "En double alternance sur le secteur 50 Hz, les recharges reviennent toutes les **10 ms** (100 fois par seconde). En simple alternance, toutes les 20 ms.",
         "Si l'ondulation est petite, le condensateur se vide pendant presque toute cette durée : **ΔU ≈ I / (f_recharge × C)**.",
         "Cette estimation est un peu pessimiste, ce qui joue en faveur de la sécurité.",
@@ -99,7 +99,7 @@ export const DIODES: Lecon[] = [
     ],
   },
   {
-    ref: "6C",
+    ref: "6D",
     section: 6,
     title: "Ponts, doubleurs et régulateurs",
     minutes: 12,
@@ -145,7 +145,7 @@ export const DIODES: Lecon[] = [
     ],
   },
   {
-    ref: "6D",
+    ref: "6E",
     section: 6,
     title: "La zener et la résistance dynamique",
     minutes: 13,
@@ -188,7 +188,7 @@ export const DIODES: Lecon[] = [
     ],
   },
   {
-    ref: "6E",
+    ref: "6F",
     section: 6,
     title: "La diode au service du signal",
     minutes: 14,
@@ -229,7 +229,7 @@ export const DIODES: Lecon[] = [
         "La tension directe baisse d'environ 2 mV par degré : 50 °C × 2 mV = 0,1 V de moins. On s'en sert comme thermomètre."),
       radio("Module « Détecteur »", [
         "La diode de ta radio est un **détecteur d'enveloppe** : elle garde les alternances d'un côté, le condensateur suit les crêtes, et il reste le son.",
-        "Ce module et l'alimentation forment le module de la section 6. Le choix exact de R et C viendra en section 8, quand tu connaîtras la porteuse.",
+        "Ce module et l'alimentation forment le module de la section 6. Le choix exact de R et C viendra en section 9, quand tu connaîtras la porteuse.",
       ]),
       bilan(
         "**OU à diodes** : la plus haute source alimente ; la radio passe du secteur à la pile sans coupure.",
@@ -240,8 +240,8 @@ export const DIODES: Lecon[] = [
     ],
   },
   {
-    ref: "6F",
-    section: 6,
+    ref: "7C",
+    section: 7,
     title: "Couper une bobine sans étincelle",
     minutes: 11,
     goal: "Comprendre la surtension à l'ouverture d'une bobine et la neutraliser avec une diode de roue libre, une résistance ou un réseau RC.",

@@ -188,7 +188,7 @@ export const CIRCUITS: Lecon[] = [
         "Le calcul du voyant donne 1,6 kΩ, mais le tiroir du club ne contient que la série E12. On **compose** la valeur.",
         "En **série**, on part de la valeur juste en dessous et on comble l'écart avec une petite résistance : 1,5 kΩ + 100 Ω.",
         "En **parallèle**, on part de la valeur juste au-dessus et on la « rabote » : la résistance ajoutée détourne une petite part du courant. Plus elle est grande, plus la correction est faible.",
-        "Si le réglage doit se faire sur place, on passe à un **ajustable** (section 9).",
+        "Si le réglage doit se faire sur place, on passe à un **ajustable** (section 3).",
       ]),
       labo("Rabote une 10 kΩ", "assoc", "Mets en **parallèle** sur une 10 kΩ une résistance qui ramène l'ensemble entre **9,85 et 9,95 kΩ**.", {
         but: "trim",
@@ -241,7 +241,7 @@ export const CIRCUITS: Lecon[] = [
       notion("Pourquoi les lignes électriques sont à haute tension", [
         "Une ligne de transport a une résistance. Les pertes y valent **R × I²** : elles grimpent comme le **carré** du courant.",
         "Pour transporter une puissance donnée, multiplier la tension par 100 divise le courant par 100… et les pertes par **10 000**.",
-        "C'est pourquoi le réseau transporte l'énergie à des centaines de milliers de volts, et ne redescend à 230 V qu'à proximité des maisons, grâce aux transformateurs (section 5).",
+        "C'est pourquoi le réseau transporte l'énergie à des centaines de milliers de volts, et ne redescend à 230 V qu'à proximité des maisons, grâce aux transformateurs (section 6).",
       ]),
       qcm("On transporte la même puissance sous une tension 10 fois plus haute. Les pertes dans la ligne sont :", [
         "10 fois plus grandes", "Inchangées", "10 fois plus petites", "100 fois plus petites",

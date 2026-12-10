@@ -138,7 +138,7 @@ export const BOSS_1: BossContent[] = [
   },
   // ——— 1.3 Signaux ———
   {
-    level: 1, chapter: 3, name: "L'Oscillateur fou", pitch: "Crête, efficace, décibels, décalage : il change de forme à chaque seconde et attend qu'on le dompte.",
+    level: 1, chapter: 4, name: "L'Oscillateur fou", pitch: "Crête, efficace, décibels, décalage : il change de forme à chaque seconde et attend qu'on le dompte.",
     quiz: [
       { question: "Une impulsion de 2 µs revient toutes les 100 µs. Rapport cyclique ?", options: ["2 %", "20 %", "50 %", "0,2 %"], answer: 0, explain: "Rapport cyclique = durée haute / période = 2 / 100 = 2 %." },
       { question: "Une sortie logique 3,3 V attaque une entrée alimentée en 5 V qui exige au moins 3,5 V pour lire un « 1 ». Résultat ?", options: ["Le « 1 » n'est pas garanti : il faut adapter les niveaux", "Tout va bien, 3,3 V est un « 1 » partout", "L'entrée lit un « 0 » franc", "La sortie 3,3 V est détruite"], answer: 0, explain: "3,3 V reste sous le seuil haut garanti de 3,5 V : zone indéterminée. On passe par un adaptateur de niveaux." },
@@ -156,7 +156,7 @@ export const BOSS_1: BossContent[] = [
       { question: "Le GBF (50 Ω interne) affiche 1 V crête « à vide ». Chargé par 50 Ω, la crête devient :", options: ["0,5 V", "1 V", "2 V", "0,25 V"], answer: 0, explain: "Pont 50 Ω / 50 Ω : la moitié de la tension à vide." },
     ],
     mission: {
-      id: "boss-1-3-m", level: 1, title: "Le triangle derrière l'atténuateur", client: "L'Oscillateur fou", difficulty: "difficile", chapitre: 3,
+      id: "boss-1-3-m", level: 1, title: "Le triangle derrière l'atténuateur", client: "L'Oscillateur fou", difficulty: "difficile", chapitre: 4,
       brief: (v) => `Un module de 100 kΩ doit recevoir un triangle qui va de ${fV(v.p!.lo)} à ${fV(v.p!.hi)}, à ${formatHz(v.p!.f)}. Mais il est branché derrière un atténuateur de deux résistances que tu dois poser : règle le générateur en conséquence.`,
       specs: (v) => [`Sur le module : triangle de ${fV(v.p!.lo)} à ${fV(v.p!.hi)} (à 0,15 V près), à ${formatHz(v.p!.f)}.`, "Deux résistances en pont entre le générateur et le module : la crête du générateur doit dépasser de 80 % celle du module.", "Voie 1 de l'oscilloscope aux bornes du module."],
       palette: { gbf: true, oscillo: 1, charge: true, resistances: 2 }, need: { gbf: 1, oscillo: 1, charge: 1 }, minR: 2,
@@ -177,7 +177,7 @@ export const BOSS_1: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-1-3-e", level: 1, difficulty: "difficile", chapitre: 3,
+      id: "boss-1-3-e", level: 1, difficulty: "difficile", chapitre: 4,
       title: "Moins 6 dB, pas un de plus", client: "L'Oscillateur fou",
       brief: "Le GBF sort un sinus de 4 V crête à 1 kHz. Construis un atténuateur de −6 dB : l'oscilloscope, branché sur sa sortie, doit montrer 3,8 à 4,2 V crête à crête. La résistance totale du pont doit dépasser 1 kΩ.",
       tips: [],
@@ -202,7 +202,7 @@ export const BOSS_1: BossContent[] = [
   },
   // ——— 1.4 Condensateurs ———
   {
-    level: 1, chapter: 4, name: "La Charge lente", pitch: "Elle compte en constantes de temps et en logarithmes. Une milliseconde de trop et elle te rattrape.",
+    level: 1, chapter: 5, name: "La Charge lente", pitch: "Elle compte en constantes de temps et en logarithmes. Une milliseconde de trop et elle te rattrape.",
     quiz: [
       { question: "Un courant constant de 1 mA charge un condensateur de 1 µF. Pente de la rampe ?", options: ["1 V par milliseconde", "1 V par seconde", "1 mV par milliseconde", "1 000 V par milliseconde"], answer: 0, explain: "dV/dt = I / C = 0,001 / 0,000001 = 1 000 V/s, soit 1 V/ms. Une source de courant fait une rampe bien droite." },
       { question: "Pourquoi ajoute-t-on un 100 nF céramique à côté d'un gros électrolytique de 1 000 µF ?", options: ["L'électrolytique a trop d'inductance et de résistance série aux hautes fréquences", "Pour augmenter la capacité totale", "Pour protéger l'électrolytique d'une inversion", "Pour qu'il se décharge plus vite"], answer: 0, explain: "Un condensateur réel a une résistance (ESR) et une inductance (ESL) série. Le petit céramique reste efficace là où le gros chimique ne l'est plus." },
@@ -219,7 +219,7 @@ export const BOSS_1: BossContent[] = [
       { question: "Combien de constantes de temps pour être à moins de 1 % de la tension finale ?", options: ["Environ 4,6", "3", "1", "10"], answer: 0, explain: "e^(−n) = 0,01 donne n = ln(100) ≈ 4,6." },
     ],
     mission: {
-      id: "boss-1-4-m", level: 1, title: "Le seuil à l'heure pile", client: "La Charge lente", difficulty: "difficile", chapitre: 4,
+      id: "boss-1-4-m", level: 1, title: "Le seuil à l'heure pile", client: "La Charge lente", difficulty: "difficile", chapitre: 5,
       brief: (v) => `Un condensateur se charge par une résistance sur la pile de ${v.volts} V. À l'instant ${fs(v.p!.t)} exactement, sa tension doit valoir ${fV(v.p!.u)}. La pile ne fournit jamais plus de ${v.total} mA.`,
       specs: (v) => [`À t = ${fs(v.p!.t)}, la tension du condensateur vaut ${fV(v.p!.u)} à 5 % près.`, `Courant maximal de la pile : ${v.total} mA.`, "Voie 1 de l'oscilloscope aux bornes du condensateur. U(t) = U × (1 − e^(−t / RC))."],
       palette: { condensateur: 1, oscillo: 1, resistances: 1 }, need: { condensateur: 1, oscillo: 1 }, minR: 1,
@@ -239,7 +239,7 @@ export const BOSS_1: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-1-4-e", level: 1, difficulty: "difficile", chapitre: 4,
+      id: "boss-1-4-e", level: 1, difficulty: "difficile", chapitre: 5,
       title: "Lisser une MLI", client: "La Charge lente",
       brief: "Le GBF sort des créneaux de 0 à 9 V à 50 Hz (une MLI à 50 %). Transforme-les en tension continue avec une cellule RC : à l'oscilloscope, sur le condensateur, une moyenne entre 4 et 5 V et moins de 1 V d'ondulation crête à crête.",
       tips: [],
@@ -265,7 +265,7 @@ export const BOSS_1: BossContent[] = [
   },
   // ——— 1.5 Inductances et transformateurs ———
   {
-    level: 1, chapter: 5, name: "Le Bobineur", pitch: "Il stocke l'énergie dans un champ et la recrache à la coupure. Sa constante, c'est L sur R.",
+    level: 1, chapter: 7, name: "Le Bobineur", pitch: "Il stocke l'énergie dans un champ et la recrache à la coupure. Sa constante, c'est L sur R.",
     quiz: [
       { question: "On veut voir un haut-parleur de 8 Ω comme une charge de 800 Ω. Rapport de spires du transformateur ?", options: ["10:1", "100:1", "3,16:1", "8:1"], answer: 0, explain: "L'impédance se transforme comme n² : 800 / 8 = 100, donc n = √100 = 10." },
       { question: "Une bobine de 100 mH et une résistance totale de 100 Ω. Constante de temps ?", options: ["1 ms", "10 s", "0,1 ms", "10 ms"], answer: 0, explain: "τ = L / R = 0,1 / 100 = 1 ms." },
@@ -281,7 +281,7 @@ export const BOSS_1: BossContent[] = [
       { question: "Deux bobines de 10 mH en série (sans couplage) font :", options: ["20 mH", "5 mH", "10 mH", "100 mH"], answer: 0, explain: "Comme des résistances : en série, les inductances s'ajoutent." },
     ],
     mission: {
-      id: "boss-1-5-m", level: 1, title: "Régler L sur R", client: "Le Bobineur", difficulty: "difficile", chapitre: 5,
+      id: "boss-1-5-m", level: 1, title: "Régler L sur R", client: "Le Bobineur", difficulty: "difficile", chapitre: 7,
       brief: (v) => `Une bobine en série avec une résistance, sur la pile de ${v.volts} V. Le courant doit s'établir avec une constante de temps de ${fs(v.p!.tau)}, et se stabiliser entre ${v.p!.imin} et ${v.p!.imax} mA. Attention : le fil de la bobine fait déjà 50 Ω.`,
       specs: (v) => [`τ = L / (R + 50 Ω) = ${fs(v.p!.tau)} à 10 % près (63 % du courant final).`, `Courant final entre ${v.p!.imin} et ${v.p!.imax} mA.`, "Une bobine, une résistance."],
       palette: { bobine: 1, resistances: 1, watts: true }, need: { bobine: 1 }, minR: 1,
@@ -302,7 +302,7 @@ export const BOSS_1: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-1-5-e", level: 1, difficulty: "difficile", chapitre: 5,
+      id: "boss-1-5-e", level: 1, difficulty: "difficile", chapitre: 7,
       title: "Le transfo sous charge", client: "Le Bobineur",
       brief: "Les rails sont alimentés par le secondaire d'un petit transformateur 12 V~ (17 V crête) au fil très fin : 220 Ω de résistance de bobinage. Charge-le le plus possible (la plus petite résistance du bac) sans que la crête ne tombe sous 15 V. Vérifie à l'oscilloscope.",
       tips: [],
@@ -330,7 +330,7 @@ export const BOSS_1: BossContent[] = [
   {
     level: 1, chapter: 6, name: "Le Clapet", pitch: "Un sens pour passer, l'autre pour bloquer. Il écrête, il redresse, et il double les tensions quand on le croit perdu.",
     quiz: [
-      { question: "À quoi sert un réseau RC « snubber » aux bornes d'un contact qui coupe une bobine ?", options: ["Absorber la surtension et limiter l'arc du contact", "Accélérer la coupure du courant", "Filtrer le 50 Hz du secteur", "Mesurer le courant de la bobine"], answer: 0, explain: "À l'ouverture, la bobine veut garder son courant : le RC lui offre un chemin, la surtension reste raisonnable et le contact ne crame pas." },
+      { question: "Un régulateur 9 V demande au moins 2 V de marge. L'alimentation brute ondule de 0,8 V crête à crête. Le creux de l'ondulation doit rester au-dessus de :", options: ["11 V", "9,8 V", "9 V", "11,8 V"], answer: 0, explain: "Le régulateur doit tenir au point le plus bas : 9 + 2 = 11 V au creux, donc une crête vers 11,8 V." },
       { question: "Une pile de 9 V et un bloc de 12 V alimentent la même charge, chacun par sa propre diode (OU à diodes). Qui débite ?", options: ["Le bloc 12 V seul : la diode de la pile est bloquée", "Les deux, à parts égales", "La pile seule", "Aucun : les diodes s'opposent"], answer: 0, explain: "La charge monte à 12 − 0,6 ≈ 11,4 V : la cathode de la diode de la pile est plus haute que son anode, elle est bloquée. Débranche le bloc, la pile prend le relais sans coupure." },
       { question: "Redressement double alternance d'un 12 V~ par pont de diodes (2 × 0,7 V). Crête en sortie ?", options: ["15,6 V", "17 V", "16,3 V", "12 V"], answer: 0, explain: "17 V crête moins deux chutes de diode : 17 − 1,4 = 15,6 V." },
       { question: "Ondulation d'un redresseur double alternance (50 Hz), 100 mA, 2 200 µF ?", options: ["≈ 0,45 V", "≈ 0,9 V", "≈ 4,5 V", "≈ 45 mV"], answer: 0, explain: "ΔU ≈ I / (f_ond × C) = 0,1 / (100 × 0,0022) ≈ 0,45 V (f_ond = 100 Hz)." },
@@ -394,7 +394,7 @@ export const BOSS_1: BossContent[] = [
   },
   // ——— 1.7 Impédance et réactance ———
   {
-    level: 1, chapter: 7, name: "La Réactance", pitch: "Sa résistance change avec la fréquence. Elle ne laisse passer qu'une bande étroite, et seulement à ceux qui calculent.",
+    level: 1, chapter: 8, name: "La Réactance", pitch: "Sa résistance change avec la fréquence. Elle ne laisse passer qu'une bande étroite, et seulement à ceux qui calculent.",
     quiz: [
       { question: "Un condensateur parfait sous tension sinusoïdale consomme, en moyenne :", options: ["0 W : il rend à chaque demi-période ce qu'il a pris", "U × I", "U² / Xc", "La moitié de U × I"], answer: 0, explain: "Courant et tension sont déphasés de 90° : la puissance active vaut U × I × cos 90° = 0. On parle de puissance réactive." },
       { question: "Charge sur 230 V qui tire 2 A, avec un déphasage de 60°. Puissance réellement consommée ?", options: ["230 W", "460 W", "398 W", "0 W"], answer: 0, explain: "P = U × I × cos φ = 230 × 2 × 0,5 = 230 W. Les 460 VA restants ne sont qu'apparents." },
@@ -413,7 +413,7 @@ export const BOSS_1: BossContent[] = [
       { question: "La réactance d'un condensateur quand la fréquence double :", options: ["Est divisée par 2", "Double", "Ne change pas", "Est divisée par 4"], answer: 0, explain: "Xc = 1 / (2π f C) : inversement proportionnelle à f." },
     ],
     mission: {
-      id: "boss-1-7-m", level: 1, title: "Le passe-bande à deux cellules", client: "La Réactance", difficulty: "difficile", chapitre: 7,
+      id: "boss-1-7-m", level: 1, title: "Le passe-bande à deux cellules", client: "La Réactance", difficulty: "difficile", chapitre: 8,
       brief: (v) => `Ne laisse passer que ce qui est autour de ${formatHz(v.p!.f)} : une cellule passe-haut suivie d'une cellule passe-bas. Au centre, il doit passer au moins 38 % du signal, ce qui est impossible si la seconde cellule charge la première.`,
       specs: (v) => [`À ${formatHz(v.p!.f)} : au moins 38 % du signal passe.`, `À ${formatHz(v.p!.f / 20)} et à ${formatHz(v.p!.f * 20)} : au plus 10 %.`, "Voie 1 de l'oscilloscope sur la sortie (le condensateur de la cellule passe-bas)."],
       palette: { secteur: (v) => ({ label: "Source audio", wave: { shape: "sine", peak: 1, freq: v.p!.f } }), condensateur: 2, oscillo: 1, resistances: 2 },
@@ -433,7 +433,7 @@ export const BOSS_1: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-1-7-e", level: 1, difficulty: "difficile", chapitre: 7,
+      id: "boss-1-7-e", level: 1, difficulty: "difficile", chapitre: 8,
       title: "Moins 3 dB à 1 kHz", client: "La Réactance",
       brief: "Avec un condensateur de 100 nF et une résistance, fabrique un passe-bas dont la coupure tombe sur le 1 kHz du GBF : à l'oscilloscope, le condensateur doit montrer 6,7 à 7,5 V crête à crête pour 10 V à l'entrée.",
       tips: [],
@@ -459,7 +459,7 @@ export const BOSS_1: BossContent[] = [
   },
   // ——— 1.8 Radio AM ———
   {
-    level: 1, chapter: 8, name: "La Porteuse", pitch: "Elle cache une voix dans 20 000 oscillations par seconde. Pour l'entendre, il faut l'éplucher sans l'abîmer.",
+    level: 1, chapter: 9, name: "La Porteuse", pitch: "Elle cache une voix dans 20 000 oscillations par seconde. Pour l'entendre, il faut l'éplucher sans l'abîmer.",
     quiz: [
       { question: "Tu remplaces la self d'accord par une self de quatre fois plus d'inductance, sans toucher au condensateur. La fréquence d'accord :", options: ["Est divisée par 2", "Est divisée par 4", "Double", "Ne change pas"], answer: 0, explain: "f = 1 / (2π √(LC)) : L multipliée par 4, √L multipliée par 2, donc f divisée par 2." },
       { question: "Une porteuse de 1 MHz modulée par un son de 5 kHz occupe une bande de :", options: ["10 kHz", "5 kHz", "1 MHz", "2 MHz"], answer: 0, explain: "Deux bandes latérales, de 995 à 1 005 kHz : 10 kHz de large." },
@@ -475,7 +475,7 @@ export const BOSS_1: BossContent[] = [
       { question: "Un émetteur AM double sa puissance de porteuse. La tension reçue augmente de :", options: ["√2 (+3 dB)", "×2", "×4", "Rien"], answer: 0, explain: "La puissance va comme le carré de la tension : ×2 en puissance donne ×1,41 en tension." },
     ],
     mission: {
-      id: "boss-1-8-m", level: 1, title: "Du signal d'antenne au son", client: "La Porteuse", difficulty: "difficile", chapitre: 8,
+      id: "boss-1-8-m", level: 1, title: "Du signal d'antenne au son", client: "La Porteuse", difficulty: "difficile", chapitre: 9,
       brief: (v) => `Une porteuse de 20 kHz (3 V crête) transporte un son de 500 Hz, modulé à ${Math.round((v.p?.depth ?? 0.5) * 100)} %. Récupère le son, centré sur 0 V : détecteur à diode, puis condensateur de liaison et résistance de sortie.`,
       specs: (v) => [`Sortie centrée : moyenne entre −0,3 et +0,3 V.`, `Amplitude du son : ${fV(6 * (v.p?.depth ?? 0.5), 1)} crête à crête, à 30 % près.`, "Fréquence de sortie : 500 Hz, pas 20 kHz.", "Voie 1 de l'oscilloscope aux bornes de la résistance de sortie."],
       palette: { secteur: (v) => ({ label: "Antenne accordée", wave: { shape: "sine", peak: 3, freq: 20000, am: { freq: 500, depth: v.p?.depth ?? 0.5 } } }), diode: 1, condensateur: 2, oscillo: 1, resistances: 2 },
@@ -499,7 +499,7 @@ export const BOSS_1: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-1-8-e", level: 1, difficulty: "difficile", chapitre: 8,
+      id: "boss-1-8-e", level: 1, difficulty: "difficile", chapitre: 9,
       title: "Le détecteur d'enveloppe", client: "La Porteuse",
       brief: "Le GBF joue la porteuse : 5 V crête à 10 kHz. Monte un détecteur crête (diode, condensateur, résistance) qui donne au moins 3,8 V de moyenne avec moins de 0,6 V d'ondulation, mais assez vif pour suivre un son de 500 Hz : R × C ne doit pas dépasser 1,2 ms.",
       tips: [],
@@ -525,7 +525,7 @@ export const BOSS_1: BossContent[] = [
   },
   // ——— 1.9 La façade : interrupteurs, relais, voyants, composants variables ———
   {
-    level: 1, chapter: 9, name: "Le Commutateur", pitch: "Il garde la façade de ta radio : contacts, relais, voyants et réglages. Une erreur de logique, et la radio reste muette.",
+    level: 1, chapter: 3, name: "Le Commutateur", pitch: "Il garde la façade de ta radio : contacts, relais, voyants et réglages. Une erreur de logique, et la radio reste muette.",
     quiz: [
       { question: "Pourquoi les connecteurs d'alimentation sont-ils détrompés ?", options: ["Pour qu'on ne puisse pas les brancher à l'envers", "Pour tenir plus de courant", "Pour réduire les parasites", "Pour être moins chers"], answer: 0, explain: "Un détrompeur rend l'inversion de polarité mécaniquement impossible : c'est la protection la moins chère qui soit." },
       { question: "Un potentiomètre monté en résistance variable limite une LED. Curseur en butée, il tombe à 0 Ω. Que faut-il prévoir ?", options: ["Une résistance fixe en série, qui limite le courant même à 0 Ω", "Rien, un potentiomètre ne descend jamais à 0 Ω", "Une diode en parallèle", "Un condensateur sur le curseur"], answer: 0, explain: "En butée, il ne reste que la LED sur la pile : elle grille. Une résistance fixe en série garde un minimum de protection." },
@@ -543,7 +543,7 @@ export const BOSS_1: BossContent[] = [
       { question: "Un autotransformateur variable (Variac) en sortie :", options: ["N'est pas isolé du secteur", "Est isolé comme un transfo", "Donne du continu", "Ne dépasse jamais 50 V"], answer: 0, explain: "Un seul enroulement : la sortie reste reliée au secteur." },
     ],
     mission: {
-      id: "boss-1-9-m", level: 1, title: "L'interrupteur général de la façade", client: "Le Commutateur", difficulty: "difficile", chapitre: 9,
+      id: "boss-1-9-m", level: 1, title: "L'interrupteur général de la façade", client: "Le Commutateur", difficulty: "difficile", chapitre: 3,
       brief: (v) => `La façade de ta radio, sur ${v.volts} V : un interrupteur général S, un témoin vert « sous tension », et la lampe de cadran commandée en va-et-vient depuis deux inverseurs K1 et K2. Interrupteur général ouvert, tout est éteint, quelle que soit la position des inverseurs.`,
       specs: (v) => ["S ouvert : lampe et témoin éteints.", "S fermé : le témoin vert est allumé, et K1 ou K2 change toujours l'état de la lampe.", `Témoin entre ${v.min} et ${v.max} mA.`],
       palette: { lampe: 1, led: ["vert"], inter: 1, inverseur: 2, resistances: 2 }, need: { lampe: 1, "led:vert": 1, inter: 1, inverseur: 2 }, range: true,
@@ -552,7 +552,7 @@ export const BOSS_1: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-1-9-e", level: 1, difficulty: "difficile", chapitre: 9,
+      id: "boss-1-9-e", level: 1, difficulty: "difficile", chapitre: 3,
       title: "Deux voyants au même courant", client: "Le Commutateur",
       brief: "La façade a deux voyants en parallèle sur la pile 9 V : un rouge « marche » et un bleu « cadran ». Ils doivent briller pareil : chacun entre 4,3 et 5,5 mA, avec sa propre résistance. Prouve ensuite au voltmètre que la LED bleue a bien sa tension de seuil (2,8 à 3,3 V).",
       tips: [],

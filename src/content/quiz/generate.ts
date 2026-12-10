@@ -2,7 +2,7 @@
  * Questions de calcul générées à la volée : les valeurs changent à chaque essai,
  * il faut refaire le calcul plutôt que de se souvenir de la réponse.
  */
-import { OLD_TO_SECTION, type QuizQuestion } from "../niveau-1/cours";
+import { OLD_TO_SECTION, SECTION_V44, type QuizQuestion } from "../niveau-1/cours";
 
 type Rnd = () => number;
 type Gen = (rnd: Rnd) => QuizQuestion;
@@ -303,7 +303,7 @@ const RAW: Record<number, Record<number, Gen[]>> = {
 function bySection(gens: Record<number, Gen[]>): Record<number, Gen[]> {
   const out: Record<number, Gen[]> = {};
   for (const [old, list] of Object.entries(gens)) {
-    const sec = OLD_TO_SECTION[Number(old)];
+    const sec = SECTION_V44[OLD_TO_SECTION[Number(old)]];
     (out[sec] ??= []).push(...list.map((g): Gen => (r) => ({ ...g(r), chapitre: sec })));
   }
   return out;

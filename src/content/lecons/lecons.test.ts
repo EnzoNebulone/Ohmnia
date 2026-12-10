@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LECONS_1, LECONS_1_V42 } from "./niveau-1";
+import { LECONS_1, LECONS_1_V42, LECONS_1_V43 } from "./niveau-1";
 import { RADIO_MODULES } from "./niveau-1/radio";
 import { etoiles, juste, parseValeur } from "./types";
 import { SCHEMA_IDS } from "@/components/schemas";
@@ -47,9 +47,13 @@ describe("leçons interactives du niveau 1", () => {
   it("chaque ancienne leçon pointe vers des leçons qui existent", () => {
     const refs = new Set(LECONS_1.map((l) => l.ref));
     expect(LECONS_1_V42).toHaveLength(44);
-    for (const o of LECONS_1_V42) for (const v of o.vers) expect(refs, o.ref).toContain(v);
-    // Chaque nouvelle leçon reprend au moins une ancienne.
-    expect(new Set(LECONS_1_V42.flatMap((o) => o.vers))).toEqual(refs);
+    // v4.42 → v4.43 → v4.44 : chaque repère d'avant a un et un seul successeur, et réciproquement.
+    const v44 = new Map(LECONS_1_V43);
+    expect(LECONS_1_V43).toHaveLength(LECONS_1.length);
+    expect(new Set(LECONS_1_V43.map(([, n]) => n))).toEqual(refs);
+    for (const o of LECONS_1_V42) for (const v of o.vers) expect(refs, o.ref).toContain(v44.get(v));
+    // Chaque leçon reprend au moins une leçon de la v4.2.
+    expect(new Set(LECONS_1_V42.flatMap((o) => o.vers).map((v) => v44.get(v)))).toEqual(refs);
   });
 
   it("aucune mention d'un livre ni de ses exercices dans les leçons", () => {

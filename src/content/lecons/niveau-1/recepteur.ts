@@ -1,12 +1,12 @@
-/** Section 8 · Le récepteur AM : la modulation, l'accord, la détection et l'écoute. */
+/** Section 9 · Le récepteur AM : la modulation, l'accord, la détection et l'écoute. */
 import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
 
 const TAU = 2 * Math.PI;
 
 export const RECEPTEUR: Lecon[] = [
   {
-    ref: "8A",
-    section: 8,
+    ref: "9A",
+    section: 9,
     title: "Ce qu'émet une station AM",
     minutes: 12,
     goal: "Comprendre la modulation d'amplitude : la porteuse, l'enveloppe, le taux de modulation et la place qu'occupe une station dans la bande.",
@@ -48,8 +48,8 @@ export const RECEPTEUR: Lecon[] = [
     ],
   },
   {
-    ref: "8B",
-    section: 8,
+    ref: "9B",
+    section: 9,
     title: "Accorder le poste",
     minutes: 13,
     goal: "Choisir les valeurs du circuit d'accord pour couvrir la bande AM, et accorder la radio sur une station donnée.",
@@ -91,8 +91,8 @@ export const RECEPTEUR: Lecon[] = [
     ],
   },
   {
-    ref: "8C",
-    section: 8,
+    ref: "9C",
+    section: 9,
     title: "Détecter, écouter… sans toucher",
     minutes: 15,
     goal: "Extraire le son avec une diode et un RC bien dimensionné, l'envoyer vers l'écouteur ou l'ampli, et comprendre pourquoi une main ou un couvercle désaccordent le poste.",
@@ -118,7 +118,7 @@ export const RECEPTEUR: Lecon[] = [
       ], 1, "τ dépasse largement la période des aigus : le condensateur n'a pas le temps de redescendre."),
       notion("L'écoute", [
         "Le poste le plus simple attaque directement un **écouteur à haute impédance** (cristal, plusieurs kΩ) : il ne charge presque pas le détecteur et se contente des microwatts reçus.",
-        "Un écouteur moderne de 32 Ω chargerait trop le détecteur : il faut un **transformateur** d'adaptation (section 5) ou un **ampli**.",
+        "Un écouteur moderne de 32 Ω chargerait trop le détecteur : il faut un **transformateur** d'adaptation (section 6) ou un **ampli**.",
         "Dans ta radio, un condensateur de **liaison** envoie le son vers le potentiomètre de volume puis l'ampli, en bloquant le continu laissé par la détection.",
       ]),
       notion("La main qui désaccorde", [
@@ -135,7 +135,7 @@ export const RECEPTEUR: Lecon[] = [
         "Un cadran gradué boîtier ouvert sera donc faux une fois le boîtier refermé. On fait le réglage final **dans la configuration d'usage**, couvercle en place, avec un tournevis isolé passé par un trou.",
       ]),
       radio("Ta radio reçoit !", [
-        "Accord, détection, liaison, volume : le récepteur complet est installé. Il te reste la façade (section 9) et le contrôle final (section 10).",
+        "Accord, détection, liaison, volume : le récepteur complet est installé. Il te reste le contrôle final et le dépannage (section 10).",
       ]),
       bilan(
         "La **diode** garde une moitié ; le **RC** suit l'enveloppe et gomme la porteuse.",

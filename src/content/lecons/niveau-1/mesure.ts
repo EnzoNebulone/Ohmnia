@@ -1,12 +1,12 @@
-/** Section 10 · Mesurer et dépanner : les appareils qui perturbent, la sonde ×10, et la révision par la panne. */
+/** Mesure : le multimètre (leçon 4E, section 4), puis section 10 · la sonde ×10 et le dépannage. */
 import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
 
 const TAU = 2 * Math.PI;
 
 export const MESURE: Lecon[] = [
   {
-    ref: "10A",
-    section: 10,
+    ref: "4E",
+    section: 4,
     title: "Le multimètre change ce qu'il mesure",
     minutes: 13,
     goal: "Savoir ce qu'un voltmètre et un ampèremètre ajoutent au circuit, estimer l'erreur qu'ils causent, et choisir le bon appareil.",
@@ -50,7 +50,7 @@ export const MESURE: Lecon[] = [
     ],
   },
   {
-    ref: "10B",
+    ref: "10A",
     section: 10,
     title: "La sonde ×10 et l'oscilloscope",
     minutes: 12,
@@ -91,7 +91,7 @@ export const MESURE: Lecon[] = [
     ],
   },
   {
-    ref: "10C",
+    ref: "10B",
     section: 10,
     title: "Dépanner la radio : cas d'atelier",
     minutes: 16,

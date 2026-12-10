@@ -1,10 +1,10 @@
-/** Section 9 · La façade : interrupteurs, relais, voyants, potentiomètres, connecteurs et marquages des composants. */
+/** Section 3 · La façade : interrupteurs, relais, voyants, potentiomètres, connecteurs et marquages des composants. */
 import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
 
 export const FACADE: Lecon[] = [
   {
-    ref: "9A",
-    section: 9,
+    ref: "3A",
+    section: 3,
     title: "Interrupteurs et relais",
     minutes: 13,
     goal: "Reconnaître les types d'interrupteurs, câbler une logique ET / OU avec des contacts, et savoir quand utiliser un relais.",
@@ -35,7 +35,7 @@ export const FACADE: Lecon[] = [
       labo("Commande depuis l'établi et la porte", "va-et-vient", "Allume et éteins la lampe depuis **chacun** des deux inverseurs.", { but: "deux" }),
       notion("Les relais", [
         "Un **relais** est un interrupteur actionné par un **électroaimant** : un petit courant dans la bobine ferme (ou ouvre) des contacts capables de commuter beaucoup plus, et parfaitement **isolés** de la commande.",
-        "Sa bobine est une inductance : elle a besoin d'une **diode de roue libre** (section 6). On trouve aussi des **relais statiques** (sans pièce mobile), silencieux et rapides, mais avec une petite chute de tension et une fuite.",
+        "Sa bobine est une inductance : elle a besoin d'une **diode de roue libre** (section 7). On trouve aussi des **relais statiques** (sans pièce mobile), silencieux et rapides, mais avec une petite chute de tension et une fuite.",
       ]),
       calcul("Un relais 5 V a une bobine de 125 Ω. Quel courant de commande demande-t-il ?", 0.04, "A",
         "I = U / R.",
@@ -52,8 +52,8 @@ export const FACADE: Lecon[] = [
     ],
   },
   {
-    ref: "9B",
-    section: 9,
+    ref: "3B",
+    section: 3,
     title: "Voyants, potentiomètres et connecteurs",
     minutes: 13,
     goal: "Calculer la résistance d'un voyant à LED, utiliser correctement potentiomètres et ajustables, et choisir un connecteur fiable.",
@@ -79,7 +79,7 @@ export const FACADE: Lecon[] = [
       exemple("Volume : piste log ou linéaire ?", "Le club hésite entre un potentiomètre de volume linéaire (« B ») et logarithmique (« A »). Que donne chacun à mi-course ?", [
         "Linéaire, à mi-course : le curseur transmet **50 %** de la tension, soit −6 dB seulement. Presque toute la plage de volume utile se joue dans le premier quart de rotation.",
         "Logarithmique, à mi-course : environ **10 à 15 %** de la tension, soit −16 à −20 dB. La sensation de volume progresse régulièrement sur tout le tour.",
-        "L'oreille juge le volume en décibels (section 3) : pour un volume, on prend une piste **A**. Pour un réglage technique (seuil, étalonnage), une piste **B**.",
+        "L'oreille juge le volume en décibels (section 4) : pour un volume, on prend une piste **A**. Pour un réglage technique (seuil, étalonnage), une piste **B**.",
       ]),
       notion("Les connecteurs, maillons faibles", [
         "Les pannes les plus courantes ne viennent pas des composants, mais des **liaisons** : connecteurs mal sertis, oxydés, desserrés par les vibrations.",
@@ -100,8 +100,8 @@ export const FACADE: Lecon[] = [
     ],
   },
   {
-    ref: "9C",
-    section: 9,
+    ref: "3C",
+    section: 3,
     title: "Lire les marquages et les CMS",
     minutes: 12,
     goal: "Décoder les marquages des résistances, condensateurs et circuits intégrés sans tomber dans leurs pièges, et connaître les contraintes des composants montés en surface.",

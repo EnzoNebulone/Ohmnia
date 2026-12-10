@@ -555,7 +555,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "voyant-radio",
     difficulty: "facile",
-    chapitre: 9,
+    chapitre: 3,
     title: "Le voyant de ta radio",
     client: "Ta radio AM",
     brief: "La façade de ta radio reçoit son voyant de marche : une LED rouge sur la pile 9 V. Avec une LED actuelle, 2 à 10 mA suffisent pour un voyant ; ici, ménage la pile : entre 3 et 8 mA, pas plus.",
@@ -579,7 +579,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "gbf-oscillo",
     difficulty: "facile",
-    chapitre: 3,
+    chapitre: 4,
     title: "Premier signal à l'oscilloscope",
     client: "Le labo de physique",
     brief: "La pile est remplacée par un générateur basse fréquence : sinus, 5 V crête, 1 kHz. Charge-le avec une résistance d'au moins 1 kΩ entre les rails du haut, puis visualise la tension à l'oscilloscope.",
@@ -607,7 +607,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "led-clignote",
     difficulty: "moyen",
-    chapitre: 3,
+    chapitre: 4,
     title: "Une LED qui clignote au GBF",
     client: "Balise de chantier",
     brief: "Le GBF sort des créneaux de 0 à 9 V à 2 Hz. Branche une LED rouge et sa résistance pour qu'elle clignote, entre 5 et 20 mA quand elle est allumée.",
@@ -634,7 +634,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "condo-remanence",
     difficulty: "moyen",
-    chapitre: 4,
+    chapitre: 5,
     title: "La LED qui s'éteint doucement",
     client: "Veilleuse de couloir",
     brief: "Quand on coupe la pile, la veilleuse doit s'éteindre doucement au lieu de s'arrêter net. Ajoute un condensateur électrolytique de réserve entre les rails, à côté de la LED et de sa résistance.",
@@ -660,7 +660,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "rc-oscillo",
     difficulty: "difficile",
-    chapitre: 4,
+    chapitre: 5,
     title: "Voir la charge d'un condensateur",
     client: "Temporisation d'éclairage",
     brief: "Monte une résistance en série avec un condensateur entre T+ et T−, choisis-les pour une constante de temps entre 0,5 et 3 s, puis observe la courbe de charge à l'oscilloscope au moment où tu mets sous tension.",
@@ -717,7 +717,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "passe-bas-oscillo",
     difficulty: "difficile",
-    chapitre: 7,
+    chapitre: 8,
     title: "Adoucir des créneaux",
     client: "Studio de musique",
     brief: "Le GBF sort des créneaux de 0 à 10 V à 1 kHz. Avec une résistance et un condensateur, fais un filtre passe-bas : à l'écran, sur le condensateur, il doit rester entre 0,3 et 4 V crête à crête.",
@@ -744,7 +744,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "bobine-oscillo",
     difficulty: "moyen",
-    chapitre: 5,
+    chapitre: 7,
     title: "La bobine freine le courant",
     client: "Radio-club",
     brief: "Le GBF sort des créneaux de 0 à 10 V à 500 Hz. Mets la bobine de 100 mH en série avec une résistance, bobine côté T+, résistance côté T−. À l'oscilloscope, sur la résistance, le courant doit monter en douceur : constante de temps τ = L / R(total) entre 0,15 et 0,3 ms. Attention, R(total) compte aussi le fil de la bobine (200 Ω) et le GBF (50 Ω).",
@@ -776,7 +776,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "accord-etabli",
     difficulty: "difficile",
-    chapitre: 8,
+    chapitre: 9,
     title: "Accorder la radio sur l'établi",
     client: "Radio-club",
     brief: "Le GBF joue l'antenne : deux stations à la fois, Radio Labo à 2 kHz et Radio Ondine à 5 kHz (à l'échelle de l'établi). Monte le circuit d'accord : une résistance d'antenne depuis T+, puis la bobine de 100 mH et un condensateur en parallèle jusqu'à T−. Accorde-le sur Radio Labo : à l'oscilloscope, sur le circuit LC, elle doit sortir au moins 4 fois plus fort que Radio Ondine, avec 1 V crête à crête au moins.",
@@ -809,7 +809,7 @@ export const MONTAGES: Montage[] = [
   },
   // ——— v4.5 : montages qui équilibrent les sections ———
   {
-    id: "attenuateur-oscillo", difficulty: "moyen", chapitre: 3,
+    id: "attenuateur-oscillo", difficulty: "moyen", chapitre: 4,
     title: "Atténuer de 14 dB", client: "Radio-club",
     brief: "Le GBF sort un sinus de 10 V crête à crête à 1 kHz. Avec deux résistances, divise-le par 5 (−14 dB) : à l'oscilloscope, entre 1,9 et 2,2 V crête à crête. Le GBF ne doit pas débiter plus de 1 mA crête : la somme des deux résistances dépasse 5 kΩ.",
     tips: ["Vs / Ve = R2 / (R1 + R2) = 1/5 : R1 vaut quatre fois R2.", "−14 dB, c'est 20 × log(1/5).", "La sonde va sur le point milieu, la pince de masse sur T−."],
@@ -831,7 +831,7 @@ export const MONTAGES: Montage[] = [
     xpPerStar: 60,
   },
   {
-    id: "derivateur-oscillo", difficulty: "moyen", chapitre: 4,
+    id: "derivateur-oscillo", difficulty: "moyen", chapitre: 5,
     title: "Des créneaux aux pics", client: "Radio-club",
     brief: "Le GBF sort des créneaux de 0 à 10 V à 500 Hz. Monte un dérivateur RC : le condensateur en série depuis T+, la résistance vers T−. Sur la résistance, l'écran doit montrer un pic à chaque front, avec τ = RC entre 0,05 et 0,2 ms.",
     tips: ["Un dérivateur ne laisse passer que les variations : un pic positif au front montant, négatif au front descendant.", "τ doit être bien plus court que la demi-période (1 ms), sinon on revoit le créneau.", "Trop court, le pic devient trop fin pour l'écran."],
@@ -853,7 +853,7 @@ export const MONTAGES: Montage[] = [
     xpPerStar: 60,
   },
   {
-    id: "bobine-continu", difficulty: "facile", chapitre: 5,
+    id: "bobine-continu", difficulty: "facile", chapitre: 7,
     title: "Une bobine en continu", client: "Radio-club",
     brief: "En continu, une bobine n'est qu'un long fil. Mesure d'abord la résistance de la bobine de 100 mH à l'ohmmètre, hors tension. Puis monte-la en série avec une LED rouge et une résistance sur la pile 9 V : la LED doit passer entre 8 et 15 mA, en comptant le fil de la bobine.",
     tips: ["Le fil de la bobine fait environ 200 Ω : il compte dans la loi d'Ohm.", "I = (9 − 2) / (R + 200).", "Mesure la bobine seule, avant de la brancher, ou hors tension."],
@@ -874,7 +874,7 @@ export const MONTAGES: Montage[] = [
     xpPerStar: 40,
   },
   {
-    id: "bobine-filtre", difficulty: "difficile", chapitre: 5,
+    id: "bobine-filtre", difficulty: "difficile", chapitre: 7,
     title: "La bobine qui lisse", client: "Radio-club",
     brief: "Le GBF sort des créneaux de 0 à 10 V à 5 kHz. Bobine de 100 mH en série depuis T+, résistance vers T− : la bobine freine les variations et lisse le courant. Sur la résistance, l'ondulation doit tomber à 2 V crête à crête au plus, avec une moyenne d'au moins 2 V.",
     tips: ["τ = L / R(total) : plus τ est longue devant la demi-période (0,1 ms), plus c'est lisse.", "Mais la moyenne vaut 5 V × R / (R + 250 Ω) : une résistance trop faible ne laisse presque rien.", "Cherche le compromis."],
@@ -939,7 +939,7 @@ export const MONTAGES: Montage[] = [
     xpPerStar: 100,
   },
   {
-    id: "passe-haut-oscillo", difficulty: "moyen", chapitre: 7,
+    id: "passe-haut-oscillo", difficulty: "moyen", chapitre: 8,
     title: "Le condensateur de liaison", client: "Radio-club",
     brief: "Le préampli sort un sinus de 4 V crête à crête à 1 kHz, posé sur 5 V de continu. Le haut-parleur ne veut que l'alternatif. Un condensateur en série depuis T+, une résistance vers T− : à l'écran, la moyenne doit tomber sous 0,3 V et au moins 3,6 V crête à crête doivent passer.",
     tips: ["Le condensateur bloque le continu et laisse passer l'alternatif au-dessus de fc = 1 / (2π R C).", "Pour garder 90 % à 1 kHz, place fc vers 500 Hz ou plus bas.", "Un électrolytique se pose + côté T+ (c'est là que le continu est le plus haut)."],
@@ -960,7 +960,7 @@ export const MONTAGES: Montage[] = [
     xpPerStar: 60,
   },
   {
-    id: "coude-3db", difficulty: "difficile", chapitre: 7,
+    id: "coude-3db", difficulty: "difficile", chapitre: 8,
     title: "Trouver −3 dB", client: "Radio-club",
     brief: "Le GBF sort un sinus de 10 V crête à crête à 1 kHz. Monte un passe-bas RC dont la fréquence de coupure tombe sur 1 kHz : à l'écran, sur le condensateur, le signal doit valoir 70 % de l'entrée, entre 6,6 et 7,6 V crête à crête.",
     tips: ["À la coupure, il reste 1/√2 ≈ 0,707 de l'amplitude : −3 dB.", "fc = 1 / (2π R C) = 1 kHz, donc R C ≈ 0,16 ms.", "Plusieurs couples du bac conviennent, à toi d'en trouver un."],
@@ -980,7 +980,7 @@ export const MONTAGES: Montage[] = [
     xpPerStar: 100,
   },
   {
-    id: "detecteur-etabli", difficulty: "difficile", chapitre: 8,
+    id: "detecteur-etabli", difficulty: "difficile", chapitre: 9,
     title: "Le détecteur sur l'établi", client: "Radio-club",
     brief: "Le GBF joue une station déjà accordée : une porteuse à 5 kHz modulée par un son à 100 Hz. Monte le détecteur : la diode depuis T+, puis R et C en parallèle vers T−. Il doit suivre l'enveloppe sans garder la porteuse : τ = RC entre 0,4 et 2 ms, et une sortie d'au moins 1,5 V en moyenne.",
     tips: ["La diode garde les crêtes positives, le condensateur les retient, la résistance le vide.", "τ ≫ une période de porteuse (0,2 ms), τ ≪ une période du son (10 ms).", "Sonde sur la cathode de la diode."],
@@ -1025,7 +1025,7 @@ export const MONTAGES: Montage[] = [
     xpPerStar: 60,
   },
   {
-    id: "ldr-etabli", difficulty: "moyen", chapitre: 3,
+    id: "ldr-etabli", difficulty: "moyen", chapitre: 4,
     title: "Le capteur de lumière", client: "Radio-club",
     brief: "Une entrée logique veut un HAUT franc dans le noir (au moins 6 V) et un BAS franc à la lumière de l'atelier (3 V au plus). Monte un pont avec la photorésistance et une résistance du bac sur la pile 9 V, puis mesure la sortie (masse sur T−). Cache la LDR sous ta main pour essayer.",
     tips: ["La LDR fait environ 10 kΩ à la lumière de l'atelier, 250 kΩ sous ta main.", "Dans le noir, la sortie doit monter : la LDR va côté −.", "Trop faible, la résistance fixe ne descend pas assez à la lumière ; trop forte, le noir ne monte pas assez."],
@@ -1046,7 +1046,7 @@ export const MONTAGES: Montage[] = [
     xpPerStar: 60,
   },
   {
-    id: "pot-etabli", difficulty: "moyen", chapitre: 9,
+    id: "pot-etabli", difficulty: "moyen", chapitre: 3,
     title: "Le variateur du voyant", client: "Radio-club",
     brief: "La façade veut un voyant rouge réglable. Avec un potentiomètre monté en résistance variable (une extrémité et le curseur) et une résistance de butée : quel que soit l'axe, jamais plus de 20 mA, au moins 12 mA tout ouvert, et moins de 3 mA au plus bas. Clique le potentiomètre mains libres pour tourner l'axe.",
     tips: ["En butée, le potentiomètre ne vaut plus rien : seule la résistance fixe protège la LED.", "Au plus bas, il faut au moins (9 − 2) / 0,003 ≈ 2,3 kΩ en tout : un 1 kΩ ne suffit pas.", "Butée : entre (9 − 2) / 0,020 = 350 Ω et (9 − 2) / 0,012 ≈ 580 Ω."],
@@ -1091,7 +1091,7 @@ export const MONTAGES: Montage[] = [
     xpPerStar: 60,
   },
   {
-    id: "relais-etabli", difficulty: "moyen", chapitre: 5,
+    id: "relais-etabli", difficulty: "moyen", chapitre: 7,
     title: "La sirène sur relais", client: "Radio-club",
     brief: "Le local veut une sirène commandée par relais : la pile alimente la bobine, le contact du relais (COM et NO) ferme le circuit du buzzer. Prends dans le bac le relais fait pour 9 V, ajoute la diode de roue libre aux bornes de la bobine, puis mets sous tension. Le relais se pose à cheval sur la tranchée : bobine à gauche, contact trois colonnes plus loin.",
     tips: ["Un relais colle à 70 % de sa tension nominale, et sa bobine grille au-delà d'une fois et demie.", "Bobine et contact sont isolés l'un de l'autre : deux circuits séparés, chacun relié à la pile.", "La diode de roue libre se monte en inverse aux bornes de la bobine : cathode côté +. Elle ne conduit jamais en marche normale."],
