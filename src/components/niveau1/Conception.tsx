@@ -294,7 +294,7 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
       else part.rails = pal.aopSupply ?? [-12, 12];
     }
     edit({ parts: [...sheet.parts, part] });
-    decouvre(cartesSchema(kind, { ohms: part.ohms, npnRef: pal.npnRef, pnpRef: pal.pnpRef, puissance: paletteDePuissance(pal) }));
+    decouvre(cartesSchema(kind, { ohms: part.ohms, npnRef: pal.npnRef, pnpRef: pal.pnpRef, puissance: paletteDePuissance(pal), aopModel: part.model }));
     if (kind === "fil") setPending(pt); // les fils s'enchaînent : chaque clic prolonge le tracé
     else {
       setPending(null);
@@ -539,7 +539,7 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
           {sel.kind === "aop" && <p className="small muted">{sel.single ? `Alimenté entre la masse et la pile (0 / ${v.volts} V)` : `Alimentation symétrique ±${(sel.rails ?? [-12, 12])[1]} V`} · sortie à la pointe</p>}
           {sel.kind === "aop" && (pal.aopModels?.length ?? 0) > 1 && (
             <label className="prop-row">Modèle
-              <select value={sel.model ?? "tl071"} onChange={(e) => patch(sel.id, { model: e.target.value as SPart["model"] })}>{pal.aopModels!.map((x) => <option key={x} value={x}>{OP_MODELS[x].name}</option>)}</select>
+              <select value={sel.model ?? "tl071"} onChange={(e) => { patch(sel.id, { model: e.target.value as SPart["model"] }); decouvre(cartesSchema("aop", { aopModel: e.target.value })); }}>{pal.aopModels!.map((x) => <option key={x} value={x}>{OP_MODELS[x].name}</option>)}</select>
             </label>
           )}
           {sel.kind === "aop" && <button className="btn" onClick={() => patch(sel.id, { pos: sel.pos === 1 ? 0 : 1 })}>Échanger les entrées + et −</button>}

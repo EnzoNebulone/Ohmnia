@@ -1133,6 +1133,8 @@ button.ccard:hover{transform:translateY(-3px);border-color:var(--acc)}
 .av-sw{fill:var(--acc)}
 .av-loop{fill:none;stroke:var(--acc);stroke-width:2.5;stroke-dasharray:6 5}
 .av-fin{fill:#3a3a40;stroke:#5b5b63;stroke-width:1}
+.sv-onair{fill:#3a2e08 !important;stroke:var(--acc) !important;stroke-width:2.5}
+.sv-big{font-size:22px;letter-spacing:.12em}
 
 /* v4.14 · Mode versus */
 .wallet{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid #6b5a1d;background:#1b1a12;color:var(--acc-ink);font-weight:700;font-variant-numeric:tabular-nums;text-decoration:none;white-space:nowrap}

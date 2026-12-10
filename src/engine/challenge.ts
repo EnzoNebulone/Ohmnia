@@ -17,7 +17,7 @@ export const TEMP = { froid: 25, chaud: 60 } as const;
 export const LUX = { jour: 100, nuit: 1 } as const;
 const fV = (v: number) => `${v.toLocaleString("fr-FR")} V`;
 export const envName = (e: Env, uses: { temp: boolean; lux: boolean; volts: boolean; sw?: boolean; pot?: boolean }) =>
-  [uses.volts ? ((e.volts ?? 9) < 0 ? "pile branchée à l'envers" : `pile à ${fV(e.volts ?? 9)}`) : "", uses.pot ? (e.pot ? "potentiomètre en butée d'un côté" : "potentiomètre en butée de l'autre") : "", uses.temp ? (e.hot ? "à 60 °C" : "à 25 °C") : "", uses.lux ? (e.dark ? "dans le noir" : "en plein jour") : "", uses.sw ? (e.sw ? "interrupteur basculé" : "interrupteur au repos") : ""].filter(Boolean).join(", ") || "sous tension";
+  [uses.volts ? ((e.volts ?? 9) < 0 ? "pile branchée à l'envers" : `pile à ${fV(e.volts ?? 9)}`) : "", uses.pot ? (e.pot === undefined ? "" : e.pot > 0 && e.pot < 1 ? "potentiomètre à mi-course" : e.pot ? "potentiomètre en butée d'un côté" : "potentiomètre en butée de l'autre") : "", uses.temp ? (e.hot ? "à 60 °C" : "à 25 °C") : "", uses.lux ? (e.dark ? "dans le noir" : "en plein jour") : "", uses.sw ? (e.sw ? "interrupteur basculé" : "interrupteur au repos") : ""].filter(Boolean).join(", ") || "sous tension";
 
 export type OutKey = `led:${LedColor}` | "buzzer" | "lampe" | "moteur";
 

@@ -1,5 +1,5 @@
 /**
- * La collection de composants : une carte par composant des niveaux 1 à 3, débloquée la première fois
+ * La collection de composants : une carte par composant des niveaux 1 à 4, débloquée la première fois
  * qu'on le pose dans un schéma ou sur l'établi (ou qu'on réussit une mission qui l'utilise).
  */
 import type { SKind } from "@/engine/schema";
@@ -23,7 +23,7 @@ export interface CarteComposant {
   /** Sens de branchement, brochage, repère. */
   sens: string;
   piege: string;
-  /** À quoi il sert dans ta radio AM (niveau 1), ton ampli (niveau 2) ou ta radio nomade (niveau 3). */
+  /** À quoi il sert dans ta radio AM (niveau 1), ton ampli (niveau 2), ta radio nomade (niveau 3) ou ton studio (niveau 4). */
   radio: string;
 }
 
@@ -63,6 +63,11 @@ export const COMPOSANTS: CarteComposant[] = [
   { id: "j113", sym: "njfet", level: 3, nom: "JFET N J113", section: 2, rarete: "rare", role: "Un canal qui conduit tout seul, grille à la source, et qu'une grille négative pince peu à peu.", valeurs: "IDSS de 2 à 20 mA selon l'exemplaire (environ 5 mA ici), pincement de −0,5 à −3 V.", sens: "TO-92, face plate vers toi : source, grille, drain. Drain et source sont presque interchangeables.", piege: "Deux J113 du même sachet n'ont pas le même IDSS : on mesure, ou on règle par une résistance de source.", radio: "L'antenne active, le voyant à courant constant et le préampli d'antenne." },
   { id: "bs250", sym: "pmos", level: 3, nom: "MOSFET P BS250", section: 7, rarete: "rare", role: "Le jumeau P du 2N7000 : source au +, il conduit quand sa grille descend sous la source.", valeurs: "−45 V, −250 mA, 0,8 W. Seuil de −1 à −3,5 V.", sens: "TO-92, face plate vers toi : source, grille, drain. La source va au + de la batterie.", piege: "Monté comme un N (source à la masse), il ne s'ouvre jamais ; et sa diode interne conduit si on l'insère à l'envers.", radio: "L'interrupteur général côté + et la protection contre la batterie inversée." },
   { id: "irlz44n", sym: "nmos", level: 3, nom: "MOSFET de puissance IRLZ44N", section: 6, rarete: "epique", role: "Un MOSFET N « niveau logique » taillé pour le courant : 5 V sur la grille suffisent à le rendre franchement passant.", valeurs: "55 V, 47 A sur radiateur ; RDS(on) d'environ 25 mΩ à VGS = 5 V. Sans radiateur, 2 W au plus.", sens: "TO-220, face marquée vers toi : grille, drain, source de gauche à droite. La semelle est reliée au drain.", piege: "À moitié ouvert (grille trop basse), il dissipe V × I et chauffe vite : en commutation, il doit être bloqué ou franchement passant.", radio: "L'éclairage du cadran en MLI et le moteur de l'accord." },
+  // ——— Niveau 4 · le studio de la radio ———
+  { id: "lm358", sym: "aop", level: 4, nom: "Double AOP LM358", section: 1, rarete: "rare", role: "Deux amplificateurs opérationnels dans un boîtier : un gain énorme entre deux entrées, que la contre-réaction dompte.", valeurs: "3 à 32 V sur une seule alimentation. Sa sortie descend jusqu'à 0 V mais reste à 1,5 V sous le +. Environ 1 MHz de produit gain-bande.", sens: "DIP-8, encoche à gauche : broche 1 en bas à gauche (sortie A), on tourne jusqu'à la 8 en haut à gauche (V+). La 4 est le V−.", piege: "Sur la pile, son plafond est à 1,5 V sous le + : un signal qui veut monter plus haut est écrêté.", radio: "Le voyant « À l'antenne », le bus de mixage et le VU-mètre du studio, sur la pile." },
+  { id: "tl071", sym: "aop", level: 4, nom: "AOP TL071", section: 2, rarete: "rare", role: "Un AOP à entrées JFET : il ne prend presque aucun courant au micro et reste rapide.", valeurs: "±4 à ±18 V. Courant d'entrée de quelques picoampères, 3 MHz de produit gain-bande, 13 V/µs.", sens: "DIP-8 simple : entrées − et + broches 2 et 3, sortie broche 6, V+ broche 7, V− broche 4. Les broches 1 et 5 règlent le décalage.", piege: "Sa sortie reste à 1,5 V des deux rails, et ses entrées détestent approcher le rail bas : c'est un AOP d'alimentation symétrique.", radio: "Le préampli micro, la console et le récepteur de ligne, en ±12 V." },
+  { id: "mcp6002", sym: "aop", level: 4, nom: "Double AOP rail à rail MCP6002", section: 5, rarete: "epique", role: "Un AOP qui va d'un rail à l'autre, en entrée comme en sortie : chaque volt de la batterie sert.", valeurs: "1,8 à 6 V seulement. Sortie à quelques dizaines de millivolts des rails, 1 MHz de produit gain-bande.", sens: "Même brochage que le LM358 : sorties 1 et 7, V− en 4, V+ en 8.", piege: "Au-delà de 6 V, il claque : sur la pile 9 V, il ne survit pas.", radio: "Les références qui collent au rail et le studio sur basse tension." },
+  { id: "ua741", sym: "aop", level: 4, nom: "AOP µA741", section: 10, rarete: "rare", role: "L'ancêtre des AOP : compensé en interne pour être stable même en suiveur, au prix de la vitesse.", valeurs: "±5 à ±18 V. 1 MHz de produit gain-bande, 0,5 V/µs seulement.", sens: "Même brochage que le TL071 : sortie 6, entrées 2 et 3, V+ 7, V− 4.", piege: "Sa vitesse de balayage est lente : un signal ample et aigu ressort en triangle.", radio: "Le vieux pupitre qu'on dépanne, et la leçon de la vitesse de balayage." },
 ];
 
 /** Composants de l'éditeur de schéma qui comptent pour la collection. */
@@ -77,7 +82,9 @@ export const estHautParleur = (ohms?: number) => ohms !== undefined && ohms <= 1
  * Les cartes d'une pièce posée dans un schéma. Un NPN compte comme BC547 ; si la mission annonce
  * un BD139 (ou un BD140) dans sa palette, il donne aussi la carte du transistor de puissance.
  */
-export function cartesSchema(kind: string, opts: { ohms?: number; npnRef?: string; pnpRef?: string; puissance?: boolean } = {}): string[] {
+export function cartesSchema(kind: string, opts: { ohms?: number; npnRef?: string; pnpRef?: string; puissance?: boolean; aopModel?: string } = {}): string[] {
+  // Un AOP donne la carte de son modèle (le rail à rail de l'éditeur est le MCP6002).
+  if (kind === "aop") return [AOP_CARTES[opts.aopModel ?? "tl071"] ?? "tl071"];
   // Un MOSFET N qui commande une lampe, un moteur ou une bobine annonce le MOSFET de puissance.
   if (kind === "nmos") return ["2n7000", ...(opts.puissance ? ["irlz44n"] : [])];
   if (kind === "pmos") return ["bs250"];
@@ -88,11 +95,14 @@ export function cartesSchema(kind: string, opts: { ohms?: number; npnRef?: strin
   return [kind];
 }
 
+/** Carte de chaque modèle d'AOP de l'éditeur de schéma. */
+export const AOP_CARTES: Record<string, string> = { tl071: "tl071", lm358: "lm358", rrio: "mcp6002", ua741: "ua741" };
+
 /** Une palette de mission qui fait commuter une charge de puissance (lampe, moteur, bobine). */
 export const paletteDePuissance = (pal: object) => ["lampe", "moteur", "bobine"].some((k) => !!(pal as Record<string, unknown>)[k]);
 
 /** Composant de la collection d'une pièce de l'établi 3D. */
-export function carteEtabli(p: { kind: string; role?: string; zener?: number; schottky?: boolean; ohms?: number; bjt?: string; model?: string; fet?: string; fetModel?: string }): string | null {
+export function carteEtabli(p: { kind: string; role?: string; zener?: number; schottky?: boolean; ohms?: number; bjt?: string; model?: string; fet?: string; fetModel?: string; op?: string }): string | null {
   switch (p.kind) {
     case "resistor": return p.role === "inter" || p.role === "inverseur" || p.role === "lampe" || p.role === "moteur" ? p.role : p.role === "pot" ? "pot" : p.role === "ctn" ? "ctn" : p.role === "ldr" ? "ldr" : p.role === "fusible" ? "fusible" : p.role === "buzzer" ? "buzzer" : p.role === "ecouteur" ? (estHautParleur(p.ohms) ? "hp8" : "ecouteur") : "resistance";
     case "transistor": return p.fetModel ? p.fetModel : p.fet === "nmos" ? "2n7000" : p.fet === "pmos" ? "bs250" : p.fet === "njfet" ? "j113" : p.model === "bd139" || p.model === "bd140" ? p.model : p.bjt === "pnp" ? "bc557" : p.bjt === "npn" ? "bc547" : null;
@@ -101,6 +111,7 @@ export function carteEtabli(p: { kind: string; role?: string; zener?: number; sc
     case "inductor": return "bobine";
     case "diode": return p.zener ? "zener" : p.schottky ? "schottky" : "diode";
     case "relay": return "relais";
+    case "opamp": return p.op ?? "tl071";
     default: return null;
   }
 }

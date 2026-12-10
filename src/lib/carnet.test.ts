@@ -57,6 +57,11 @@ describe("collection", () => {
     expect(carteEtabli({ kind: "transistor", bjt: "pnp", model: "bd140" })).toBe("bd140");
     expect(carteEtabli({ kind: "resistor", role: "ecouteur", ohms: 8 })).toBe("hp8");
     expect(carteEtabli({ kind: "resistor", role: "ecouteur", ohms: 2000 })).toBe("ecouteur");
+    // Les AOP du niveau 4 : le modèle posé donne sa carte, en schéma comme sur l'établi.
+    expect(carteEtabli({ kind: "opamp", op: "mcp6002" })).toBe("mcp6002");
+    expect(cartesSchema("aop", { aopModel: "rrio" })).toEqual(["mcp6002"]);
+    expect(cartesSchema("aop")).toEqual(["tl071"]);
+    expect(cartesDuNiveau(4).map((c) => c.id).sort()).toEqual(["lm358", "mcp6002", "tl071", "ua741"]);
     expect(cartesSchema("npn", { npnRef: "BC547 / BD139" })).toEqual(["bc547", "bd139"]);
     expect(cartesSchema("ecouteur", { ohms: 8 })).toEqual(["hp8"]);
     const ampli = cartesMeritees({ ...EMPTY_PROGRESS, missions: { "ampli-complet": 2 } });

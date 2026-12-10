@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_PROGRESS, titleOf, TITLES } from "./progress";
 import { AUTO_BADGES, NIVEAUX_STATS, allBadges, defiStars, newAutoBadges, starsForScore, starsOfLevel, statsOf } from "./recompenses";
 import { autonomie, consommation } from "@/components/NomadeVivante";
+import { niveauStudio, VU_SEUILS } from "@/components/StudioVivant";
 import { BOSS_STAR_XP, BOSS_XP, recordWin } from "./boss";
 
 describe("récompenses", () => {
@@ -64,5 +65,32 @@ describe("récompenses", () => {
     expect(consommation(true, 100)).toBeGreaterThan(consommation(true, 0));
     expect(autonomie(true, 0)).toBeGreaterThan(autonomie(true, 100));
     expect(autonomie(false, 50)).toBeGreaterThan(24 * 365);
+  });
+  it("le niveau 4 a son fil rouge (le studio), ses badges de section et ses statistiques", () => {
+    const boss4 = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`4.${i + 1}`, { date: "2026-12-10", best: 300, lives: 3, wins: 1 }]));
+    const p = { ...EMPTY_PROGRESS, bosses: boss4, missions: { "st-ligne": 2, "st-panne": 1 }, montages: { "st-m-ligne": 2 }, composants: { mcp6002: "2026-12-10" } };
+    const got = newAutoBadges(p);
+    expect(got).toEqual(expect.arrayContaining(["studio-1", "studio-5", "studio-ligne", "studio-panne", "collec-rail"]));
+    expect(got).not.toContain("studio-10");
+    expect(got).not.toContain("nomade-1");
+    expect(AUTO_BADGES.filter((b) => b.id.startsWith("section-4-")).length).toBe(10);
+    expect(NIVEAUX_STATS).toContain(4);
+    const s4 = statsOf(p, 4);
+    expect(s4.find((g) => g.title === "Boss")!.rows[0].value).toBe("5/10");
+    for (const g of s4) for (const r of g.rows) expect(r.value, r.label).not.toMatch(/NaN|undefined/);
+    expect(new Set(AUTO_BADGES.map((b) => b.id)).size).toBe(AUTO_BADGES.length);
+    expect(new Set(AUTO_BADGES.map((b) => b.name)).size).toBe(AUTO_BADGES.length);
+  });
+  it("le studio vivant : le VU-mètre suit le bus, le limiteur retient les excès", () => {
+    const base = { micro: 0, musique: 0, gain: 34, test: false, graves: 0, aigus: 0 };
+    expect(niveauStudio(base).leds).toBe(0);
+    const test = niveauStudio({ ...base, test: true });
+    expect(test.db).toBeCloseTo(0, 5);
+    expect(test.leds).toBe(VU_SEUILS.length - 1);
+    expect(niveauStudio({ ...base, micro: 1, gain: 40 }).db).toBeLessThan(0);
+    const fort = niveauStudio({ ...base, micro: 1, gain: 60, test: true });
+    expect(fort.limite).toBe(true);
+    expect(fort.db).toBe(3);
+    expect(niveauStudio({ ...base, musique: 1, aigus: 1 }).db).toBeGreaterThan(niveauStudio({ ...base, musique: 1 }).db);
   });
 });

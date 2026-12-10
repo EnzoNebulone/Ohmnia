@@ -405,6 +405,7 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
         const op = tool.split(":")[2] as Q8;
         setBoard((b) => ({ ...b, parts: [...b.parts, { id: `u${++counter.current}`, kind: "opamp", a: `e${col}`, b: `f${col}`, op }] }));
         setMsg(`${Q8_INFO[op].ref} posé : broche 1 en ${`e${col}`}, encoche à gauche. Survole ses broches pour voir leur rôle.`);
+        decouvre([op]);
         return;
       }
       if (tool.startsWith("tool:relais:")) {

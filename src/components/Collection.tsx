@@ -9,6 +9,7 @@ import { Symbol } from "./niveau1/Conception";
 import { RadioVivante } from "./RadioVivante";
 import { AmpliVivant } from "./AmpliVivant";
 import { NomadeVivante } from "./NomadeVivante";
+import { StudioVivant } from "./StudioVivant";
 import type { SKind } from "@/engine/schema";
 
 /** Les niveaux de la collection et leur fil rouge. */
@@ -16,6 +17,7 @@ const NIVEAUX: { level: number; titre: string; usage: string }[] = [
   { level: 1, titre: "Niveau 1 · la radio AM", usage: "Dans ta radio" },
   { level: 2, titre: "Niveau 2 · l'ampli de la radio", usage: "Dans ton ampli" },
   { level: 3, titre: "Niveau 3 · la radio nomade", usage: "Dans ta radio nomade" },
+  { level: 4, titre: "Niveau 4 · le studio de la radio", usage: "Dans ton studio" },
 ];
 const sym = (c: CarteComposant) => (c.sym ?? c.id) as SKind;
 const secOf = (c: CarteComposant) => `${carteLevel(c)}.${c.section}`;
@@ -58,6 +60,9 @@ export function CollectionPage() {
       </div>
       <div className="collec-radio">
         <NomadeVivante />
+      </div>
+      <div className="collec-radio">
+        <StudioVivant />
       </div>
 
       <div className={`collec-body${cur ? " has-sel" : ""}`}>

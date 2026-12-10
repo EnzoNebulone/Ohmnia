@@ -4,7 +4,7 @@
  * Sert aux corrigés (tests) et au bot du mode versus.
  */
 import type { LedColor } from "./leds";
-import { COLS, dipHoles, railHasHole, type Board, type Part } from "./breadboard";
+import { COLS, dipHoles, railHasHole, type Board, type Part, type Q8 } from "./breadboard";
 
 export class Plaque {
   parts: Part[] = [];
@@ -27,6 +27,13 @@ export class Plaque {
   /** Relais à la colonne c : bobine H c / L c, contact COM H c+3, NO L c+3. */
   relay(c: number, rating: number) {
     const p: Part = { id: `${this.prefix}${++this.n}`, kind: "relay", a: `e${c}`, b: `f${c}`, rating };
+    for (const h of dipHoles(p)) this.used.add(h);
+    this.parts.push(p);
+    return this;
+  }
+  /** AOP en DIP-8 à la colonne c : broches 1 à 4 en H c…c+3 (rangée e), 8 à 5 en L c…c+3 (rangée f). */
+  opamp(c: number, op: Q8) {
+    const p: Part = { id: `${this.prefix}${++this.n}`, kind: "opamp", a: `e${c}`, b: `f${c}`, op };
     for (const h of dipHoles(p)) this.used.add(h);
     this.parts.push(p);
     return this;

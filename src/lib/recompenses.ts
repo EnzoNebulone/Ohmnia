@@ -8,6 +8,7 @@ import { joursRevision, serieRevision } from "./revision";
 import { LECONS_1 } from "@/content/lecons/niveau-1";
 import { LECONS_2 } from "@/content/lecons/niveau-2";
 import { LECONS_3 } from "@/content/lecons/niveau-3";
+import { LECONS_4 } from "@/content/lecons/niveau-4";
 import { CONCEPTIONS } from "@/engine/conceptions";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { DEFIS, SERIE_LENGTH, type DefiDef } from "@/engine/defi";
@@ -64,9 +65,9 @@ export function challengeStars(p: Progress, level?: number): { stars: number; to
 
 // ——— Badges ———
 
-export type BadgeCat = "ampli" | "nomade" | "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "challenge" | "regularite" | "xp" | "carnet" | "collection" | "versus" | "divers";
+export type BadgeCat = "ampli" | "nomade" | "studio" | "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "challenge" | "regularite" | "xp" | "carnet" | "collection" | "versus" | "divers";
 export const BADGE_CATS: Record<BadgeCat, string> = {
-  radio: "Fil rouge · la radio AM", ampli: "Fil rouge · l'ampli de la radio", nomade: "Fil rouge · la radio nomade", cours: "Cours", schema: "Missions de schéma", etabli: "Établi 3D", defi: "Défis", boss: "Boss",
+  radio: "Fil rouge · la radio AM", ampli: "Fil rouge · l'ampli de la radio", nomade: "Fil rouge · la radio nomade", studio: "Fil rouge · le studio de la radio", cours: "Cours", schema: "Missions de schéma", etabli: "Établi 3D", defi: "Défis", boss: "Boss",
   challenge: "Challenges", regularite: "Régularité", xp: "Expérience", carnet: "Carnet d'erreurs", collection: "Collection de composants", versus: "Versus et boutique", divers: "Coulisses de l'atelier",
 };
 
@@ -86,9 +87,10 @@ const contenu = (level: number, lecons: typeof LECONS_1) => ({
 const L1 = contenu(1, LECONS_1);
 const L2 = contenu(2, LECONS_2);
 const L3 = contenu(3, LECONS_3);
-const DU_NIVEAU: Record<number, typeof L1> = { 1: L1, 2: L2, 3: L3 };
+const L4 = contenu(4, LECONS_4);
+const DU_NIVEAU: Record<number, typeof L1> = { 1: L1, 2: L2, 3: L3, 4: L4 };
 /** Les niveaux qui ont leurs statistiques au profil. */
-export const NIVEAUX_STATS = [1, 2, 3];
+export const NIVEAUX_STATS = [1, 2, 3, 4];
 
 const count = <T,>(xs: T[], ok: (x: T, i: number) => boolean) => xs.filter(ok).length;
 const leconsDone = (p: Progress, min = 1) => count(L1.lecons, (l) => (p.lecons?.[l.ref] ?? 0) >= min);
@@ -108,6 +110,12 @@ const done3 = {
   missions: (p: Progress, min: number) => count(L3.missions, (m) => (p.missions[m.id] ?? 0) >= min),
   montages: (p: Progress, min: number) => count(L3.montages, (m) => (p.montages[m.id] ?? 0) >= min),
   defis: (p: Progress, min: number) => count(L3.defis, (d) => defiStars(p, d.id) >= min),
+};
+const done4 = {
+  lecons: (p: Progress, min = 1) => count(L4.lecons, (l) => (p.lecons?.[l.ref] ?? 0) >= min),
+  missions: (p: Progress, min: number) => count(L4.missions, (m) => (p.missions[m.id] ?? 0) >= min),
+  montages: (p: Progress, min: number) => count(L4.montages, (m) => (p.montages[m.id] ?? 0) >= min),
+  defis: (p: Progress, min: number) => count(L4.defis, (d) => defiStars(p, d.id) >= min),
 };
 const bestStreak = (days: string[]) => {
   let best = 0, cur = 0, prev = 0;
@@ -162,6 +170,20 @@ const SECTION_TITLES_3: [string, string][] = [
   ["Charge maîtrisée", "3.10 bouclée : MOSFET en linéaire, aire de sécurité, chargeur"],
 ];
 
+/** Les dix sections du niveau 4, une par module du studio, et le badge qui les ferme. */
+const SECTION_TITLES_4: [string, string][] = [
+  ["Règles d'or", "4.1 bouclée : l'AOP, le comparateur et le voyant « À l'antenne »"],
+  ["Voix portée", "4.2 bouclée : inverseur, non-inverseur et préampli micro"],
+  ["Mains sur les faders", "4.3 bouclée : sommateur, dosage et mélangeur"],
+  ["Ronflement banni", "4.4 bouclée : ampli de différence et ligne symétrique"],
+  ["Masse virtuelle", "4.5 bouclée : le studio sur une seule batterie"],
+  ["Casque sur les oreilles", "4.6 bouclée : courant de sortie, rails, balayage"],
+  ["Oreille fine", "4.7 bouclée : filtres actifs et correcteur de tonalité"],
+  ["Aiguille juste", "4.8 bouclée : redresseur de précision, VU-mètre et limiteur"],
+  ["La note de référence", "4.9 bouclée : intégrateur, Schmitt et oscillateur de test"],
+  ["Boucle apaisée", "4.10 bouclée : stabilité, compensation et dépannage"],
+];
+
 function sectionProg(p: Progress, ch: number, level = 1): [number, number] {
   const sec = pathSections(level).find((s) => s.chapter === ch);
   const req = (sec?.rows.flat() ?? []).filter((n) => !n.optional);
@@ -194,6 +216,25 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "nomade-panne", cat: "nomade", name: "Rallumée", description: "Réparer la radio qui ne s'allume plus", prog: (p) => n((p.missions["n-panne"] ?? 0) >= 1 ? 1 : 0, 1) },
   { id: "nomade-moteur", cat: "nomade", name: "L'aiguille bouge", description: "Faire tourner le moteur d'accord sur l'établi, par son relais", prog: (p) => n((p.montages["n-m-accord"] ?? 0) >= 1 ? 1 : 0, 1) },
   ...SECTION_TITLES_3.map(([name, description], i): AutoBadge => ({ id: `section-3-${i + 1}`, cat: "nomade", name, description, prog: (p) => sectionProg(p, i + 1, 3) })),
+  // Fil rouge du niveau 4 : le studio de la radio, module par module.
+  { id: "studio-1", cat: "studio", name: "Premier module du studio", description: "Battre un boss du niveau 4 : il installe un module du studio", prog: (p) => n(bossesOf(p, 4), 1) },
+  { id: "studio-5", cat: "studio", name: "Le studio prend forme", description: "Installer 5 modules du studio (5 boss du niveau 4)", prog: (p) => n(bossesOf(p, 4), 5) },
+  { id: "studio-10", cat: "studio", name: "Pupitre complet", description: "Installer les 10 modules du studio", prog: (p) => n(bossesOf(p, 4), 10) },
+  { id: "studio-certif", cat: "studio", name: "À l'antenne !", description: "Assembler ton studio : certification du niveau 4", prog: (p) => n(p.certificates.niveau4 ? 1 : 0, 1) },
+  { id: "studio-voyant", cat: "studio", name: "Micro ouvert", description: "Allumer le voyant « À l'antenne », en schéma et sur l'établi", prog: (p) => n(((p.missions["a-comparateur"] ?? 0) >= 1 ? 1 : 0) + ((p.montages["o-m-comparateur"] ?? 0) >= 1 ? 1 : 0), 2) },
+  { id: "studio-ligne", cat: "studio", name: "Zéro ronflement", description: "Construire le récepteur de ligne, en schéma et sur l'établi", prog: (p) => n(((p.missions["st-ligne"] ?? 0) >= 1 ? 1 : 0) + ((p.montages["st-m-ligne"] ?? 0) >= 1 ? 1 : 0), 2) },
+  { id: "studio-panne", cat: "studio", name: "Plus de crachement", description: "Réparer le préampli qui crache", prog: (p) => n((p.missions["st-panne"] ?? 0) >= 1 ? 1 : 0, 1) },
+  { id: "studio-test", cat: "studio", name: "Ça oscille !", description: "Faire osciller l'AOP, en schéma et sur l'établi (oscillateur de test)", prog: (p) => n(((p.missions["a-oscillateur"] ?? 0) >= 1 ? 1 : 0) + ((p.montages["o-m-oscillateur"] ?? 0) >= 1 ? 1 : 0), 2) },
+  ...SECTION_TITLES_4.map(([name, description], i): AutoBadge => ({ id: `section-4-${i + 1}`, cat: "studio", name, description, prog: (p) => sectionProg(p, i + 1, 4) })),
+  { id: "lecon4-all", cat: "cours", name: "Les AOP en théorie", description: `Terminer les ${L4.lecons.length} leçons du niveau 4`, prog: (p) => n(done4.lecons(p), L4.lecons.length) },
+  { id: "lecon4-3e-all", cat: "cours", name: "Major des AOP", description: "Toutes les leçons du niveau 4 à 3 étoiles", prog: (p) => n(done4.lecons(p, 3), L4.lecons.length) },
+  { id: "quiz4-all", cat: "cours", name: "Dix quiz d'AOP", description: "Réussir les 10 quiz du niveau 4", prog: (p) => n(count(COURS[4]?.chapitres ?? [], (_, i) => quizPassed(p, 4, i + 1)), COURS[4]?.chapitres.length ?? 10) },
+  { id: "schema4-all", cat: "schema", name: "Planches du studio", description: `Les ${L4.missions.length} missions du niveau 4 à 2 étoiles ou plus`, prog: (p) => n(done4.missions(p, 2), L4.missions.length) },
+  { id: "schema4-dur", cat: "schema", name: "Sommets des AOP", description: "5 missions difficiles du niveau 4 réussies", prog: (p) => n(count(L4.missions, (m) => m.difficulty === "difficile" && (p.missions[m.id] ?? 0) >= 2), 5) },
+  { id: "etabli4-all", cat: "etabli", name: "Banc du studio", description: `Les ${L4.montages.length} montages 3D du niveau 4`, prog: (p) => n(done4.montages(p, 1), L4.montages.length) },
+  { id: "etabli4-3e-all", cat: "etabli", name: "Aucun AOP claqué", description: "Tous les montages du niveau 4 sans incident (3 étoiles)", prog: (p) => n(done4.montages(p, 3), L4.montages.length) },
+  { id: "defi4-all", cat: "defi", name: "Calculs de gain", description: `Les ${L4.defis.length} défis du niveau 4 réussis`, prog: (p) => n(done4.defis(p, 1), L4.defis.length) },
+  { id: "defi4-3e-all", cat: "defi", name: "V+ = V− dans le sang", description: "3 étoiles à tous les défis du niveau 4", prog: (p) => n(done4.defis(p, 3), L4.defis.length) },
   { id: "lecon3-all", cat: "cours", name: "Les FET en théorie", description: `Terminer les ${L3.lecons.length} leçons du niveau 3`, prog: (p) => n(done3.lecons(p), L3.lecons.length) },
   { id: "lecon3-3e-all", cat: "cours", name: "Major des FET", description: "Toutes les leçons du niveau 3 à 3 étoiles", prog: (p) => n(done3.lecons(p, 3), L3.lecons.length) },
   { id: "quiz3-all", cat: "cours", name: "Dix quiz de FET", description: "Réussir les 10 quiz du niveau 3", prog: (p) => n(count(COURS[3]?.chapitres ?? [], (_, i) => quizPassed(p, 3, i + 1)), COURS[3]?.chapitres.length ?? 10) },
@@ -247,6 +288,7 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "boss-30e", cat: "boss", name: "Légende du niveau 1", description: "Les 30 étoiles des boss du niveau 1", prog: (p) => n(starsOfLevel(p, 1, "boss").stars, 30) },
   { id: "boss2-30e", cat: "boss", name: "Légende du niveau 2", description: "Les 30 étoiles des boss du niveau 2", prog: (p) => n(starsOfLevel(p, 2, "boss").stars, 30) },
   { id: "boss3-30e", cat: "boss", name: "Légende du niveau 3", description: "Les 30 étoiles des boss du niveau 3", prog: (p) => n(starsOfLevel(p, 3, "boss").stars, 30) },
+  { id: "boss4-30e", cat: "boss", name: "Légende du niveau 4", description: "Les 30 étoiles des boss du niveau 4", prog: (p) => n(starsOfLevel(p, 4, "boss").stars, 30) },
   { id: "boss-rapide", cat: "boss", name: "Expéditif", description: "Battre un boss en moins de 3 minutes", prog: (p) => n(Object.values(p.bosses ?? {}).some((b) => b.best > 0 && b.best < 180) ? 1 : 0, 1) },
   // Challenges.
   { id: "challenge-1", cat: "challenge", name: "Premier chantier", description: "Finir un challenge : schéma puis câblage", prog: (p) => n(challengeStars(p).done, 1) },
@@ -298,6 +340,8 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "collec-puissance", cat: "collection", name: "Gros calibres", description: "Découvrir le BD139 et le BD140", prog: (p) => n(["bd139", "bd140"].filter((id) => p.composants?.[id]).length, 2) },
   { id: "collec-3-all", cat: "collection", name: "Tiroir à FET", description: "Découvrir tous les composants du niveau 3", prog: (p) => n(cartesDuNiveau(3).filter((c) => p.composants?.[c.id]).length, cartesDuNiveau(3).length) },
   { id: "collec-irlz", cat: "collection", name: "Niveau logique", description: "Découvrir le MOSFET de puissance IRLZ44N", prog: (p) => n(p.composants?.irlz44n ? 1 : 0, 1) },
+  { id: "collec-4-all", cat: "collection", name: "Tiroir à AOP", description: "Découvrir tous les composants du niveau 4", prog: (p) => n(cartesDuNiveau(4).filter((c) => p.composants?.[c.id]).length, cartesDuNiveau(4).length) },
+  { id: "collec-rail", cat: "collection", name: "D'un rail à l'autre", description: "Découvrir l'AOP rail à rail MCP6002", prog: (p) => n(p.composants?.mcp6002 ? 1 : 0, 1) },
   { id: "collec-epique", cat: "collection", name: "Pièces rares", description: "Découvrir toutes les cartes épiques", prog: (p) => n(COMPOSANTS.filter((c) => c.rarete === "epique" && p.composants?.[c.id]).length, COMPOSANTS.filter((c) => c.rarete === "epique").length) },
 ];
 
