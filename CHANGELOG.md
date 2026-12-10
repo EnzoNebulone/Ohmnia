@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.59.0 (2026-12-10)
+
+- **Niveau 1, section 8 réécrite pour un débutant complet** : les 8 leçons sur la fréquence deviennent 10, une idée neuve chacune. Le condensateur face à la fréquence (la réactance), la bobine face à la fréquence (et le mot « impédance »), le filtre passe-bas, loin de la coupure, le passe-haut et le condensateur de liaison, ce qui entoure un filtre, la résonance, la finesse du pic, le projet du circuit d'accord, et une leçon facultative sur résistance et réactance ensemble (8J).
+- **Ni nombres complexes ni logarithmes** : les formules s'écrivent avec 6,28, la racine carrée est expliquée quand elle arrive, et la pente d'un filtre se résume à « dix fois plus haut, dix fois moins ». Les phaseurs, les pôles et Thévenin en alternatif quittent le parcours obligatoire.
+- **Un seul fil** : nettoyer le son derrière le détecteur, réparer une radio sans graves, puis choisir une station avec la self de 240 µH et un condensateur variable de 30 à 365 pF.
+- **Lexique** : 14 mots de plus (réactance, impédance, filtre, passe-bas, fréquence de coupure, octave, passe-haut, résonance, racine carrée, circuit bouchon, largeur de bande, facteur de qualité, condensateur variable, facteur de puissance). Le test « aucun mot avant sa leçon » couvre les sections 1 à 8.
+- **Schémas et labos** de la section sans bleu, libellés en français courant ; le labo du circuit d'accord gagne un but « bas de la bande ».
+- **Boss « La Réactance »** : les questions qui demandaient les phaseurs, les pôles ou le cosinus sont remplacées (facteur de qualité, règle du quart, liaison, plage d'accord), explications alignées sur le cours.
+- **Progression gardée**, comme pour les sections précédentes.
+
 ## 4.58.0 (2026-12-10)
 
 - **Niveau 1, section 7 réécrite pour un débutant complet** : les 3 leçons sur les bobines deviennent 8, une idée neuve chacune. La bobine et l'inertie du courant, l'inductance et le henry, la constante de temps L / R, la surtension de coupure, la diode de roue libre, ce qui fait l'inductance, le projet de la self d'antenne de 240 µH, et une leçon facultative sur les alimentations à découpage (7H).

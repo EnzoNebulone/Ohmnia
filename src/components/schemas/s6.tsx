@@ -91,7 +91,7 @@ export const S6 = {
     </Frame>
   ),
   "lc-accord": () => (
-    <Frame w={420} h={240} label="Circuit accordé LC parallèle entre l'antenne et la masse">
+    <Frame w={500} h={240} label="Circuit d'accord : la self et le condensateur variable, entre l'antenne et la masse">
       <path d="M60 20 V70 M44 20 L60 38 L76 20" stroke={INK} strokeWidth={2.2} fill="none" />
       <W p={[[60, 70], [60, 90], [300, 90]]} />
       <L a={[130, 90]} b={[130, 200]} label="L" labelSide={1} />
