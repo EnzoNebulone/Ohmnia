@@ -140,15 +140,34 @@ export const S2 = {
   condensateur: () => (
     <Frame w={480} h={240} label="Le condensateur : deux armatures séparées par un isolant, qui stockent des charges">
       <rect x={180} y={40} width={16} height={150} fill={RED} />
-      <rect x={284} y={40} width={16} height={150} fill={BLUE} />
+      <rect x={284} y={40} width={16} height={150} fill={INK} />
       <rect x={196} y={40} width={88} height={150} fill="#24242a" />
       <T at={[240, 120]} c={MUT} size={12}>isolant</T>
       {[60, 90, 120, 150, 175].map((y) => <T key={y} at={[170, y]} c={RED} bold>+</T>)}
-      {[60, 90, 120, 150, 175].map((y) => <T key={y} at={[312, y]} c={BLUE} bold>−</T>)}
+      {[60, 90, 120, 150, 175].map((y) => <T key={y} at={[312, y]} c={INK} bold>−</T>)}
       <W p={[[188, 40], [188, 20], [60, 20]]} /><W p={[[292, 40], [292, 20], [420, 20]]} />
-      <T at={[240, 225]} c={ACC} bold>Q = C × U   ·   C en farads (µF, nF, pF)</T>
+      <T at={[240, 225]} c={ACC} bold>deux plaques face à face, un isolant entre les deux</T>
     </Frame>
   ),
+  "tau-table": () => {
+    const cols: [string, string, string][] = [["0,7 τ", "50 %", "50 %"], ["1 τ", "63 %", "37 %"], ["1,1 τ", "67 %", "33 %"], ["2 τ", "86 %", "14 %"], ["2,3 τ", "90 %", "10 %"], ["3 τ", "95 %", "5 %"], ["5 τ", "99 %", "1 %"]];
+    return (
+      <Frame w={520} h={210} label="Le tableau des constantes de temps : charge atteinte et reste en décharge">
+        <T at={[76, 52]} c={MUT} size={13} anchor="end">temps</T>
+        <T at={[76, 108]} c={ACC} size={13} anchor="end" bold>charge</T>
+        <T at={[76, 160]} c={INK} size={13} anchor="end">décharge</T>
+        {cols.map(([t, a, b], k) => (
+          <g key={k}>
+            <rect x={86 + k * 61} y={24} width={57} height={160} rx={8} fill={BG} stroke={k === 1 || k === 6 ? ACC : "#2e2e33"} strokeWidth={k === 1 || k === 6 ? 2 : 1} />
+            <T at={[114 + k * 61, 53]} c={INK} bold size={15}>{t}</T>
+            <T at={[114 + k * 61, 109]} c={ACC} bold size={17}>{a}</T>
+            <T at={[114 + k * 61, 161]} c={INK} size={15}>{b}</T>
+          </g>
+        ))}
+        <T at={[300, 203]} size={12}>charge : part du chemin parcourue · décharge : ce qu'il reste</T>
+      </Frame>
+    );
+  },
   "rc-charge": () => (
     <Frame w={600} h={260} label="Charge d'un condensateur à travers une résistance : 63 % après τ, presque tout après 5 τ">
       <W p={loop(30, 50, 200, 190)} />
@@ -171,7 +190,7 @@ export const S2 = {
       <T at={[140, 180]} c={ACC} bold>C = C1 + C2</T>
       <T at={[420, 30]} c={INK} bold>En série</T>
       <C a={[320, 105]} b={[420, 105]} /><C a={[420, 105]} b={[520, 105]} />
-      <T at={[420, 180]} c={ACC} bold>1/C = 1/C1 + 1/C2</T>
+      <T at={[420, 180]} c={ACC} bold>C = C1 × C2 / (C1 + C2)</T>
     </Frame>
   ),
   bobine: () => (

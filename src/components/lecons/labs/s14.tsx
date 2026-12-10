@@ -12,7 +12,7 @@ const CS = [1e-9, 2.2e-9, 4.7e-9, 10e-9, 22e-9, 47e-9, 100e-9, 220e-9, 470e-9, 1
 
 /** Charge et décharge d'un condensateur à travers une résistance, avec un curseur de temps. */
 export function LabRC({ but, onGoal }: LabProps) {
-  const [r, setR] = useState(1000);
+  const [r, setR] = useState(but === "1ms" ? 4700 : 1000);
   const [c, setC] = useState(1e-6);
   const [mode, setMode] = useState<"charge" | "decharge">("charge");
   const tau = r * c;
@@ -38,7 +38,7 @@ export function LabRC({ but, onGoal }: LabProps) {
         </svg>
         <Graph h={170} x={[0, tmax]} y={[0, 10]} xl="temps" yl="V condensateur (V)"
           curves={[{ f: v, c: "#ffc700" }]} points={[{ at: [t, v(t)], c: "#ff5a4a", label: `${nf(v(t))} V` }]}
-          marks={[{ x: tau, c: "#5b8cff", label: "t = RC" }, { y: mode === "charge" ? 6.32 : 3.68, c: "#4fd685", label: mode === "charge" ? "63 %" : "37 %" }]} />
+          marks={[{ x: tau, c: "#f2f2f2", label: "t = RC" }, { y: mode === "charge" ? 6.32 : 3.68, c: "#4fd685", label: mode === "charge" ? "63 %" : "37 %" }]} />
       </div>
     }>
       <Toggle items={[["charge", "Charge (0 → 10 V)"], ["decharge", "Décharge (10 → 0 V)"]]} value={mode} onPick={setMode} />
@@ -73,9 +73,9 @@ export function LabRCCarre({ but, onGoal }: LabProps) {
   return (
     <LabBox view={
       <Scope tdiv={2e-4} vdiv={0.5} labels={["entrée", "sortie"]}
-        traces={[{ f: (t) => vin(t) * 1.5, c: "#5b8cff" }, { f: (t) => out(t) * 1.5, c: "#ffc700" }]} />
+        traces={[{ f: (t) => vin(t) * 1.5, c: "#f2f2f2" }, { f: (t) => out(t) * 1.5, c: "#ffc700" }]} />
     }>
-      <Toggle items={[["C", "Sortie sur C (intégrateur)"], ["R", "Sortie sur R (dérivateur)"]]} value={sortie} onPick={setSortie} />
+      <Toggle items={[["C", "Sortie sur C (lissage)"], ["R", "Sortie sur R (pointes)"]]} value={sortie} onPick={setSortie} />
       <Pick label="R" values={RS} value={r} onChange={setR} fmt={(x) => eng(x, "Ω")} />
       <Pick label="C" values={CS} value={c} onChange={setC} fmt={(x) => eng(x, "F")} />
       <Readouts items={[["Période du carré", "1 ms"], ["τ = RC", eng(tau, "s"), "acc"], ["τ / période", nf(ratio, 3)]]} />
@@ -102,13 +102,13 @@ export function LabMinuterie({ but, onGoal }: LabProps) {
         </svg>
         <Graph h={190} x={[0, tmax]} y={[0, 9.4]} xl="temps (s)" yl="V(C) et son"
           curves={[{ f: (t) => u * (1 - Math.exp(-t / tau)), c: "#ffc700" }, { f: (t) => (t < retard ? 0 : 8.5), c: "#4fd685", dash: true, n: 400 }]}
-          marks={[{ y: seuil, c: "#5b8cff", label: "seuil" }, { x: 1.5, c: "#ff5a4a", label: "1,5 s" }]} />
+          marks={[{ y: seuil, c: "#f2f2f2", label: "seuil" }, { x: 1.5, c: "#ff5a4a", label: "1,5 s" }]} />
       </div>
     }>
       <Pick label="R" values={[2200, 4700, 6800, 10000, 12000, 15000, 22000, 33000, 47000]} value={r} onChange={setR} fmt={(x) => eng(x, "Ω")} />
       <Pick label="C" values={[22e-6, 47e-6, 100e-6, 220e-6, 470e-6]} value={c} onChange={setC} fmt={(x) => eng(x, "F")} />
       <Slider label="Seuil de l'entrée « muet »" value={seuil} onChange={setSeuil} min={3} max={8} step={0.1} fmt={(x) => `${nf(x)} V`} />
-      <Readouts items={[["τ = R·C", eng(tau, "s")], ["Retard du son", eng(retard, "s"), near(retard, 1.5, 0.05) ? "ok" : "acc"], ["ln(U / (U − Us))", nf(Math.log(u / (u - seuil)), 3)]]} />
+      <Readouts items={[["τ = R·C", eng(tau, "s")], ["Retard du son", eng(retard, "s"), near(retard, 1.5, 0.05) ? "ok" : "acc"], ["Retard / τ", nf(Math.log(u / (u - seuil)), 2)]]} />
     </LabBox>
   );
 }

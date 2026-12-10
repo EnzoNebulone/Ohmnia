@@ -121,8 +121,21 @@ export const LEXIQUE: Terme[] = [
   t("4K", "ohmmètre", "Appareil qui mesure une résistance, toujours hors tension.", re("ohmmètres?")),
   t("4K", "calibre", "Plus grande valeur qu'un appareil de mesure peut afficher dans une position.", re("calibres?")),
   t("4K", "résistance d'entrée", "Résistance que présente un voltmètre au montage. Plus elle est grande, moins il fausse la mesure.", re("résistances? d'entrée")),
+  t("5A", "condensateur", "Deux plaques conductrices séparées par un isolant : un réservoir de charges, dont la tension ne saute jamais.", re("condensateurs?")),
+  t("5A", "armature", "Chacune des deux plaques d'un condensateur.", re("armatures?")),
+  t("5B", "capacité (C)", "Taille d'un condensateur : les charges qu'il faut pour gagner 1 volt. Charges stockées = C × U.", re("capacités?")),
+  t("5B", "farad (F)", "Unité de la capacité. En pratique : µF, nF (mille fois moins), pF (encore mille fois moins).", re("farads?|microfarads?|nanofarads?|picofarads?|[µnp]F", false)),
+  t("5C", "tension maximale", "Tension que l'isolant d'un condensateur supporte. On prend au moins une fois et demie celle du montage."),
+  t("5E", "liaison", "Condensateur en série sur le signal : il bloque le continu et transmet les variations.", re("condensateurs? de liaison")),
+  t("5E", "découplage", "Condensateur entre + et masse, près d'un étage : il calme l'alimentation.", re("découplages?")),
+  t("5G", "céramique, film, électrolytique", "Trois familles de condensateurs : petit et rapide, précis, grosse capacité.", re("électrolytiques?")),
+  t("5G", "polarisé", "Se dit d'un condensateur qui a un + et un − : l'électrolytique. Jamais à l'envers.", re("polarisés?")),
+  t("5G", "joule (J)", "Unité de l'énergie. Dans un condensateur : E = ½ × C × U².", re("joules?", false)),
+  t("5H", "constante de temps (τ)", "τ = R × C, en secondes. Après 1 τ : 63 % de la charge. Après 5 τ : terminé.", re("constantes? de temps|τ")),
+  t("5K", "dérivateur", "Condensateur en série, résistance à la masse, τ très petit : une pointe à chaque front.", re("dérivateurs?")),
+  t("5L", "intégrateur", "Résistance en série, condensateur à la masse, τ très grand : la sortie reste à la valeur moyenne.", re("intégrateurs?")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
-  ...(["transistor", "diode", "condensateur", "bobine", "impédance", "résonance", "polarisation",
+  ...(["transistor", "diode", "bobine", "impédance", "résonance", "polarisation",
     "conductance", "siemens", "filtre", "logarithmique", "tampon", "Norton", "porteuse", "modulation"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
 ];

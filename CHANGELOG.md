@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.56.0 (2026-12-10)
+
+- **Niveau 1, section 5 réécrite pour un débutant complet** : les 6 leçons sur les condensateurs deviennent 13, une idée neuve chacune. Le réservoir de charges, la capacité et le farad, lire la valeur d'un condensateur, la rampe à courant constant, bloquer le continu (liaison, découplage, réserve), parallèle et série, les familles et le sens, la charge à travers une résistance, le tableau de la charge et de la décharge, le projet anti-ploc, les pointes, le lissage.
+- **Ni dérivée ni exponentielle** : la rampe se calcule par « montée = I × t / C », la charge se lit dans un tableau (63 % à 1 τ, 90 % à 2,3 τ, 99 % à 5 τ). Les marquages des condensateurs, retirés de la section 3, ont maintenant leur leçon.
+- **Pour aller plus loin** : fuite, résistance série et effet mémoire deviennent une leçon facultative (5M), qui n'est pas exigée pour valider la section.
+- **Lexique** : 13 mots de plus (condensateur, capacité, farad, liaison, découplage, polarisé, joule, constante de temps…). Le test « aucun mot avant sa leçon » couvre les sections 1 à 5.
+- **Schéma** du tableau des constantes de temps ; labos de la section sans bleu, labo des marquages en mode « résistances et condensateurs ».
+- **Boss « La Charge lente »** : les questions se résolvent avec le tableau, sans logarithme ; trois questions hors section sont remplacées (marquage, liaison, fin de charge).
+- **Progression gardée**, comme pour les sections précédentes.
+
 ## 4.55.0 (2026-12-10)
 
 - **Niveau 1, section 4 réécrite pour un débutant complet** : les 5 leçons sur les signaux deviennent 11, une idée neuve chacune. Le signal et sa courbe, période et fréquence, la sinusoïde et son amplitude, la phase, la valeur efficace, le gain et les décibels, carrés et impulsions, triangles et bruit, les niveaux logiques, le générateur et l'oscilloscope, le multimètre.
