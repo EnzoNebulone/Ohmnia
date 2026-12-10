@@ -7,6 +7,7 @@
 - Quand la carte Oscilloscope est débloquée, il faut aussi montrer le signal à l'écran (sonde et pince aux bornes de la pièce). En versus, l'oscilloscope est posé devant, à droite du bac, pour ne plus être caché par l'adversaire.
 - **Registre de gabarits** : chaque famille de sujets est un objet (nom, prime, poids selon les cartes et le rang, tirage). En ajouter une, c'est écrire son tirage et l'inscrire dans `engine/gabarits/index.ts` ; les tests essaient automatiquement chaque gabarit inscrit, du Cuivre à la Légende.
 - Les sujets « signaux » ont leur propre bac (condensateurs de 22 nF à 1000 µF, bobines de 1, 10 et 100 mH, écouteurs 2 kΩ et 32 Ω, haut-parleur 8 Ω). Pas d'épreuve de mesure au multimètre sur ces sujets ; le dépannage marche.
+- **Les 29 cartes des niveaux 1 et 2 servent toutes en versus.** Les 3 dernières arrivent : le BD140 (la ventilation commandée côté + par un PNP de puissance), le potentiomètre (variateur de veilleuse : la fiche essaie les deux butées, à fond la LED ne doit pas griller), la diode Schottky (boîtier protégé contre la pile branchée à l'envers : sans elle, l'électrolytique de découplage claque).
 - Mode test : `/versus?famille=accord` force la famille du sujet.
 
 ## 4.45.0 (2026-12-10)

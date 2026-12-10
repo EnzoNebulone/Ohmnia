@@ -54,7 +54,8 @@ export function trayOf(unlocked: Set<string>, signaux = false): Tray {
   if (unlocked.has("inverseur")) extras.push("inverseur");
   if (unlocked.has("lampe")) extras.push("lampe:6", "lampe:9");
   if (unlocked.has("moteur")) extras.push("moteur");
-  const transistors = (["bc547", "bc557", "bd139"] as const).filter((q) => unlocked.has(q));
+  if (unlocked.has("schottky")) extras.push("schottky");
+  const transistors = (["bc547", "bc557", "bd139", "bd140"] as const).filter((q) => unlocked.has(q));
   return {
     transistors: transistors.length ? [...transistors] : undefined,
     resistors: unlocked.has("resistance") ? VS_RESISTORS : [],
@@ -153,7 +154,7 @@ export function genererSujet(unlocked: Set<string>, seed: number, opts: SujetOpt
     if (checks.some((c) => !c.ok)) continue;
     // L'oscilloscope s'ajoute au cahier des charges (la fiche de l'établi le vérifie).
     if (s.scope) s.challenge = { ...s.challenge, specs: [...s.challenge.specs, s.scope.texte] };
-    const sujet = { ...s, seed, tray: trayOf(unlocked, !!g.signaux), bonus: Math.round(g.bonus * (1 + d) * 100) / 100 };
+    const sujet = { ...s, seed, tray: { ...trayOf(unlocked, !!g.signaux), ...g.bac?.(unlocked) }, bonus: Math.round(g.bonus * (1 + d) * 100) / 100 };
     if (!avoid.has(signature(sujet))) return sujet;
     repli ??= sujet;
   }

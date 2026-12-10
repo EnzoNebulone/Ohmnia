@@ -6,7 +6,7 @@ import { boardRig, type Challenge, type Env, type OutKey } from "../challenge";
 import { LEDS, type LedColor } from "../leds";
 import { Plaque } from "../plaque";
 import { LAMPE, MOTEUR, type Board } from "../breadboard";
-import type { Sujet } from "../versus";
+import type { Sujet, Tray } from "../versus";
 
 export type Rand = () => number;
 
@@ -106,6 +106,8 @@ export interface Gabarit {
   poids: (u: Set<string>, d: number) => number;
   /** Montage jugé dans le temps : bac « signaux » (condensateurs, bobines, écouteurs, haut-parleur). */
   signaux?: boolean;
+  /** Pièces ajoutées au bac pour ce gabarit (un condensateur dans un sujet de câblage, par exemple). */
+  bac?: (u: Set<string>) => Partial<Tray>;
   /** Tire un sujet (cahier des charges et corrigé). */
   gen: (r: Rand, u: Set<string>, d: number) => Gen | null;
 }

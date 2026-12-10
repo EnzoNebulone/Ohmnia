@@ -361,15 +361,28 @@ function crepuscule(r: Rand, u: Set<string>, d: number): Gen | null {
 }
 
 /** La ventilation commandée : un interrupteur, un BD139 et un moteur qui tire un demi-ampère (un BC547 grillerait). */
-function ventilation(r: Rand, d: number): Gen | null {
+function ventilation(r: Rand, u: Set<string>, d: number): Gen | null {
   const c = pick(r, ["vert", "rouge", "jaune"] as LedColor[]);
   const temoin = r() < 0.5 + 0.4 * d;
+  // v4.46 : avec la carte BD140, le moteur peut être commandé côté + par un PNP (l'interrupteur tire la base vers le −).
+  const pnp = u.has("bd140") && (!u.has("bd139") || r() < 0.5);
   const p = alim(new Plaque("b"), false);
-  p.add({ kind: "resistor", role: "inter", closed: false }, "B+", "H3").r(470, "H3", "L12");
-  // BD139, face imprimée vers soi : émetteur, collecteur, base.
-  p.tri({ kind: "transistor", bjt: "npn", model: "bd139" }, 10, "L").wire("L10", "B-", "#222").add(moteur, "B+", "L11").add({ kind: "diode" }, "L11", "B+");
+  if (pnp) {
+    p.add({ kind: "resistor", role: "inter", closed: false }, "H3", "B-").r(470, "H3", "L12");
+    // BD140, face imprimée vers soi : émetteur, collecteur, base. Émetteur au +, moteur entre collecteur et −.
+    p.tri({ kind: "transistor", bjt: "pnp", model: "bd140" }, 10, "L").wire("L10", "B+", "#d33").add(moteur, "L11", "B-").add({ kind: "diode" }, "B-", "L11");
+  } else {
+    p.add({ kind: "resistor", role: "inter", closed: false }, "B+", "H3").r(470, "H3", "L12");
+    // BD139, face imprimée vers soi : émetteur, collecteur, base.
+    p.tri({ kind: "transistor", bjt: "npn", model: "bd139" }, 10, "L").wire("L10", "B-", "#222").add(moteur, "B+", "L11").add({ kind: "diode" }, "L11", "B+");
+  }
   // Témoin de marche : une LED qui s'allume avec le ventilateur, sur le collecteur.
-  if (temoin) { const ohms = resistorFor([c], [6, 16], [9]); if (!ohms) return null; p.r(ohms, "B+", "L20").led(c, "L20", "L21").wire("L21", "L11"); }
+  if (temoin) {
+    const ohms = resistorFor([c], [6, 16], [9]);
+    if (!ohms) return null;
+    if (pnp) p.r(ohms, "L11", "L20").led(c, "L20", "L21").wire("L21", "B-", "#222");
+    else p.r(ohms, "B+", "L20").led(c, "L20", "L21").wire("L21", "L11");
+  }
   else if (!voyant(p, c, 20)) return null;
   const solution = p.board();
   const maxMA = budget(solution, SW, 1.2);
@@ -381,18 +394,111 @@ function ventilation(r: Rand, d: number): Gen | null {
     specs: [
       "Interrupteur ouvert : moteur à l'arrêt. Fermé : il tourne.",
       temoin ? `Une ${COLOR_NAME[c][0]} s'allume avec le ventilateur, entre 6 et 16 mA.` : `Un voyant (${COLOR_NAME[c][0]}) reste allumé dans les deux positions, entre 6 et 16 mA.`,
-      "Le moteur tire plus d'un demi-ampère : choisis un transistor qui le tient, et protège-le par une diode de roue libre.",
+      pnp ? "Le moteur est déjà relié au − : le transistor commande son côté +. Il tire plus d'un demi-ampère : choisis un transistor qui le tient, et une diode de roue libre." : "Le moteur tire plus d'un demi-ampère : choisis un transistor qui le tient, et protège-le par une diode de roue libre.",
       `La pile ne fournit jamais plus de ${maxMA} mA.`,
     ],
     outputs: [{ key: "moteur", count: 1, name: "moteur" }, { key: `led:${c}`, count: 1, name: COLOR_NAME[c][0] }],
     envs: SW, want: (e) => ({ moteur: !!e.sw, [`led:${c}`]: temoin ? !!e.sw : true }),
-    led: [6, 16], maxMA, needs: { inter: 1, npn: 1 },
+    led: [6, 16], maxMA, needs: { inter: 1, [pnp ? "pnp" : "npn"]: 1 },
     size: sizeOf(solution),
-    tips: ["BD139 : 1,5 A ; un BC547 ne tient que 100 mA et grillerait.", "Une résistance de quelques centaines d'ohms dans la base suffit à le saturer ; diode aux bornes du moteur, cathode au +."],
+    tips: pnp
+      ? ["Le moteur est côté −, c'est le + qu'on commande : il faut un PNP de puissance. BD140 : 1,5 A ; un BC557 ne tient que 100 mA.", "Émetteur au +, moteur entre collecteur et − ; l'interrupteur tire la base vers le − par quelques centaines d'ohms. Diode aux bornes du moteur, cathode côté collecteur."]
+      : ["BD139 : 1,5 A ; un BC547 ne tient que 100 mA et grillerait.", "Une résistance de quelques centaines d'ohms dans la base suffit à le saturer ; diode aux bornes du moteur, cathode au +."],
     xpPerStar: 0,
   };
   return { famille: "ventilation", challenge, solution };
 }
+
+/** Le variateur (v4.46) : un potentiomètre en résistance variable règle une LED entre deux courants. */
+function variateur(r: Rand, d: number): Gen | null {
+  const c = pick(r, ["rouge", "jaune", "vert", "blanc"] as LedColor[]);
+  const iVise = pick(r, [10, 12, 14, 16, 18]);
+  const R = VS_RESISTORS.reduce((b, x) => (Math.abs((9 - VF(c)) / x - iVise / 1000) < Math.abs((9 - VF(c)) / b - iVise / 1000) ? x : b));
+  const p = alim(new Plaque("v"), false);
+  // Potentiomètre de 10 kΩ : patte a au +, curseur vers la résistance de garde ; la patte b reste libre.
+  p.tri({ kind: "resistor", role: "pot", ohms: 10000, ratio: 0.5 }, 5, "H").wire("B+", "H5", "#d33").r(R, "H6", "L10").led(c, "L10", "L11").wire("L11", "B-", "#222");
+  const avecVoyant = d > 0.4 && r() < 0.6;
+  const c2 = pick(r, (["rouge", "jaune", "vert", "blanc"] as LedColor[]).filter((x) => x !== c));
+  if (avecVoyant && !voyant(p, c2, 20)) return null;
+  const solution = p.board();
+  const envs: Env[] = [{ hot: false, dark: false, pot: 0 }, { hot: false, dark: false, pot: 1 }];
+  const rig = boardRig(solution);
+  const led = solution.parts.find((x) => x.kind === "led" && x.color === c)!;
+  const ma = envs.map((e) => rig.observe(e).leds.find((l) => l.id === led.id)?.mA ?? 0);
+  const hi = Math.max(...ma), lo = Math.min(...ma);
+  if (lo < 0.55 || hi > 20) return null;
+  const tight = d > 0.6 ? 0.15 : 0.25;
+  const fort: [number, number] = [Math.floor(hi * (1 - tight)), Math.ceil(hi * (1 + tight))];
+  const faible: [number, number] = [0.5, Math.max(1, Math.ceil(lo * 2 * 10) / 10)];
+  if (fort[1] > 20) fort[1] = 20;
+  const client = pick(r, CLIENTS);
+  const nom = COLOR_NAME[c][0];
+  const challenge: Challenge = {
+    id: "vs", level: 1, title: "Le variateur de veilleuse", client,
+    pitch: "Un potentiomètre qui règle la lumière, sans jamais griller la LED.",
+    story: `${client} veut régler l'éclairage d'un plan de travail : un potentiomètre de 10 kΩ fait varier la ${nom}, de presque éteinte à pleine lumière. Même tourné à fond, il ne doit jamais la griller.`,
+    specs: [
+      `Potentiomètre à fond : la ${nom} reçoit entre ${fort[0]} et ${fort[1]} mA.`,
+      `À l'autre bout de la course, elle reste à peine allumée : entre ${faible[0].toLocaleString("fr-FR")} et ${faible[1].toLocaleString("fr-FR")} mA.`,
+      ...(avecVoyant ? [`Un voyant (${COLOR_NAME[c2][0]}) reste allumé quel que soit le réglage, entre 6 et 16 mA.`] : []),
+    ],
+    outputs: avecVoyant ? [{ key: `led:${c}`, count: 1, name: nom }, { key: `led:${c2}`, count: 1, name: COLOR_NAME[c2][0] }] : [{ key: `led:${c}`, count: 1, name: nom }],
+    envs, want: () => ({ [`led:${c}`]: true, ...(avecVoyant ? { [`led:${c2}`]: true } : {}) }),
+    led: [0.5, 20], ...(avecVoyant ? { ledBy: { [c2]: [6, 16] as [number, number] } } : {}), course: { fort, faible, couleur: c }, needs: { pot: 1 },
+    size: sizeOf(solution),
+    tips: [
+      "Le potentiomètre en résistance variable : une patte d'extrémité et le curseur (la patte du milieu).",
+      `Curseur en butée, il vaut 0 Ω : une résistance de garde en série fixe le courant maximal, (9 − ${VF(c).toLocaleString("fr-FR")}) / R.`,
+      "La fiche essaie les deux butées du potentiomètre.",
+    ],
+    xpPerStar: 0,
+  };
+  return { famille: "variateur", challenge, solution };
+}
+
+/** La protection contre l'inversion de pile (v4.46) : une Schottky en série, qui ne perd que 0,3 V. */
+function protection(r: Rand, d: number): Gen | null {
+  const n = 1 + Math.floor(d * 2 + r());
+  const colors = Array.from({ length: n }, () => pick(r, ["rouge", "jaune", "vert"] as LedColor[]));
+  const C = pick(r, [10e-6, 220e-6, 470e-6]);
+  const p = new Plaque("k");
+  // La Schottky entre T+ et le rail + : anode côté pile, cathode côté montage.
+  p.add({ kind: "diode", schottky: true }, "T+", "H2").wire("H2", "B+", "#d33").wire("T-", "B-", "#222");
+  p.add({ kind: "capacitor", farads: C }, "B+", "B-").r(10000, "B+", "B-");
+  const range = pick(r, RANGES_SERRES);
+  let col = 6;
+  for (const c of colors) {
+    const vs = [9 - 0.35];
+    const ohms = resistorFor([c], range, vs);
+    if (!ohms) return null;
+    p.r(ohms, "B+", `L${col}`).led(c, `L${col}`, `L${col + 1}`).wire(`L${col + 1}`, "B-", "#222");
+    col += 4;
+  }
+  const solution = p.board();
+  const envs: Env[] = [{ hot: false, dark: false, volts: 9 }, { hot: false, dark: false, volts: -9 }];
+  const client = pick(r, CLIENTS);
+  const challenge: Challenge = {
+    id: "vs", level: 1, title: "Le boîtier détrompé", client,
+    pitch: "Une pile branchée à l'envers ne doit rien abîmer.",
+    story: `${client} confie ses boîtiers à des débutants qui branchent parfois la pile à l'envers. Le boîtier a un condensateur de découplage électrolytique (${fCap(C)}) sur l'alimentation : à l'envers, il claquerait. Protège tout le montage par une diode Schottky en série, qui ne perd que 0,3 V.`,
+    specs: [
+      `Pile à l'endroit : ${outputsOf(colors, false).map((o) => `${o.count} ${o.name}`).join(", ")}, chacune sur sa branche, entre ${range[0]} et ${range[1]} mA.`,
+      `Un électrolytique de ${fCap(C)} entre le + et le − du montage (patte + au +), avec sa résistance de décharge de 10 kΩ en parallèle.`,
+      "Pile branchée à l'envers : tout reste éteint et rien ne claque.",
+    ],
+    outputs: outputsOf(colors, false), envs, want: (e) => Object.fromEntries(outputsOf(colors, false).map((o) => [o.key, (e.volts ?? 9) > 0])),
+    led: range, needs: { schottky: 1, condensateur: 1 },
+    size: sizeOf(solution),
+    tips: [
+      "Une diode en série dans le fil + ne laisse passer le courant que dans le bon sens.",
+      "Schottky : 0,3 V de chute au lieu de 0,7 V, autant de tension gardée pour les LED. Anode côté pile, bague côté montage.",
+      "Calcule chaque résistance avec 9 − 0,3 V.",
+    ],
+    xpPerStar: 0,
+  };
+  return { famille: "protection", challenge, solution };
+}
+const fCap = (f: number) => `${Math.round(f * 1e6)} µF`;
 
 export const GABARITS_CABLAGE: Gabarit[] = [
   { famille: "feux", nom: "Signalisation", bonus: 1, poids: (u, d) => 1.1 - 0.7 * Math.min(1, d), gen: feux },
@@ -406,5 +512,8 @@ export const GABARITS_CABLAGE: Gabarit[] = [
   { famille: "baie", nom: "Baie technique", bonus: 1.2, gen: baie, poids: (u, d) => (u.has("lampe") && u.has("moteur") && (u.has("inter") || u.has("inverseur")) ? 0.5 + 0.3 * d : 0) },
   { famille: "regulee", nom: "Voyants régulés", bonus: 1.5, gen: (r, u, d) => regulee(r, d), poids: (u, d) => (u.has("zener") ? 0.2 + 0.6 * d : 0) },
   { famille: "crepuscule", nom: "Interrupteur crépusculaire", bonus: 1.6, gen: crepuscule, poids: (u, d) => (u.has("ldr") && (u.has("bc547") || u.has("bc557")) ? 0.4 + 0.6 * d : 0) },
-  { famille: "ventilation", nom: "Ventilation commandée", bonus: 1.5, gen: (r, u, d) => ventilation(r, d), poids: (u, d) => (u.has("bd139") && u.has("inter") && u.has("moteur") && u.has("diode") ? 0.3 + 0.6 * d : 0) },
+  { famille: "ventilation", nom: "Ventilation commandée", bonus: 1.5, gen: ventilation, poids: (u, d) => ((u.has("bd139") || u.has("bd140")) && u.has("inter") && u.has("moteur") && u.has("diode") ? 0.3 + 0.6 * d : 0) },
+  // v4.46 : potentiomètre, diode Schottky.
+  { famille: "variateur", nom: "Variateur de veilleuse", bonus: 1.3, gen: (r, u, d) => variateur(r, d), poids: (u, d) => (u.has("pot") ? 0.4 + 0.4 * d : 0) },
+  { famille: "protection", nom: "Boîtier détrompé", bonus: 1.3, bac: () => ({ caps: [100e-9, 10e-6, 220e-6, 470e-6, 1000e-6] }), gen: (r, u, d) => protection(r, d), poids: (u, d) => (u.has("schottky") && u.has("condensateur") ? 0.4 + 0.4 * d : 0) },
 ];

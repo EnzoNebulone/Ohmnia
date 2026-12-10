@@ -11,19 +11,19 @@ import { CIBLE_NOM, fmtDyn, mesurer, type Dyn } from "./dynamique";
 import { MOTEUR, opPins, relayPins, simulate as simBoard, stripOf, type Board, type Part } from "./breadboard";
 
 /** Une situation du client : la thermistance à 25 ou 60 °C, la photorésistance à la lumière ou dans le noir. */
-export interface Env { hot: boolean; dark: boolean; /** Tension de la pile essayée (9 V sinon) : pile neuve ou usée. */ volts?: number; /** Interrupteurs et inverseurs : au repos (ouverts, commun sur la patte gauche) ou basculés. */ sw?: boolean }
+export interface Env { hot: boolean; dark: boolean; /** Tension de la pile essayée (9 V sinon) : pile neuve ou usée. */ volts?: number; /** Interrupteurs et inverseurs : au repos (ouverts, commun sur la patte gauche) ou basculés. */ sw?: boolean; /** Curseur des potentiomètres, de 0 (contre la patte a) à 1. */ pot?: number }
 export const TEMP = { froid: 25, chaud: 60 } as const;
 /** Mêmes valeurs que sur l'établi : l'atelier éclairé (100 lux), la main posée sur la photorésistance (1 lux). */
 export const LUX = { jour: 100, nuit: 1 } as const;
 const fV = (v: number) => `${v.toLocaleString("fr-FR")} V`;
-export const envName = (e: Env, uses: { temp: boolean; lux: boolean; volts: boolean; sw?: boolean }) =>
-  [uses.volts ? `pile à ${fV(e.volts ?? 9)}` : "", uses.temp ? (e.hot ? "à 60 °C" : "à 25 °C") : "", uses.lux ? (e.dark ? "dans le noir" : "en plein jour") : "", uses.sw ? (e.sw ? "interrupteur basculé" : "interrupteur au repos") : ""].filter(Boolean).join(", ") || "sous tension";
+export const envName = (e: Env, uses: { temp: boolean; lux: boolean; volts: boolean; sw?: boolean; pot?: boolean }) =>
+  [uses.volts ? ((e.volts ?? 9) < 0 ? "pile branchée à l'envers" : `pile à ${fV(e.volts ?? 9)}`) : "", uses.pot ? (e.pot ? "potentiomètre en butée d'un côté" : "potentiomètre en butée de l'autre") : "", uses.temp ? (e.hot ? "à 60 °C" : "à 25 °C") : "", uses.lux ? (e.dark ? "dans le noir" : "en plein jour") : "", uses.sw ? (e.sw ? "interrupteur basculé" : "interrupteur au repos") : ""].filter(Boolean).join(", ") || "sous tension";
 
 export type OutKey = `led:${LedColor}` | "buzzer" | "lampe" | "moteur";
 
 /** Ce que doivent contenir le schéma et la plaque, au minimum : pour imposer une technologie (AOP, MOSFET…). */
 export type Need = "npn" | "pnp" | "nmos" | "pmos" | "aop" | "relais" | "ctn" | "ldr" | "fusible" | "zener" | "inter" | "inverseur"
-  | "condensateur" | "bobine" | "ecouteur" | "hp";
+  | "condensateur" | "bobine" | "ecouteur" | "hp" | "schottky" | "pot";
 export type { Dyn, DynCible } from "./dynamique";
 export const NEED_NAMES: Record<Need, [string, string]> = {
   npn: ["transistor NPN", "transistors NPN"], pnp: ["transistor PNP", "transistors PNP"], nmos: ["MOSFET canal N", "MOSFET canal N"],
@@ -31,6 +31,7 @@ export const NEED_NAMES: Record<Need, [string, string]> = {
   ldr: ["photorésistance", "photorésistances"], fusible: ["fusible", "fusibles"], zener: ["diode zener", "diodes zener"],
   inter: ["interrupteur", "interrupteurs"], inverseur: ["inverseur", "inverseurs"],
   condensateur: ["condensateur", "condensateurs"], bobine: ["bobine", "bobines"], ecouteur: ["écouteur", "écouteurs"], hp: ["haut-parleur", "haut-parleurs"],
+  schottky: ["diode Schottky", "diodes Schottky"], pot: ["potentiomètre", "potentiomètres"],
 };
 
 export interface Challenge {
@@ -67,6 +68,8 @@ export interface Challenge {
   needs?: Partial<Record<Need, number>>;
   /** Chaque AOP posé doit basculer d'une situation à l'autre (il sert vraiment de comparateur). */
   aopSwitches?: boolean;
+  /** Variateur (v4.46) : courant de chaque LED aux deux butées du potentiomètre (situations pot 0 et 1), dans un ordre ou dans l'autre. */
+  course?: { fort: [number, number]; faible: [number, number]; /** Seules les LED de cette couleur sont réglées. */ couleur?: LedColor };
   /** Exigences « dans le temps » (v4.46) : signaux, filtres, temporisations ; la plaque tourne pas à pas. */
   dyn?: Dyn[];
   /** Ordre de grandeur, pour annoncer la taille du montage. */
@@ -108,7 +111,7 @@ export interface CCheck { ok: boolean; text: string; hard: boolean }
 
 const fmA = (x: number) => `${x.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mA`;
 const outName = (o: OutKey) => (o === "buzzer" ? "le buzzer" : o === "lampe" ? "les ampoules" : o === "moteur" ? "le moteur" : `les LED ${LEDS[o.slice(4) as LedColor].name.toLowerCase()}s`);
-const usesOf = (ch: Challenge) => ({ temp: ch.envs.some((e) => e.hot) && ch.envs.some((e) => !e.hot), lux: ch.envs.some((e) => e.dark) && ch.envs.some((e) => !e.dark), volts: new Set(ch.envs.map((e) => e.volts ?? 9)).size > 1, sw: ch.envs.some((e) => e.sw) && ch.envs.some((e) => !e.sw) });
+const usesOf = (ch: Challenge) => ({ temp: ch.envs.some((e) => e.hot) && ch.envs.some((e) => !e.hot), lux: ch.envs.some((e) => e.dark) && ch.envs.some((e) => !e.dark), volts: new Set(ch.envs.map((e) => e.volts ?? 9)).size > 1, sw: ch.envs.some((e) => e.sw) && ch.envs.some((e) => !e.sw), pot: new Set(ch.envs.map((e) => e.pot)).size > 1 });
 /** Ce que la correction attend d'une sortie, en mots. */
 const verbe = (k: OutKey, on: boolean) => (k === "buzzer" ? (on ? "devrait sonner" : "devrait se taire") : k === "moteur" ? (on ? "devrait tourner" : "devrait être à l'arrêt") : on ? "devraient être allumées" : "devraient être éteintes");
 
@@ -213,6 +216,18 @@ export function gradeChallenge(ch: Challenge, rig: Rig): CCheck[] {
     const idle = ids.filter((id) => keys.filter((k) => k.split(":")[0] === id).every((k) => swing(k) < 2));
     out.push({ ok: !!ids.length && !idle.length, hard: true, text: !ids.length ? "Aucun AOP en service." : idle.length ? `${idle.map(rig.name).join(", ")} ne bascule jamais : sa sortie reste la même dans toutes les situations.` : "Chaque AOP bascule d'une situation à l'autre : ce sont eux qui décident." });
   }
+  if (ch.course) {
+    const { fort, faible } = ch.course;
+    const ids = obs[0].o.leds.filter((l) => !ch.course!.couleur || l.color === ch.course!.couleur).map((l) => l.id);
+    let txt: string | null = null;
+    for (const id of ids) {
+      const ma = obs.map((x) => x.o.leds.find((l) => l.id === id)?.mA ?? 0);
+      const hi = Math.max(...ma), lo = Math.min(...ma);
+      if (hi < fort[0] || hi > fort[1]) { txt = `${rig.name(id)} : ${fmA(hi)} à fond, pour ${fort[0]} à ${fort[1]} mA.`; break; }
+      if (lo < faible[0] || lo > faible[1]) { txt = `${rig.name(id)} : ${fmA(lo)} au plus bas, pour ${faible[0]} à ${faible[1]} mA.`; break; }
+    }
+    out.push({ ok: works && !txt, hard: true, text: txt ?? `Le réglage couvre la plage : ${fort[0]} à ${fort[1]} mA à fond, ${faible[0]} à ${faible[1]} mA au plus bas.` });
+  }
   for (const d of ch.dyn ?? []) {
     const r = rig.dyn ? rig.dyn(d) : { why: "mesure impossible sur un schéma" };
     if ("why" in r) { out.push({ ok: false, hard: true, text: `${d.texte} : ${r.why}.` }); continue; }
@@ -235,7 +250,7 @@ export function starsOf(checks: CCheck[]): 0 | 1 | 2 {
 
 // ——— Le schéma de l'éditeur ———
 
-const SHEET_NEED: Record<Need, SKind> = { npn: "npn", pnp: "pnp", nmos: "nmos", pmos: "pmos", aop: "aop", relais: "relais", ctn: "ctn", ldr: "ldr", fusible: "fusible", zener: "zener", inter: "inter", inverseur: "inverseur", condensateur: "condensateur", bobine: "bobine", ecouteur: "ecouteur", hp: "ecouteur" };
+const SHEET_NEED: Record<Need, SKind> = { npn: "npn", pnp: "pnp", nmos: "nmos", pmos: "pmos", aop: "aop", relais: "relais", ctn: "ctn", ldr: "ldr", fusible: "fusible", zener: "zener", inter: "inter", inverseur: "inverseur", condensateur: "condensateur", bobine: "bobine", ecouteur: "ecouteur", hp: "ecouteur", schottky: "schottky", pot: "pot" };
 
 export function sheetRig(sheet: Sheet, volts: number, labels: Record<string, string>): Rig {
   const node = nodesOf(sheet);
@@ -286,6 +301,8 @@ const isNeed = (p: Part, n: Need) => {
     case "ctn": case "ldr": case "fusible": case "inter": case "inverseur": return p.role === n;
     case "zener": return p.kind === "diode" && !!p.zener;
     case "condensateur": return p.kind === "capacitor";
+    case "schottky": return p.kind === "diode" && !!p.schottky;
+    case "pot": return p.role === "pot";
     case "bobine": return p.kind === "inductor";
     case "ecouteur": return p.role === "ecouteur" && (p.ohms ?? 32) > 16;
     case "hp": return p.role === "ecouteur" && (p.ohms ?? 32) <= 16;
@@ -318,7 +335,8 @@ export function boardRig(board: Board): Rig {
       .filter((p) => !o.without?.includes(p.id))
       .map((p) => (o.blowFuses && p.role === "fusible" ? { ...p, dead: true } : p))
       // Les situations « interrupteur » mettent chaque interrupteur ou inverseur dans sa position : repos (ouvert) ou basculé.
-      .map((p) => (e.sw !== undefined && (p.role === "inter" || p.role === "inverseur") ? { ...p, closed: e.sw } : p));
+      .map((p) => (e.sw !== undefined && (p.role === "inter" || p.role === "inverseur") ? { ...p, closed: e.sw } : p))
+      .map((p) => (e.pot !== undefined && p.role === "pot" ? { ...p, ratio: e.pot } : p));
     return simBoard({ ...board, parts, power: true, volts: e.volts ?? board.volts, temp: e.hot ? TEMP.chaud : TEMP.froid, lux: e.dark ? LUX.nuit : LUX.jour });
   };
   const net = boardNets(board);

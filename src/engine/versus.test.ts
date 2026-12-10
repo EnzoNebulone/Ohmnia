@@ -112,7 +112,7 @@ describe("versus : familles", () => {
 
 describe("versus : gabarits et signaux (v4.46)", () => {
   const signaux = new Set([...tout, "condensateur", "bobine", "gbf", "oscillo", "ecouteur", "hp8"]);
-  const tous = new Set([...signaux, "inverseur", "lampe", "moteur", "bc547", "bc557", "bd139"]);
+  const tous = new Set([...signaux, "inverseur", "lampe", "moteur", "bc547", "bc557", "bd139", "bd140", "schottky"]);
   const fails = (s: { challenge: Parameters<typeof gradeChallenge>[0] }, b: Board) => gradeChallenge(s.challenge, boardRig(b)).filter((c) => !c.ok).map((c) => c.text);
   const sans = (b: Board, f: (p: Part) => boolean) => ({ ...b, parts: b.parts.filter((p) => !f(p)) });
 
@@ -172,6 +172,31 @@ describe("versus : gabarits et signaux (v4.46)", () => {
     expect(s.scope?.sur).toBe("ecouteur");
     const sansOscillo = new Set([...signaux].filter((k) => k !== "oscillo"));
     expect(genererSujet(sansOscillo, 5, "ecoute")!.scope).toBeUndefined();
+  });
+
+  it("les 3 dernières cartes : BD140, potentiomètre et Schottky ont leur sujet", () => {
+    const vus = new Set<string>();
+    for (let seed = 1; seed <= 12; seed++) {
+      const v = genererSujet(tous, seed, { famille: "ventilation", diff: 0.5 })!;
+      for (const p of v.solution.parts) if (p.model) vus.add(p.model);
+    }
+    expect(vus).toContain("bd140");
+    expect(trayOf(tous).transistors).toContain("bd140");
+    for (let seed = 1; seed <= 4; seed++) {
+      // Variateur : sans la résistance de garde, la LED grille à fond.
+      const v = genererSujet(tous, seed, { famille: "variateur", diff: 0.5 })!;
+      expect(v.solution.parts.some((p) => p.role === "pot")).toBe(true);
+      const garde = v.solution.parts.find((p) => p.kind === "resistor" && !p.role && p.a.match(/[a-e]6$/))!;
+      const sansGarde = { ...v.solution, parts: [...sans(v.solution, (p) => p === garde).parts, { id: "w", kind: "wire" as const, a: garde.a, b: garde.b }] };
+      expect(fails(v, sansGarde).length, "variateur sans garde").toBeGreaterThan(0);
+      // Protection : sans la Schottky, le condensateur claque pile à l'envers.
+      const k = genererSujet(tous, seed, { famille: "protection", diff: 0.5 })!;
+      const dio = k.solution.parts.find((p) => p.schottky)!;
+      const nue = { ...k.solution, parts: [...sans(k.solution, (p) => p === dio).parts, { id: "w", kind: "wire" as const, a: dio.a, b: dio.b }, { ...dio, a: "j38", b: "j39" }] };
+      expect(fails(k, nue).join(" "), "protection absente").toMatch(/détruit/);
+      expect(k.tray.caps?.length).toBeGreaterThan(0);
+    }
+    expect(trayOf(tous).extras).toContain("schottky");
   });
 });
 
