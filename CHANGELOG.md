@@ -9,6 +9,10 @@
 - Le rang s'affiche sur l'accueil (tuile et bandeau), sur le profil et sur le mur des certificats de l'établi 3D (le tien et celui du bot).
 - Badges versus : « Médaille d'or » (palier Or) et « Diamant brut » (palier Diamant) remplacent « Plus rapide que Marc » et « Tout l'atelier y est passé » (déjà gagnés : conservés), et trois nouveaux : Argent, Légende, 5 victoires d'affilée.
 
+## 4.37.0 (2026-12-10)
+
+- **Quiz du chapitre en plein écran** : le quiz de fin de chapitre suit maintenant le format des leçons. Un écran d'accueil rappelle la règle (une réponse par question, sans-faute exigé), puis une question par écran, sans défilement, avec la barre de progression en haut (vert juste, rouge faux), le compteur d'erreurs de l'essai et « Question suivante » en bas. L'écran de fin donne le score en grand, rappelle les questions ratées avec leur bonne réponse, et propose un nouvel essai ou l'étape suivante. Clavier : 1 à 4 (ou A à D) pour répondre, Entrée ou → pour continuer, Échap pour fermer.
+
 ## 4.36.0 (2026-12-09)
 
 - **Cheveux en mèches** : les coupes courte, raie, dégradé, en brosse, longue, ondulée, queue de cheval, queue haute et afro sont faites de vraies mèches texturées (coiffures MakeHuman), à la couleur choisie en boutique. Elles se recalent sur la tête réglée dans l'éditeur (largeur, hauteur, forme). Les autres coupes gardent leur forme sculptée.

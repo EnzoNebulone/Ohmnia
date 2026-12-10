@@ -1547,3 +1547,12 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .vs-promo{color:#0f0f10;background:var(--acc);border-radius:10px;padding:6px 12px;animation:vs-slam .5s cubic-bezier(.2,1.8,.4,1) both}
 .vs-demo{color:var(--red)}
 @media (max-width:700px){.vs-duel{gap:10px}.vs-fighter{min-width:0}.vs-face.big{width:84px;height:84px}.vs-hud{gap:8px;padding:6px 10px}.vs-hud .vs-bar{width:60px}}
+
+/* v4.37 : le quiz du chapitre au format plein écran des leçons */
+.lp-seg i.good{background:var(--ok)}
+.lp-seg i.wrong{background:var(--red)}
+.lp-quiz .lp-q{font-size:clamp(21px,1.7vw,27px)}
+.lp-quiz .lp-opts{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.lp-quiz .lp-fin .lp-q{margin:.2em 0}
+.lp-score{margin:0;font:800 clamp(54px,6vw,84px)/1 var(--font-title),sans-serif;color:var(--red)}
+.lp-score.ok{color:var(--ok)}

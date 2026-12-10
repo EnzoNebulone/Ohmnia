@@ -88,7 +88,7 @@ export function Cours({ level = 1 }: { level?: number }) {
         const ch = typeof view === "number" ? FICHES[view].chapitre : view.quiz;
         const a = access(progress, "cours", coursRef(level, ch));
         if (!a.open) return <Locked after={a.after} reason={a.reason} what={`Le chapitre « ${CHAPITRES[ch - 1]} »`} />;
-        if (typeof view !== "number") return <Quiz level={level} ch={view.quiz} />;
+        if (typeof view !== "number") return <Quiz key={view.quiz} level={level} ch={view.quiz} onExit={() => router.push(origine.href)} />;
         return FICHES[view].ecrans ? <LeconView key={view} level={level} i={view} onExit={() => router.push(origine.href)} /> : <FicheView key={view} level={level} i={view} />;
       })()}</div>
     </div>
@@ -246,26 +246,32 @@ function FicheView({ level, i }: { level: number; i: number }) {
   );
 }
 
-function Quiz({ level, ch }: { level: number; ch: number }) {
+/**
+ * Le quiz du chapitre, au format des leçons : plein écran, une question par écran, sans défilement.
+ * Une seule réponse par question ; il faut un sans-faute pour valider le chapitre.
+ */
+function Quiz({ level, ch, onExit }: { level: number; ch: number; onExit: () => void }) {
   const { progress, update, award, badge, toast, erreur, corrige } = useProgress();
   const { chapitres: CHAPITRES } = COURS[level];
   const passed = quizPassed(progress, level, ch);
-  const [run, setRun] = useState<{ qs: QuizQuestion[]; given: number[]; n: number } | null>(null);
-  const start = () => setRun({ qs: drawQuiz(level, ch), given: [], n: (run?.n ?? 0) + 1 });
+  const [run, setRun] = useState<{ qs: QuizQuestion[]; given: number[]; n: number; idx: number; started: boolean } | null>(null);
+  const start = () => setRun({ qs: drawQuiz(level, ch), given: [], n: (run?.n ?? 0) + 1, idx: 0, started: true });
   // Le tirage se fait côté navigateur, au premier affichage et à chaque nouvel essai.
-  useEffect(() => { setRun({ qs: drawQuiz(level, ch), given: [], n: 1 }); }, [level, ch]);
-  if (!run) return <article className="fiche"><p className="muted">Tirage des questions…</p></article>;
+  useEffect(() => { setRun({ qs: drawQuiz(level, ch), given: [], n: 1, idx: 0, started: false }); }, [level, ch]);
+  const top = useRef<HTMLDivElement>(null);
 
-  const total = run.qs.length;
-  const ok = run.qs.filter((q, i) => run.given[i] === q.answer).length;
-  const finished = run.given.length === total;
-  const current = run.given.length;
+  const total = run?.qs.length ?? 0;
+  const idx = run?.idx ?? 0;
+  const finished = !!run && run.started && run.idx >= total;
+  const q = run && !finished ? run.qs[idx] : undefined;
+  const a = run?.given[idx];
+  const ok = run ? run.qs.filter((x, i) => run.given[i] === x.answer).length : 0;
+  const fautes = run ? run.given.filter((g, i) => g !== run.qs[i].answer).length : 0;
 
   const answer = (j: number) => {
-    if (run.given[current] !== undefined) return;
+    if (!run || !q || a !== undefined || j < 0 || j >= q.options.length) return;
     const given = [...run.given, j];
     setRun({ ...run, given });
-    const q = run.qs[current];
     const key = `quiz:${level}.${ch}:${cle(q.question)}`;
     if (j === q.answer) { if (!passed) award(10, "bonne réponse", "cours"); corrige(key); }
     else {
@@ -281,45 +287,108 @@ function Quiz({ level, ch }: { level: number; ch: number }) {
       }
     }
   };
+  const go = () => {
+    if (!run) return;
+    if (!run.started) { setRun({ ...run, started: true }); return; }
+    if (a === undefined || finished) return;
+    setRun({ ...run, idx: run.idx + 1 });
+  };
 
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") { onExit(); return; }
+      const t = ev.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
+      if (t && t.tagName === "BUTTON" && ev.key === "Enter") return;
+      if (ev.key === "ArrowRight" || ev.key === "Enter") { ev.preventDefault(); go(); return; }
+      // Touches 1 à 4 (ou A à D) : choisir une réponse.
+      const k = /^[1-9]$/.test(ev.key) ? Number(ev.key) - 1 : /^[a-d]$/i.test(ev.key) ? ev.key.toLowerCase().charCodeAt(0) - 97 : -1;
+      if (k >= 0 && run?.started) answer(k);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+  useEffect(() => { top.current?.scrollTo({ top: 0 }); top.current?.focus({ preventScroll: true }); }, [idx, run?.n, run?.started]);
+
+  const ref = `${level}.${ch}`;
   return (
-    <article className="fiche">
-      <p className="kicker">Chapitre {ch} · Quiz · essai {run.n}{passed ? " · déjà réussi" : ""}</p>
-      <h2>{CHAPITRES[ch - 1]}</h2>
-      <p className="lead">
-        {total} questions tirées au hasard, valeurs nouvelles à chaque essai. Il faut un sans-faute pour valider le chapitre.
-        Une erreur et l&apos;essai suivant repart de zéro, avec d&apos;autres questions.
-      </p>
-      <div className="qdots" aria-label={`Question ${Math.min(run.given.length + 1, total)} sur ${total}`}>
-        {run.qs.map((q, i) => (
-          <span key={i} className={run.given[i] === undefined ? (i === run.given.length ? "cur" : "") : run.given[i] === q.answer ? "good" : "wrong"} />
-        ))}
-      </div>
-      {run.qs.map((q, i) => {
-        if (i > run.given.length) return null;
-        const a = run.given[i];
-        return (
-          <div className="qcard" key={`${run.n}-${i}`}>
-            <p className="qtext"><span className="qn">{i + 1}</span>{q.question}</p>
-            <div className="qopts">
-              {q.options.map((o, j) => (
-                <button key={j} disabled={a !== undefined} onClick={() => answer(j)}
-                  className={a === undefined ? "" : j === q.answer ? "good" : j === a ? "wrong" : ""}>{o}</button>
-              ))}
-            </div>
-            {a !== undefined && <p className={`qexp ${a === q.answer ? "ok" : "bad"}`}>{a === q.answer ? "Juste. " : "Faux. "}{q.explain}</p>}
-          </div>
-        );
-      })}
-      {finished && (
-        <div className="fiche-foot">
-          <p className="qscore">{ok}/{total} bonnes réponses{ok === total ? " · chapitre validé ✓" : ""}</p>
-          {ok < total || passed
-            ? <button className={ok < total ? "btn pri big" : "btn big"} onClick={start}>{ok < total ? "Nouvel essai, d'autres questions" : "Rejouer pour t'entraîner"}</button>
-            : null}
-          {ok === total && <Link className="btn pri big" href={nextStep(progress).href}>Étape suivante →</Link>}
+    <div className="lp lp-quiz" role="dialog" aria-modal="true" aria-label={`Quiz ${ref} · ${CHAPITRES[ch - 1]}`}>
+      <header className="lp-top">
+        <span className="lp-ref">Quiz {ref}</span>
+        <b className="lp-title">{CHAPITRES[ch - 1]}</b>
+        <div className="lp-seg" aria-label={run ? `Question ${Math.min(idx + 1, total)} sur ${total}` : undefined}>
+          {run?.qs.map((x, i) => (
+            <i key={i} className={run.given[i] === undefined ? (run.started && i === idx ? "cur" : "") : run.given[i] === x.answer ? "good" : "wrong"} />
+          ))}
         </div>
+        <span className="lp-err" title="Essai en cours">essai {run?.n ?? 1} · {fautes === 0 ? "sans faute" : `${fautes} erreur${fautes > 1 ? "s" : ""}`}</span>
+        <button className="lp-x" onClick={onExit} aria-label="Fermer le quiz">✕</button>
+      </header>
+
+      <div className="lp-body" ref={top} tabIndex={-1}>
+        {!run ? <p className="muted">Tirage des questions…</p>
+          : !run.started ? (
+            <div className="lp-fin">
+              <p className="lp-chip k-qcm">Quiz du chapitre {ref}{passed ? " · déjà réussi" : ""}</p>
+              <h2>{CHAPITRES[ch - 1]}</h2>
+              <p className="lp-q">{total} questions tirées au hasard, valeurs nouvelles à chaque essai.</p>
+              <ul className="lp-bilan">
+                <li>Une seule réponse par question : pas de seconde chance.</li>
+                <li>Il faut un <b>sans-faute</b> pour valider le chapitre.</li>
+                <li>Une erreur et l&apos;essai suivant repart de zéro, avec d&apos;autres questions.</li>
+              </ul>
+              <div className="lp-fin-act"><button className="btn pri big" onClick={go} autoFocus>Commencer le quiz →</button></div>
+            </div>
+          ) : finished ? (
+            <div className="lp-fin">
+              <p className="lp-chip k-bilan">Quiz {ref} terminé</p>
+              <h2>{CHAPITRES[ch - 1]}</h2>
+              <p className={`lp-score${ok === total ? " ok" : ""}`}>{ok}/{total}</p>
+              <p className="muted">
+                {ok === total ? (passed ? "Sans faute. Chapitre validé ✓" : "Sans faute. Chapitre validé ✓ · +30 XP")
+                  : `${total - ok} erreur${total - ok > 1 ? "s" : ""}. Il faut un sans-faute : relance un essai, les questions changent.`}
+              </p>
+              {ok < total && (
+                <ul className="lp-bilan">
+                  {run.qs.map((x, i) => run.given[i] !== x.answer && <li key={i}><Rich text={x.question} /> <b>{x.options[x.answer]}</b></li>)}
+                </ul>
+              )}
+              <div className="lp-fin-act">
+                {(ok < total || passed) && <button className={ok < total ? "btn pri big" : "btn big"} onClick={start} autoFocus={ok < total}>{ok < total ? "Nouvel essai, d'autres questions" : "Rejouer pour t'entraîner"}</button>}
+                {ok === total && <Link className="btn pri big" href={nextStep(progress).href} autoFocus>Étape suivante →</Link>}
+              </div>
+            </div>
+          ) : q && (
+            <section className="lp-screen" key={`${run.n}-${idx}`}>
+              <div className="lp-txt">
+                <p className="lp-chip k-qcm">Question {idx + 1}/{total}</p>
+                <p className="lp-q"><Rich text={q.question} /></p>
+                <div className="qopts lp-opts">
+                  {q.options.map((o, j) => (
+                    <button key={j} disabled={a !== undefined} onClick={() => answer(j)}
+                      className={a === undefined ? "" : j === q.answer ? "good" : j === a ? "wrong" : ""}><Rich text={o} /></button>
+                  ))}
+                </div>
+                {a !== undefined && <p className={`qexp ${a === q.answer ? "ok" : "bad"}`}><b>{a === q.answer ? "Juste." : "Faux."}</b> <Rich text={q.explain} /></p>}
+              </div>
+            </section>
+          )}
+      </div>
+
+      {run?.started && !finished && (
+        <footer className="lp-foot">
+          <span className="lp-kind">Quiz · {passed ? "déjà réussi" : "sans-faute exigé"}</span>
+          <span className="lp-kind">{idx + 1}/{total}</span>
+          <button className="btn pri big" onClick={go} disabled={a === undefined}>
+            {a === undefined ? "Choisis une réponse" : idx === total - 1 ? "Voir le résultat ✓" : "Question suivante →"}
+          </button>
+        </footer>
       )}
-    </article>
+    </div>
   );
 }
