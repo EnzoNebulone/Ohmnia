@@ -15,7 +15,7 @@ export function cartesMeritees(p: Progress): string[] {
       if ((n ?? 0) <= 0) continue;
       const kind = k.split(":")[0];
       const ohms = kind === "ecouteur" ? Math.max(...(m.palette.ecouteurValues ?? [32])) : undefined;
-      for (const id of cartesSchema(kind, { ohms, npnRef: m.palette.npnRef, pnpRef: m.palette.pnpRef, puissance: paletteDePuissance(m.palette) })) if (COLLECTION_IDS.has(id)) out.add(id);
+      for (const id of cartesSchema(kind, { ohms, npnRef: m.palette.npnRef, pnpRef: m.palette.pnpRef, puissance: paletteDePuissance(m.palette), aopModel: m.palette.aopModels?.[0] })) if (COLLECTION_IDS.has(id)) out.add(id);
     }
   }
   return [...out].filter((id) => !p.composants?.[id]);

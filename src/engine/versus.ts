@@ -11,7 +11,7 @@ import FORMES_JSON from "@/components/etabli/perso/formes.json";
 import { difficulte, rangOf } from "@/lib/rang";
 import { boardRig, gradeChallenge, type Challenge, type DynCible } from "./challenge";
 import type { LedColor } from "./leds";
-import type { Board, Generator, Part, Q3 } from "./breadboard";
+import type { Board, Generator, Part, Q3, Q8 } from "./breadboard";
 import { pick, rngOf, VS_RESISTORS, type Famille, type Rand } from "./gabarits/outils";
 import { GABARITS } from "./gabarits";
 
@@ -21,6 +21,8 @@ export interface Tray {
   resistors: number[]; leds: LedColor[]; diodes?: boolean; zeners?: number[]; extras?: string[]; transistors?: Q3[];
   /** Condensateurs, en farads (électrolytiques dès 1 µF), et bobines, en henrys. */
   caps?: number[]; inductors?: number[];
+  /** AOP en boîtier DIP-8 (v4.52), d'après les cartes du niveau 4. */
+  opamps?: Q8[];
 }
 
 /** Le tiroir des condensateurs et des bobines du versus, leurres compris. */
@@ -61,6 +63,8 @@ export function trayOf(unlocked: Set<string>, signaux = false): Tray {
     ...(["bc547", "bc557", "bd139", "bd140"] as const).filter((q) => unlocked.has(q)),
     ...Object.entries(FET_CARTES).filter(([c]) => unlocked.has(c)).map(([, q]) => q),
   ];
+  // v4.52 : les AOP du niveau 4 (le MCP6002 reste au bac comme leurre : il claque sur la pile 9 V).
+  const opamps = (["lm358", "tl071", "ua741", "mcp6002"] as const).filter((q) => unlocked.has(q));
   return {
     transistors: transistors.length ? [...transistors] : undefined,
     resistors: unlocked.has("resistance") ? VS_RESISTORS : [],
@@ -68,6 +72,7 @@ export function trayOf(unlocked: Set<string>, signaux = false): Tray {
     diodes: unlocked.has("diode") || undefined,
     zeners: unlocked.has("zener") ? [3.3, 4.7, 6.2] : undefined,
     extras: extras.length ? extras : undefined,
+    opamps: opamps.length ? [...opamps] : undefined,
   };
 }
 

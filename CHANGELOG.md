@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.52.0 (2026-12-10)
+
+- **Collection du niveau 4** : 4 nouvelles cartes, le double AOP LM358, le TL071 à entrées JFET, le µA741 historique et le double AOP rail à rail MCP6002 (épique). Poser un AOP dans un schéma donne la carte de son modèle (changer de modèle dans la liste aussi), et le poser sur l'établi 3D donne la sienne.
+- **Le studio vivant** dans la Collection : chaque module s'allume quand son boss est battu. Une fois le niveau 4 certifié, le pupitre vit : on ouvre le micro (le voyant « À l'antenne » s'allume), on pousse les faders micro et musique, on règle le gain, les graves et les aigus, et le VU-mètre suit le bus, avec un limiteur au-delà de +3 dB. La tonalité de test de 1 kHz s'entend dans le casque, à son volume.
+- **Badges du niveau 4** : une nouvelle catégorie « Le studio de la radio » (modules installés, certification, voyant, ligne sans ronflement, dépannage, oscillateur), un badge par section, et les badges de leçons, quiz, schémas, établi, défis, boss et collection du niveau 4.
+- **Statistiques** : un onglet Niveau 4 au profil.
+- **Versus : 2 nouvelles familles ouvertes par les cartes AOP** : le voyant « À l'antenne » (un comparateur commandé par le bouton du micro ; aux rangs hauts, l'autre moitié du LM358 allume « micro coupé ») et le VU-mètre à deux LED (un potentiomètre de niveau, une échelle de seuils, deux comparateurs). Les AOP de la collection vont au bac, et le MCP6002 y reste comme leurre : il claque sur la pile 9 V.
+
 ## 4.51.0 (2026-12-10)
 
 - **Un défi par module du studio** : trois nouvelles familles de questions, le voyant « À l'antenne » (règles d'or, seuil, hystérésis, résistance de LED), la ligne symétrique (mode commun, réjection, appariement, ampli d'instrumentation) et le correcteur de tonalité (coupure, pente, Sallen-Key, accentuation en dB). Les sept défis existants prennent le nom de leur module, et le défi éclair devient « Le studio éclair », avec les dix modules.

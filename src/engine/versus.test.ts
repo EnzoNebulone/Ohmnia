@@ -114,7 +114,7 @@ describe("versus : familles", () => {
 
 describe("versus : gabarits et signaux (v4.46)", () => {
   const signaux = new Set([...tout, "condensateur", "bobine", "gbf", "oscillo", "ecouteur", "hp8"]);
-  const tous = new Set([...signaux, "inverseur", "lampe", "moteur", "bc547", "bc557", "bd139", "bd140", "schottky", "2n7000", "bs250", "j113", "irlz44n"]);
+  const tous = new Set([...signaux, "inverseur", "lampe", "moteur", "bc547", "bc557", "bd139", "bd140", "schottky", "2n7000", "bs250", "j113", "irlz44n", "lm358"]);
   const fails = (s: { challenge: Parameters<typeof gradeChallenge>[0] }, b: Board) => gradeChallenge(s.challenge, boardRig(b)).filter((c) => !c.ok).map((c) => c.text);
   const sans = (b: Board, f: (p: Part) => boolean) => ({ ...b, parts: b.parts.filter((p) => !f(p)) });
 
@@ -204,7 +204,7 @@ describe("versus : gabarits et signaux (v4.46)", () => {
 
 
 describe("versus : les FET du niveau 3 (v4.49)", () => {
-  const cartes = new Set(["resistance", "led", "diode", "inter", "moteur", "2n7000", "bs250", "j113", "irlz44n"]);
+  const cartes = new Set(["resistance", "led", "diode", "inter", "moteur", "2n7000", "bs250", "j113", "irlz44n", "lm358"]);
   const fails = (s: { challenge: Parameters<typeof gradeChallenge>[0] }, b: Board) => gradeChallenge(s.challenge, boardRig(b)).filter((c) => !c.ok).map((c) => c.text);
 
   it("chaque carte FET met sa pièce au bac et ouvre sa famille", () => {
@@ -237,5 +237,32 @@ describe("versus : les FET du niveau 3 (v4.49)", () => {
         expect(fails(s, b).length, `${seed} ${ohms}`).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+describe("versus : les AOP du niveau 4 (v4.52)", () => {
+  const cartes = new Set(["resistance", "led", "inter", "pot", "lm358", "tl071", "mcp6002"]);
+  const fails = (s: { challenge: Parameters<typeof gradeChallenge>[0] }, b: Board) => gradeChallenge(s.challenge, boardRig(b)).filter((c) => !c.ok).map((c) => c.text);
+
+  it("les cartes AOP mettent leurs boîtiers au bac et ouvrent leurs familles", () => {
+    expect(trayOf(cartes).opamps).toEqual(["lm358", "tl071", "mcp6002"]);
+    expect(trayOf(new Set(["resistance", "led"])).opamps).toBeUndefined();
+    const f = famillesOf(cartes, 0.8);
+    for (const k of ["antenne", "vumetre"]) expect(f).toContain(k);
+    // Sans LM358, pas de sujet AOP : le MCP6002 ne tient pas la pile 9 V.
+    expect(famillesOf(new Set(["resistance", "led", "inter", "pot", "mcp6002"]), 0.8)).not.toContain("antenne");
+  });
+
+  it("un MCP6002 à la place du LM358 claque sur la pile", () => {
+    const s = genererSujet(cartes, 5, { famille: "antenne", diff: 0.2 })!;
+    const b = { ...s.solution, parts: s.solution.parts.map((p) => (p.kind === "opamp" ? { ...p, op: "mcp6002" as const } : p)) };
+    expect(fails(s, b).length).toBeGreaterThan(0);
+  });
+
+  it("le voyant « À l'antenne » branché directement sur l'interrupteur est refusé", () => {
+    const s = genererSujet(cartes, 9, { famille: "antenne", diff: 0 })!;
+    const led = s.solution.parts.find((p) => p.kind === "led")!;
+    const pl = alim(new Plaque("d"), false).add({ kind: "resistor", role: "inter", closed: false }, "B+", "H30").r(470, "H30", "L30").led(led.color!, "L30", "L31").wire("L31", "B-", "#222");
+    expect(fails(s, { ...s.solution, parts: pl.parts }).length).toBeGreaterThan(0);
   });
 });
