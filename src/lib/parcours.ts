@@ -50,7 +50,7 @@ const cours = (level: number, ch: number, after: string[]): PathNode => {
   const c = COURS[level];
   return {
     id: level === 1 ? `cours-${ch}` : `n${level}-cours-${ch}`, level, kind: "cours", ref: coursRef(level, ch), title: c.chapitres[ch - 1],
-    goal: `Lire les ${c.fiches.filter((f) => f.chapitre === ch).length} fiches et réussir le quiz sans faute`,
+    goal: `Lire les ${c.fiches.filter((f) => f.chapitre === ch && !f.plus).length} fiches et réussir le quiz sans faute`,
     href: `/niveau/${level}/cours?f=${(c.order.find((i) => c.fiches[i].chapitre === ch) ?? 0) + 1}`, after, branch: "cours",
   };
 };
@@ -228,7 +228,7 @@ const BONUS: Record<string, string> = {
 export function chapterDone(p: Progress, level: number, ch: number): boolean {
   const { fiches, quiz } = COURS[level];
   const c = courseOf(p, level);
-  const lu = (level === 1 && p.acquis?.includes(ch)) || fiches.every((f, i) => f.chapitre !== ch || c.read.includes(i));
+  const lu = (level === 1 && p.acquis?.includes(ch)) || fiches.every((f, i) => f.chapitre !== ch || f.plus || c.read.includes(i));
   return lu && quizPassed(p, level, ch);
 }
 
@@ -254,8 +254,8 @@ export function nodeRatio(p: Progress, n: PathNode): number {
       const [level, ch] = parseCoursRef(n.ref);
       const { fiches } = COURS[level];
       const c = courseOf(p, level);
-      const items = fiches.filter((f) => f.chapitre === ch).length + 1;
-      const ok = fiches.filter((f, i) => f.chapitre === ch && c.read.includes(i)).length + (quizPassed(p, level, ch) ? 1 : 0);
+      const items = fiches.filter((f) => f.chapitre === ch && !f.plus).length + 1;
+      const ok = fiches.filter((f, i) => f.chapitre === ch && !f.plus && c.read.includes(i)).length + (quizPassed(p, level, ch) ? 1 : 0);
       return ok / items;
     }
     case "mission": return (p.missions[n.ref] ?? 0) / 2;

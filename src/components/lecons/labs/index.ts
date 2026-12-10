@@ -9,10 +9,15 @@ import { LabLED, LabMarquage, LabPortiere, LabSonde, LabVaEtVient } from "./s19"
 import { LabBoucle, LabDiff, LabEmetteurCommun, LabInter, LabPushPull, LabRegimes, LabRegulateur, LabSourceCourant, LabSuiveur } from "./n2";
 import { LabCmos, LabChargeur, LabFetLoi, LabFetMli, LabFetSc, LabFetVcr, LabJfetSource, LabJfetSuiveur, LabPontH } from "./n3";
 import { LabCasque, LabComparateur, LabGain, LabLigne, LabMasse, LabMixage, LabOscillateur, LabStabilite, LabTonalite, LabVumetre } from "./n4";
+import { LabAmperemetre, LabCircuit, LabPiles, LabPrefixes } from "./s11";
 import { LabAssoc, LabDiviseur, LabOhm, LabSource, LabThevenin, LabTesteurPile, LabVoltmetre, LabZener } from "./s12";
 
 /** Les mini-labos des leçons, par identifiant. */
 export const LABS: Record<string, ComponentType<LabProps>> = {
+  circuit: LabCircuit,
+  piles: LabPiles,
+  amperemetre: LabAmperemetre,
+  prefixes: LabPrefixes,
   ohm: LabOhm,
   assoc: LabAssoc,
   diviseur: LabDiviseur,

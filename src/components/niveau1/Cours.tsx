@@ -53,7 +53,7 @@ export function Cours({ level = 1 }: { level?: number }) {
           const ch = c + 1;
           const fiches = ORDER.map((i) => [FICHES[i], i] as const).filter(([x]) => x.chapitre === ch);
           const quizOk = quizPassed(progress, level, ch);
-          const allRead = fiches.every(([, i]) => course.read.includes(i));
+          const allRead = fiches.every(([x, i]) => x.plus || course.read.includes(i));
           if (!chapterOpen(progress, level, ch)) {
             return (
               <details key={ch} className="toc-ch is-locked">
@@ -69,7 +69,7 @@ export function Cours({ level = 1 }: { level?: number }) {
                   <li key={i}>
                     <Link href={href(i)} aria-current={isCurrent(i) ? "page" : undefined} className={course.read.includes(i) ? "read" : ""}>
                       <span className="toc-n">{course.read.includes(i) ? "✓" : "•"}</span>
-                      <span><b>{x.ref ? `${x.ref} · ${x.title}` : x.title}</b><small>{x.minutes} min{x.ref && progress.lecons?.[x.ref] ? ` · ${"★".repeat(progress.lecons[x.ref])}` : ""}</small></span>
+                      <span><b>{x.ref ? `${x.ref} · ${x.title}` : x.title}</b><small>{x.plus ? "facultatif · " : ""}{x.minutes} min{x.ref && progress.lecons?.[x.ref] ? ` · ${"★".repeat(progress.lecons[x.ref])}` : ""}</small></span>
                     </Link>
                   </li>
                 ))}

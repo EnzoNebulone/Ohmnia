@@ -61,6 +61,8 @@ export interface Fiche {
   /** Repère de la leçon (« 2F » = section 2, leçon F) et écrans de la leçon interactive. */
   ref?: string;
   ecrans?: Ecran[];
+  /** Leçon « Pour aller plus loin » : pas exigée pour valider la section. */
+  plus?: boolean;
 }
 
 export interface QuizQuestion {
@@ -100,6 +102,7 @@ export const FICHES: Fiche[] = LECONS_1.map((l) => ({
   retenir: l.ecrans.flatMap((e) => (e.k === "bilan" ? e.points : [])),
   ref: l.ref,
   ecrans: l.ecrans,
+  plus: l.plus,
 }));
 export const ORDER: number[] = FICHES.map((_, i) => i);
 

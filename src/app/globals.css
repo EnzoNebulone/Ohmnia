@@ -1571,3 +1571,17 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .vs-epreuve{margin:2px 0 8px;padding:8px 12px;border-radius:10px;background:#1f1a08;border-left:4px solid var(--acc);font-weight:700;color:var(--acc-ink)}
 .vs-epreuve.e-depannage{border-left-color:var(--red)}
 .vs-epreuve.e-optimisation{border-left-color:var(--ok)}
+.lp-suite{margin-top:1em;padding:10px 14px;border-radius:12px;border:1px dashed var(--acc);color:var(--ink)}
+.lp-suite b{color:var(--acc);margin-right:.5em;text-transform:uppercase;font-size:13px;letter-spacing:.04em}
+.lp-lex-btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--acc);background:var(--c0);color:var(--acc);font-weight:700;font-size:14px}
+.lp-lex-btn[aria-expanded=true]{background:var(--acc);color:var(--on-acc)}
+.lp-lex{position:absolute;top:62px;right:max(2vw,14px);bottom:76px;z-index:3;width:min(420px,92vw);display:grid;grid-template-rows:auto 1fr;border:1px solid var(--acc);border-radius:16px;background:var(--c1);box-shadow:0 18px 50px #000a;overflow:hidden}
+.lp-lex header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.lp-lex header b{color:var(--acc);text-transform:uppercase;letter-spacing:.04em;font-size:14px}
+.lp-lex header span{flex:1;color:var(--mut);font-size:13px}
+.lp-lex header button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--c0)}
+.lp-lex dl{margin:0;padding:6px 14px 14px;overflow-y:auto}
+.lp-lex dl div{padding:10px 0;border-bottom:1px solid var(--line)}
+.lp-lex dt{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.lp-lex dt small{color:var(--mut);font-weight:400;white-space:nowrap}
+.lp-lex dd{margin:.2em 0 0;color:var(--mut);font-size:15px}

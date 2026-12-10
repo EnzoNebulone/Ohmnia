@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.53.0 (2026-12-10)
+
+- **Le niveau 1 repart de zéro, sections 1 et 2** : les 11 premières leçons deviennent 20, avec une seule idée neuve par leçon et dans l'ordre où elle sert. Section 1 : le projet, la boucle fermée, la tension, le courant, les préfixes d'unités, la lecture d'un schéma. Section 2 : la résistance et la loi d'Ohm, la loi d'Ohm dans les trois sens, les vraies résistances, la puissance, la chaleur, la série, le parallèle, les nœuds et les mailles, le pont diviseur, le volume, la pile fatiguée, le projet de testeur.
+- **Un même déroulé pour chaque leçon** : un rappel de ce qu'on sait déjà, un problème posé par la radio, une image de la vie courante, le mot exact, un exemple résolu pas à pas avant le premier calcul, un calcul qui ressemble à l'exemple, un labo, puis le bilan et la question que traite la leçon suivante.
+- **Aucun mot avant sa leçon** : un lexique de 48 mots dit dans quelle leçon chacun est expliqué, et un test refuse toute leçon réécrite qui emploie un mot en avance. Le bouton **Lexique**, en haut de chaque leçon, rappelle les mots déjà vus.
+- **4 nouveaux labos** : fermer la boucle pour allumer l'ampoule, empiler des piles de 1,5 V, déplacer l'ampèremètre avant et après l'ampoule, choisir le bon préfixe. 2 nouveaux schémas.
+- **Pour aller plus loin** : la puissance maximale, la source de courant et Thévenin deviennent deux leçons facultatives en fin de section 2. Elles ne sont plus exigées pour valider la section, et le boss « Le Diviseur » ne les demande plus.
+- **Progression gardée** : chaque nouvelle leçon hérite de la lecture et des étoiles de l'ancienne dont elle reprend le sujet, et une section déjà finie le reste.
+
 ## 4.52.0 (2026-12-10)
 
 - **Collection du niveau 4** : 4 nouvelles cartes, le double AOP LM358, le TL071 à entrées JFET, le µA741 historique et le double AOP rail à rail MCP6002 (épique). Poser un AOP dans un schéma donne la carte de son modèle (changer de modèle dans la liste aussi), et le poser sur l'établi 3D donne la sienne.
