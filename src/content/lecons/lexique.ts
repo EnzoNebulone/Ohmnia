@@ -18,6 +18,7 @@ export interface Terme {
 /** Motif sur des mots entiers, lettres accentuées comprises (\\b ne les connaît pas). */
 const re = (src: string, souple = true) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${src})(?![\\p{L}\\p{N}])`, souple ? "iu" : "u");
 const t = (ref: string | null, mot: string, def: string, motif?: RegExp): Terme => ({ mot, def, niveau: 1, ref, motif });
+const t2 = (ref: string, mot: string, def: string, motif?: RegExp): Terme => ({ mot, def, niveau: 2, ref, motif });
 
 export const LEXIQUE: Terme[] = [
   t("1B", "charge électrique", "Grain d'électricité contenu dans la matière. Ce sont les charges qui circulent dans un fil.", re("charges? électriques?")),
@@ -191,15 +192,28 @@ export const LEXIQUE: Terme[] = [
   t("10B", "sonde ×10", "Câble à pointe qui divise le signal par 10 et dérange dix fois moins le circuit mesuré.", re("sondes?")),
   t("10C", "compensation", "Réglage d'une sonde ×10 : R × C de la pointe = R × C de l'entrée.", re("compens[\\p{L}]*")),
   t("10D", "dépannage", "Recherche méthodique d'une panne : observer, alimentation d'abord, suivre le signal, une hypothèse à la fois."),
+  // Niveau 2 : l'ampli de la radio.
+  t2("2.1A", "haut-parleur", "Pièce qui transforme un courant en son. Pour le calcul : une résistance, souvent 8 Ω."),
+  t2("2.1B", "transistor", "Pièce à trois pattes qui laisse passer un grand courant selon un petit signal de commande.", re("transistors?")),
+  t2("2.1B", "composant actif", "Composant qui commande un courant pris sur l'alimentation, comme le transistor."),
+  t2("2.1C", "base, collecteur, émetteur", "Les trois pattes du transistor : la base commande, le courant passe entre collecteur et émetteur.", re("collecteurs?")),
+  t2("2.1C", "NPN, PNP", "Les deux familles de transistors, miroir l'une de l'autre. La flèche de l'émetteur sort du NPN, entre dans le PNP.", re("NPN|PNP", false)),
+  t2("2.1C", "fiche technique", "Document du fabricant d'un composant : ordre des pattes, limites, valeurs garanties.", re("fiches? techniques?")),
+  t2("2.1E", "VBE", "Tension entre base et émetteur : environ 0,65 V quand le transistor conduit.", re("VBE", false)),
+  t2("2.1E", "résistance de base", "Résistance placée entre la commande et la base, pour limiter le courant de base.", re("résistances? de base")),
+  t2("2.1F", "gain en courant (β)", "Rapport entre courant de collecteur et courant de base : IC = β × IB. Entre 100 et 500.", re("β|gains? en courant")),
+  t2("2.1G", "bloqué, actif, saturé", "Les trois états d'un transistor : robinet fermé, entrouvert, grand ouvert.", re("satur[\\p{L}]*")),
+  t2("2.1G", "VCE", "Tension entre collecteur et émetteur : elle trahit l'état du transistor.", re("VCE", false)),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
-  ...(["transistor", "polarisation",
+  ...(["polarisation",
     "conductance", "siemens", "logarithmique", "tampon", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
 ];
 
 /** Rang de lecture d'une leçon dans son niveau : section, puis lettre. */
 export const rangLecon = (ref: string, section: number) => section * 100 + ref.charCodeAt(ref.length - 1);
-const rangRef = (ref: string) => rangLecon(ref, Number(ref.slice(0, -1)));
+/** Rang d'un repère : « 3B » au niveau 1, « 2.3B » aux niveaux suivants. */
+export const rangRef = (ref: string) => rangLecon(ref, Number(ref.replace(/^\d+\./, "").slice(0, -1)));
 
 /** Tout le texte qu'un joueur lit dans une leçon, hors annonce de la leçon suivante. */
 export function texteLecon(l: Lecon): string {

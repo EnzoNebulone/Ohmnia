@@ -18,23 +18,25 @@ export function LabRegimes({ but, onGoal }: LabProps) {
   const vce = 12 - ic * 1000;
   const regime = ib <= 0 ? "bloqué" : beta * ib >= icMax ? "saturé" : "actif";
   const vbe = ib <= 0 ? 0.3 : Math.min(0.8, 0.6 + 0.026 * Math.log(1 + ib / 1e-6));
+  // La leçon du gain en courant (but « actif ») ne connaît pas encore les trois états ni VCE.
+  const etats = but !== "actif";
   useGoal(but === "actif" ? regime === "actif" && ic >= 0.004 && ic <= 0.008 : but === "sature" ? regime === "saturé" : false, onGoal);
   return (
     <LabBox view={
       <svg viewBox="0 0 540 240" className="lv">
         <W p={[[300, 20], [300, 40]]} /><T at={[300, 14]} c={INK}>+12 V</T>
-        <R a={[300, 40]} b={[300, 100]} label="RC 1 kΩ" labelSide={1} hot={regime === "saturé"} />
+        <R a={[300, 40]} b={[300, 100]} label="1 kΩ" labelSide={1} hot={regime === "saturé"} />
         <Q at={[288, 140]} />
         <W p={[[300, 180], [300, 215]]} /><Gnd at={[300, 215]} />
         <W p={[[120, 140], [258, 140]]} /><T at={[100, 144]} c={ACC}>IB</T>
-        <T at={[450, 90]} c={regime === "saturé" ? RED : regime === "actif" ? OK : MUT} bold size={20}>{regime}</T>
-        <T at={[450, 120]} c={INK} size={13}>{`VCE = ${fr(vce)} V`}</T>
+        {etats && <T at={[450, 90]} c={regime === "saturé" ? RED : regime === "actif" ? OK : MUT} bold size={20}>{regime}</T>}
+        {etats && <T at={[450, 120]} c={INK} size={13}>{`VCE = ${fr(vce)} V`}</T>}
         <T at={[450, 145]} c={INK} size={13}>{`IC = ${eng(ic, "A")}`}</T>
       </svg>
     }>
       <Slider label="Courant de base" value={ib} onChange={setIb} min={0} max={0.0001} step={0.000001} unit="A" />
       <Pick label="β du transistor" values={[110, 200, 300, 450]} value={beta} onChange={setBeta} fmt={(x) => String(x)} />
-      <Readouts items={[["VBE", `${fr(vbe)} V`], ["β × IB", eng(beta * ib, "A")], ["IC réel", eng(ic, "A"), "acc"], ["VCE", `${fr(vce)} V`, regime === "saturé" ? "ok" : undefined], ["Puissance", eng(vce * ic, "W")]]} />
+      <Readouts items={etats ? [["VBE", `${fr(vbe)} V`], ["β × IB", eng(beta * ib, "A")], ["IC réel", eng(ic, "A"), "acc" as const], ["VCE", `${fr(vce)} V`, regime === "saturé" ? "ok" as const : undefined], ["Puissance", eng(vce * ic, "W")]] : [["VBE", `${fr(vbe)} V`], ["β × IB", eng(beta * ib, "A")], ["Courant de collecteur IC", eng(ic, "A"), "acc" as const]]} />
     </LabBox>
   );
 }

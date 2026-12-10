@@ -228,7 +228,7 @@ const BONUS: Record<string, string> = {
 export function chapterDone(p: Progress, level: number, ch: number): boolean {
   const { fiches, quiz } = COURS[level];
   const c = courseOf(p, level);
-  const lu = (level === 1 && p.acquis?.includes(ch)) || fiches.every((f, i) => f.chapitre !== ch || f.plus || c.read.includes(i));
+  const lu = (level === 1 ? p.acquis : c.acquis)?.includes(ch) || fiches.every((f, i) => f.chapitre !== ch || f.plus || c.read.includes(i));
   return lu && quizPassed(p, level, ch);
 }
 
