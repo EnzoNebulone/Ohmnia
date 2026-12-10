@@ -1489,3 +1489,12 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .acc-hero>div{min-width:0}
 .acc-titre{white-space:nowrap;overflow:hidden;text-overflow:clip}
 @media(min-width:1001px){.accueil .acc-hero>div{flex:0 1 auto;max-width:calc(50% - 40px)}}
+
+/* v4.37 : le quiz du chapitre au format plein écran des leçons */
+.lp-seg i.good{background:var(--ok)}
+.lp-seg i.wrong{background:var(--red)}
+.lp-quiz .lp-q{font-size:clamp(21px,1.7vw,27px)}
+.lp-quiz .lp-opts{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.lp-quiz .lp-fin .lp-q{margin:.2em 0}
+.lp-score{margin:0;font:800 clamp(54px,6vw,84px)/1 var(--font-title),sans-serif;color:var(--red)}
+.lp-score.ok{color:var(--ok)}
