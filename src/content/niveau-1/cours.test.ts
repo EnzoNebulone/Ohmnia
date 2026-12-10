@@ -86,6 +86,22 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     expect(chapterDone({ ...EMPTY_PROGRESS, read: sec2.filter(([f]) => !f.plus).map(([, i]) => i), quizPassed: [2] }, 1, 2)).toBe(true);
   });
 
+  it("v4.55 : la section 4 réécrite reprend la lecture et les étoiles des anciennes leçons", () => {
+    // v4.54 : positions 27 à 31 = anciennes 4A à 4E ; 32 = 5A.
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 49, read: [27, 31, 32], lecons: { "4A": 3, "4E": 2, "5A": 1 },
+      erreurs: { "lecon:4A#3": { n: 1 } as never, "lecon:5A#2": { n: 1 } as never },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["4A", "4B", "4C", "4D", "4K", "5A"]);
+    expect(p.lecons).toEqual({ "4A": 3, "4B": 3, "4C": 3, "4D": 3, "4K": 2, "5A": 1 });
+    expect(Object.keys(p.erreurs ?? {})).toEqual(["lecon:5A#2"]);
+    // Une section 4 entièrement lue reste acquise malgré ses six leçons de plus.
+    const q = migrate({ ...EMPTY_PROGRESS, coursV: 49, read: [27, 28, 29, 30, 31], quizPassed: [4] });
+    expect(q.acquis).toEqual([4]);
+    expect(chapterDone(q, 1, 4)).toBe(true);
+  });
+
   it("v4.42 : une progression sur les anciennes leçons est reprise sur les nouvelles", () => {
     // Anciennes positions 0 et 1 (section 1) lues, plus 1.2.6 (zener, position 11) avec 3 étoiles.
     const p = migrate({ ...EMPTY_PROGRESS, coursV: 42, read: [0, 1, 11], lecons: { "1.1": 2, "1.1 B": 3, "1.2.6": 3 }, erreurs: { "lecon:1.2.6#3": { n: 1 } as never, "defi:x": { n: 1 } as never } });
@@ -107,8 +123,8 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
       bosses: { "1.9": { date: "2026-12-09", best: 60, lives: 2, wins: 1 }, "2.3": { date: "2026-12-09", best: 60, lives: 2, wins: 1 } },
     });
     expect(p.coursV).toBe(COURS_V);
-    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1E", "3A", "3B", "3C", "4E", "7A"]);
-    expect(p.lecons).toEqual({ "3A": 3, "3B": 3, "3C": 3, "4E": 2, "6A": 1 });
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1E", "3A", "3B", "3C", "4K", "7A"]);
+    expect(p.lecons).toEqual({ "3A": 3, "3B": 3, "3C": 3, "4K": 2, "6A": 1 });
     expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["defi:x"]);
     expect(Object.keys(p.revision?.boxes ?? {})).toEqual(["lecon:10B#1"]);
     expect(p.acquis).toEqual([1, 3]);

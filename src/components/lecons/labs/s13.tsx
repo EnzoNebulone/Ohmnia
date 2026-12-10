@@ -47,23 +47,27 @@ export function LabSinus({ but, onGoal }: LabProps) {
   const rms = a / Math.SQRT2;
   useGoal(
     but === "secteur" ? near(rms, 230, 0.01) && near(f, 50, 0.02)
+      : but === "1ms" ? near(f, 1000, 0.02)
       : but === "1k2vpp" ? near(2 * a, 2, 0.02) && near(f, 1000, 0.02)
         : but === "phase" ? Math.abs(ph - 90) <= 3 : false, onGoal);
   return (
     <LabBox view={
       <Scope tdiv={tdiv} vdiv={vdiv} labels={["voie 1"]}
-        traces={[{ f: (t) => a * Math.sin(2 * Math.PI * f * t + (ph * Math.PI) / 180), c: "#ffc700" }, ...(but === "phase" ? [{ f: (t: number) => a * Math.sin(2 * Math.PI * f * t), c: "#5b8cff" }] : [])]} />
+        traces={[{ f: (t) => a * Math.sin(2 * Math.PI * f * t + (ph * Math.PI) / 180), c: "#ffc700" }, ...(but === "phase" ? [{ f: (t: number) => a * Math.sin(2 * Math.PI * f * t), c: "#f2f2f2" }] : [])]} />
     }>
       <Slider label="Amplitude A (crête)" value={a} onChange={setA} min={0.01} max={400} log unit="V" />
       <Slider label="Fréquence f" value={f} onChange={setF} min={10} max={100000} log unit="Hz" />
-      {but === "phase" && <Slider label="Phase φ" value={ph} onChange={setPh} min={-180} max={180} step={1} fmt={(x) => `${x}°`} />}
+      {but === "phase" && <Slider label="Phase" value={ph} onChange={setPh} min={-180} max={180} step={1} fmt={(x) => `${x}°`} />}
       <div className="lt">
         <button type="button" onClick={() => setTi(Math.max(0, ti - 1))}>Temps/div −</button>
         <button type="button" onClick={() => setTi(Math.min(TDIV.length - 1, ti + 1))}>Temps/div +</button>
         <button type="button" onClick={() => setVi(Math.max(0, vi - 1))}>Volts/div −</button>
         <button type="button" onClick={() => setVi(Math.min(VDIV.length - 1, vi + 1))}>Volts/div +</button>
       </div>
-      <Readouts items={[["Crête à crête", eng(2 * a, "V")], ["Efficace (A × 0,707)", eng(rms, "V"), "acc"], ["Période 1/f", eng(1 / f, "s")], ["ω = 2πf", `${nf(2 * Math.PI * f, 0)} rad/s`]]} />
+      <Readouts items={but === "secteur"
+        ? [["Crête", eng(a, "V")], ["Efficace (crête × 0,707)", eng(rms, "V"), "acc"], ["Fréquence", eng(f, "Hz")]]
+        : but === "1k2vpp" ? [["Crête", eng(a, "V")], ["Crête à crête", eng(2 * a, "V"), "acc"], ["Fréquence", eng(f, "Hz")]]
+          : [["Crête à crête", eng(2 * a, "V")], ["Fréquence", eng(f, "Hz")], ["Période 1/f", eng(1 / f, "s"), but === "1ms" ? "acc" : undefined]]} />
     </LabBox>
   );
 }
@@ -77,10 +81,10 @@ export function LabDecibels({ but, onGoal }: LabProps) {
   return (
     <LabBox view={
       <Scope tdiv={2e-4} vdiv={0.5} labels={["référence", "signal"]}
-        traces={[{ f: (t) => Math.sin(2 * Math.PI * 1000 * t), c: "#5b8cff" }, { f: (t) => Math.min(9, ra) * Math.sin(2 * Math.PI * 1000 * t), c: "#ffc700" }]} />
+        traces={[{ f: (t) => Math.sin(2 * Math.PI * 1000 * t), c: "#f2f2f2" }, { f: (t) => Math.min(9, ra) * Math.sin(2 * Math.PI * 1000 * t), c: "#ffc700" }]} />
     }>
       <Slider label="Gain en dB" value={db} onChange={setDb} min={-40} max={40} step={0.1} fmt={(x) => `${x > 0 ? "+" : ""}${nf(x, 1)} dB`} />
-      <Readouts items={[["Rapport d'amplitudes", `× ${nf(ra, 3)}`, "acc"], ["Rapport de puissances", `× ${nf(rp, 3)}`], ["Formules", "20·log A · 10·log P"]]} />
+      <Readouts items={[["Rapport d'amplitudes", `× ${nf(ra, 3)}`, "acc"], ["Rapport de puissances", `× ${nf(rp, 3)}`], ["Repères", "× 2 = +6 dB · × 10 = +20 dB"]]} />
     </LabBox>
   );
 }
@@ -116,7 +120,7 @@ export function LabFormes({ but, onGoal }: LabProps) {
     <LabBox view={<Scope tdiv={5e-4} vdiv={1} traces={[{ f: wave, c: "#ffc700" }]} labels={["1 kHz"]} />}>
       <Toggle items={[["sinus", "Sinus"], ["triangle", "Triangle"], ["carre", "Carré"], ["dent", "Dent de scie"], ["impulsions", "Impulsions"], ["bruit", "Bruit"]]} value={forme} onPick={pick} />
       {forme === "impulsions" && <Slider label="Rapport cyclique" value={duty} onChange={setDuty} min={5} max={95} step={1} fmt={(x) => `${x} %`} />}
-      <Readouts items={[["Crête", forme === "bruit" ? "aléatoire" : `${A} V`], ["Efficace", Number.isNaN(rms) ? "selon la bande" : `${nf(rms)} V`, "acc"], ["Crête / efficace", Number.isNaN(rms) ? "—" : nf(A / rms, 3)]]} />
+      <Readouts items={[["Crête", forme === "bruit" ? "aléatoire" : `${A} V`], ["Efficace", Number.isNaN(rms) ? "selon la bande" : `${nf(rms)} V`, "acc"], forme === "impulsions" ? ["Moyenne", `${nf((A * duty) / 100)} V`] : ["Efficace / crête", Number.isNaN(rms) ? "—" : nf(rms / A, 2)]]} />
     </LabBox>
   );
 }
@@ -133,7 +137,7 @@ export function LabLogique({ but, onGoal }: LabProps) {
     <LabBox view={
       <Graph h={200} x={[0, 3.3]} y={[0, 3.3]} xl="tension d'entrée (V)" yl="sortie (V)"
         curves={[{ f: (x) => (x >= 2 ? 3.3 : x <= 0.8 ? 0 : 1.65), c: "#ffc700", n: 400 }]} points={[{ at: [v, e === "H" ? 3.3 : e === "L" ? 0 : 1.65], c: "#ff5a4a", label: e === "H" ? "HAUT (1)" : e === "L" ? "BAS (0)" : "zone interdite" }]}
-        marks={[{ x: 0.8, c: "#5b8cff", label: "VIL 0,8 V" }, { x: 2, c: "#5b8cff", label: "VIH 2 V" }]} />
+        marks={[{ x: 0.8, c: "#f2f2f2", label: "VIL 0,8 V" }, { x: 2, c: "#f2f2f2", label: "VIH 2 V" }]} />
     }>
       <Slider label="Tension d'entrée" value={v} onChange={set} min={0} max={3.3} step={0.05} fmt={(x) => `${nf(x)} V`} />
       <Readouts items={[["État lu", e === "H" ? "HAUT = 1" : e === "L" ? "BAS = 0" : "indéterminé", "acc"], ["Entrée garantie", "BAS ≤ 0,8 V · HAUT ≥ 2 V"], ["Marge", e === "H" ? `${nf(v - 2)} V au-dessus de VIH` : e === "L" ? `${nf(0.8 - v)} V sous VIL` : "aucune"]]} />

@@ -29,12 +29,56 @@ export const S2 = {
       <T at={[260, 30]} size={12}>2 premiers chiffres, puis le nombre de zéros</T>
     </Frame>
   ),
+  "signal-temps": () => {
+    const g = (t: number) => 1.5 * Math.sin((TAU * (t - 0.6)) / 4.2) + 0.5 * Math.sin((TAU * t) / 1.5);
+    const f = (t: number) => g(t) - g(2) + 3;
+    return (
+      <Frame w={560} h={250} label="La courbe d'un signal : la tension au fil du temps">
+        <Axes x={60} y={20} w={470} h={180} xl="temps" yl="tension" />
+        {[1, 2, 3, 4, 5].map((k) => <g key={k}>{k < 5 && <><path d={`M${60 + 90 * k} 200 v6`} stroke={MUT} strokeWidth={1.4} /><T at={[60 + 90 * k, 222]} size={13}>{k} ms</T></>}<path d={`M54 ${200 - 30 * k} h6`} stroke={MUT} strokeWidth={1.4} /><T at={[48, 204 - 30 * k]} size={12} anchor="end">{k} V</T></g>)}
+        <Plot x={60} y={20} w={450} h={180} from={0} to={5} min={0} max={6} f={f} />
+        <path d="M240 200 V110 H60" stroke={INK} strokeWidth={1.6} strokeDasharray="5 4" fill="none" />
+        <circle cx={240} cy={110} r={5} fill={INK} />
+        <T at={[250, 102]} c={INK} bold anchor="start">à 2 ms : 3 V</T>
+        <T at={[300, 245]} size={12}>à chaque instant, une tension différente</T>
+      </Frame>
+    );
+  },
+  periode: () => {
+    const f = (t: number) => 0.8 * Math.sin(TAU * t) + 0.35 * Math.sin(2 * TAU * t + 0.6);
+    return (
+      <Frame w={560} h={250} label="La période : la durée d'un motif">
+        <Axes x={40} y={20} w={500} h={190} xl="temps" yl="tension" zero={115} />
+        <Plot x={40} y={20} w={480} h={190} from={0} to={3} min={-1.3} max={1.3} f={f} n={300} />
+        {[0, 1, 2].map((k) => <rect key={k} x={40 + 160 * k} y={24} width={160} height={182} fill={k === 1 ? ACC : "none"} opacity={0.08} />)}
+        <path d="M200 222 H360 M200 216 v12 M360 216 v12" stroke={INK} strokeWidth={1.8} />
+        <T at={[280, 242]} c={INK} bold>période T : un motif</T>
+        <T at={[120, 242]} size={12}>motif</T><T at={[440, 242]} size={12}>motif</T>
+      </Frame>
+    );
+  },
+  decibels: () => {
+    const cols: [string, string][] = [["÷ 10", "−20 dB"], ["÷ 2", "−6 dB"], ["× 1", "0 dB"], ["× 2", "+6 dB"], ["× 10", "+20 dB"]];
+    return (
+      <Frame w={440} h={190} label="Gain en tension et décibels : les repères à connaître">
+        <T at={[220, 24]} size={14}>la tension est multipliée par…</T>
+        {cols.map(([a, d], k) => (
+          <g key={k}>
+            <rect x={12 + k * 84} y={38} width={80} height={104} rx={8} fill={BG} stroke={k >= 3 ? ACC : "#2e2e33"} strokeWidth={k >= 3 ? 2 : 1} />
+            <T at={[52 + k * 84, 78]} c={INK} bold size={21}>{a}</T>
+            <T at={[52 + k * 84, 122]} c={ACC} bold size={19}>{d}</T>
+          </g>
+        ))}
+        <T at={[220, 172]} size={14}>multiplier les gains = additionner les décibels</T>
+      </Frame>
+    );
+  },
   sinus: () => (
     <Frame w={560} h={250} label="Une tension sinusoïdale : amplitude, période">
       <Axes x={40} y={20} w={500} h={200} xl="temps" yl="u" zero={120} />
       <Plot x={40} y={20} w={480} h={200} from={0} to={2} min={-1.2} max={1.2} f={(t) => Math.sin(TAU * t)} />
-      <path d="M100 37 V120" stroke={BLUE} strokeWidth={1.8} strokeDasharray="4 4" />
-      <T at={[130, 75]} c={BLUE} bold>Û</T>
+      <path d="M100 37 V120" stroke={INK} strokeWidth={1.8} strokeDasharray="4 4" />
+      <T at={[130, 75]} c={INK} bold>Û</T>
       <path d="M40 232 H280 M40 226 v12 M280 226 v12" stroke={OK} strokeWidth={1.8} />
       <T at={[160, 248]} c={OK} bold>période T</T>
       <T at={[430, 40]} c={INK} size={13}>f = 1 / T</T>
@@ -46,8 +90,8 @@ export const S2 = {
       <Plot x={40} y={20} w={480} h={200} from={0} to={2} min={-1.2} max={1.2} f={(t) => Math.sin(TAU * t)} />
       <path d={`M40 ${120 - 100 / 1.2 / Math.SQRT2 * 1.2} H520`} stroke={OK} strokeWidth={1.8} strokeDasharray="6 5" />
       <T at={[470, 120 - 70 - 6]} c={OK} bold>Ueff = Û / √2</T>
-      <path d="M90 37 V203" stroke={BLUE} strokeWidth={1.8} />
-      <T at={[100, 214]} c={BLUE} size={12} anchor="start">crête à crête = 2 Û</T>
+      <path d="M90 37 V203" stroke={INK} strokeWidth={1.8} />
+      <T at={[100, 214]} c={INK} size={12} anchor="start">crête à crête = 2 Û</T>
       <T at={[300, 245]} size={12}>Secteur : 230 V efficaces, soit 325 V crête</T>
     </Frame>
   ),

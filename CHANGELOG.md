@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.55.0 (2026-12-10)
+
+- **Niveau 1, section 4 réécrite pour un débutant complet** : les 5 leçons sur les signaux deviennent 11, une idée neuve chacune. Le signal et sa courbe, période et fréquence, la sinusoïde et son amplitude, la phase, la valeur efficace, le gain et les décibels, carrés et impulsions, triangles et bruit, les niveaux logiques, le générateur et l'oscilloscope, le multimètre.
+- **Les décibels sans logarithme** : deux repères (× 2 = +6 dB, × 10 = +20 dB) et des additions. La sinusoïde n'a plus de formule : une balançoire, une crête, une période. Le multimètre s'explique par le pont chargé, sans Thévenin.
+- **Plus rien en avance** : la pulsation, la réponse en fréquence, le temps de montée, les décibels absolus et la modulation attendent leur section.
+- **3 nouveaux schémas** (la courbe d'un signal, la période, les repères des décibels) et des labos mis à jour : un but « période de 1 ms », la valeur efficace affichée seulement quand elle est connue, la moyenne des impulsions, et plus aucune trace bleue.
+- **Lexique** : 35 mots de plus (signal, période, fréquence, hertz, sinusoïde, amplitude, phase, valeur efficace, gain, décibel, rapport cyclique, bruit, niveau logique, générateur, multimètre…). Le test « aucun mot avant sa leçon » couvre maintenant les sections 1 à 4.
+- **Boss « L'Oscillateur fou »** : la question sur le temps de montée est remplacée par une question sur la phase.
+- **Progression gardée**, comme pour les sections précédentes.
+
 ## 4.54.0 (2026-12-10)
 
 - **Niveau 1, section 3 réécrite pour un débutant complet** : les 3 leçons de la façade deviennent 7, une idée neuve chacune. Les interrupteurs, la logique des contacts, le relais, la LED et sa résistance, potentiomètres et ajustables, les connecteurs, les marquages.
