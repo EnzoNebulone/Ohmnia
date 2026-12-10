@@ -163,6 +163,8 @@ export class EtabliScene {
   private deadSeen = new Set<string>();
   private built = false;
   private hot: { mesh: THREE.Mesh; pos: THREE.Vector3 }[] = [];
+  /** Axes de moteur qui tournent (vitesse en tours par seconde, signée). */
+  private spinners: { obj: THREE.Object3D; speed: number }[] = [];
   private previewGroup = new THREE.Group();
   private selRing: THREE.Mesh;
   private selected: THREE.Object3D | null = null;
@@ -439,6 +441,7 @@ export class EtabliScene {
       // Respiration lente et opacité fixe : pas de clignotement.
       this.selRing.scale.setScalar(r * (1 + Math.sin(t * 2) * 0.04));
     }
+    for (const sp of this.spinners) sp.obj.rotation.x += sp.speed * 0.1;
     // Résistance surchargée : elle rougeoie et fume.
     for (const h of this.hot) {
       (h.mesh.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.6 + Math.sin(t * 6) * 0.3;
@@ -735,7 +738,7 @@ export class EtabliScene {
 
   private rebuildParts(input: SceneInput, target = this.partsGroup, mine = true) {
     this.clear(target);
-    if (mine) { this.partHits = []; this.hot = []; }
+    if (mine) { this.partHits = []; this.hot = []; this.spinners = []; }
     for (const p of input.parts) {
       const g = new THREE.Group();
       g.userData.partId = p.id;
@@ -887,6 +890,22 @@ export class EtabliScene {
     const std = (color: number, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, ...o });
     const dir = b.clone().sub(a).normalize();
     const st = input.sim.parts[p.id];
+    if (p.role === "inverseur" || p.role === "inter") {
+      // Glissière noire : deux pattes (interrupteur) ou trois, le commun au milieu (inverseur). Le curseur jaune montre la position.
+      const y = 0.9, three = p.role === "inverseur";
+      for (const q2 of three ? [a, mid, b] : [a, b]) g.add(this.leg(q2, q2.clone().lerp(mid, 0.4).setY(y)));
+      const rot = -Math.atan2(dir.z, dir.x);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(three ? 2.4 : 1.9, 0.9, 1.1), std(0x161618));
+      box.position.copy(mid).setY(y + 0.45);
+      box.rotation.y = rot;
+      const side = three ? (p.closed ? 1 : -1) : p.closed ? 1 : -1;
+      const knob = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.5), std(0xffc700));
+      knob.position.copy(mid).setY(y + 1.1).addScaledVector(dir, side * (three ? 0.55 : 0.4));
+      knob.rotation.y = rot;
+      box.castShadow = knob.castShadow = true;
+      g.add(box, knob, this.label(three ? (p.closed ? "COM → droite" : "gauche ← COM") : p.closed ? "ON" : "OFF", mid.x, mid.z + 1.5, 1.1, p.closed ? "#ffc700" : "#9a9aa0"));
+      return;
+    }
     if (p.role === "pot") {
       // Ajustable bleu à trois pattes, axe blanc qui montre la position du curseur.
       const y = 0.9;
@@ -924,6 +943,42 @@ export class EtabliScene {
       wire.quaternion.copy(q);
       g.add(wire);
       if (p.dead) (glass.material as THREE.MeshStandardMaterial).color.setHex(0x5a4a3a);
+      return;
+    }
+    if (p.role === "lampe") {
+      // Ampoule sur douille : le verre s'illumine selon la tension (pas de lumière dynamique dans la scène, seulement l'émissif).
+      for (const q2 of [a, b]) g.add(this.leg(q2, q2.clone().lerp(mid, 0.5).setY(y)));
+      const nom = p.rating ?? 6, k = p.dead ? 0 : Math.min(1, Math.max(0, (Math.abs(st?.voltage ?? 0) / nom - 0.3) / 0.7));
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.7, 18), std(0xb8b8be, { metalness: 0.8, roughness: 0.3 }));
+      base.position.copy(mid).setY(y + 0.35);
+      const glass = new THREE.Mesh(new THREE.SphereGeometry(0.85, 22, 16), std(p.dead ? 0x4a4038 : 0xfff4cc, { transparent: true, opacity: p.dead ? 0.7 : 0.45 + 0.45 * k, roughness: 0.1, emissive: 0xffc700, emissiveIntensity: input.power ? 1.6 * k : 0 }));
+      glass.position.copy(mid).setY(y + 1.45);
+      const fil = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 6, 16, p.dead ? Math.PI * 0.6 : Math.PI * 2), std(0x3a2a10, { emissive: 0xffa000, emissiveIntensity: input.power ? 2 * k : 0 }));
+      fil.position.copy(mid).setY(y + 1.45);
+      base.castShadow = true;
+      g.add(base, glass, fil, this.label(`${String(nom).replace(".", ",")} V`, mid.x, mid.z + 1.6, 1.1, k > 0.2 ? "#ffc700" : "#9a9aa0"));
+      return;
+    }
+    if (p.role === "moteur") {
+      // Petit moteur couché, l'hélice jaune tourne dans le sens du courant.
+      for (const q2 of [a, b]) g.add(this.leg(q2, q2.clone().lerp(mid, 0.5).setY(y)));
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.9, 22), std(0xb8b8be, { metalness: 0.8, roughness: 0.35 }));
+      body.position.copy(mid).setY(y + 0.8);
+      body.rotation.z = Math.PI / 2;
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.77, 0.77, 0.4, 22), std(0x1c1c20));
+      cap.position.copy(mid).setY(y + 0.8).add(new THREE.Vector3(-0.85, 0, 0));
+      cap.rotation.z = Math.PI / 2;
+      const hub = new THREE.Group();
+      hub.position.copy(mid).setY(y + 0.8).add(new THREE.Vector3(1.35, 0, 0));
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.6, 8), std(0xdddddd, { metalness: 0.9 }));
+      shaft.rotation.z = Math.PI / 2;
+      shaft.position.x = -0.25;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.35), std(0xffc700));
+      hub.add(shaft, blade);
+      body.castShadow = cap.castShadow = blade.castShadow = true;
+      const v = input.power ? st?.voltage ?? 0 : 0;
+      if (Math.abs(v) >= 1.5) this.spinners.push({ obj: hub, speed: Math.sign(v) * Math.min(3, Math.abs(v) / 2) });
+      g.add(body, cap, hub, this.label(Math.abs(v) >= 1.5 ? (v > 0 ? "M ↻" : "M ↺") : "M", mid.x, mid.z + 1.7, 1.1, Math.abs(v) >= 1.5 ? "#ffc700" : "#9a9aa0"));
       return;
     }
     if (p.role === "buzzer") {
@@ -1206,6 +1261,7 @@ export class EtabliScene {
     if (!at) {
       panel.position.set(0, 4.63, 0.3);
       nine?.parent?.add(panel);
+      if (label.startsWith("Transfo")) nine?.parent?.add(this.transfoMesh());
       return;
     }
     // Générateur à part, devant la pile : son câble jaune arrive sur le trou d'entrée, sa masse est reliée au rail −.
@@ -1224,6 +1280,30 @@ export class EtabliScene {
     const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.2, 12), new THREE.MeshStandardMaterial({ color: 0xffc700 }));
     plug.position.set(hp.x, 0.6, hp.z);
     box.add(plug, this.label("ENTRÉE", hp.x, hp.z - 1.4, 1.6, "#FFC700"));
+  }
+
+  /** Le transformateur du banc : circuit magnétique feuilleté, primaire (cordon secteur) et secondaire (vers le bornier). */
+  private transfoMesh() {
+    const t = new THREE.Group();
+    t.name = "genbox";
+    t.position.set(-7.5, 0, -3);
+    const std = (color: number, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, ...o });
+    const core = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.6, 2.4), std(0x3a3a40, { metalness: 0.6 }));
+    core.position.y = 1.8;
+    for (const sx of [-1, 1]) {
+      const coil = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.4, 2.9), std(sx < 0 ? 0xb8692a : 0xc98a2a, { metalness: 0.4 }));
+      coil.position.set(sx * 1.1, 1.8, 0);
+      t.add(coil);
+    }
+    for (let k = 0; k < 9; k++) {
+      const line = new THREE.Mesh(new THREE.BoxGeometry(4.62, 0.04, 2.42), std(0x1c1c20));
+      line.position.y = 0.3 + k * 0.38;
+      t.add(line);
+    }
+    const plug = this.tube([new THREE.Vector3(-2.2, 1, 0), new THREE.Vector3(-4.5, 0.4, -1), new THREE.Vector3(-7, 0.3, -2)], 0.18, 0x111111, 0.5);
+    core.castShadow = true;
+    t.add(core, plug, this.label("230 V ∿ → 12 V ∿", 0, 3.2, 2.2, "#FFC700"));
+    return t;
   }
 
   /** L'oscilloscope : boîtier incliné, écran vivant, sonde jaune et pince de masse. */
@@ -1741,6 +1821,10 @@ export class EtabliScene {
       else if (kind === "ctn") { const d = m(new THREE.SphereGeometry(0.45, 16, 12), 0x1f4a2c); d.scale.set(1, 1.2, 0.7); d.position.y = 0.6; tag = `CTN${ohm(value)}`; tip = `Thermistance CTN ${formatOhms(Number(value))} à 25 °C : sa résistance baisse quand elle chauffe`; }
       else if (kind === "ldr") { const d = m(new THREE.CylinderGeometry(0.55, 0.55, 0.25, 20), 0xf0e8d8); d.position.y = 0.4; m(new THREE.BoxGeometry(0.7, 0.04, 0.08), 0xc65a1a).position.y = 0.54; tag = "LDR"; tip = "Photorésistance : environ 10 kΩ à la lumière de l'atelier, presque 1 MΩ dans le noir"; }
       else if (kind === "fusible") { const c = m(new THREE.CylinderGeometry(0.32, 0.32, 1.4, 14), 0xdfe8ee, { transparent: true, opacity: 0.4 }); c.rotation.z = Math.PI / 2; c.position.y = 0.4; tag = `F${amp(Number(value))}`; tip = `Fusible ${amp(Number(value))} : il fond si le courant dépasse son calibre`; }
+      else if (kind === "inter") { m(new THREE.BoxGeometry(1.4, 0.6, 0.8), 0x161618).position.y = 0.3; m(new THREE.BoxGeometry(0.4, 0.35, 0.35), 0xffc700).position.set(-0.3, 0.75, 0); tag = "INTER"; tip = "Interrupteur à glissière : deux pattes ; posé, clique-le mains libres pour l'ouvrir ou le fermer"; }
+      else if (kind === "inverseur") { m(new THREE.BoxGeometry(1.8, 0.6, 0.8), 0x161618).position.y = 0.3; m(new THREE.BoxGeometry(0.4, 0.35, 0.35), 0xffc700).position.set(-0.4, 0.75, 0); tag = "INV"; tip = "Inverseur à glissière : trois pattes sur une rangée, le commun au milieu ; clique la patte gauche, puis deux colonnes plus loin"; }
+      else if (kind === "lampe") { m(new THREE.CylinderGeometry(0.4, 0.4, 0.5, 14), 0xb8b8be, { metalness: 0.8 }).position.y = 0.25; m(new THREE.SphereGeometry(0.6, 16, 12), 0xfff4cc, { transparent: true, opacity: 0.6 }).position.y = 1; tag = `${value || 6}V`; tip = `Ampoule ${value || 6} V 0,1 A : pas de sens ; elle claque 40 % au-delà de sa tension`; }
+      else if (kind === "moteur") { const c = m(new THREE.CylinderGeometry(0.55, 0.55, 1.4, 16), 0xb8b8be, { metalness: 0.8 }); c.rotation.z = Math.PI / 2; c.position.y = 0.55; m(new THREE.BoxGeometry(0.1, 1.2, 0.25), 0xffc700).position.set(0.9, 0.55, 0); tag = "MOT"; tip = "Moteur 3-6 V, 15 Ω : le sens du courant choisit le sens de rotation"; }
       else if (kind === "buzzer") { m(new THREE.CylinderGeometry(0.75, 0.75, 0.8, 20), 0x121214).position.y = 0.4; tag = "BUZZ"; tip = "Buzzer actif : patte longue au +, il sonne dès 3 V"; }
       else if (kind === "ecouteur") { m(new THREE.SphereGeometry(0.6, 16, 12), 0x1c1c1f).position.y = 0.6; tag = `HP${ohm(value)}`; tip = `${Number(value) <= 16 ? "Haut-parleur" : "Écouteur"} ${formatOhms(Number(value))}`; }
       else if (kind === "relais") { m(new THREE.BoxGeometry(1.5, 1.2, 1.3), 0x1c1c20, { transparent: true, opacity: 0.8 }).position.y = 0.6; m(new THREE.CylinderGeometry(0.3, 0.3, 0.8, 12), 0xb8692a, { metalness: 0.5 }).position.set(-0.3, 0.6, 0); tag = `K${value}V`; tip = `Relais ${value} V : bobine à gauche, contact COM et NO à droite. Il colle à 70 % de sa tension nominale ; clique un trou de la rangée e`; }
@@ -1942,7 +2026,7 @@ export class EtabliScene {
     }
     if (!inp?.pending || !this.hovered || this.hovered === inp.pending) return;
     const [, kind, value] = inp.tool.split(":");
-    if (!["wire", "resistor", "led", "capacitor", "inductor", "diode", "zener", "transistor", "pot", "ctn", "ldr", "fusible", "buzzer", "ecouteur", "schottky"].includes(kind)) return;
+    if (!["wire", "resistor", "led", "capacitor", "inductor", "diode", "zener", "transistor", "pot", "ctn", "ldr", "fusible", "buzzer", "ecouteur", "schottky", "inter", "inverseur", "lampe", "moteur"].includes(kind)) return;
     const a = holePos(inp.pending);
     const b = holePos(this.hovered);
     const same = kind !== "wire" && stripOf(inp.pending) === stripOf(this.hovered);

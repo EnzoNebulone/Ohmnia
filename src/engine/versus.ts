@@ -12,7 +12,7 @@ import { difficulte, rangOf } from "@/lib/rang";
 import { boardRig, gradeChallenge, type Challenge, type Env, type OutKey } from "./challenge";
 import { LEDS, type LedColor } from "./leds";
 import { Plaque } from "./plaque";
-import type { Board, Part } from "./breadboard";
+import { LAMPE, MOTEUR, type Board, type Part, type Q3 } from "./breadboard";
 
 export type Rand = () => number;
 
@@ -33,7 +33,7 @@ const pick = <T,>(r: Rand, xs: readonly T[]): T => xs[Math.floor(r() * xs.length
 export const VS_RESISTORS = [22, 33, 47, 100, 150, 220, 330, 470, 560, 680, 820, 1000, 1500, 2200, 4700, 10000];
 
 export interface Tray {
-  resistors: number[]; leds: LedColor[]; diodes?: boolean; zeners?: number[]; extras?: string[];
+  resistors: number[]; leds: LedColor[]; diodes?: boolean; zeners?: number[]; extras?: string[]; transistors?: Q3[];
 }
 
 /** Le bac, d'après les cartes de la collection. */
@@ -45,7 +45,13 @@ export function trayOf(unlocked: Set<string>): Tray {
   if (unlocked.has("relais")) extras.push("relais:5", "relais:9");
   if (unlocked.has("pot")) extras.push("pot:10000");
   if (unlocked.has("ldr")) extras.push("ldr");
+  if (unlocked.has("inter")) extras.push("inter");
+  if (unlocked.has("inverseur")) extras.push("inverseur");
+  if (unlocked.has("lampe")) extras.push("lampe:6", "lampe:9");
+  if (unlocked.has("moteur")) extras.push("moteur");
+  const transistors = (["bc547", "bc557", "bd139"] as const).filter((q) => unlocked.has(q));
   return {
+    transistors: transistors.length ? [...transistors] : undefined,
     resistors: unlocked.has("resistance") ? VS_RESISTORS : [],
     leds: unlocked.has("led") ? ["rouge", "jaune", "vert", "blanc"] : [],
     diodes: unlocked.has("diode") || undefined,
@@ -81,8 +87,11 @@ export type Epreuve = "cablage" | "depannage" | "mesure" | "optimisation";
 /** Un relevé demandé : où poser les sondes, sur quel calibre, et la valeur attendue (V, mA ou Ω). */
 export interface Tache { mode: "V" | "A" | "ohm"; texte: string; /** Les deux bandes sous les sondes (V, Ω) ; vide pour l'ampèremètre. */ strips: string[]; attendu: number }
 
-export type Famille = "feux" | "guirlande" | "pupitre" | "alarme";
-export const FAMILLES: Record<Famille, string> = { feux: "Signalisation", guirlande: "Guirlande économe", pupitre: "Pupitre de régie", alarme: "Alarme de chaleur" };
+export type Famille = "feux" | "guirlande" | "pupitre" | "alarme" | "baie" | "regulee" | "crepuscule" | "ventilation";
+export const FAMILLES: Record<Famille, string> = {
+  feux: "Signalisation", guirlande: "Guirlande économe", pupitre: "Pupitre de régie", alarme: "Alarme de chaleur",
+  baie: "Baie technique", regulee: "Voyants régulés", crepuscule: "Interrupteur crépusculaire", ventilation: "Ventilation commandée",
+};
 type Gen = Omit<Sujet, "seed" | "tray" | "bonus">;
 
 const PILES: Env[] = [{ hot: false, dark: false, volts: 9.6 }, { hot: false, dark: false, volts: 7.5 }];
@@ -328,6 +337,206 @@ function alarme(r: Rand, d: number): Gen | null {
   return { famille: "alarme", challenge, solution };
 }
 
+const SW: Env[] = [{ hot: false, dark: false, sw: false }, { hot: false, dark: false, sw: true }];
+const JOUR_NUIT: Env[] = [{ hot: false, dark: false }, { hot: false, dark: true }];
+/** Un voyant de marche, toujours allumé, sur sa propre branche. */
+function voyant(p: Plaque, c: LedColor, col: number, volts = [9]) {
+  const ohms = resistorFor([c], [6, 16], volts);
+  if (!ohms) return null;
+  p.r(ohms, "B+", `L${col}`).led(c, `L${col}`, `L${col + 1}`).wire(`L${col + 1}`, "B-", "#222");
+  return ohms;
+}
+const lampe9 = { kind: "resistor", role: "lampe", rating: 9, ohms: (9 / LAMPE.volts) * LAMPE.ohms } as const;
+const moteur = { kind: "resistor", role: "moteur", ohms: MOTEUR.ohms } as const;
+
+/** La baie technique : un inverseur choisit entre le ventilateur et l'éclairage, ou un interrupteur commande le projecteur. */
+function baie(r: Rand, u: Set<string>, d: number): Gen | null {
+  const inv = u.has("inverseur") && (!u.has("inter") || r() < 0.5 + 0.3 * d);
+  const c = pick(r, ["vert", "jaune", "blanc"] as LedColor[]);
+  const p = alim(new Plaque("b"), false);
+  const ventFirst = r() < 0.5;
+  let want: Challenge["want"], specs: string[], tips: string[], outputs: Challenge["outputs"];
+  if (inv) {
+    // Commun au rail +, sortie « repos » vers la première charge, sortie « basculée » vers l'autre.
+    p.tri({ kind: "resistor", role: "inverseur", closed: false }, 3, "L").wire("B+", "L4", "#d33");
+    p.add(ventFirst ? moteur : lampe9, "L3", "B-").add(ventFirst ? lampe9 : moteur, "L5", "B-");
+    outputs = [{ key: "moteur", count: 1, name: "moteur" }, { key: "lampe", count: 1, name: "ampoule" }];
+    want = (e) => ({ moteur: ventFirst !== !!e.sw, lampe: ventFirst === !!e.sw, [`led:${c}`]: true });
+    specs = [
+      `Un seul inverseur choisit : au repos, ${ventFirst ? "le ventilateur tourne et l'ampoule est éteinte" : "l'ampoule 9 V brille et le ventilateur est à l'arrêt"} ; basculé, c'est l'inverse.`,
+      `Un voyant (${COLOR_NAME[c][0]}) reste allumé dans les deux positions, entre 6 et 16 mA.`,
+      "Jamais les deux charges en même temps, et aucune ampoule claquée.",
+    ];
+    tips = ["Le commun de l'inverseur (patte du milieu) va au rail + ; chaque sortie alimente une charge.", "Prends l'ampoule faite pour la pile 9 V : celle de 6 V claque."];
+  } else {
+    const both = r() < 0.3 + 0.5 * d;
+    p.add({ kind: "resistor", role: "inter", closed: false }, "B+", "L3").add(lampe9, "L3", "B-");
+    if (both) p.add(moteur, "L3", "B-");
+    outputs = [{ key: "lampe", count: 1, name: "ampoule" }, ...(both ? [{ key: "moteur" as OutKey, count: 1, name: "moteur" }] : [])];
+    want = (e) => ({ lampe: !!e.sw, ...(both ? { moteur: !!e.sw } : {}), [`led:${c}`]: true });
+    specs = [
+      `Un interrupteur commande ${both ? "à la fois l'ampoule 9 V et le ventilateur" : "l'ampoule 9 V"} : posé ouvert, tout est éteint ; fermé, ${both ? "les deux marchent" : "elle brille"}.`,
+      `Un voyant (${COLOR_NAME[c][0]}) reste allumé dans les deux positions, entre 6 et 16 mA.`,
+    ];
+    tips = ["L'interrupteur se pose en série, entre le rail + et la charge.", both ? "Ampoule et moteur en parallèle derrière le même interrupteur." : "Prends l'ampoule faite pour la pile 9 V."];
+  }
+  if (!voyant(p, c, 20)) return null;
+  const solution = p.board();
+  const maxMA = budget(solution, SW, 1.2);
+  const client = pick(r, CLIENTS);
+  const challenge: Challenge = {
+    id: "vs", level: 1, title: "La baie technique", client,
+    pitch: "Une commande, des charges qui obéissent.",
+    story: `${client} équipe sa baie technique : ${inv ? "un ventilateur et un éclairage, jamais les deux à la fois" : "un projecteur commandé par un interrupteur"}, et un voyant de présence tension.`,
+    specs: [...specs, `La pile ne fournit jamais plus de ${maxMA} mA.`],
+    outputs: [...outputs, { key: `led:${c}`, count: 1, name: COLOR_NAME[c][0] }],
+    envs: SW, want, led: [6, 16], maxMA, needs: inv ? { inverseur: 1 } : { inter: 1 },
+    size: sizeOf(solution), tips, xpPerStar: 0,
+  };
+  return { famille: "baie", challenge, solution };
+}
+
+/**
+ * Les voyants régulés : leur courant ne doit presque pas bouger entre la pile neuve et la pile usée.
+ * Une résistance seule ne tient pas une plage aussi serrée : il faut une référence zener.
+ */
+function regulee(r: Rand, d: number): Gen | null {
+  const n = 1 + Math.floor(r() * (1 + 2 * d));
+  const colors = Array.from({ length: n }, () => pick(r, ["rouge", "jaune", "vert"] as LedColor[]));
+  const vz = 4.7;
+  const p = alim(new Plaque("b"), false);
+  const leds: { c: LedColor; ohms: number }[] = [];
+  for (const c of colors) {
+    const ohms = [180, 220, 270, 330].find((x) => { const i = (vz - VF(c)) / (x + 2) * 1000; return i >= 7 && i <= 13; });
+    if (!ohms) return null;
+    leds.push({ c, ohms });
+  }
+  const load = leds.reduce((s, l) => s + (vz - VF(l.c)) / l.ohms, 0);
+  // La zener garde au moins 3 mA avec la pile usée.
+  const rz = [...VS_RESISTORS].reverse().find((x) => (7.5 - vz) / x >= load + 0.003);
+  if (!rz) return null;
+  p.r(rz, "B+", "L3").add({ kind: "diode", zener: vz }, "B-", "L3");
+  leds.forEach((l, i) => { const col = 6 + i * 4; p.r(l.ohms, "L3", `L${col}`).led(l.c, `L${col}`, `L${col + 1}`).wire(`L${col + 1}`, "B-", "#222"); });
+  const solution = p.board();
+  const rig = boardRig(solution);
+  const mas = PILES.flatMap((e) => rig.observe(e).leds.map((l) => l.mA));
+  const lo = Math.floor(Math.min(...mas)) - 1, hi = Math.ceil(Math.max(...mas)) + 1;
+  // Sans zener, le courant varierait d'au moins 30 % : la plage doit être plus serrée que ça.
+  if (hi / lo > 1.3) return null;
+  const maxMA = budget(solution, PILES, 1.2);
+  const client = pick(r, CLIENTS);
+  const list = [...new Set(colors)].map((c) => plural(colors.filter((x) => x === c).length, c)).join(", ");
+  const challenge: Challenge = {
+    id: "vs", level: 1, title: "Les voyants régulés", client,
+    pitch: "Même éclat avec une pile neuve ou usée.",
+    story: `${client} veut des voyants (${list}) dont l'éclat ne bouge pas quand la pile s'use : leur courant doit rester dans une plage serrée.`,
+    specs: [
+      `${list}, toutes allumées, chacune sur sa branche.`,
+      `Chaque LED reçoit entre ${lo} et ${hi} mA, avec la pile neuve (${fV(9.6)}) comme avec la pile usée (${fV(7.5)}).`,
+      "Il faut une diode zener : une résistance seule laisserait le courant varier de plus de 30 %.",
+      `La pile ne fournit jamais plus de ${maxMA} mA.`,
+    ],
+    outputs: outputsOf(colors, false),
+    envs: PILES, want: () => Object.fromEntries(outputsOf(colors, false).map((o) => [o.key, true])),
+    led: [lo, hi], maxMA, needs: { zener: 1 }, independent: [...new Set(colors)].map((c) => `led:${c}` as OutKey),
+    size: sizeOf(solution),
+    tips: [`Une zener de ${String(vz).replace(".", ",")} V, cathode côté +, avec sa résistance depuis la pile : elle fixe un petit rail stable.`, "Chaque LED prend son courant sur ce rail stable, par sa propre résistance."],
+    xpPerStar: 0,
+  };
+  return { famille: "regulee", challenge, solution };
+}
+
+/**
+ * L'interrupteur crépusculaire : une photorésistance pilote des LED par un transistor.
+ * Rangs bas : témoin de jour (un NPN ou un PNP). Rangs hauts : veilleuse (deux NPN, le premier inverse le second).
+ */
+function crepuscule(r: Rand, u: Set<string>, d: number): Gen | null {
+  const nuit = u.has("bc547") && d > 0.4 && r() < 0.4 + 0.5 * d;
+  const pnp = !nuit && u.has("bc557") && (!u.has("bc547") || r() < 0.5);
+  if (!nuit && !pnp && !u.has("bc547")) return null;
+  const n = 1 + Math.floor(r() * (2 + 2 * d));
+  const c = pick(r, ["jaune", "blanc", "vert"] as LedColor[]);
+  const p = alim(new Plaque("b"), false);
+  const ohms = resistorFor([c], [8, 18], [9]);
+  if (!ohms) return null;
+  const ldr = { kind: "resistor", role: "ldr" } as const;
+  let col = 14;
+  if (pnp) {
+    // PNP : émetteur au +, la LDR tire la base vers le − à la lumière ; 10 kΩ base-émetteur le bloque dans le noir.
+    p.tri({ kind: "transistor", bjt: "pnp", model: "bc557" }, 3, "L").wire("L5", "B+", "#d33").r(10000, "L4", "B+").add(ldr, "L4", "B-");
+    for (let k = 0; k < n; k++, col += 4) p.r(ohms, "L3", `L${col}`).led(c, `L${col}`, `L${col + 1}`).wire(`L${col + 1}`, "B-", "#222");
+  } else {
+    // NPN : émetteur au −, collecteur sur les cathodes ; base par la LDR depuis le + (jour) ou par 10 kΩ, bloquée par un premier NPN (nuit).
+    p.tri({ kind: "transistor", bjt: "npn", model: "bc547" }, 3, "L").wire("L5", "B-", "#222").r(10000, "L4", "B-");
+    if (nuit) {
+      p.r(10000, "B+", "L4").tri({ kind: "transistor", bjt: "npn", model: "bc547" }, 8, "L").wire("L8", "L4").wire("L10", "B-", "#222").add(ldr, "B+", "L9").r(10000, "L9", "B-");
+    } else p.add(ldr, "B+", "L4");
+    for (let k = 0; k < n; k++, col += 4) p.r(ohms, "B+", `L${col}`).led(c, `L${col}`, `L${col + 1}`).wire(`L${col + 1}`, "L3");
+  }
+  const solution = p.board();
+  const maxMA = budget(solution, JOUR_NUIT, 1.25);
+  const client = pick(r, CLIENTS);
+  const label = plural(n, c);
+  const challenge: Challenge = {
+    id: "vs", level: 2, title: nuit ? "La veilleuse automatique" : "Le témoin de jour", client,
+    pitch: "La lumière décide, le transistor exécute.",
+    story: nuit
+      ? `${client} veut une veilleuse : ${label} qui s'allument d'elles-mêmes quand la nuit tombe et s'éteignent au jour.`
+      : `${client} veut un témoin de jour : ${label} allumées quand la pièce est éclairée, éteintes dans le noir.`,
+    specs: [
+      nuit ? `Dans le noir, ${label} allumées ; en plein jour, éteintes.` : `En plein jour, ${label} allumées ; dans le noir, éteintes.`,
+      "Une photorésistance décide, un transistor fait passer le courant des LED : la photorésistance ne les alimente pas directement.",
+      `Chaque LED reçoit entre 8 et 18 mA quand elle est allumée.`,
+      `La pile ne fournit jamais plus de ${maxMA} mA.`,
+    ],
+    outputs: outputsOf(Array.from({ length: n }, () => c), false),
+    envs: JOUR_NUIT, want: (e) => ({ [`led:${c}`]: nuit ? e.dark : !e.dark }),
+    led: [8, 18], maxMA, needs: { ldr: 1, ...(pnp ? { pnp: 1 } : { npn: nuit ? 2 : 1 }) },
+    size: sizeOf(solution),
+    tips: nuit
+      ? ["Le premier NPN conduit au jour (LDR vers sa base) et tire vers le − la base du second.", "Dans le noir, le premier se bloque : une 10 kΩ depuis le + sature le second, qui allume les LED."]
+      : pnp
+        ? ["BC557 : émetteur au +. La LDR tire sa base vers le − à la lumière : il conduit.", "Une 10 kΩ entre base et émetteur le bloque quand la LDR devient très résistante, dans le noir."]
+        : ["BC547 : émetteur au −. La LDR, depuis le +, nourrit sa base à la lumière.", "Une 10 kΩ entre base et émetteur le bloque dans le noir ; les LED et leurs résistances vont du + au collecteur."],
+    xpPerStar: 0,
+  };
+  return { famille: "crepuscule", challenge, solution };
+}
+
+/** La ventilation commandée : un interrupteur, un BD139 et un moteur qui tire un demi-ampère (un BC547 grillerait). */
+function ventilation(r: Rand, d: number): Gen | null {
+  const c = pick(r, ["vert", "rouge", "jaune"] as LedColor[]);
+  const temoin = r() < 0.5 + 0.4 * d;
+  const p = alim(new Plaque("b"), false);
+  p.add({ kind: "resistor", role: "inter", closed: false }, "B+", "H3").r(470, "H3", "L12");
+  // BD139, face imprimée vers soi : émetteur, collecteur, base.
+  p.tri({ kind: "transistor", bjt: "npn", model: "bd139" }, 10, "L").wire("L10", "B-", "#222").add(moteur, "B+", "L11").add({ kind: "diode" }, "L11", "B+");
+  // Témoin de marche : une LED qui s'allume avec le ventilateur, sur le collecteur.
+  if (temoin) { const ohms = resistorFor([c], [6, 16], [9]); if (!ohms) return null; p.r(ohms, "B+", "L20").led(c, "L20", "L21").wire("L21", "L11"); }
+  else if (!voyant(p, c, 20)) return null;
+  const solution = p.board();
+  const maxMA = budget(solution, SW, 1.2);
+  const client = pick(r, CLIENTS);
+  const challenge: Challenge = {
+    id: "vs", level: 2, title: "La ventilation commandée", client,
+    pitch: "Un petit courant de commande, un gros courant de moteur.",
+    story: `${client} veut un ventilateur commandé par un petit interrupteur : l'interrupteur ne doit porter que le courant de commande, c'est un transistor qui alimente le moteur.`,
+    specs: [
+      "Interrupteur ouvert : moteur à l'arrêt. Fermé : il tourne.",
+      temoin ? `Une ${COLOR_NAME[c][0]} s'allume avec le ventilateur, entre 6 et 16 mA.` : `Un voyant (${COLOR_NAME[c][0]}) reste allumé dans les deux positions, entre 6 et 16 mA.`,
+      "Le moteur tire plus d'un demi-ampère : choisis un transistor qui le tient, et protège-le par une diode de roue libre.",
+      `La pile ne fournit jamais plus de ${maxMA} mA.`,
+    ],
+    outputs: [{ key: "moteur", count: 1, name: "moteur" }, { key: `led:${c}`, count: 1, name: COLOR_NAME[c][0] }],
+    envs: SW, want: (e) => ({ moteur: !!e.sw, [`led:${c}`]: temoin ? !!e.sw : true }),
+    led: [6, 16], maxMA, needs: { inter: 1, npn: 1 },
+    size: sizeOf(solution),
+    tips: ["BD139 : 1,5 A ; un BC547 ne tient que 100 mA et grillerait.", "Une résistance de quelques centaines d'ohms dans la base suffit à le saturer ; diode aux bornes du moteur, cathode au +."],
+    xpPerStar: 0,
+  };
+  return { famille: "ventilation", challenge, solution };
+}
+
 /** Les familles jouables avec les cartes du joueur, et leur poids selon la difficulté. */
 export function famillesOf(u: Set<string>, d = 0): Famille[] {
   return Object.keys(poidsOf(u, d)) as Famille[];
@@ -337,9 +546,14 @@ function poidsOf(u: Set<string>, d: number): Partial<Record<Famille, number>> {
   const w: Partial<Record<Famille, number>> = { feux: 1.1 - 0.7 * Math.min(1, d), guirlande: 0.6 };
   if (d >= 0.3) w.pupitre = 0.3 + Math.min(1, d);
   if (["ctn", "relais", "diode", "buzzer", "fusible"].every((k) => u.has(k))) w.alarme = 0.2 + Math.min(1, d);
+  // v4.45 : interrupteurs, ampoules et moteur ; zener ; puis les transistors du niveau 2.
+  if (u.has("lampe") && u.has("moteur") && (u.has("inter") || u.has("inverseur"))) w.baie = 0.5 + 0.3 * d;
+  if (u.has("zener")) w.regulee = 0.2 + 0.6 * d;
+  if (u.has("ldr") && (u.has("bc547") || u.has("bc557"))) w.crepuscule = 0.4 + 0.6 * d;
+  if (u.has("bd139") && u.has("inter") && u.has("moteur") && u.has("diode")) w.ventilation = 0.3 + 0.6 * d;
   return w;
 }
-const BONUS: Record<Famille, number> = { feux: 1, guirlande: 1.2, pupitre: 1.4, alarme: 1.6 };
+const BONUS: Record<Famille, number> = { feux: 1, guirlande: 1.2, pupitre: 1.4, alarme: 1.6, baie: 1.2, regulee: 1.5, crepuscule: 1.6, ventilation: 1.5 };
 
 /** La signature d'un sujet : deux sujets de même signature demandent exactement le même montage. */
 export function signature(s: Pick<Sujet, "famille" | "challenge">): string {
@@ -376,7 +590,8 @@ export function genererSujet(unlocked: Set<string>, seed: number, opts: SujetOpt
   let repli: Sujet | null = null;
   for (let k = 0; k < 80; k++) {
     const f = tirer();
-    const s = f === "feux" ? feux(r, unlocked, d) : f === "guirlande" ? guirlande(r, unlocked, d) : f === "pupitre" ? pupitre(r, unlocked, d) : alarme(r, d);
+    const s = f === "feux" ? feux(r, unlocked, d) : f === "guirlande" ? guirlande(r, unlocked, d) : f === "pupitre" ? pupitre(r, unlocked, d)
+      : f === "baie" ? baie(r, unlocked, d) : f === "regulee" ? regulee(r, d) : f === "crepuscule" ? crepuscule(r, unlocked, d) : f === "ventilation" ? ventilation(r, d) : alarme(r, d);
     if (!s) continue;
     const checks = gradeChallenge(s.challenge, boardRig(s.solution));
     if (checks.some((c) => !c.ok)) continue;

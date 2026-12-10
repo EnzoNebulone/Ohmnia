@@ -2,7 +2,7 @@
  * Les montages de l'établi 3D : un vrai câblage sur breadboard, contrôlé au multimètre.
  */
 import type { Board, BoardState, Generator, HoleId, MeterMode, Part, Q3, Q8 } from "@/engine/breadboard";
-import { bobineOhms, relayPins, simulate, stripOf } from "@/engine/breadboard";
+import { MOTEUR, bobineOhms, relayPins, simulate, stripOf } from "@/engine/breadboard";
 import { LiveBench } from "@/engine/live";
 import type { LedColor } from "@/engine/leds";
 import type { LiveEvents, ScopeStats } from "@/engine/live";
@@ -88,6 +88,12 @@ const tau = (c: MontageCtx) => {
   }
   return best;
 };
+/** Le banc remis sous tension avec des interrupteurs ou inverseurs basculés : ce qu'on verrait en les actionnant. */
+const bascule = (c: MontageCtx, ids: string[]) => simulate({ ...c.board, power: true, parts: c.board.parts.map((p) => (ids.includes(p.id) ? { ...p, closed: !p.closed } : p)) });
+const byRole = (c: MontageCtx, role: NonNullable<Part["role"]>) => c.board.parts.filter((p) => p.role === role && !p.dead);
+const lampOn = (sim: BoardState, id?: string) => !!id && !!sim.parts[id]?.lit;
+const motorOn = (sim: BoardState, id?: string) => !!id && Math.abs(sim.parts[id]?.voltage ?? 0) >= MOTEUR.demarre;
+
 const GBF = (shape: "sine" | "square", peak: number, freq: number, label: string, offset = 0, ohms = 50): Generator => ({ wave: { shape, peak, freq, offset }, ohms, label });
 
 export const MONTAGES: Montage[] = [
@@ -1121,6 +1127,91 @@ export const MONTAGES: Montage[] = [
         { label: "C'est le contact du relais qui commande le buzzer", ok: !!k && sings(hot) && !sings(at(60, true)) },
         { label: "Diode de roue libre aux bornes de la bobine, cathode côté +", ok: !!k && flyback(c, k, hot) },
         { label: "Aucun relais grillé", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 80,
+  },
+  // ——— v4.45 : interrupteurs, inverseurs, ampoules et moteur sur l'établi (sections 1.1 et 1.3). ———
+  {
+    id: "torche-etabli",
+    difficulty: "facile",
+    title: "La lampe frontale du club",
+    client: "Radio-club · travail de nuit",
+    brief: "Câble la lampe frontale : une ampoule et un interrupteur en série entre les rails de la pile 9 V. Choisis l'ampoule faite pour la pile, ferme l'interrupteur pour l'allumer, puis mesure la tension aux bornes de l'ampoule.",
+    tips: [
+      "Une ampoule a une tension nominale : en dessous elle rougeoie, à 40 % au-dessus son filament claque.",
+      "L'interrupteur arrive ouvert. Posé, clique-le mains libres pour le fermer.",
+      "En série : le courant traverse l'interrupteur puis l'ampoule, un seul chemin.",
+    ],
+    start: [],
+    tray: { resistors: [], leds: [], extras: ["inter", "lampe:6", "lampe:9"] },
+    checks: (c) => {
+      const lamp = byRole(c, "lampe").find((p) => c.sim.parts[p.id]?.lit);
+      const sw = byRole(c, "inter")[0];
+      const off = sw ? bascule(c, [sw.id]) : null;
+      return [
+        { label: "Ampoule allumée, interrupteur fermé", ok: !!lamp && !!sw?.closed && c.board.power },
+        { label: "Interrupteur ouvert : l'ampoule s'éteint", ok: !!lamp && !!sw?.closed && !!off && !lampOn(off, lamp.id) },
+        { label: "Ampoule intacte, faite pour 9 V", ok: !!lamp && (lamp.rating ?? 6) === 9 && !c.board.parts.some((p) => p.role === "lampe" && p.dead) },
+        { label: "Tension de l'ampoule mesurée : plus de 8 V", ok: !!lamp && c.log.some((m) => m.mode === "V" && m.power && m.value > 8 && across(m, stripOf(lamp.a), stripOf(lamp.b), true)) },
+      ];
+    },
+    xpPerStar: 50,
+  },
+  {
+    id: "ventilo-etabli",
+    difficulty: "moyen",
+    title: "Ventilateur ou lumière",
+    client: "Radio-club · la baie",
+    brief: "Dans la baie, un seul inverseur choisit entre le ventilateur et la lampe : le commun (patte du milieu) au rail +, une sortie vers le moteur, l'autre vers l'ampoule 9 V, et les deux retours au rail −. Puis mesure le courant de l'ampoule à l'ampèremètre.",
+    tips: [
+      "L'inverseur a trois pattes sur une rangée : clique la patte gauche, puis le trou deux colonnes plus loin. Le commun tombe au milieu.",
+      "Chaque patte est dans sa propre bande : relie la bande du milieu au rail +, et chaque sortie à sa charge.",
+      "Ampèremètre en série : ouvre le fil de retour de l'ampoule et fais passer le courant par l'appareil.",
+      "Ne mesure pas le moteur : il tire plus d'un demi-ampère, et le fusible du multimètre fond au-delà de 400 mA.",
+    ],
+    start: [],
+    tray: { resistors: [], leds: [], extras: ["inverseur", "moteur", "lampe:9"] },
+    checks: (c) => {
+      const inv = byRole(c, "inverseur")[0];
+      const mot = byRole(c, "moteur")[0];
+      const lamp = byRole(c, "lampe")[0];
+      const now = c.board.power ? c.sim : null;
+      const flip = inv ? bascule(c, [inv.id]) : null;
+      const one = (s: BoardState | null) => !!s && motorOn(s, mot?.id) !== lampOn(s, lamp?.id);
+      return [
+        { label: "Sous tension, une seule charge marche à la fois", ok: one(now) },
+        { label: "En basculant l'inverseur, l'autre charge prend le relais", ok: one(now) && one(flip) && motorOn(now!, mot?.id) !== motorOn(flip!, mot?.id) },
+        { label: "Courant de l'ampoule mesuré : entre 80 et 110 mA", ok: !!lamp && c.log.some((m) => m.mode === "A" && m.power && m.value >= 80 && m.value <= 110) },
+        { label: "Rien de grillé", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "va-et-vient-etabli",
+    difficulty: "difficile",
+    title: "Le va-et-vient du couloir",
+    client: "Radio-club · le couloir",
+    brief: "Le couloir du club a deux portes : la lampe doit s'allumer ou s'éteindre depuis chacune. Câble un va-et-vient avec deux inverseurs et l'ampoule 9 V. Quelle que soit la position de l'un, basculer l'autre doit changer l'état de la lampe.",
+    tips: [
+      "Le commun du premier inverseur va au rail +, celui du second va à l'ampoule.",
+      "Les deux sorties du premier sont reliées, une à une, aux deux sorties du second : ce sont les deux « navettes ».",
+      "Essaie les quatre positions : la lampe doit changer d'état à chaque bascule.",
+    ],
+    start: [],
+    tray: { resistors: [], leds: [], extras: ["inverseur", "lampe:9", "inter"] },
+    checks: (c) => {
+      const [i1, i2] = byRole(c, "inverseur");
+      const lamp = byRole(c, "lampe")[0];
+      const ok = !!i1 && !!i2 && !!lamp;
+      const s = ok ? [[], [i1.id], [i2.id], [i1.id, i2.id]].map((ids) => (ids.length ? bascule(c, ids) : simulate({ ...c.board, power: true }))) : [];
+      const l = s.map((x) => lampOn(x, lamp?.id));
+      return [
+        { label: "Deux inverseurs et une ampoule posés", ok },
+        { label: "Le premier inverseur change l'état de la lampe", ok: ok && l[0] !== l[1] && l[2] !== l[3] },
+        { label: "Le second inverseur change l'état de la lampe", ok: ok && l[0] !== l[2] && l[1] !== l[3] },
+        { label: "Lampe allumée en ce moment, rien de grillé", ok: ok && c.board.power && lampOn(c.sim, lamp.id) && noDead(c) },
       ];
     },
     xpPerStar: 80,

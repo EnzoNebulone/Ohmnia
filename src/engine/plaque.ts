@@ -31,5 +31,16 @@ export class Plaque {
     this.parts.push(p);
     return this;
   }
+  /** Pièce à trois pattes voisines (transistor, inverseur) : colonnes c, c+1, c+2 d'une même rangée de la moitié H ou L. */
+  tri(p: Omit<Part, "id" | "a" | "b">, c: number, half: "H" | "L") {
+    for (const r of half === "H" ? "abcde" : "jihgf") {
+      const hs = [`${r}${c}`, `${r}${c + 1}`, `${r}${c + 2}`];
+      if (hs.some((h) => this.used.has(h))) continue;
+      for (const h of hs) this.used.add(h);
+      this.parts.push({ ...p, id: `${this.prefix}${++this.n}`, a: hs[0], b: hs[2] } as Part);
+      return this;
+    }
+    throw new Error(`Plus de rangée libre en ${half}${c}`);
+  }
   board(): Board { return { parts: this.parts, power: true, volts: 9, supply: true }; }
 }

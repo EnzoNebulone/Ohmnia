@@ -97,9 +97,9 @@ export interface Section1 {
   requis?: string[];
 }
 export const SECTIONS_1: Section1[] = [
-  { ch: 1, defis: ["unites", "schemas"], missions: ["sch-torche", "ventilo", "mesure-courant", "deux-lampes", "sch-plan-club"], montages: ["mesure-pile", "ohmmetre", "courant", "premiere-led"], module: "sch-plan-club" },
+  { ch: 1, defis: ["unites", "schemas"], missions: ["sch-torche", "ventilo", "mesure-courant", "deux-lampes", "sch-plan-club"], montages: ["mesure-pile", "ohmmetre", "courant", "premiere-led", "torche-etabli", "ventilo-etabli"], module: "sch-plan-club" },
   { ch: 2, defis: ["ohm", "assoc", "diviseur"], missions: ["veilleuse", "sch-deux-voyants", "reglage-volume", "diviseur-charge", "pont-mesure", "sch-guirlande"], montages: ["mailles", "parallele", "diviseur", "ctn-etabli", "noeuds"], module: "pont-mesure" },
-  { ch: 3, defis: ["led", "passifs"], missions: ["voyant-radio", "alarme-portiere", "va-et-vient", "couloir-temoin", "trois-postes"], montages: ["voyant-radio", "led-verte", "led-bleue", "pot-etabli", "trois-led"], module: "trois-postes" },
+  { ch: 3, defis: ["led", "passifs"], missions: ["voyant-radio", "alarme-portiere", "va-et-vient", "couloir-temoin", "trois-postes"], montages: ["voyant-radio", "led-verte", "led-bleue", "pot-etabli", "trois-led", "va-et-vient-etabli"], module: "trois-postes" },
   { ch: 4, defis: ["signaux", "decibels"], missions: ["gbf-efficace", "horloge-carre", "oscillo-deux-voies", "seuil-logique", "capteur-lumiere", "niveau-ligne"], montages: ["gbf-oscillo", "led-clignote", "attenuateur-oscillo", "ldr-etabli"], module: "niveau-ligne" },
   { ch: 5, defis: ["rc", "condos"], missions: ["rc-tau", "retard-logique", "derivateur", "minuterie", "integrateur"], montages: ["condo-remanence", "derivateur-oscillo", "rc-oscillo"], module: "minuterie" },
   { ch: 6, defis: ["alim", "autonomie"], missions: ["transfo-lampe", "zener-5v", "redresseur", "secours-schottky", "restauration-continu", "pont-graetz", "doubleur"], montages: ["zener-etabli", "redresseur-oscillo", "ecreteur-etabli"], module: "pont-graetz" },
@@ -189,7 +189,7 @@ const NIVEAU_1: PathNode[] = [...NIVEAU_1_ALL, certif(1, "Certification · Ta ra
  */
 export const SECTIONS_2: Section1[] = [
   { ch: 1, defis: ["b-em"], missions: ["b-commande"], montages: ["a-m-brochage", "b-m-beta"], module: "b-m-beta" },
-  { ch: 2, defis: ["b-inter"], missions: ["b-lampe", "a-sourdine", "b-relais", "a-anti-ploc"], montages: ["b-m-inter", "a-m-sourdine", "a-m-relais"], module: "a-anti-ploc" },
+  { ch: 2, defis: ["b-inter"], missions: ["b-lampe", "a-sourdine", "b-relais", "a-anti-ploc"], montages: ["b-m-inter", "a-m-sourdine", "a-m-relais", "a-m-moteur"], module: "a-anti-ploc" },
   { ch: 3, defis: ["b-suiveur"], missions: ["b-suiveur", "a-tampon"], montages: ["b-m-suiveur", "a-m-tampon"], module: "a-tampon" },
   { ch: 4, defis: ["b-source"], missions: ["b-source", "b-miroir"], montages: ["b-m-source", "b-m-miroir"], module: "b-miroir" },
   { ch: 5, defis: ["b-ec"], missions: ["b-ec", "b-ec-stable"], montages: ["a-m-preampli"], module: "b-ec-stable" },

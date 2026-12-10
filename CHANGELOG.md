@@ -8,6 +8,12 @@
 - **Un boss par section** : les 6 boss existants sont rangés dans leur nouvelle section, et 4 nouveaux arrivent (l'Écho, la Pente, le Cadran, le Frein), chacun avec son quiz, son schéma et son montage 3D.
 - Missions et montages du niveau 3 rangés dans leur nouvelle section.
 - Progression reprise : quiz réussis et boss battus suivent leur nouvelle section (COURS_V 46). Les anciennes fiches lues du niveau 3 ne comptent plus, puisque le cours est neuf.
+## 4.45.0 (2026-12-10)
+
+- **Tous les composants des niveaux 1 et 2 sur l'établi 3D** : interrupteur et inverseur à glissière (on les bascule mains libres), ampoule 6 V ou 9 V (elle brille selon la tension et claque 40 % au-delà), petit moteur dont l'hélice tourne dans le sens du courant. Le générateur « Transfo » des redresseurs est maintenant dessiné en vrai transformateur, et sa carte se gagne en le mettant sous tension.
+- **4 nouveaux montages 3D** : la lampe frontale (1.1), ventilateur ou lumière avec un inverseur (1.1), le va-et-vient du couloir (1.3), et le ventilateur du radiateur commandé par un BD139 avec sa diode de roue libre (2.2).
+- **Versus : 4 nouvelles familles de sujets**, ouvertes par les cartes de la collection. Baie technique (interrupteur ou inverseur, ampoule, moteur), voyants régulés (diode zener), interrupteur crépusculaire (photorésistance avec BC547 ou BC557, veilleuse à deux transistors aux rangs hauts), ventilation commandée (BD139 et moteur ; un BC547 grille). Le bac du versus propose les transistors débloqués.
+- La correction des challenges sait observer les ampoules et les moteurs, et essayer chaque situation interrupteur au repos puis basculé.
 
 ## 4.44.0 (2026-12-10)
 
