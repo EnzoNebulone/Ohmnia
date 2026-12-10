@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.66.0 (2026-12-10)
+
+- **Niveau 2, section 5 réécrite pour un débutant complet** : les 5 leçons de l'étage de gain deviennent 10, une idée neuve chacune. Transformer un courant en tension, l'émetteur commun, la petite résistance cachée dans l'émetteur, pourquoi on garde RE, centrer le collecteur, tenir le courant de repos, RE en deux morceaux, ce que voit le bouton de volume, puis le projet du préampli ×20.
+- **Du simple au précis** : le gain est d'abord RC / RE, construit pas à pas à partir du suiveur. La résistance re n'arrive qu'ensuite, pour expliquer pourquoi un étage sans RE déforme le son.
+- **La loi du transistor devient facultative** : la leçon « VBE de très près » (le courant double tous les 18 mV) passe en « Pour aller plus loin », à la fin de la section.
+- **Labo et schéma** : le labo de l'émetteur commun sert deux fois (régler un gain de 10, puis gain et distorsion) ; nouveau schéma du préampli complet avec ses valeurs.
+- **Lexique** : 6 mots de plus (résistance de collecteur, émetteur commun, re, distorsion, condensateur de découplage, exponentielle).
+- **Progression gardée** : lecture, étoiles et section acquise sont reprises sur les nouvelles leçons.
+
 ## 4.65.0 (2026-12-10)
 
 - **Niveau 2, section 4 réécrite pour un débutant complet** : les 4 leçons des sources de courant deviennent 8, une idée neuve chacune. Un voyant qui faiblit, une source de courant à un transistor, jusqu'où le courant tient, tenir la base, la chaleur fait dériver le courant, le miroir de courant, une copie fidèle, puis le projet du voyant qui ne faiblit pas.

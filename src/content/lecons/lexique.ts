@@ -225,6 +225,12 @@ export const LEXIQUE: Terme[] = [
   t2("2.4F", "courant de programmation", "Courant imposé au premier transistor d'un miroir, par une résistance.", re("courants? de programmation")),
   t2("2.4F", "miroir de courant", "Deux transistors identiques soumis à la même VBE : le second recopie le courant du premier.", re("miroirs? de courant")),
   t2("2.4G", "appariés", "Se dit de deux transistors triés ou fabriqués ensemble pour avoir la même VBE.", re("appari[\\p{L}]*")),
+  t2("2.5A", "résistance de collecteur (RC)", "Résistance entre le + et le collecteur : elle transforme les variations de courant en variations de tension."),
+  t2("2.5B", "émetteur commun", "Étage qui agrandit la tension : entrée sur la base, sortie sur le collecteur, gain RC / RE, sortie inversée.", re("émetteurs? communs?")),
+  t2("2.5C", "re", "Petite résistance interne de l'émetteur : 25 / IC ohms, avec IC en milliampères."),
+  t2("2.5D", "distorsion", "Déformation d'un signal : la sortie n'a plus la forme de l'entrée.", re("distorsions?")),
+  t2("2.5G", "condensateur de découplage", "Condensateur qui offre au signal un chemin facile vers la masse, sans toucher au continu."),
+  t2("2.5J", "exponentielle", "Croissance qui multiplie à chaque pas au lieu d'ajouter."),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

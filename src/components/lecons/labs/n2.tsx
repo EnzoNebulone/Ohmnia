@@ -208,14 +208,14 @@ export function LabEmetteurCommun({ but, onGoal }: LabProps) {
   const hi = -out(0.25), lo = out(0.75);
   const asym = Math.abs(hi - lo) / Math.max(1e-9, (hi + lo) / 2);
   const propre = asym < 0.1;
-  useGoal(but === "lineaire" ? g >= 15 && g <= 25 && propre && vin >= 0.05 : false, onGoal);
+  useGoal(but === "lineaire" ? g >= 15 && g <= 25 && propre && vin >= 0.05 : but === "dix" ? re === 470 && vin >= 0.05 : false, onGoal);
   return (
     <LabBox view={
       <Graph w={540} h={240} x={[0, 2]} y={[-6, 6]} curves={[{ f: (t) => vin * g * Math.sin(2 * Math.PI * t) * -1, c: MUT, dash: true }, { f: out, c: ACC }]} xl="temps" yl="sortie (V)" />
     }>
-      <Pick label="Résistance d'émetteur (non découplée)" values={[0, 47, 100, 220, 330, 470, 1000]} value={re} onChange={setRe} fmt={(x) => (x === 0 ? "aucune" : eng(x, "Ω"))} />
+      <Pick label="Résistance d'émetteur" values={[0, 47, 100, 220, 330, 470, 1000]} value={re} onChange={setRe} fmt={(x) => (x === 0 ? "aucune" : eng(x, "Ω"))} />
       <Slider label="Signal d'entrée crête" value={vin} onChange={setVin} min={0.005} max={0.2} step={0.005} fmt={(x) => eng(x, "V")} />
-      <Readouts items={[["Gain prévu RC / (RE + re)", fr(g, 1), g >= 15 && g <= 25 ? "ok" : undefined], ["Crête haute / basse", `${fr(hi)} / ${fr(lo)} V`], ["Forme", propre ? "propre" : "déformée", propre ? "ok" : "bad"]]} />
+      <Readouts items={[[but === "dix" ? "Gain mesuré" : "Gain prévu RC / (RE + re)", fr(g, 1), (but === "dix" ? re === 470 : g >= 15 && g <= 25) ? "ok" : undefined], ["Crête haute / basse", `${fr(hi)} / ${fr(lo)} V`], ["Forme", propre ? "propre" : "déformée", propre ? "ok" : "bad"]]} />
     </LabBox>
   );
 }

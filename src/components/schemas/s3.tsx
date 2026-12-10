@@ -88,31 +88,51 @@ export const S3 = {
       <T at={[460, 160]} c={ACC} bold>I = (VB − 0,65) / RE</T>
     </Frame>
   ),
+  "bjt-preampli": () => (
+    <Frame w={600} h={300} label="Le préampli de l'ampli : gain 19, RE en deux morceaux">
+      <W p={[[110, 30], [500, 30]]} /><T at={[60, 34]} c={INK}>+12 V</T>
+      <R a={[150, 30]} b={[150, 110]} label="100 kΩ" labelSide={1} />
+      <R a={[150, 150]} b={[150, 260]} label="18 kΩ" labelSide={1} />
+      <W p={[[150, 110], [150, 150]]} /><Dot at={[150, 130]} />
+      <W p={[[150, 130], [278, 130]]} />
+      <C a={[70, 130]} b={[150, 130]} label="220 nF" />
+      <T at={[36, 134]} c={INK}>entrée</T>
+      <R a={[290, 30]} b={[290, 90]} label="RC 5,6 kΩ" labelSide={-1} />
+      <Q at={[278, 130]} />
+      <R a={[290, 170]} b={[290, 205]} label="RE1 270 Ω" labelSide={-1} />
+      <Dot at={[290, 210]} /><W p={[[290, 205], [290, 215]]} />
+      <R a={[290, 215]} b={[290, 260]} label="RE2 1 kΩ" labelSide={-1} />
+      <W p={[[290, 210], [430, 210]]} />
+      <C a={[430, 210]} b={[430, 260]} label="CE 22 µF" labelSide={-1} />
+      <W p={[[150, 260], [430, 260]]} /><Gnd at={[220, 260]} />
+      <Dot at={[290, 90]} /><W p={[[290, 90], [420, 90]]} /><T at={[456, 94]} c={ACC} bold>sortie</T>
+      <T at={[510, 140]} c={ACC} bold>G = RC / (RE1 + re)</T>
+    </Frame>
+  ),
   "bjt-ec": () => (
-    <Frame w={600} h={280} label="Amplificateur à émetteur commun : gain ≈ − RC / RE">
-      <W p={[[110, 30], [500, 30]]} /><T at={[60, 34]} c={INK}>+VCC</T>
+    <Frame w={600} h={280} label="Amplificateur à émetteur commun : gain ≈ RC / RE, sortie inversée">
+      <W p={[[110, 30], [500, 30]]} /><T at={[60, 34]} c={INK}>+12 V</T>
       <R a={[150, 30]} b={[150, 110]} label="R1" labelSide={-1} />
       <R a={[150, 150]} b={[150, 240]} label="R2" labelSide={-1} />
       <W p={[[150, 110], [150, 150]]} /><Dot at={[150, 130]} />
       <W p={[[150, 130], [278, 130]]} />
       <C a={[70, 130]} b={[150, 130]} label="C" />
-      <T at={[40, 134]} c={INK}>Ve</T>
+      <T at={[36, 134]} c={INK}>entrée</T>
       <R a={[290, 30]} b={[290, 90]} label="RC" labelSide={1} />
       <Q at={[278, 130]} />
       <R a={[290, 170]} b={[290, 240]} label="RE" labelSide={1} />
       <W p={[[150, 240], [290, 240]]} /><Gnd at={[220, 240]} />
-      <Dot at={[290, 90]} /><W p={[[290, 90], [420, 90]]} /><T at={[450, 94]} c={ACC} bold>Vs</T>
-      <T at={[480, 170]} c={ACC} bold>G = − RC / RE</T>
-      <T at={[480, 195]} c={MUT} size={12}>R1, R2 : polarisation</T>
+      <Dot at={[290, 90]} /><W p={[[290, 90], [420, 90]]} /><T at={[456, 94]} c={ACC} bold>sortie</T>
+      <T at={[480, 170]} c={ACC} bold>G = RC / RE</T>
+      <T at={[480, 195]} c={MUT} size={12}>R1, R2 : pont de base</T>
     </Frame>
   ),
   "bjt-ebers": () => (
-    <Frame w={560} h={260} label="Ebers et Moll : IC croît exponentiellement avec VBE (×10 tous les 60 mV)">
+    <Frame w={560} h={260} label="Le courant de collecteur grimpe très vite avec VBE">
       <Axes x={60} y={20} w={460} h={200} xl="VBE" yl="IC" />
       <Plot x={60} y={20} w={440} h={200} from={0.5} to={0.72} min={0} max={1} f={(v) => Math.min(1, Math.exp((v - 0.72) / 0.026) * 1)} />
-      <T at={[380, 120]} c={INK} size={13}>IC = IS · exp(VBE / VT)</T>
-      <T at={[380, 145]} c={MUT} size={12}>VT = 25 mV à 20 °C</T>
-      <T at={[380, 170]} c={ACC} bold>re = 25 mV / IC</T>
+      <T at={[300, 110]} c={INK} size={13}>+18 mV : le courant double</T>
+      <T at={[300, 135]} c={INK} size={13}>+60 mV : le courant est multiplié par 10</T>
     </Frame>
   ),
   "bjt-pushpull": () => (
