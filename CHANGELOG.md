@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.58.0 (2026-12-10)
+
+- **Niveau 1, section 7 réécrite pour un débutant complet** : les 3 leçons sur les bobines deviennent 8, une idée neuve chacune. La bobine et l'inertie du courant, l'inductance et le henry, la constante de temps L / R, la surtension de coupure, la diode de roue libre, ce qui fait l'inductance, le projet de la self d'antenne de 240 µH, et une leçon facultative sur les alimentations à découpage (7H).
+- **Le miroir de la section 5** : la bobine s'apprend en échangeant « tension » et « courant ». La règle « montée du courant = U × t / L » remplace la dérivée, et le tableau des constantes de temps de la section 5 ressert tel quel.
+- **Un seul fil** : la pièce qui manque pour choisir une station, le relais de la radio qui grille son composant de commande, puis la self d'antenne à bobiner soi-même.
+- **Lexique** : 9 mots de plus (bobine, champ magnétique, inductance, henry, surtension, diode de roue libre, ferrite, alimentation à découpage…). Le test « aucun mot avant sa leçon » couvre les sections 1 à 7.
+- **Schéma et labo de la bobine** sans bleu.
+- **Boss « Le Bobineur »** : trois questions hors section remplacées (carré des spires, protection par résistance, énergie de la bobine), explications alignées sur le cours.
+- **Progression gardée**, comme pour les sections précédentes.
+
 ## 4.57.0 (2026-12-10)
 
 - **Niveau 1, section 6 réécrite pour un débutant complet** : les 6 leçons sur l'alimentation deviennent 12, une idée neuve chacune. Le transformateur, la diode et son sens, le seuil de 0,7 V, choisir sa diode, redresser avec une diode, le pont de diodes, le condensateur réservoir, le régulateur, la zener, les diodes qui aiguillent et protègent, le détecteur.

@@ -17,7 +17,7 @@ export function LabBobine({ but, onGoal }: LabProps) {
   return (
     <LabBox view={
       <div className="lv2">
-        <svg viewBox="0 0 420 120" className="lv">
+        <svg viewBox="0 -14 420 134" className="lv">
           <W p={[[60, 25], [150, 25]]} /><W p={[[250, 25], [320, 25], [320, 35]]} /><W p={[[60, 105], [320, 105], [320, 95]]} />
           <W p={[[60, 25], [60, 40]]} /><W p={[[60, 90], [60, 105]]} />
           <Bat a={[60, 90]} b={[60, 40]} label="10 V" labelSide={1} />
@@ -27,13 +27,13 @@ export function LabBobine({ but, onGoal }: LabProps) {
         </svg>
         <Graph h={170} x={[0, tmax]} y={[0, (v / r) * 1.05]} xl="temps" yl="courant"
           curves={[{ f: i, c: "#ffc700" }]} points={[{ at: [t, i(t)], c: "#ff5a4a", label: eng(i(t), "A") }]}
-          marks={[{ x: tau, c: "#5b8cff", label: "t = L/R" }]} />
+          marks={[{ x: tau, c: "#f2f2f2", label: "t = L/R" }]} />
       </div>
     }>
       <Slider label="Inductance L" value={l} onChange={setL} min={0.001} max={1} log unit="H" />
       <Slider label="Résistance R" value={r} onChange={setR} min={10} max={1000} log unit="Ω" />
       <Slider label="Curseur de temps" value={k} onChange={setK} min={0} max={1} step={0.002} fmt={() => eng(t, "s")} />
-      <Readouts items={[["Pente au départ V/L", `${nf(v / l, 1)} A/s`], ["Courant final V/R", eng(v / r, "A")], ["Énergie finale ½LI²", eng(0.5 * l * (v / r) ** 2, "J"), "acc"]]} />
+      <Readouts items={[["Montée au départ U/L", `${nf(v / l, 1)} A/s`], ["Courant final U/R", eng(v / r, "A")], ["Énergie finale ½LI²", eng(0.5 * l * (v / r) ** 2, "J"), "acc"]]} />
     </LabBox>
   );
 }
@@ -61,7 +61,7 @@ export function LabWheeler({ but, onGoal }: LabProps) {
       <Slider label="Nombre de spires n" value={n} onChange={setN} min={5} max={200} step={1} fmt={(x) => String(x)} />
       <Slider label="Diamètre d" value={d} onChange={setD} min={1} max={5} step={0.1} fmt={(x) => `${nf(x, 1)} cm`} />
       <Slider label="Longueur l" value={len} onChange={setLen} min={1} max={8} step={0.1} fmt={(x) => `${nf(x, 1)} cm`} />
-      <Readouts items={[["L (Wheeler)", `${nf(L, 1)} µH`, "acc"], ["L ∝ n²", `×2 spires → ×4`], ["Validité l > 0,4 d", len > 0.4 * d ? "oui" : "non", len > 0.4 * d ? "ok" : "bad"]]} />
+      <Readouts items={[["Inductance", `${nf(L, 1)} µH`, "acc"], ["Spires au carré", `×2 spires → ×4`], ["Recette valable (bobine assez longue)", len > 0.4 * d ? "oui" : "non", len > 0.4 * d ? "ok" : "bad"]]} />
     </LabBox>
   );
 }
@@ -110,13 +110,13 @@ export function LabDecoupage({ but, onGoal }: LabProps) {
     <LabBox view={
       <Graph h={200} x={[0, 4]} y={[-2, Math.max(26, vout * 1.1)]} xl="temps (périodes)" yl="tension (V)"
         curves={[
-          { f: (t) => (type === "buck" ? ((t % 1) < d / 100 ? vin : 0) : ((t % 1) < d / 100 ? 0 : vout)), c: "#5b8cff", n: 800 },
+          { f: (t) => (type === "buck" ? ((t % 1) < d / 100 ? vin : 0) : ((t % 1) < d / 100 ? 0 : vout)), c: "#f2f2f2", n: 800 },
           { f: () => vout, c: "#ffc700" },
-        ]} marks={[{ y: vin, c: "#4fd685", label: "Vin = 12 V" }]} />
+        ]} marks={[{ y: vin, c: "#4fd685", label: "entrée : 12 V" }]} />
     }>
-      <Toggle items={[["buck", "Abaisseur (buck)"], ["boost", "Élévateur (boost)"]]} value={type} onPick={setType} />
+      <Toggle items={[["buck", "Abaisseur"], ["boost", "Élévateur"]]} value={type} onPick={setType} />
       <Slider label="Rapport cyclique" value={d} onChange={setD} min={5} max={90} step={1} fmt={(x) => `${x} %`} />
-      <Readouts items={[["Vin", "12 V"], ["Vout", `${nf(vout, 2)} V`, "acc"], ["Rendement idéal", "100 %"]]} />
+      <Readouts items={[["Tension d'entrée", "12 V"], ["Tension de sortie", `${nf(vout, 2)} V`, "acc"], ["Pertes, dans l'idéal", "aucune"]]} />
     </LabBox>
   );
 }

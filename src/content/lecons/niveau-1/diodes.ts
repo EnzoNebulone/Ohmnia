@@ -1,5 +1,5 @@
-/** Section 6 · Alimenter la radio : transformateur, diodes, redressement, lissage, régulateur, zener, détecteur. Plus la leçon 7C : couper une bobine. */
-import { type Lecon, bilan, calcul, exemple, fin, labo, notion, piege, qcm, radio, rappel } from "../types";
+/** Section 6 · Alimenter la radio : transformateur, diodes, redressement, lissage, régulateur, zener, détecteur. */
+import { type Lecon, calcul, exemple, fin, labo, notion, piege, qcm, radio, rappel } from "../types";
 
 export const DIODES: Lecon[] = [
   {
@@ -788,46 +788,6 @@ export const DIODES: Lecon[] = [
         "Point milieu + pont : deux tensions, **+** et **−**.",
         "**Doubleur** : deux fois la crête, pour de très faibles courants.",
         "Le seuil d'une diode baisse d'environ 2 mV par degré.",
-      ),
-    ],
-  },
-  {
-    ref: "7C",
-    section: 7,
-    title: "Couper une bobine sans étincelle",
-    minutes: 11,
-    goal: "Comprendre la surtension à l'ouverture d'une bobine et la neutraliser avec une diode de roue libre, une résistance ou un réseau RC.",
-    ecrans: [
-      notion("Le courant d'une bobine ne s'arrête pas d'un coup", [
-        "Une bobine de relais parcourue par un courant stocke de l'énergie (½LI²). Ouvre le contact : U = L·dI/dt, et un courant qui tombe à zéro en un instant demanderait une tension **infinie**.",
-        "En pratique, la tension grimpe à des centaines de volts jusqu'à ce que **quelque chose** conduise : un arc dans le contact, ou le claquage du transistor qui commandait la bobine.",
-      ], { schema: "roue-libre" }),
-      labo("Protège l'interrupteur", "roue-libre", "Ouvre l'interrupteur sans protection pour voir le pic, puis protège-le avec une **diode de roue libre**.", { but: "protege" }),
-      notion("La diode de roue libre", [
-        "Une diode **en inverse** aux bornes de la bobine ne fait rien en marche normale. À l'ouverture, elle offre au courant un chemin pour continuer à tourner dans la bobine, et l'énergie se dissipe doucement.",
-        "La tension ne dépasse plus l'alimentation que de 0,7 V. Le prix : le relais **décolle plus lentement**, car le courant décroît au rythme L/R.",
-      ]),
-      calcul("Relais 9 V, bobine de 180 Ω. Quel courant initial la diode de roue libre doit-elle accepter ?", 0.05, "A",
-        "Au moment de l'ouverture, elle reprend le courant qui circulait dans la bobine.",
-        ["I = 9 / 180 = **50 mA** : une 1N4148 suffit."]),
-      calcul("Pour décoller plus vite, on met plutôt une résistance aux bornes de la bobine. Le transistor de commande tient 40 V sous 9 V d'alimentation. Quelle résistance au plus, avec 50 mA ?", 620, "Ω",
-        "À l'ouverture, les 50 mA traversent la résistance ; le transistor voit l'alimentation plus cette tension.",
-        ["Tension permise sur la résistance : 40 − 9 = 31 V.", "R ≤ 31 / 0,05 = **620 Ω**."]),
-      notion("En alternatif : le réseau RC", [
-        "Sur une bobine alimentée en alternatif (moteur, transformateur), une diode court-circuiterait une alternance sur deux. On place à la place un **réseau RC série** (snubber) aux bornes du contact ou de la bobine.",
-        "Le condensateur absorbe le pic, la résistance amortit les oscillations et limite le courant à la fermeture.",
-      ]),
-      qcm("La diode de roue libre d'un relais se monte :", [
-        "En série avec la bobine, dans le sens passant",
-        "En parallèle sur la bobine, en inverse par rapport à l'alimentation",
-        "En parallèle sur le contact",
-        "Entre la bobine et la masse, dans le sens passant",
-      ], 1, "Elle ne conduit pas en marche normale ; elle prend le relais du courant à l'ouverture."),
-      bilan(
-        "Ouvrir une bobine produit une **surtension** (U = L·dI/dt).",
-        "**Diode de roue libre** en inverse aux bornes : pic limité, mais décollage plus lent.",
-        "Résistance : décollage plus rapide, pic **= I × R** à vérifier.",
-        "En alternatif : **réseau RC** (snubber).",
       ),
     ],
   },

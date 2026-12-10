@@ -3,7 +3,7 @@ import { LECONS_1 } from "./niveau-1";
 import { LEXIQUE, rangLecon, texteLecon } from "./lexique";
 
 /** Sections déjà réécrites pour un débutant complet : la règle s'y applique. */
-const REECRITES = LECONS_1.filter((l) => l.section <= 6);
+const REECRITES = LECONS_1.filter((l) => l.section <= 7);
 
 describe("lexique : aucun mot avant sa leçon", () => {
   it("chaque mot est employé dans la leçon qui l'introduit", () => {
