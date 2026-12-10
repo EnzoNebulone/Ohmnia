@@ -91,7 +91,7 @@ export function stepOf(p: Progress, n: PathNode): Step {
 export function nextStep(p: Progress): Step {
   const i = currentIndex(p);
   if (i >= PARCOURS.length) {
-    return { title: "Niveaux 1 à 4 terminés", detail: "Le niveau 5, Circuits de précision, arrive dans une prochaine version. En attendant, vise un record.", href: "/niveau/4/defi?d=o-eclair", cta: "Défi AOP éclair" };
+    return { title: "Niveaux 1 à 4 terminés", detail: "Le niveau 5, Circuits de précision, arrive dans une prochaine version. En attendant, vise un record.", href: "/niveau/4/defi?d=o-eclair", cta: "Défi studio éclair" };
   }
   return stepOf(p, PARCOURS[i]);
 }

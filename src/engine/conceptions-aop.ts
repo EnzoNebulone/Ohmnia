@@ -8,17 +8,17 @@ import type { Wave } from "./circuit";
 import { aopPins, measureSignal, simulate, type Pt, type Sheet } from "./schema";
 
 const XP = { facile: 50, moyen: 70, difficile: 100 } as const;
-const fr = (x: number, d = 2) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
-const fV = (x: number, d = 2) => `${fr(x, d)} V`;
+export const fr = (x: number, d = 2) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
+export const fV = (x: number, d = 2) => `${fr(x, d)} V`;
 const fmA = (x: number) => `${fr(x, 1)} mA`;
-const fHz = (f: number) => (f >= 1000 ? `${fr(f / 1000, 2)} kHz` : `${fr(f, 0)} Hz`);
-const chk = (ok: boolean, okText: string, badText: string, hard = true): Check => ({ ok, hard, text: ok ? okText : badText });
-const tail = <T,>(xs: T[], frac = 0.5) => xs.slice(Math.floor(xs.length * (1 - frac)));
-const allClosed = (c: Ctx) => Object.fromEntries(c.of("inter").map((p) => [p.id, true]));
-type TimeSim = ReturnType<Ctx["time"]>;
+export const fHz = (f: number) => (f >= 1000 ? `${fr(f / 1000, 2)} kHz` : `${fr(f, 0)} Hz`);
+export const chk = (ok: boolean, okText: string, badText: string, hard = true): Check => ({ ok, hard, text: ok ? okText : badText });
+export const tail = <T,>(xs: T[], frac = 0.5) => xs.slice(Math.floor(xs.length * (1 - frac)));
+export const allClosed = (c: Ctx) => Object.fromEntries(c.of("inter").map((p) => [p.id, true]));
+export type TimeSim = ReturnType<Ctx["time"]>;
 
 /** Tension entre deux points du schéma, en continu (voltmètre virtuel). */
-function dcBetween(c: Ctx, a: Pt, b: Pt, o: { volts?: number; closed?: Record<string, boolean> } = {}): number {
+export function dcBetween(c: Ctx, a: Pt, b: Pt, o: { volts?: number; closed?: Record<string, boolean> } = {}): number {
   const probe: Sheet = { parts: [...c.sheet.parts, { id: "__v", kind: "voltmetre", a, b }] };
   return simulate(probe, o.volts ?? c.v.volts, { closed: o.closed ?? allClosed(c), nominal: c.v.nominal }).volts.__v ?? 0;
 }
@@ -27,15 +27,15 @@ const acrossPart = (c: Ctx, kind: "charge" | "voltmetre", o: Parameters<typeof d
   return p ? dcBetween(c, p.a, p.b, o) : 0;
 };
 /** Le signal d'entrée : ce que délivre le générateur, entre sa sortie et sa masse. */
-function inputOf(c: Ctx, sim: TimeSim): number[] {
+export function inputOf(c: Ctx, sim: TimeSim): number[] {
   const g = c.of("gbf")[0];
   const zero = sim.t.map(() => 0);
   const a = sim.trace.v[c.node(g.a)] ?? zero, b = sim.trace.v[c.node(g.b)] ?? zero;
   return a.map((x, k) => x - b[k]);
 }
-const scopeOf = (sim: TimeSim, ch: 1 | 2 = 1) => (sim.scopes.find((x) => x.ch === ch) ?? sim.scopes[0])?.v ?? null;
+export const scopeOf = (sim: TimeSim, ch: 1 | 2 = 1) => (sim.scopes.find((x) => x.ch === ch) ?? sim.scopes[0])?.v ?? null;
 /** Gain vu comme y ≈ k·x, et l'écart relatif à cette droite (0 = sortie fidèle). */
-function fit(x: number[], y: number[]): { k: number; err: number } {
+export function fit(x: number[], y: number[]): { k: number; err: number } {
   let sxy = 0, sxx = 0;
   for (let i = 0; i < x.length; i++) { sxy += x[i] * y[i]; sxx += x[i] * x[i]; }
   const k = sxx > 0 ? sxy / sxx : 0;
@@ -44,12 +44,12 @@ function fit(x: number[], y: number[]): { k: number; err: number } {
   return { k, err: sy > 0 ? Math.sqrt(se / sy) : 1 };
 }
 /** Composante alternative d'un signal (on retire la moyenne). */
-const ac = (xs: number[]) => { const m = xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length); return xs.map((x) => x - m); };
-const amp = (xs: number[]) => (Math.max(...xs) - Math.min(...xs)) / 2;
-const sine = (label: string) => (v: Variant) => ({ label: `${label} ${fV(v.p!.vin)} crête, ${fHz(v.p!.f ?? 1000)}`, wave: { shape: "sine" as const, peak: v.p!.vin, freq: v.p!.f ?? 1000 } });
-const noScope = (where: string): Check[] => [chk(false, "", `Branche l'oscilloscope ${where} : pointe sur le point à mesurer, pince à la masse.`)];
+export const ac = (xs: number[]) => { const m = xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length); return xs.map((x) => x - m); };
+export const amp = (xs: number[]) => (Math.max(...xs) - Math.min(...xs)) / 2;
+export const sine = (label: string) => (v: Variant) => ({ label: `${label} ${fV(v.p!.vin)} crête, ${fHz(v.p!.f ?? 1000)}`, wave: { shape: "sine" as const, peak: v.p!.vin, freq: v.p!.f ?? 1000 } });
+export const noScope = (where: string): Check[] => [chk(false, "", `Branche l'oscilloscope ${where} : pointe sur le point à mesurer, pince à la masse.`)];
 /** Contrôle commun : aucun AOP ne doit débiter au-delà de son courant de sortie. */
-function notLimited(c: Ctx, volts?: number): Check {
+export function notLimited(c: Ctx, volts?: number): Check {
   const s = simulate(c.sheet, volts ?? c.v.volts, { closed: allClosed(c), nominal: c.v.nominal });
   const bad = s.aops.find((a) => a.sat === "courant");
   return chk(!bad, "L'AOP fournit son courant sans forcer.", `${bad?.label} est en limitation de courant (${fmA(bad?.mA ?? 0)}) : un AOP ne fournit qu'une vingtaine de mA.`);

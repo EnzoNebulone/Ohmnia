@@ -6,6 +6,7 @@
 import type { HoleId, Part, Q8 } from "@/engine/breadboard";
 import { midHole, opPins } from "@/engine/breadboard";
 import { nets, type Measure, type Montage, type MontageCtx } from "../niveau-1/montages";
+import { MONTAGES_STUDIO } from "./fil-rouge";
 
 const alive = (c: MontageCtx, k: Part["kind"]) => c.board.parts.filter((p) => p.kind === k && !p.dead);
 const ops = (c: MontageCtx, t?: Q8) => alive(c, "opamp").filter((p) => !t || p.op === t);
@@ -272,5 +273,111 @@ export const MONTAGES_AOP: Montage[] = [
     },
     xpPerStar: 120,
   },
+  // ——— Le studio de la radio : un montage pour le mélangeur, la ligne, la tonalité et le VU-mètre ———
+  {
+    id: "st-m-mixage", level: 4, chapitre: 3, difficulty: "moyen",
+    title: "Le bus de mixage", client: "Ton studio · mélangeur",
+    brief: "Sur la pile, le mélangeur travaille autour d'une masse virtuelle de 4,5 V : entrée + polarisée par deux 10 kΩ. Les voies se comptent à partir de 4,5 V : la voie A vient du rail + (+4,5 V) par 22 kΩ, la voie B du rail − (−4,5 V) par 10 kΩ, toutes deux vers l'entrée −. Rf = 10 kΩ de la sortie à l'entrée −. Mesure l'entrée − (elle doit rester à 4,5 V), puis la sortie (6,6 à 7,3 V).",
+    tips: [
+      "Vs = 4,5 − Rf × (Va − 4,5) / Ra − Rf × (Vb − 4,5) / Rb : chaque voie a son poids, Rf / R.",
+      "L'entrée − ne bouge pas : c'est une masse virtuelle, les voies ne se voient pas entre elles.",
+      "La voie A pèse 10 / 22 ≈ 0,45 et tire vers le bas ; la voie B pèse 1 et pousse vers le haut.",
+    ],
+    start: [],
+    tray: TRAY([4700, 10000, 22000, 47000], ["lm358"]),
+    checks: (c) => {
+      const a = amp(c), n = nets(c.board);
+      const voies = a ? alive(c, "resistor").filter((r) => (n(r.a) === n(a.q.inm) || n(r.b) === n(a.q.inm)) && n(r.a) !== n(a.q.out) && n(r.b) !== n(a.q.out)) : [];
+      return [
+        { label: "AOP alimenté", ok: powered(c, a) },
+        { label: "Entrée + à mi-tension, Rf entre sortie et entrée −", ok: !!a && Math.abs(V(c, a.q.inp) - 4.5) < 0.2 && resBetween(c, a.q.out, a.q.inm).length > 0 },
+        { label: "Deux voies arrivent sur l'entrée −", ok: voies.length >= 2 },
+        { label: "Masse virtuelle mesurée sur l'entrée − : 4,3 à 4,7 V", ok: !!a && anyMeasureIn(c, a.q.inm, 4.3, 4.7) },
+        { label: "Sortie mesurée : 6,6 à 7,3 V", ok: !!a && voies.length >= 2 && anyMeasureIn(c, a.q.out, 6.6, 7.3) },
+      ];
+    },
+    xpPerStar: 80,
+  },
+  {
+    id: "st-m-ligne", level: 4, chapitre: 4, difficulty: "difficile",
+    title: "Le récepteur de ligne", client: "Ton studio · ligne symétrique",
+    brief: "La ligne arrive sur deux fils qui portent le même décalage : le chaud (pont 1 kΩ / 2,2 kΩ, environ 6,2 V) et le froid (pont 1 kΩ / 1 kΩ, 4,5 V). Seul l'écart compte. Ampli de différence de gain 2,2 avec un LM358 : 10 kΩ du froid vers l'entrée −, 22 kΩ de l'entrée − à la sortie ; 10 kΩ du chaud vers l'entrée +, 22 kΩ de l'entrée + au rail −. Mesure la sortie : 3,2 à 3,9 V.",
+    tips: [
+      "Vs = (Rf / R) × (chaud − froid) quand les deux rapports sont égaux : 22 k / 10 k des deux côtés.",
+      "Un rapport différent de l'autre côté, et le décalage commun passe à la sortie : la ligne ronfle.",
+      "Les ponts de 1 kΩ sont un peu chargés par les 32 kΩ de l'ampli : la sortie est un peu sous 3,7 V.",
+    ],
+    start: [],
+    tray: TRAY([1000, 2200, 4700, 10000, 22000], ["lm358"]),
+    checks: (c) => {
+      const a = amp(c), n = nets(c.board);
+      const rf = a ? resBetween(c, a.q.out, a.q.inm)[0] : undefined, r4 = a ? resBetween(c, a.q.inp, "T-")[0] : undefined;
+      const into = (pin: string, not: string) => alive(c, "resistor").find((r) => (n(r.a) === n(pin) || n(r.b) === n(pin)) && n(r.a) !== n(not) && n(r.b) !== n(not));
+      const r1 = a ? into(a.q.inm, a.q.out) : undefined, r3 = a ? into(a.q.inp, "T-") : undefined;
+      const k1 = rf && r1 ? (rf.ohms ?? 0) / (r1.ohms ?? 1) : 0, k2 = r4 && r3 ? (r4.ohms ?? 0) / (r3.ohms ?? 1) : -1;
+      return [
+        { label: "AOP alimenté", ok: powered(c, a) },
+        { label: "Côté −, R du froid et Rf vers la sortie ; côté +, R du chaud et R vers le rail −", ok: !!rf && !!r1 && !!r4 && !!r3 },
+        { label: "Rapports appariés des deux côtés (Rf / R1 = R4 / R3)", ok: k1 > 0 && Math.abs(k1 - k2) <= 0.05 * k1 },
+        { label: "Sortie mesurée : 3,2 à 3,9 V", ok: !!a && anyMeasureIn(c, a.q.out, 3.2, 3.9) },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "st-m-tonalite", level: 4, chapitre: 7, difficulty: "difficile",
+    title: "Le filtre anti-souffle", client: "Ton studio · correcteur de tonalité",
+    gen: { wave: { shape: "sine", peak: 0.5, freq: 1000, offset: 4.5, others: [{ shape: "sine", peak: 0.5, freq: 8000 }] }, ohms: 50, label: "Micro · voix 1 kHz + souffle 8 kHz, autour de 4,5 V", at: "j3" },
+    scope: true,
+    brief: "Le câble jaune amène le micro, déjà centré sur 4,5 V : la voix (1 kHz) et un souffle aigu (8 kHz) de même amplitude, environ 2 V crête à crête au total. Fais un passe-bas actif : une résistance de l'ENTRÉE vers l'entrée + d'un LM358, un condensateur de l'entrée + au rail −, et l'AOP en suiveur. À l'oscilloscope, sur la sortie : 0,6 à 1,3 V crête à crête, centré sur 4,5 V.",
+    tips: [
+      "fc = 1 / (2π R C) : 10 kΩ et 10 nF coupent vers 1,6 kHz. La voix passe presque entière, le souffle est divisé par cinq.",
+      "Avec 100 nF, la coupure tombe à 160 Hz : la voix est étouffée elle aussi.",
+      "Le suiveur isole le filtre : le casque ou l'étage suivant ne déplacent pas la coupure.",
+    ],
+    start: [],
+    tray: TRAY([1000, 10000, 100000], ["lm358"], { caps: [10e-9, 100e-9, 10e-6] }),
+    checks: (c) => {
+      const a = amp(c), n = nets(c.board);
+      const st = c.scope?.stats;
+      const onOut = !!a && !!c.scope?.tip && n(c.scope.tip) === n(a.q.out) && !!c.scope.gnd && n(c.scope.gnd) === n("T-");
+      return [
+        { label: "AOP alimenté, en suiveur", ok: powered(c, a) && !!a && sameNet(c, a.q.out, a.q.inm) },
+        { label: "Résistance de l'entrée vers l'entrée +", ok: !!a && resBetween(c, "j3", a.q.inp).length > 0 },
+        { label: "Condensateur de l'entrée + au rail −", ok: !!a && alive(c, "capacitor").some((k) => (n(k.a) === n(a.q.inp) && n(k.b) === n("T-")) || (n(k.b) === n(a.q.inp) && n(k.a) === n("T-"))) },
+        { label: "Oscilloscope sur la sortie : 0,6 à 1,3 V crête à crête, centré sur 4,5 V", ok: onOut && !!st && st.pp >= 0.6 && st.pp <= 1.3 && Math.abs(st.mean - 4.5) < 0.3 },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "st-m-vumetre", level: 4, chapitre: 8, difficulty: "moyen",
+    title: "Le VU-mètre à deux LED", client: "Ton studio · VU-mètre",
+    brief: "Le niveau du signal est simulé par un pont de deux 10 kΩ : 4,5 V. Une échelle de trois 10 kΩ entre les rails donne deux seuils, 3 V et 6 V. Les deux AOP du LM358 sont des comparateurs : niveau sur les entrées + (broches 3 et 5), seuil bas sur l'entrée − A (broche 2), seuil haut sur l'entrée − B (broche 6). Sortie A : LED verte avec 1 kΩ ; sortie B : LED rouge avec 1 kΩ. Au niveau de 4,5 V, la verte s'allume, la rouge reste éteinte. Mesure le niveau.",
+    tips: [
+      "Échelle : rail + → 10 kΩ → seuil haut (6 V) → 10 kΩ → seuil bas (3 V) → 10 kΩ → rail −.",
+      "Brochage du LM358 côté B : entrée + broche 5, entrée − broche 6, sortie broche 7 (rangée f).",
+      "Pas de contre-réaction : chaque sortie part contre un rail, la LED est franchement allumée ou éteinte.",
+    ],
+    start: [],
+    tray: TRAY([470, 1000, 10000, 22000], ["lm358"], { leds: ["vert", "rouge"] }),
+    checks: (c) => {
+      const a = amp(c), b = a?.q.b;
+      const leds = alive(c, "led");
+      const lit = (col: string) => leds.some((p) => p.color === col && c.sim.parts[p.id]?.lit);
+      const dark = (col: string) => leds.some((p) => p.color === col) && !lit(col);
+      const libre = !!a && !!b && !sameNet(c, a.q.out, a.q.inm) && !sameNet(c, b.out, b.inm) && resBetween(c, a.q.out, a.q.inm).length === 0 && resBetween(c, b.out, b.inm).length === 0;
+      return [
+        { label: "AOP alimenté", ok: powered(c, a) },
+        { label: "Deux comparateurs, sans contre-réaction", ok: libre },
+        { label: "Même niveau sur les deux entrées +, deux seuils différents", ok: !!a && !!b && Math.abs(V(c, a.q.inp) - V(c, b.inp)) < 0.05 && Math.abs(V(c, a.q.inm) - V(c, b.inm)) > 1 },
+        { label: "LED verte allumée, LED rouge éteinte", ok: lit("vert") && dark("rouge") },
+        { label: "Niveau mesuré : 4,3 à 4,7 V", ok: !!a && anyMeasureIn(c, a.q.inp, 4.3, 4.7) },
+      ];
+    },
+    xpPerStar: 80,
+  },
 ];
 
+for (const m of MONTAGES_AOP) { const f = MONTAGES_STUDIO[m.id]; if (f) Object.assign(m, f); }
