@@ -91,6 +91,14 @@ const SOLUTIONS: Record<string, Step[]> = {
   "f-m-cmos": [{ parts: add(F("p", "a10", "a12", "pmos"), F("q", "a14", "a16", "nmos"), W("sp", "b10", "T+:10"), W("sn", "b14", "T-:14"), W("dd", "b12", "b16"), W("gg", "b11", "b15"), W("in", "c11", "T-:11"),
     R("ro", "c16", "c20", 1000), L("d", "d20", "d23", "vert"), W("k", "e23", "T-:23")), power: true, m: ["V", "e12", "T-:20"] },
     { parts: (ps) => [...del("in")(ps), W("in", "c11", "T+:13")] }, { m: ["V", "e12", "T-:20"] }],
+  // Niveau 3 · la radio nomade.
+  "n-m-repos": [{ parts: add(F("q", "a10", "a12", "njfet"), R("rs", "b10", "T-:10", 330), R("rg", "b11", "T-:11", 1e6), R("rd", "T+:13", "b12", 2200)), power: true, m: ["V", "c12", "T-:14"] }],
+  "n-m-selecteur": [{ parts: add(F("q", "a10", "a12", "nmos"), R("r1", "T+:13", "b12", 10000), R("r2", "c12", "T-:13", 10000), R("rl", "b10", "T-:9", 100000),
+    SW("k", "T+:16", "a16", true), R("rg", "b16", "b11", 10000), R("rp", "c11", "T-:11", 100000)), power: true, m: ["V", "d10", "T-:20"] }],
+  "n-m-accord": [{ parts: add({ id: "k", kind: "relay", a: "e20", b: "f20", rating: 9 }, W("w1", "T+:19", "a20"), F("q", "j18", "j20", "nmos"), W("s", "i18", "T-:17"),
+    D("d", "g20", "c20"), SW("sw", "T+:14", "a14", true), R("rg", "b14", "h19", 10000), R("rp", "g19", "T-:15", 100000), W("w3", "T+:23", "a23"), MOT("m", "g23", "T-:25")), power: true }],
+  "n-m-puits": [{ parts: add(R("rz", "T+:2", "a2", 1000), { id: "z", kind: "diode", a: "T-:3", b: "b2", zener: 5.1 }, F("q", "a10", "a12", "nmos"), W("g", "c2", "b11"),
+    R("rs", "b10", "T-:10", 180), L("d", "b15", "c12", "blanc")), power: true, m: ["A", "T+:15", "a15"] }, { parts: add(W("w", "T+:15", "a15")) }],
   "b-m-miroir": [{ parts: add(Q("q1", "a10", "a12"), Q("q2", "a14", "a16"), W("bc", "b11", "b12"), W("bb", "c11", "b15"), W("e1", "c10", "T-:10"), W("e2", "b14", "T-:14"), R("rp", "T+:13", "c12", 820), W("w", "T+:17", "a17"), L("d", "b17", "c16", "rouge")), power: true }],
   "blanches-serie": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 220), L("d1", "c7", "c11", "blanc"), L("d2", "d11", "d15", "blanc"), W("w2", "e15", "T-:15")), power: true }],
   // Niveau 2 · l'ampli de la radio.

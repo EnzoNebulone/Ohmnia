@@ -6,7 +6,7 @@ import { criteria } from "./progress";
 import { FICHES, QUIZ } from "@/content/niveau-1";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { CONCEPTIONS } from "@/engine/conceptions";
-import { openNodes, unlockedBy, nodeById, isOpen, SECTIONS_2 } from "./parcours";
+import { openNodes, unlockedBy, nodeById, isOpen, SECTIONS_2, SECTIONS_3 } from "./parcours";
 
 const everything = {
   ...EMPTY_PROGRESS,
@@ -145,6 +145,8 @@ describe("niveau 2", () => {
   });
 });
 
+const N3_DEFIS = ["f-mos", "f-antenne", "f-jfet", "f-lin", "f-select", "f-com", "f-general", "f-veille", "f-puiss", "f-soa", "f-eclair"];
+
 describe("niveau 3", () => {
   const n2done = { ...everything, certificates: { niveau1: { date: "2026-12-06", code: "OH-N1-TEST" }, niveau2: { date: "2026-12-07", code: "OH-N2-TEST" } } };
   it("s'ouvre à la certification du niveau 2", () => {
@@ -153,14 +155,21 @@ describe("niveau 3", () => {
     expect(access(n2done, "cours", "3.2").open).toBe(false);
     expect(currentLevel(n2done)).toBe(3);
   });
-  it("chaque section du niveau 3 a du cours, et les missions et montages suivent leur section", () => {
+  it("chaque section du niveau 3 a du cours, et les épreuves suivent leur section", () => {
     const n3 = levelNodes(3);
     expect(n3.filter((n) => n.kind === "cours").map((n) => n.ref)).toEqual(Array.from({ length: 10 }, (_, i) => `3.${i + 1}`));
-    expect(n3.find((n) => n.id === "mission-f-commande")!.after).toEqual(["n3-cours-1"]);
-    expect(n3.find((n) => n.id === "montage-f-m-cmos")!.after).toEqual(["n3-cours-8"]);
-    expect(n3.filter((n) => n.kind === "mission").length).toBe(15);
-    expect(n3.filter((n) => n.kind === "montage").length).toBe(8);
+    expect(n3.find((n) => n.id === "mission-f-commande")!.after).toEqual(["defi-f-mos"]);
+    expect(n3.find((n) => n.id === "montage-f-m-cmos")!.after).toEqual(["defi-f-veille"]);
+    // Une épreuve de module par section, exigée ; la radio nomade complète ferme le niveau et vaut certification.
+    expect(SECTIONS_3.map((s) => s.ch)).toEqual(Array.from({ length: 10 }, (_, i) => i + 1));
+    for (const s of SECTIONS_3) expect(n3.find((n) => n.ref === s.module)?.module, s.module).toBe(true);
+    expect(n3.find((n) => n.id === "n3-certif")!.href).toContain("nomade-complete");
+    // Toutes les missions et tous les montages du niveau 3 sont sur le chemin.
+    const refs = new Set(n3.map((n) => n.ref));
+    for (const m of [...CONCEPTIONS.filter((x) => x.level === 3), ...MONTAGES.filter((x) => x.level === 3)]) expect(refs.has(m.id), m.id).toBe(true);
     for (const d of ["facile", "moyen", "difficile"]) expect(n3.filter((n) => n.difficulty === d).length).toBeGreaterThanOrEqual(3);
+    // Chaque section a un défi.
+    for (const s of SECTIONS_3) expect(s.defis.length, `section ${s.ch}`).toBeGreaterThan(0);
   });
   it("tout valider au niveau 3 mène à sa certification", () => {
     const c = COURS[3];
@@ -169,8 +178,12 @@ describe("niveau 3", () => {
       courses: { ...n2done.courses, 3: { read: c.fiches.map((_, i) => i), quiz: {}, passed: c.chapitres.map((_, k) => k + 1) } },
       missions: { ...n2done.missions, ...Object.fromEntries(CONCEPTIONS.filter((m) => m.level === 3).map((m) => [m.id, 2])) },
       montages: { ...n2done.montages, ...Object.fromEntries(MONTAGES.filter((m) => m.level === 3).map((m) => [m.id, 1])) },
-      defiRecords: { ...n2done.defiRecords, "f-mos": 9, "f-jfet": 9, "f-lin": 9, "f-com": 9, "f-puiss": 9, "f-soa": 9, "f-eclair": 9 },
+      defiRecords: { ...n2done.defiRecords, ...Object.fromEntries(N3_DEFIS.map((d) => [d, 9])) },
+      bosses: { ...n2done.bosses, ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`3.${i + 1}`, { date: "2026-12-10", best: 3, lives: 3, wins: 1 }])) },
     };
+    // Sans les dix boss, la radio nomade complète reste fermée : chaque boss installe un module.
+    const sansBoss = { ...all, bosses: n2done.bosses, missions: Object.fromEntries(Object.entries(all.missions).filter(([k]) => k !== "nomade-complete")) };
+    expect(isOpen(sansBoss, nodeById("mission-nomade-complete")!)).toBe(false);
     expect(currentIndex(all)).toBe(PARCOURS.findIndex((n) => n.id === "n3-certif"));
     expect(criteria(all, 3).every((x) => x.ok)).toBe(true);
   });
@@ -181,7 +194,8 @@ describe("niveau 3", () => {
       courses: { ...n2done.courses, 3: { read: c3.fiches.map((_, i) => i), quiz: {}, passed: c3.chapitres.map((_, k) => k + 1) } },
       missions: { ...n2done.missions, ...Object.fromEntries(CONCEPTIONS.filter((m) => m.level === 3).map((m) => [m.id, 2])) },
       montages: { ...n2done.montages, ...Object.fromEntries(MONTAGES.filter((m) => m.level === 3).map((m) => [m.id, 1])) },
-      defiRecords: { ...n2done.defiRecords, "f-mos": 9, "f-jfet": 9, "f-lin": 9, "f-com": 9, "f-puiss": 9, "f-soa": 9, "f-eclair": 9 },
+      defiRecords: { ...n2done.defiRecords, ...Object.fromEntries(N3_DEFIS.map((d) => [d, 9])) },
+      bosses: { ...n2done.bosses, ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`3.${i + 1}`, { date: "2026-12-10", best: 3, lives: 3, wins: 1 }])) },
       certificates: { ...n2done.certificates, niveau3: { date: "2026-12-07", code: "OH-N3-TEST" } },
     };
     expect(access(n3done, "cours", "4.1").open).toBe(true);

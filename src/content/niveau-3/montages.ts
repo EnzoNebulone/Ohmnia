@@ -3,8 +3,9 @@
  * Le FET (TO-92, face plate vers soi) occupe trois trous voisins : source, grille, drain.
  */
 import type { Board, HoleId, Part } from "@/engine/breadboard";
-import { midHole, stripOf } from "@/engine/breadboard";
+import { midHole, simulate, stripOf } from "@/engine/breadboard";
 import type { Measure, Montage, MontageCtx } from "../niveau-1/montages";
+import { MONTAGES_NOMADE } from "./fil-rouge";
 
 /** Les bandes reliées par des fils forment un même nœud. */
 function nets(board: Board): (h: HoleId | string) => string {
@@ -26,6 +27,11 @@ const ammeter = (c: MontageCtx, lo: number, hi: number) => c.log.some((m) => m.m
 const vTo0 = (c: MontageCtx, node: string) => { const n = nets(c.board); return c.log.filter((m) => m.mode === "V" && m.power && n(m.red) === n(node) && n(m.black) === n("T-")).map((m) => m.value); };
 /** Une résistance d'au moins `min` ohms entre deux nœuds. */
 const resBetween = (c: MontageCtx, x: string, y: string, min = 0) => { const n = nets(c.board); return alive(c, "resistor").some((r) => (r.ohms ?? 0) >= min && ((n(r.a) === n(x) && n(r.b) === n(y)) || (n(r.a) === n(y) && n(r.b) === n(x)))); };
+
+const linked = (c: MontageCtx, p: Part, x: string, y: string) => { const n = nets(c.board); const a = n(p.a), b = n(p.b); return (a === n(x) && b === n(y)) || (a === n(y) && b === n(x)); };
+const volt = (c: MontageCtx, h: string, sim = c.sim) => sim.volts[stripOf(h)] ?? 0;
+/** La plaque avec l'interrupteur basculé : ce que ferait le montage dans l'autre position. */
+const flipped = (c: MontageCtx) => { const sw = c.board.parts.find((p) => p.role === "inter"); return sw ? simulate({ ...c.board, parts: c.board.parts.map((p) => (p.id === sw.id ? { ...p, closed: !p.closed } : p)) }) : null; };
 
 export const MONTAGES_FET: Montage[] = [
   {
@@ -216,4 +222,116 @@ export const MONTAGES_FET: Montage[] = [
     },
     xpPerStar: 100,
   },
+  {
+    id: "n-m-repos", level: 3, chapitre: 4, difficulty: "moyen",
+    title: "Le préampli d'antenne au repos", client: "Ta radio nomade · préampli d'antenne",
+    radio: "Le JFET du préampli, posé au bon courant : la grille tenue à 0 V par une grande résistance, RS qui autopolarise, RD qui place le drain au milieu.",
+    brief: "Monte un JFET en source commune, sans signal : RS entre la source et le rail −, RD entre le rail + et le drain, et une grande résistance qui tient la grille au rail −. Vise environ 2 mA, puis mesure le drain : il doit rester assez loin des deux rails pour que le signal ait de la place.",
+    tips: [
+      "J113 face plate vers toi : source, grille, drain. Attention, le bac contient aussi un MOSFET : il ne conduirait pas avec une grille à 0 V.",
+      "RS = 330 Ω donne environ 1,8 mA. RD = (9 − VD) / ID : vise un drain vers 5 V.",
+      "La grille ne prend aucun courant : 1 MΩ la tient à 0 V sans rien charger.",
+    ],
+    start: [],
+    tray: { resistors: [150, 330, 1000, 2200, 4700, 1000000], leds: [], transistors: ["njfet", "nmos"] },
+    checks: (c) => {
+      const q = fets(c, "njfet")[0];
+      const vd = q ? vTo0(c, pins(q).d) : [];
+      return [
+        { label: "JFET : résistance entre la source et le rail −", ok: !!q && resBetween(c, pins(q).s, "T-") },
+        { label: "Grille tenue au rail − par 470 kΩ au moins", ok: !!q && resBetween(c, pins(q).g, "T-", 470000) },
+        { label: "Courant de drain entre 1,2 et 2,6 mA", ok: !!q && idMA(c, q) >= 1.2 && idMA(c, q) <= 2.6 },
+        { label: "Drain mesuré entre 3,5 et 6,5 V", ok: vd.some((v) => v >= 3.5 && v <= 6.5) },
+      ];
+    },
+    xpPerStar: 70,
+  },
+  {
+    id: "n-m-selecteur", level: 3, chapitre: 5, difficulty: "moyen",
+    title: "L'interrupteur analogique", client: "Ta radio nomade · sélecteur de source",
+    radio: "Un MOSFET entre une source et le préampli : grille haute, il recopie la tension ; grille basse, il la coupe. Deux comme lui feront le sélecteur.",
+    brief: "Un pont de deux 10 kΩ joue la source (environ 4,5 V). Un MOSFET N la relie au « préampli », une résistance de 100 kΩ vers le rail − : drain sur le pont, source sur le préampli. Un interrupteur amène le + sur la grille par 10 kΩ, une 100 kΩ la tire au rail −. Interrupteur fermé, mesure la sortie : elle doit recopier le pont.",
+    tips: [
+      "Grille à 8 V, source à 4 V : VGS = 4 V, bien au-dessus du seuil, le canal est une toute petite résistance.",
+      "Sans la 100 kΩ de tirage, la grille resterait chargée après l'ouverture : la source ne serait jamais coupée.",
+      "Mesure : sonde rouge dans la bande de la source du MOSFET, noire sur le rail −.",
+    ],
+    start: [],
+    tray: { resistors: [1000, 10000, 100000], leds: [], transistors: ["nmos", "pmos"], extras: ["inter"] },
+    checks: (c) => {
+      const q = fets(c, "nmos")[0];
+      const sw = c.board.parts.find((p) => p.role === "inter");
+      const off = flipped(c);
+      const vin = q ? volt(c, pins(q).d) : 0, vout = q ? volt(c, pins(q).s) : 0;
+      const outOff = q && off ? volt(c, pins(q).s, off) : 99;
+      return [
+        { label: "Interrupteur fermé : la sortie recopie la source (écart < 0,1 V)", ok: c.board.power && !!sw?.closed && !!q && vout > 1 && Math.abs(vin - vout) < 0.1 },
+        { label: "Interrupteur ouvert : la sortie tombe sous 0,5 V", ok: c.board.power && !!sw?.closed && !!q && vout > 1 && outOff < 0.5 },
+        { label: "Grille tirée au rail − par 47 kΩ au moins", ok: !!q && resBetween(c, pins(q).g, "T-", 47000) },
+        { label: "Sortie mesurée au voltmètre", ok: !!q && vTo0(c, pins(q).s).some((v) => v > 1) },
+      ];
+    },
+    xpPerStar: 70,
+  },
+  {
+    id: "n-m-accord", level: 3, chapitre: 9, difficulty: "difficile",
+    title: "Le relais du moteur d'accord", client: "Ta radio nomade · accord motorisé",
+    radio: "Le moteur d'accord tire plus que ne tiendrait un petit 2N7000 : le MOSFET commande un relais, et c'est le contact du relais qui alimente le moteur.",
+    brief: "Le moteur de l'accord tire environ 600 mA : trois fois ce que supporte le 2N7000. Le MOSFET N commande donc la bobine d'un relais (source au rail −, bobine entre le rail + et le drain, diode de roue libre aux bornes de la bobine, cathode côté +). Le contact du relais relie le moteur au rail +. Un interrupteur amène le + sur la grille par 10 kΩ, une 100 kΩ la tire au rail −.",
+    tips: [
+      "Relais : la bobine est entre les rangées e et f de sa première colonne ; le commun est en rangée e trois colonnes plus loin, le contact travail juste en face, rangée f.",
+      "Le moteur directement dans le drain grillerait le 2N7000 (200 mA au plus).",
+      "Sans diode, la bobine crache une surtension à chaque coupure : c'est le MOSFET qui la prendrait.",
+    ],
+    start: [],
+    tray: { resistors: [10000, 100000], leds: [], transistors: ["nmos", "pmos"], diodes: true, extras: ["inter", "moteur", "relais:9"] },
+    checks: (c) => {
+      const q = fets(c, "nmos")[0];
+      const mot = c.board.parts.find((p) => p.role === "moteur");
+      const coil = alive(c, "relay")[0];
+      const n = nets(c.board);
+      const spin = (s: typeof c.sim) => !!mot && Math.abs(s.parts[mot.id]?.voltage ?? 0) >= 4;
+      const off = flipped(c);
+      const sw = c.board.parts.find((p) => p.role === "inter");
+      const fly = !!coil && alive(c, "diode").some((d) => !d.zener && linked(c, d, coil.a, coil.b) && n(d.b) === n("T+"));
+      return [
+        { label: "Interrupteur fermé : le moteur tourne", ok: c.board.power && !!sw?.closed && spin(c.sim) },
+        { label: "Interrupteur ouvert : il s'arrête", ok: c.board.power && !!sw?.closed && spin(c.sim) && !!off && !spin(off) },
+        { label: "Le moteur ne passe pas par le MOSFET (moins de 200 mA dans le drain)", ok: !!q && c.board.power && spin(c.sim) && idMA(c, q) < 200 },
+        { label: "Diode de roue libre aux bornes de la bobine, cathode côté +", ok: fly },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "n-m-puits", level: 3, chapitre: 10, difficulty: "difficile",
+    title: "Le courant de charge constant", client: "Ta radio nomade · chargeur",
+    radio: "Le chargeur impose son courant à la batterie, quelle que soit la tension de l'adaptateur. Ici, une LED blanche joue la batterie : son courant ne doit pas bouger.",
+    brief: "Puits de courant : une zener de 5,1 V (alimentée par 1 kΩ depuis le rail +) fixe la grille d'un MOSFET N ; RS entre la source et le rail −. La LED blanche, dans le drain, doit recevoir 12 à 20 mA. Choisis RS, puis vérifie le courant à l'ampèremètre, en série avec la LED.",
+    tips: [
+      "I ≈ (VZ − VGS) / RS, avec VGS ≈ 2,2 V à ces courants : 180 Ω donnent environ 16 mA.",
+      "La zener se monte cathode (bague) côté résistance, anode au rail −.",
+      "Pour l'ampèremètre, amène le + à l'anode de la LED par un fil, puis remplace ce fil par le multimètre.",
+    ],
+    start: [],
+    tray: { resistors: [100, 180, 330, 1000], leds: ["blanc"], transistors: ["nmos", "njfet"], zeners: [3.3, 5.1] },
+    checks: (c) => {
+      const q = fets(c, "nmos")[0];
+      const n = nets(c.board);
+      const led = alive(c, "led").find((p) => q && n(p.b) === n(pins(q).d));
+      const i = led ? ledMA(c, led) : 0;
+      const z = alive(c, "diode").some((d) => !!d.zener && q && n(d.b) === n(pins(q).g) && n(d.a) === n("T-"));
+      const hi = led ? (simulate({ ...c.board, volts: c.board.volts + 3 }).parts[led.id]?.current ?? 0) * 1000 : 0;
+      return [
+        { label: "Zener sur la grille, anode au rail −", ok: z },
+        { label: "LED dans le drain : 12 à 20 mA", ok: i >= 12 && i <= 20 },
+        { label: "Courant vérifié à l'ampèremètre", ok: ammeter(c, 12, 20) },
+        { label: "Avec 3 V de plus, le courant change de moins de 5 %", ok: i > 0 && Math.abs(hi - i) / i < 0.05 },
+      ];
+    },
+    xpPerStar: 100,
+  },
 ];
+
+for (const m of MONTAGES_FET) { const f = MONTAGES_NOMADE[m.id]; if (f) Object.assign(m, f); }
