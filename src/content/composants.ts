@@ -82,7 +82,7 @@ export function cartesSchema(kind: string, opts: { ohms?: number; npnRef?: strin
 /** Composant de la collection d'une pièce de l'établi 3D. */
 export function carteEtabli(p: { kind: string; role?: string; zener?: number; schottky?: boolean; ohms?: number; bjt?: string; model?: string; fet?: string }): string | null {
   switch (p.kind) {
-    case "resistor": return p.role === "pot" ? "pot" : p.role === "ctn" ? "ctn" : p.role === "ldr" ? "ldr" : p.role === "fusible" ? "fusible" : p.role === "buzzer" ? "buzzer" : p.role === "ecouteur" ? (estHautParleur(p.ohms) ? "hp8" : "ecouteur") : "resistance";
+    case "resistor": return p.role === "inter" || p.role === "inverseur" || p.role === "lampe" || p.role === "moteur" ? p.role : p.role === "pot" ? "pot" : p.role === "ctn" ? "ctn" : p.role === "ldr" ? "ldr" : p.role === "fusible" ? "fusible" : p.role === "buzzer" ? "buzzer" : p.role === "ecouteur" ? (estHautParleur(p.ohms) ? "hp8" : "ecouteur") : "resistance";
     case "transistor": return p.fet ? null : p.model === "bd139" || p.model === "bd140" ? p.model : p.bjt === "pnp" ? "bc557" : p.bjt === "npn" ? "bc547" : null;
     case "led": return "led";
     case "capacitor": return "condensateur";

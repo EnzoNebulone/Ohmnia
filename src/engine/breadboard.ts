@@ -106,9 +106,15 @@ export interface Part {
    * Résistance spéciale : thermistance CTN (ohms à 25 °C), photorésistance, fusible (rating en A), buzzer actif,
    * écouteur (ohms), potentiomètre (trois pattes comme un transistor : a, curseur au milieu, b ; ratio de 0 à 1 depuis a).
    */
-  role?: "ctn" | "ldr" | "fusible" | "buzzer" | "ecouteur" | "pot";
+  role?: "ctn" | "ldr" | "fusible" | "buzzer" | "ecouteur" | "pot" | "inter" | "inverseur" | "lampe" | "moteur";
   rating?: number;
   ratio?: number;
+  /**
+   * Interrupteur à glissière (role "inter", deux pattes) : fermé ou ouvert.
+   * Inverseur (role "inverseur", trois pattes comme un potentiomètre, commun au milieu) : `closed` relie le commun à b, sinon à a.
+   * Lampe (role "lampe") : rating = tension nominale, ohms = résistance à chaud. Moteur (role "moteur") : ohms = résistance du bobinage.
+   */
+  closed?: boolean;
   /** Diode Schottky (1N5819) : seuil de 0,3 V. */
   schottky?: boolean;
   /**
@@ -190,7 +196,9 @@ export function midHole(p: Pick<Part, "a" | "b">): HoleId {
 }
 
 /** Tous les trous qu'occupe une pièce. */
-export const holesOf = (p: Part): HoleId[] => (p.kind === "transistor" || p.role === "pot" ? [p.a, midHole(p), p.b] : p.kind === "opamp" || p.kind === "relay" ? dipHoles(p) : [p.a, p.b]);
+/** Pièces à trois pattes sur une rangée : transistors, potentiomètre, inverseur. */
+export const threeLegs = (p: Pick<Part, "kind" | "role">) => p.kind === "transistor" || p.role === "pot" || p.role === "inverseur";
+export const holesOf = (p: Part): HoleId[] => (threeLegs(p) ? [p.a, midHole(p), p.b] : p.kind === "opamp" || p.kind === "relay" ? dipHoles(p) : [p.a, p.b]);
 
 export interface Board {
   parts: Part[];
@@ -241,7 +249,13 @@ export function netlist(board: Board, opts: { withSource?: boolean; /** Contacts
         const w = stripOf(midHole(p)), k = Math.min(1, Math.max(0, p.ratio ?? 0.5));
         comps.push({ kind: "resistor", id: `${p.id}:a`, a, b: w, ohms: Math.max(0.5, r * k), maxWatts: 0.25 });
         comps.push({ kind: "resistor", id: `${p.id}:b`, a: w, b, ohms: Math.max(0.5, r * (1 - k)), maxWatts: 0.25 });
-      } else if (p.role === "fusible") { if (!p.dead) comps.push({ kind: "resistor", id: p.id, a, b, ohms: FUSE_OHMS, maxWatts: Infinity }); }
+      } else if (p.role === "inter") { if (p.closed) comps.push({ kind: "resistor", id: p.id, a, b, ohms: SWITCH_OHMS, maxWatts: Infinity }); }
+      else if (p.role === "inverseur") {
+        const w = stripOf(midHole(p));
+        comps.push(p.closed ? { kind: "resistor", id: p.id, a: w, b, ohms: SWITCH_OHMS, maxWatts: Infinity } : { kind: "resistor", id: p.id, a, b: w, ohms: SWITCH_OHMS, maxWatts: Infinity });
+      } else if (p.role === "lampe") { if (!p.dead) comps.push({ kind: "resistor", id: p.id, a, b, ohms: p.ohms ?? LAMPE.ohms, maxWatts: Infinity }); }
+      else if (p.role === "moteur") comps.push({ kind: "resistor", id: p.id, a, b, ohms: p.ohms ?? MOTEUR.ohms, maxWatts: Infinity });
+      else if (p.role === "fusible") { if (!p.dead) comps.push({ kind: "resistor", id: p.id, a, b, ohms: FUSE_OHMS, maxWatts: Infinity }); }
       else {
         const ohms = p.role === "ctn" ? ctnOhms(r, board.temp ?? 25) : p.role === "ldr" ? ldrOhms(board.lux ?? 100) : p.role === "buzzer" ? BUZZER_OHMS : r;
         comps.push({ kind: "resistor", id: p.id, a, b, ohms, maxWatts: Infinity });
@@ -329,6 +343,7 @@ export function simulate(board: Board, probes?: Probes): BoardState {
   }
   opHealth(board, r.voltages, parts);
   relayHealth(board, relays, parts);
+  loadHealth(board, parts);
   const sourceCurrent = r.components.pile?.current ?? 0;
   return { volts: r.voltages, parts, sourceCurrent, short: sourceCurrent > 1 };
 }
@@ -339,6 +354,24 @@ function relayHealth(board: Board, relays: Record<string, boolean>, parts: Board
     const s = (parts[p.id] ??= { current: 0, voltage: 0, power: 0 });
     s.closed = !!relays[p.id];
     if (Math.abs(s.voltage) > RELAY_MAX * (p.rating ?? 9)) s.burnt = true;
+  }
+}
+
+/** Contact fermé d'un interrupteur ou d'un inverseur. */
+export const SWITCH_OHMS = 0.05;
+/** Ampoule du tiroir : 6 V, 0,1 A (60 Ω à chaud). Elle claque au-delà de 1,4 fois sa tension. */
+export const LAMPE = { volts: 6, ohms: 60, max: 1.4 };
+/** Petit moteur 3-6 V : 15 Ω de bobinage ; il démarre vers 1,5 V. */
+export const MOTEUR = { ohms: 15, demarre: 1.5 };
+
+/** Lampes : éclat et filament claqué. (Le moteur tourne dès MOTEUR.demarre, la scène le lit dans sa tension.) */
+function loadHealth(board: Board, parts: BoardState["parts"]) {
+  for (const p of board.parts) {
+    if (p.role !== "lampe") continue;
+    const s = (parts[p.id] ??= { current: 0, voltage: 0, power: 0 });
+    const nom = p.rating ?? LAMPE.volts;
+    s.lit = !p.dead && Math.abs(s.voltage) > 0.3 * nom;
+    if (Math.abs(s.voltage) > LAMPE.max * nom) s.burnt = true;
   }
 }
 
@@ -368,6 +401,7 @@ function stateOf(board: Board, r: SolveResult, relays: Record<string, boolean> =
   }
   opHealth(board, r.voltages, parts);
   relayHealth(board, relays, parts);
+  loadHealth(board, parts);
   const sourceCurrent = r.components.pile?.current ?? 0;
   return { volts: r.voltages, parts, sourceCurrent, short: Math.abs(sourceCurrent) > 1 };
 }

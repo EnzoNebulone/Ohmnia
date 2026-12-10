@@ -7,25 +7,26 @@
 import { LEDS, type LedColor } from "./leds";
 import { BUZZER_MIN_V } from "./passifs";
 import { nodesOf, simulate as simSheet, type SKind, type Sheet } from "./schema";
-import { opPins, relayPins, simulate as simBoard, stripOf, type Board, type Part } from "./breadboard";
+import { MOTEUR, opPins, relayPins, simulate as simBoard, stripOf, type Board, type Part } from "./breadboard";
 
 /** Une situation du client : la thermistance à 25 ou 60 °C, la photorésistance à la lumière ou dans le noir. */
-export interface Env { hot: boolean; dark: boolean; /** Tension de la pile essayée (9 V sinon) : pile neuve ou usée. */ volts?: number }
+export interface Env { hot: boolean; dark: boolean; /** Tension de la pile essayée (9 V sinon) : pile neuve ou usée. */ volts?: number; /** Interrupteurs et inverseurs : au repos (ouverts, commun sur la patte gauche) ou basculés. */ sw?: boolean }
 export const TEMP = { froid: 25, chaud: 60 } as const;
 /** Mêmes valeurs que sur l'établi : l'atelier éclairé (100 lux), la main posée sur la photorésistance (1 lux). */
 export const LUX = { jour: 100, nuit: 1 } as const;
 const fV = (v: number) => `${v.toLocaleString("fr-FR")} V`;
-export const envName = (e: Env, uses: { temp: boolean; lux: boolean; volts: boolean }) =>
-  [uses.volts ? `pile à ${fV(e.volts ?? 9)}` : "", uses.temp ? (e.hot ? "à 60 °C" : "à 25 °C") : "", uses.lux ? (e.dark ? "dans le noir" : "en plein jour") : ""].filter(Boolean).join(", ") || "sous tension";
+export const envName = (e: Env, uses: { temp: boolean; lux: boolean; volts: boolean; sw?: boolean }) =>
+  [uses.volts ? `pile à ${fV(e.volts ?? 9)}` : "", uses.temp ? (e.hot ? "à 60 °C" : "à 25 °C") : "", uses.lux ? (e.dark ? "dans le noir" : "en plein jour") : "", uses.sw ? (e.sw ? "interrupteur basculé" : "interrupteur au repos") : ""].filter(Boolean).join(", ") || "sous tension";
 
-export type OutKey = `led:${LedColor}` | "buzzer";
+export type OutKey = `led:${LedColor}` | "buzzer" | "lampe" | "moteur";
 
 /** Ce que doivent contenir le schéma et la plaque, au minimum : pour imposer une technologie (AOP, MOSFET…). */
-export type Need = "npn" | "pnp" | "nmos" | "pmos" | "aop" | "relais" | "ctn" | "ldr" | "fusible" | "zener";
+export type Need = "npn" | "pnp" | "nmos" | "pmos" | "aop" | "relais" | "ctn" | "ldr" | "fusible" | "zener" | "inter" | "inverseur";
 export const NEED_NAMES: Record<Need, [string, string]> = {
   npn: ["transistor NPN", "transistors NPN"], pnp: ["transistor PNP", "transistors PNP"], nmos: ["MOSFET canal N", "MOSFET canal N"],
   pmos: ["MOSFET canal P", "MOSFET canal P"], aop: ["AOP", "AOP"], relais: ["relais", "relais"], ctn: ["thermistance CTN", "thermistances CTN"],
   ldr: ["photorésistance", "photorésistances"], fusible: ["fusible", "fusibles"], zener: ["diode zener", "diodes zener"],
+  inter: ["interrupteur", "interrupteurs"], inverseur: ["inverseur", "inverseurs"],
 };
 
 export interface Challenge {
@@ -73,6 +74,9 @@ export interface Challenge {
 export interface Observation {
   leds: { id: string; color: LedColor; mA: number; lit: boolean; burnt: boolean }[];
   buzzers: { id: string; on: boolean }[];
+  /** Ampoules allumées et moteurs qui tournent (plaque de l'établi). */
+  lampes?: { id: string; on: boolean }[];
+  moteurs?: { id: string; on: boolean }[];
   sourceMA: number;
   short: boolean;
   /** Repères des pièces détruites ou qui chauffent. */
@@ -95,13 +99,16 @@ export interface Rig {
 export interface CCheck { ok: boolean; text: string; hard: boolean }
 
 const fmA = (x: number) => `${x.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mA`;
-const outName = (o: OutKey) => (o === "buzzer" ? "le buzzer" : `les LED ${LEDS[o.slice(4) as LedColor].name.toLowerCase()}s`);
-const usesOf = (ch: Challenge) => ({ temp: ch.envs.some((e) => e.hot) && ch.envs.some((e) => !e.hot), lux: ch.envs.some((e) => e.dark) && ch.envs.some((e) => !e.dark), volts: new Set(ch.envs.map((e) => e.volts ?? 9)).size > 1 });
+const outName = (o: OutKey) => (o === "buzzer" ? "le buzzer" : o === "lampe" ? "les ampoules" : o === "moteur" ? "le moteur" : `les LED ${LEDS[o.slice(4) as LedColor].name.toLowerCase()}s`);
+const usesOf = (ch: Challenge) => ({ temp: ch.envs.some((e) => e.hot) && ch.envs.some((e) => !e.hot), lux: ch.envs.some((e) => e.dark) && ch.envs.some((e) => !e.dark), volts: new Set(ch.envs.map((e) => e.volts ?? 9)).size > 1, sw: ch.envs.some((e) => e.sw) && ch.envs.some((e) => !e.sw) });
+/** Ce que la correction attend d'une sortie, en mots. */
+const verbe = (k: OutKey, on: boolean) => (k === "buzzer" ? (on ? "devrait sonner" : "devrait se taire") : k === "moteur" ? (on ? "devrait tourner" : "devrait être à l'arrêt") : on ? "devraient être allumées" : "devraient être éteintes");
 
 function state(o: Observation, key: OutKey): "on" | "off" | "dim" {
-  if (key === "buzzer") {
-    if (!o.buzzers.length) return "off";
-    return o.buzzers.every((b) => b.on) ? "on" : o.buzzers.some((b) => b.on) ? "dim" : "off";
+  if (key === "buzzer" || key === "lampe" || key === "moteur") {
+    const xs = key === "buzzer" ? o.buzzers : key === "lampe" ? o.lampes ?? [] : o.moteurs ?? [];
+    if (!xs.length) return "off";
+    return xs.every((b) => b.on) ? "on" : xs.some((b) => b.on) ? "dim" : "off";
   }
   const ls = o.leds.filter((l) => l.color === key.slice(4));
   if (!ls.length) return "off";
@@ -115,7 +122,10 @@ export function gradeChallenge(ch: Challenge, rig: Rig): CCheck[] {
 
   // L'inventaire : les sorties demandées, en nombre exact, et la technologie imposée.
   const missing: string[] = [];
-  const counts = (key: OutKey) => (key === "buzzer" ? rig.observe(ch.envs[0]).buzzers.length : rig.observe(ch.envs[0]).leds.filter((l) => l.color === key.slice(4)).length);
+  const counts = (key: OutKey) => {
+    const o = rig.observe(ch.envs[0]);
+    return key === "buzzer" ? o.buzzers.length : key === "lampe" ? (o.lampes ?? []).length : key === "moteur" ? (o.moteurs ?? []).length : o.leds.filter((l) => l.color === key.slice(4)).length;
+  };
   for (const o of ch.outputs) {
     const have = counts(o.key);
     if (have !== o.count) missing.push(`${o.count} ${o.name} (tu en as ${have})`);
@@ -146,7 +156,7 @@ export function gradeChallenge(ch: Challenge, rig: Rig): CCheck[] {
       total++;
       const s = state(o, k);
       if ((on && s === "on") || (!on && s === "off")) { good++; continue; }
-      if (!fail) fail = `${cap(where(e))}, ${outName(k)} ${k === "buzzer" ? (on ? "devrait sonner" : "devrait se taire") : on ? "devraient être allumées" : "devraient être éteintes"}${s === "dim" ? (k === "buzzer" ? " (il n'en sonne qu'une partie)" : " (une partie seulement s'allume)") : ""}.`;
+      if (!fail) fail = `${cap(where(e))}, ${outName(k)} ${verbe(k, on)}${s === "dim" ? (k === "buzzer" ? " (il n'en sonne qu'une partie)" : " (une partie seulement s'allume)") : ""}.`;
     }
   }
   out.push({ ok: !fail, hard: true, text: fail ?? `Le montage fait ce que demande le client dans les ${obs.length} situations essayées.` });
@@ -208,7 +218,7 @@ export function starsOf(checks: CCheck[]): 0 | 1 | 2 {
 
 // ——— Le schéma de l'éditeur ———
 
-const SHEET_NEED: Record<Need, SKind> = { npn: "npn", pnp: "pnp", nmos: "nmos", pmos: "pmos", aop: "aop", relais: "relais", ctn: "ctn", ldr: "ldr", fusible: "fusible", zener: "zener" };
+const SHEET_NEED: Record<Need, SKind> = { npn: "npn", pnp: "pnp", nmos: "nmos", pmos: "pmos", aop: "aop", relais: "relais", ctn: "ctn", ldr: "ldr", fusible: "fusible", zener: "zener", inter: "inter", inverseur: "inverseur" };
 
 export function sheetRig(sheet: Sheet, volts: number, labels: Record<string, string>): Rig {
   const node = nodesOf(sheet);
@@ -256,7 +266,7 @@ const isNeed = (p: Part, n: Need) => {
     case "nmos": case "pmos": return p.kind === "transistor" && p.fet === n;
     case "aop": return p.kind === "opamp";
     case "relais": return p.kind === "relay";
-    case "ctn": case "ldr": case "fusible": return p.role === n;
+    case "ctn": case "ldr": case "fusible": case "inter": case "inverseur": return p.role === n;
     case "zener": return p.kind === "diode" && !!p.zener;
   }
 };
@@ -267,6 +277,9 @@ export function boardPartName(p: Part): string {
   if (p.kind === "led") return `LED ${LEDS[p.color ?? "rouge"].name.toLowerCase()}${where}`;
   if (p.role === "buzzer") return `Le buzzer${where}`;
   if (p.role === "fusible") return `Le fusible${where}`;
+  if (p.role === "lampe") return `L'ampoule${where}`;
+  if (p.role === "moteur") return `Le moteur${where}`;
+  if (p.role === "inter" || p.role === "inverseur") return `L'${p.role === "inter" ? "interrupteur" : "inverseur"}${where}`;
   if (p.kind === "relay") return `Le relais${where}`;
   if (p.kind === "opamp") return `L'AOP${where}`;
   if (p.kind === "transistor") return `Le transistor${where}`;
@@ -278,7 +291,9 @@ export function boardRig(board: Board): Rig {
   const run = (e: Env, o: { without?: string[]; blowFuses?: boolean } = {}) => {
     const parts = board.parts
       .filter((p) => !o.without?.includes(p.id))
-      .map((p) => (o.blowFuses && p.role === "fusible" ? { ...p, dead: true } : p));
+      .map((p) => (o.blowFuses && p.role === "fusible" ? { ...p, dead: true } : p))
+      // Les situations « interrupteur » mettent chaque interrupteur ou inverseur dans sa position : repos (ouvert) ou basculé.
+      .map((p) => (e.sw !== undefined && (p.role === "inter" || p.role === "inverseur") ? { ...p, closed: e.sw } : p));
     return simBoard({ ...board, parts, power: true, volts: e.volts ?? board.volts, temp: e.hot ? TEMP.chaud : TEMP.froid, lux: e.dark ? LUX.nuit : LUX.jour });
   };
   const net = boardNets(board);
@@ -290,6 +305,8 @@ export function boardRig(board: Board): Rig {
       return {
         leds: here.filter((p) => p.kind === "led").map((p) => ({ id: p.id, color: p.color ?? "rouge", mA: Math.max(0, (s.parts[p.id]?.current ?? 0) * 1000), lit: !!s.parts[p.id]?.lit && !s.parts[p.id]?.burnt, burnt: !!s.parts[p.id]?.burnt })),
         buzzers: here.filter((p) => p.role === "buzzer").map((p) => ({ id: p.id, on: (s.parts[p.id]?.voltage ?? 0) >= BUZZER_MIN_V })),
+        lampes: here.filter((p) => p.role === "lampe").map((p) => ({ id: p.id, on: !!s.parts[p.id]?.lit && !s.parts[p.id]?.burnt })),
+        moteurs: here.filter((p) => p.role === "moteur").map((p) => ({ id: p.id, on: Math.abs(s.parts[p.id]?.voltage ?? 0) >= MOTEUR.demarre })),
         sourceMA: Math.abs(s.sourceCurrent) * 1000, short: s.short,
         dead: here.filter((p) => s.parts[p.id]?.burnt || (p.role === "fusible" && !o?.blowFuses && Math.abs(s.parts[p.id]?.current ?? 0) > (p.rating ?? 0.5))).map((p) => p.id),
         hot: here.filter((p) => p.kind === "resistor" && !p.role && s.parts[p.id]?.overloaded).map((p) => p.id),
