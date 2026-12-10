@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.57.0 (2026-12-10)
+
+- **Niveau 1, section 6 réécrite pour un débutant complet** : les 6 leçons sur l'alimentation deviennent 12, une idée neuve chacune. Le transformateur, la diode et son sens, le seuil de 0,7 V, choisir sa diode, redresser avec une diode, le pont de diodes, le condensateur réservoir, le régulateur, la zener, les diodes qui aiguillent et protègent, le détecteur.
+- **Un seul fil** : l'alimentation secteur de la radio se construit pièce par pièce, et chaque leçon part du défaut laissé par la précédente. L'ondulation se calcule avec la règle de la rampe de la section 5. La diode promise pour vider le condensateur de l'anti-ploc est là.
+- **Plus rien en avance** : la résistance dynamique et le rapport d'impédances du transformateur quittent la section. Le point milieu, l'alimentation à deux tensions et le doubleur deviennent une leçon facultative (6L).
+- **Lexique** : 21 mots de plus (transformateur, primaire, diode, anode, cathode, redresser, pont de diodes, ondulation, régulateur, zener, limiteur, enveloppe, détecteur…). Le test « aucun mot avant sa leçon » couvre les sections 1 à 6.
+- **Boss « Le Clapet »** : trois questions hors section remplacées (rapport de spires, repérage de la cathode, détecteur), explications alignées sur le cours.
+- **Progression gardée**, comme pour les sections précédentes.
+
 ## 4.56.0 (2026-12-10)
 
 - **Niveau 1, section 5 réécrite pour un débutant complet** : les 6 leçons sur les condensateurs deviennent 13, une idée neuve chacune. Le réservoir de charges, la capacité et le farad, lire la valeur d'un condensateur, la rampe à courant constant, bloquer le continu (liaison, découplage, réserve), parallèle et série, les familles et le sens, la charge à travers une résistance, le tableau de la charge et de la décharge, le projet anti-ploc, les pointes, le lissage.

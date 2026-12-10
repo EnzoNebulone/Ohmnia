@@ -112,12 +112,29 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     expect(p.coursV).toBe(COURS_V);
     expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["5C", "5F", "5G", "5L", "5M", "6A"]);
     expect(p.lecons).toEqual({ "5C": 3, "5F": 3, "5G": 3, "5L": 2, "5M": 2, "6A": 1 });
-    expect(Object.keys(p.erreurs ?? {})).toEqual(["lecon:6A#2"]);
+    // v4.57 : la section 6 est réécrite à son tour.
+    expect(Object.keys(p.erreurs ?? {})).toEqual([]);
     const q = migrate({ ...EMPTY_PROGRESS, coursV: 50, read: [38, 39, 40, 41, 42, 43], quizPassed: [5] });
     expect(q.acquis).toEqual([5]);
     expect(chapterDone(q, 1, 5)).toBe(true);
     // La leçon facultative 5M n'est pas exigée pour valider la section.
     expect(FICHES.filter((f) => f.chapitre === 5 && f.plus).map((f) => f.ref)).toEqual(["5M"]);
+  });
+
+  it("v4.57 : la section 6 réécrite reprend la lecture et les étoiles des anciennes leçons", () => {
+    // v4.56 : positions 51 à 56 = anciennes 6A à 6F ; 57 = 7A.
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 51, read: [52, 54, 57], lecons: { "6B": 3, "6D": 2, "7A": 1 },
+      erreurs: { "lecon:6B#3": { n: 1 } as never, "lecon:7A#2": { n: 1 } as never },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["6B", "6C", "6D", "6H", "6L", "7A"]);
+    expect(p.lecons).toEqual({ "6B": 3, "6C": 3, "6D": 3, "6H": 2, "6L": 2, "7A": 1 });
+    expect(Object.keys(p.erreurs ?? {})).toEqual(["lecon:7A#2"]);
+    const q = migrate({ ...EMPTY_PROGRESS, coursV: 51, read: [51, 52, 53, 54, 55, 56], quizPassed: [6] });
+    expect(q.acquis).toEqual([6]);
+    expect(chapterDone(q, 1, 6)).toBe(true);
+    expect(FICHES.filter((f) => f.chapitre === 6 && f.plus).map((f) => f.ref)).toEqual(["6L"]);
   });
 
   it("v4.42 : une progression sur les anciennes leçons est reprise sur les nouvelles", () => {
@@ -128,8 +145,8 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     expect(p.acquis).not.toContain(2);
     // La zener (6D en v4.43) est devenue 6E en v4.44.
     // v4.53 : l'ancienne 1A est reprise par 1A et 1E, l'ancienne 1B par 1F.
-    expect(p.lecons).toEqual({ "1A": 2, "1E": 2, "1F": 3, "6E": 3 });
-    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1E", "1F", "6E"]);
+    expect(p.lecons).toEqual({ "1A": 2, "1E": 2, "1F": 3, "6I": 3 });
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1E", "1F", "6I"]);
     expect(Object.keys(p.erreurs ?? {})).toEqual(["defi:x"]);
   });
 

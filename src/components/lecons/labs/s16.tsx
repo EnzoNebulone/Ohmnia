@@ -28,7 +28,7 @@ export function LabDiode({ but, onGoal }: LabProps) {
   return (
     <LabBox view={
       <Graph h={230} x={[-1, 1]} y={[-0.002, 0.03]} xl="V diode (V)" yl="I diode (A)"
-        curves={[{ f: (v) => (v < 0 ? -1e-6 : idiode(v)), c: "#ffc700", n: 400 }, ...(sens === "direct" ? [{ f: (v: number) => (vs - v) / r, c: "#5b8cff", dash: true }] : [])]}
+        curves={[{ f: (v) => (v < 0 ? -1e-6 : idiode(v)), c: "#ffc700", n: 400 }, ...(sens === "direct" ? [{ f: (v: number) => (vs - v) / r, c: "#f2f2f2", dash: true }] : [])]}
         points={[{ at: [Math.max(-1, op.v), op.i], c: "#ff5a4a", label: sens === "direct" ? eng(op.i, "A") : "bloquée" }]}
         marks={[{ x: 0.6, c: "#4fd685", label: "0,6 V" }]} />
     }>
@@ -69,7 +69,7 @@ export function LabRedresseur({ but, onGoal }: LabProps) {
     <LabBox view={
       <Scope tdiv={5e-3} vdiv={vp > 12 ? 5 : 2} labels={["secondaire", "sortie"]}
         traces={[
-          { f: (t) => vp * Math.sin(2 * Math.PI * f * t) - (vp > 12 ? 10 : 4), c: "#5b8cff" },
+          { f: (t) => vp * Math.sin(2 * Math.PI * f * t) - (vp > 12 ? 10 : 4), c: "#f2f2f2" },
           { f: (t) => (sim.out[Math.min(sim.out.length - 1, Math.round((t + 0.03) / sim.dt))] ?? 0) - (vp > 12 ? 10 : 4), c: "#ffc700" },
         ]} />
     }>
@@ -106,7 +106,7 @@ export function LabEcreteur({ but, onGoal }: LabProps) {
   const pick = (v: Ecr) => { setM(v); setSeen((s) => new Set(s).add(v)); };
   useGoal(but === "tous" ? seen.size >= 4 : false, onGoal);
   return (
-    <LabBox view={<Scope tdiv={5e-4} vdiv={2} labels={["entrée", "sortie"]} traces={[{ f: tri, c: "#5b8cff" }, { f: out, c: "#ffc700" }]} />}>
+    <LabBox view={<Scope tdiv={5e-4} vdiv={2} labels={["entrée", "sortie"]} traces={[{ f: tri, c: "#f2f2f2" }, { f: out, c: "#ffc700" }]} />}>
       <Toggle items={[["plus", "Diode vers +5 V"], ["pont", "Référence par diviseur"], ["pontC", "Diviseur découplé (15 µF)"], ["limiteur", "Limiteur ±0,6 V"]]} value={m} onPick={pick} />
       <Slider label="Amplitude du triangle" value={a} onChange={setA} min={1} max={15} step={0.5} fmt={(x) => `${nf(x, 1)} V`} />
       <Readouts items={[["Seuil", m === "limiteur" ? "±0,6 V" : "5 V + 0,6 V"], ["Sortie max", `${nf(Math.max(...Array.from({ length: 200 }, (_, k) => out(k * 1e-5))), 2)} V`, "acc"], ["Source du seuil", m === "pont" ? "molle (667 Ω)" : "raide"]]} />
