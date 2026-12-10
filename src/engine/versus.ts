@@ -55,7 +55,12 @@ export function trayOf(unlocked: Set<string>, signaux = false): Tray {
   if (unlocked.has("lampe")) extras.push("lampe:6", "lampe:9");
   if (unlocked.has("moteur")) extras.push("moteur");
   if (unlocked.has("schottky")) extras.push("schottky");
-  const transistors = (["bc547", "bc557", "bd139", "bd140"] as const).filter((q) => unlocked.has(q));
+  // v4.49 : les FET du niveau 3 (la carte 2N7000 met un MOSFET N au bac, BS250 un P, J113 un JFET).
+  const FET_CARTES = { "2n7000": "nmos", bs250: "pmos", j113: "njfet", irlz44n: "irlz44n" } as const;
+  const transistors: Q3[] = [
+    ...(["bc547", "bc557", "bd139", "bd140"] as const).filter((q) => unlocked.has(q)),
+    ...Object.entries(FET_CARTES).filter(([c]) => unlocked.has(c)).map(([, q]) => q),
+  ];
   return {
     transistors: transistors.length ? [...transistors] : undefined,
     resistors: unlocked.has("resistance") ? VS_RESISTORS : [],

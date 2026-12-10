@@ -9,7 +9,7 @@ import { mesTrophees } from "@/lib/mur";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
 import { Stars } from "../niveau1/ui";
-import { LAMPE, MOTEUR, threeLegs, BJT_PINS, BJT_TYPE, isBjtModel, Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, relayPins, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
+import { LAMPE, MOTEUR, threeLegs, BJT_PINS, BJT_TYPE, isBjtModel, isFetModel, Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, relayPins, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
 import { formatOhms } from "@/engine/e12";
 import { formatFarads, formatHenries } from "@/engine/schema";
 import { LiveBench, type ScopeProbes } from "@/engine/live";
@@ -223,7 +223,7 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
     }
     const fried = board.parts.filter((p) => p.kind === "transistor" && !p.dead && sim.parts[p.id]?.burnt);
     if (fried.length) {
-      for (const p of fried) incident(`fry${p.id}`, `${p.fet ? `Le FET a claqué : ${Math.round(Math.abs(sim.parts[p.id].current) * 1000)} mA de drain, ${Math.round(Math.abs(sim.parts[p.id].power) * 1000)} mW. Un petit MOSFET TO-92 tient 200 mA : il faut une résistance pour limiter le courant de drain.` : `Le transistor a claqué : ${Math.round(Math.abs(sim.parts[p.id].current) * 1000)} mA de collecteur, ${Math.round(Math.abs(sim.parts[p.id].power) * 1000)} mW. Sans résistance de base ou de collecteur, rien ne limite le courant.`} Retire-le à la pince.`);
+      for (const p of fried) incident(`fry${p.id}`, `${p.fet ? `Le FET a claqué : ${Math.round(Math.abs(sim.parts[p.id].current) * 1000)} mA de drain, ${Math.round(Math.abs(sim.parts[p.id].power) * 1000)} mW. ${p.fetModel ? "Sans radiateur, l'IRLZ44N ne dissipe que 2 W : il doit être franchement passant (grille bien au-dessus du seuil), pas à moitié ouvert." : "Un petit MOSFET TO-92 tient 200 mA : il faut une résistance pour limiter le courant de drain, ou un MOSFET de puissance."}` : `Le transistor a claqué : ${Math.round(Math.abs(sim.parts[p.id].current) * 1000)} mA de collecteur, ${Math.round(Math.abs(sim.parts[p.id].power) * 1000)} mW. Sans résistance de base ou de collecteur, rien ne limite le courant.`} Retire-le à la pince.`);
       setImpact(Date.now());
       setBoard((b) => ({ ...b, parts: b.parts.map((p) => (fried.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
     }
@@ -439,7 +439,8 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
         : kind === "fusible" ? { id, kind: "resistor", a: pending, b: h, role: "fusible", rating: Number(value) }
         : kind === "buzzer" ? { id, kind: "resistor", a: pending, b: h, role: "buzzer" }
         : kind === "ecouteur" ? { id, kind: "resistor", a: pending, b: h, role: "ecouteur", ohms: Number(value) }
-        : kind === "transistor" ? (isFetQ(value) ? { id, kind: "transistor", a: pending, b: h, fet: value }
+        : kind === "transistor" ? (isFetModel(value) ? { id, kind: "transistor", a: pending, b: h, fet: "nmos", fetModel: value }
+          : isFetQ(value) ? { id, kind: "transistor", a: pending, b: h, fet: value }
           : isBjtModel(value) ? { id, kind: "transistor", a: pending, b: h, bjt: BJT_TYPE[value], model: value }
           : { id, kind: "transistor", a: pending, b: h, bjt: value as "npn" | "pnp" })
         : { id, kind: "led", a: pending, b: h, color: value as LedColor };
@@ -527,7 +528,7 @@ function InHand({ tool, pending, drop, pick, hide }: { tool: string; pending: Ho
   else if (kind === "diode") { icon = <span className="sw dio" />; name = "Diode 1N4007"; }
   else if (kind === "zener") { icon = <span className="sw dio" />; name = `Zener ${String(value).replace(".", ",")} V`; }
   else if (EXTRA_NAMES[kind]) { icon = <span className="sw dio" />; name = EXTRA_NAMES[kind](value); }
-  else if (kind === "transistor") { icon = <span className="sw dio" />; name = isFetQ(value) ? `${value === "njfet" ? "JFET N" : value === "nmos" ? "MOSFET N" : "MOSFET P"} ${Q3_REF[value]}` : isBjtModel(value) ? `Transistor ${BJT_TYPE[value].toUpperCase()} ${Q3_REF[value]}` : value === "pnp" ? "Transistor PNP 2N3906" : "Transistor NPN 2N3904"; }
+  else if (kind === "transistor") { icon = <span className="sw dio" />; name = isFetModel(value) ? `MOSFET N de puissance ${Q3_REF[value]}` : isFetQ(value) ? `${value === "njfet" ? "JFET N" : value === "nmos" ? "MOSFET N" : "MOSFET P"} ${Q3_REF[value]}` : isBjtModel(value) ? `Transistor ${BJT_TYPE[value].toUpperCase()} ${Q3_REF[value]}` : value === "pnp" ? "Transistor PNP 2N3906" : "Transistor NPN 2N3904"; }
   else if (kind === "opamp") { icon = <span className="sw dio" />; name = `AOP ${Q8_INFO[value as Q8].ref} (DIP-8)`; }
   else if (kind === "scope") { icon = <span className="sw ico">∿</span>; name = "Sonde de l'oscilloscope"; }
   else if (kind === "led") { icon = <span className="sw led" style={{ background: LEDS[value as LedColor].hex }} />; name = `LED ${LEDS[value as LedColor].name.toLowerCase()}`; }
@@ -560,6 +561,7 @@ function toolLine(tool: string, probes: Probes, scope: ScopeProbes, hide?: boole
   if (kind === "zener") return `Zener ${String(value).replace(".", ",")} V en main : clique l'anode, puis la cathode (bague noire). Une zener travaille en inverse : cathode côté +.`;
   if (EXTRA_LINES[kind]) return EXTRA_LINES[kind](value);
   if (kind === "diode") return "Diode en main : clique l'anode, puis la cathode (côté bague grise).";
+  if (kind === "transistor" && isFetModel(value)) return `${Q3_REF[value]} en main, face marquée vers toi : clique la grille (patte gauche), puis la source deux colonnes plus loin. Au milieu : le drain, relié aussi à la semelle.`;
   if (kind === "transistor" && isFetQ(value)) return "FET en main, face plate vers toi : clique le trou de la source (patte gauche), puis celui du drain deux colonnes plus loin. La grille tombe au milieu.";
   if (kind === "transistor" && isBjtModel(value)) {
     const w: Record<string, string> = { e: "l'émetteur", b: "la base", c: "le collecteur" };
@@ -621,6 +623,7 @@ function partName(p: Part, hide?: boolean) {
   if (p.kind === "capacitor") return `Condensateur ${formatFarads(p.farads ?? 0)}`;
   if (p.kind === "inductor") return `Bobine ${formatHenries(p.henries ?? 0)}`;
   if (p.kind === "diode") return p.zener ? `Zener ${String(p.zener).replace(".", ",")} V` : "Diode";
+  if (p.kind === "transistor" && p.fetModel) return `MOSFET N ${Q3_REF[p.fetModel]}`;
   if (p.kind === "transistor" && p.fet) return p.fet === "njfet" ? "JFET N" : `MOSFET ${p.fet === "nmos" ? "N" : "P"}`;
   if (p.kind === "transistor") return `Transistor ${(p.bjt ?? "npn").toUpperCase()}${p.model ? ` ${Q3_REF[p.model]}` : ""}`;
   if (p.kind === "opamp") return `AOP ${Q8_INFO[p.op ?? "tl071"].ref}`;

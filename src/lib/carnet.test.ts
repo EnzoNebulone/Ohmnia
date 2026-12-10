@@ -55,7 +55,6 @@ describe("collection", () => {
     expect(carteEtabli({ kind: "transistor", bjt: "npn", model: "bc547" })).toBe("bc547");
     expect(carteEtabli({ kind: "transistor", bjt: "npn" })).toBe("bc547");
     expect(carteEtabli({ kind: "transistor", bjt: "pnp", model: "bd140" })).toBe("bd140");
-    expect(carteEtabli({ kind: "transistor", fet: "2n7000" })).toBeNull();
     expect(carteEtabli({ kind: "resistor", role: "ecouteur", ohms: 8 })).toBe("hp8");
     expect(carteEtabli({ kind: "resistor", role: "ecouteur", ohms: 2000 })).toBe("ecouteur");
     expect(cartesSchema("npn", { npnRef: "BC547 / BD139" })).toEqual(["bc547", "bd139"]);
@@ -65,6 +64,19 @@ describe("collection", () => {
     // Chaque carte du niveau 2 s'obtient dans au moins une mission de schéma.
     const toutes = cartesMeritees({ ...EMPTY_PROGRESS, missions: Object.fromEntries(ALL_CONCEPTIONS.map((m) => [m.id, 3])) });
     for (const c of cartesDuNiveau(2)) expect(toutes, c.id).toContain(c.id);
+  });
+  it("reconnaît les FET de la radio nomade (niveau 3)", () => {
+    expect(carteEtabli({ kind: "transistor", fet: "nmos" })).toBe("2n7000");
+    expect(carteEtabli({ kind: "transistor", fet: "pmos" })).toBe("bs250");
+    expect(carteEtabli({ kind: "transistor", fet: "njfet" })).toBe("j113");
+    expect(carteEtabli({ kind: "transistor", fet: "nmos", fetModel: "irlz44n" })).toBe("irlz44n");
+    expect(cartesSchema("nmos", { puissance: true })).toEqual(["2n7000", "irlz44n"]);
+    expect(cartesSchema("nmos")).toEqual(["2n7000"]);
+    const nomade = cartesMeritees({ ...EMPTY_PROGRESS, missions: { "nomade-complete": 2 } });
+    expect(nomade).toEqual(expect.arrayContaining(["bs250", "j113"]));
+    // Chaque carte du niveau 3 s'obtient dans au moins une mission de schéma.
+    const toutes = cartesMeritees({ ...EMPTY_PROGRESS, missions: Object.fromEntries(ALL_CONCEPTIONS.map((m) => [m.id, 3])) });
+    for (const c of cartesDuNiveau(3)) expect(toutes, c.id).toContain(c.id);
   });
   it("l'ampli vivant : la boucle redresse la courbe, sans elle un trou apparaît autour de zéro", () => {
     expect(transfert(0.1, false)).toBe(0);

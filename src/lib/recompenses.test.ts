@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_PROGRESS, titleOf, TITLES } from "./progress";
-import { AUTO_BADGES, allBadges, defiStars, newAutoBadges, starsForScore, starsOfLevel, statsOf } from "./recompenses";
+import { AUTO_BADGES, NIVEAUX_STATS, allBadges, defiStars, newAutoBadges, starsForScore, starsOfLevel, statsOf } from "./recompenses";
+import { autonomie, consommation } from "@/components/NomadeVivante";
 import { BOSS_STAR_XP, BOSS_XP, recordWin } from "./boss";
 
 describe("récompenses", () => {
@@ -43,5 +44,25 @@ describe("récompenses", () => {
     expect(s2.find((g) => g.title === "Boss")!.rows[0].value).toBe("5/10");
     expect(statsOf(p, 1).find((g) => g.title === "Boss")!.rows[0].value).toBe("0/10");
     for (const g of s2) for (const r of g.rows) expect(r.value, r.label).not.toMatch(/NaN|undefined/);
+  });
+  it("le niveau 3 a son fil rouge (la radio nomade), ses badges de section et ses statistiques", () => {
+    const boss3 = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`3.${i + 1}`, { date: "2026-12-10", best: 300, lives: 3, wins: 1 }]));
+    const p = { ...EMPTY_PROGRESS, bosses: boss3, missions: { "n-nand": 2, "n-panne": 1 }, montages: { "f-m-cmos": 2, "n-m-accord": 1 }, composants: { irlz44n: "2026-12-10" } };
+    const got = newAutoBadges(p);
+    expect(got).toEqual(expect.arrayContaining(["nomade-1", "nomade-5", "nomade-veille", "nomade-panne", "nomade-moteur", "collec-irlz"]));
+    expect(got).not.toContain("nomade-10");
+    expect(got).not.toContain("ampli-1");
+    expect(AUTO_BADGES.filter((b) => b.id.startsWith("section-3-")).length).toBe(10);
+    expect(NIVEAUX_STATS).toContain(3);
+    const s3 = statsOf(p, 3);
+    expect(s3.find((g) => g.title === "Boss")!.rows[0].value).toBe("5/10");
+    for (const g of s3) for (const r of g.rows) expect(r.value, r.label).not.toMatch(/NaN|undefined/);
+    expect(new Set(AUTO_BADGES.map((b) => b.id)).size).toBe(AUTO_BADGES.length);
+  });
+  it("la radio nomade vivante : la veille ne coûte presque rien, le cadran se paie", () => {
+    expect(consommation(false, 100)).toBeLessThan(0.1);
+    expect(consommation(true, 100)).toBeGreaterThan(consommation(true, 0));
+    expect(autonomie(true, 0)).toBeGreaterThan(autonomie(true, 100));
+    expect(autonomie(false, 50)).toBeGreaterThan(24 * 365);
   });
 });

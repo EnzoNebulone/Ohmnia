@@ -3,7 +3,7 @@
  * ou d'après les missions déjà réussies qui l'utilisent (progressions d'avant la v4.12).
  */
 import { ALL_CONCEPTIONS } from "@/engine/conceptions";
-import { COLLECTION_IDS, COMPOSANTS, CARTE_XP, cartesSchema } from "@/content/composants";
+import { COLLECTION_IDS, COMPOSANTS, CARTE_XP, cartesSchema, paletteDePuissance } from "@/content/composants";
 import { addXpTo, type Progress } from "./progress";
 
 /** Les composants qu'utilisent les missions déjà réussies (au moins une étoile). */
@@ -15,7 +15,7 @@ export function cartesMeritees(p: Progress): string[] {
       if ((n ?? 0) <= 0) continue;
       const kind = k.split(":")[0];
       const ohms = kind === "ecouteur" ? Math.max(...(m.palette.ecouteurValues ?? [32])) : undefined;
-      for (const id of cartesSchema(kind, { ohms, npnRef: m.palette.npnRef, pnpRef: m.palette.pnpRef })) if (COLLECTION_IDS.has(id)) out.add(id);
+      for (const id of cartesSchema(kind, { ohms, npnRef: m.palette.npnRef, pnpRef: m.palette.pnpRef, puissance: paletteDePuissance(m.palette) })) if (COLLECTION_IDS.has(id)) out.add(id);
     }
   }
   return [...out].filter((id) => !p.composants?.[id]);

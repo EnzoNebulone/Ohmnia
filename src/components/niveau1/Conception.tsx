@@ -1,6 +1,6 @@
 "use client";
 
-import { cartesSchema } from "@/content/composants";
+import { cartesSchema, paletteDePuissance } from "@/content/composants";
 import Link from "next/link";
 import { hubOrigine, useOrigine } from "@/lib/origine";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -294,7 +294,7 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
       else part.rails = pal.aopSupply ?? [-12, 12];
     }
     edit({ parts: [...sheet.parts, part] });
-    decouvre(cartesSchema(kind, { ohms: part.ohms, npnRef: pal.npnRef, pnpRef: pal.pnpRef }));
+    decouvre(cartesSchema(kind, { ohms: part.ohms, npnRef: pal.npnRef, pnpRef: pal.pnpRef, puissance: paletteDePuissance(pal) }));
     if (kind === "fil") setPending(pt); // les fils s'enchaînent : chaque clic prolonge le tracé
     else {
       setPending(null);

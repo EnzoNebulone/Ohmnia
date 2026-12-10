@@ -7,6 +7,7 @@ import { COMPOSANTS, cartesDuNiveau } from "@/content/composants";
 import { joursRevision, serieRevision } from "./revision";
 import { LECONS_1 } from "@/content/lecons/niveau-1";
 import { LECONS_2 } from "@/content/lecons/niveau-2";
+import { LECONS_3 } from "@/content/lecons/niveau-3";
 import { CONCEPTIONS } from "@/engine/conceptions";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { DEFIS, SERIE_LENGTH, type DefiDef } from "@/engine/defi";
@@ -63,9 +64,9 @@ export function challengeStars(p: Progress, level?: number): { stars: number; to
 
 // ——— Badges ———
 
-export type BadgeCat = "ampli" | "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "challenge" | "regularite" | "xp" | "carnet" | "collection" | "versus" | "divers";
+export type BadgeCat = "ampli" | "nomade" | "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "challenge" | "regularite" | "xp" | "carnet" | "collection" | "versus" | "divers";
 export const BADGE_CATS: Record<BadgeCat, string> = {
-  radio: "Fil rouge · la radio AM", ampli: "Fil rouge · l'ampli de la radio", cours: "Cours", schema: "Missions de schéma", etabli: "Établi 3D", defi: "Défis", boss: "Boss",
+  radio: "Fil rouge · la radio AM", ampli: "Fil rouge · l'ampli de la radio", nomade: "Fil rouge · la radio nomade", cours: "Cours", schema: "Missions de schéma", etabli: "Établi 3D", defi: "Défis", boss: "Boss",
   challenge: "Challenges", regularite: "Régularité", xp: "Expérience", carnet: "Carnet d'erreurs", collection: "Collection de composants", versus: "Versus et boutique", divers: "Coulisses de l'atelier",
 };
 
@@ -84,9 +85,10 @@ const contenu = (level: number, lecons: typeof LECONS_1) => ({
 });
 const L1 = contenu(1, LECONS_1);
 const L2 = contenu(2, LECONS_2);
-const DU_NIVEAU: Record<number, typeof L1> = { 1: L1, 2: L2 };
+const L3 = contenu(3, LECONS_3);
+const DU_NIVEAU: Record<number, typeof L1> = { 1: L1, 2: L2, 3: L3 };
 /** Les niveaux qui ont leurs statistiques au profil. */
-export const NIVEAUX_STATS = [1, 2];
+export const NIVEAUX_STATS = [1, 2, 3];
 
 const count = <T,>(xs: T[], ok: (x: T, i: number) => boolean) => xs.filter(ok).length;
 const leconsDone = (p: Progress, min = 1) => count(L1.lecons, (l) => (p.lecons?.[l.ref] ?? 0) >= min);
@@ -100,6 +102,12 @@ const done2 = {
   missions: (p: Progress, min: number) => count(L2.missions, (m) => (p.missions[m.id] ?? 0) >= min),
   montages: (p: Progress, min: number) => count(L2.montages, (m) => (p.montages[m.id] ?? 0) >= min),
   defis: (p: Progress, min: number) => count(L2.defis, (d) => defiStars(p, d.id) >= min),
+};
+const done3 = {
+  lecons: (p: Progress, min = 1) => count(L3.lecons, (l) => (p.lecons?.[l.ref] ?? 0) >= min),
+  missions: (p: Progress, min: number) => count(L3.missions, (m) => (p.missions[m.id] ?? 0) >= min),
+  montages: (p: Progress, min: number) => count(L3.montages, (m) => (p.montages[m.id] ?? 0) >= min),
+  defis: (p: Progress, min: number) => count(L3.defis, (d) => defiStars(p, d.id) >= min),
 };
 const bestStreak = (days: string[]) => {
   let best = 0, cur = 0, prev = 0;
@@ -140,6 +148,20 @@ const SECTION_TITLES_2: [string, string][] = [
   ["Médecin des amplis", "2.10 bouclée : contrôle, mesures et dépannage"],
 ];
 
+/** Les dix sections du niveau 3, une par module de la radio nomade, et le badge qui les ferme. */
+const SECTION_TITLES_3: [string, string][] = [
+  ["Grille isolée", "3.1 bouclée : MOSFET, JFET et la grille qui ne consomme rien"],
+  ["Fouet actif", "3.2 bouclée : suiveurs JFET et antenne active"],
+  ["Courant de veilleur", "3.3 bouclée : JFET en source de courant, le voyant"],
+  ["Pente maîtrisée", "3.4 bouclée : source commune, le préampli d'antenne"],
+  ["Aiguilleur", "3.5 bouclée : interrupteurs analogiques et sélecteur de source"],
+  ["Cadran tamisé", "3.6 bouclée : commutation côté bas et MLI"],
+  ["Gardien du plus", "3.7 bouclée : MOSFET P côté haut et pile inversée"],
+  ["Sommeil profond", "3.8 bouclée : CMOS, marche et veille"],
+  ["Accordeur", "3.9 bouclée : pilotage de grille, pont en H, moteur d'accord"],
+  ["Charge maîtrisée", "3.10 bouclée : MOSFET en linéaire, aire de sécurité, chargeur"],
+];
+
 function sectionProg(p: Progress, ch: number, level = 1): [number, number] {
   const sec = pathSections(level).find((s) => s.chapter === ch);
   const req = (sec?.rows.flat() ?? []).filter((n) => !n.optional);
@@ -163,6 +185,24 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "ampli-hp", cat: "ampli", name: "Ça sonne !", description: "Faire sonner le haut-parleur 8 Ω sur l'établi (montage de l'étage de sortie)", prog: (p) => n((p.montages["a-m-sortie"] ?? 0) >= 1 ? 1 : 0, 1) },
   { id: "ampli-panne", cat: "ampli", name: "Réparé à la main", description: "Réparer le préampli en panne, en schéma et sur l'établi", prog: (p) => n(((p.missions["a-panne"] ?? 0) >= 1 ? 1 : 0) + ((p.montages["a-m-panne"] ?? 0) >= 1 ? 1 : 0), 2) },
   ...SECTION_TITLES_2.map(([name, description], i): AutoBadge => ({ id: `section-2-${i + 1}`, cat: "ampli", name, description, prog: (p) => sectionProg(p, i + 1, 2) })),
+  // Fil rouge du niveau 3 : la radio nomade, module par module.
+  { id: "nomade-1", cat: "nomade", name: "Premier module nomade", description: "Battre un boss du niveau 3 : il installe un module de la radio nomade", prog: (p) => n(bossesOf(p, 3), 1) },
+  { id: "nomade-5", cat: "nomade", name: "À moitié sur batterie", description: "Installer 5 modules de la radio nomade (5 boss du niveau 3)", prog: (p) => n(bossesOf(p, 3), 5) },
+  { id: "nomade-10", cat: "nomade", name: "Tous les modules nomades", description: "Installer les 10 modules de la radio nomade", prog: (p) => n(bossesOf(p, 3), 10) },
+  { id: "nomade-certif", cat: "nomade", name: "Libre comme l'air", description: "Assembler ta radio nomade : certification du niveau 3", prog: (p) => n(p.certificates.niveau3 ? 1 : 0, 1) },
+  { id: "nomade-veille", cat: "nomade", name: "Zéro microampère", description: "Construire la porte de veille, en schéma et sur l'établi", prog: (p) => n(((p.missions["n-nand"] ?? 0) >= 1 ? 1 : 0) + ((p.montages["f-m-cmos"] ?? 0) >= 1 ? 1 : 0), 2) },
+  { id: "nomade-panne", cat: "nomade", name: "Rallumée", description: "Réparer la radio qui ne s'allume plus", prog: (p) => n((p.missions["n-panne"] ?? 0) >= 1 ? 1 : 0, 1) },
+  { id: "nomade-moteur", cat: "nomade", name: "L'aiguille bouge", description: "Faire tourner le moteur d'accord sur l'établi, par son relais", prog: (p) => n((p.montages["n-m-accord"] ?? 0) >= 1 ? 1 : 0, 1) },
+  ...SECTION_TITLES_3.map(([name, description], i): AutoBadge => ({ id: `section-3-${i + 1}`, cat: "nomade", name, description, prog: (p) => sectionProg(p, i + 1, 3) })),
+  { id: "lecon3-all", cat: "cours", name: "Les FET en théorie", description: `Terminer les ${L3.lecons.length} leçons du niveau 3`, prog: (p) => n(done3.lecons(p), L3.lecons.length) },
+  { id: "lecon3-3e-all", cat: "cours", name: "Major des FET", description: "Toutes les leçons du niveau 3 à 3 étoiles", prog: (p) => n(done3.lecons(p, 3), L3.lecons.length) },
+  { id: "quiz3-all", cat: "cours", name: "Dix quiz de FET", description: "Réussir les 10 quiz du niveau 3", prog: (p) => n(count(COURS[3]?.chapitres ?? [], (_, i) => quizPassed(p, 3, i + 1)), COURS[3]?.chapitres.length ?? 10) },
+  { id: "schema3-all", cat: "schema", name: "Planches de la radio nomade", description: `Les ${L3.missions.length} missions du niveau 3 à 2 étoiles ou plus`, prog: (p) => n(done3.missions(p, 2), L3.missions.length) },
+  { id: "schema3-dur", cat: "schema", name: "Sommets des FET", description: "5 missions difficiles du niveau 3 réussies", prog: (p) => n(count(L3.missions, (m) => m.difficulty === "difficile" && (p.missions[m.id] ?? 0) >= 2), 5) },
+  { id: "etabli3-all", cat: "etabli", name: "Banc de la radio nomade", description: `Les ${L3.montages.length} montages 3D du niveau 3`, prog: (p) => n(done3.montages(p, 1), L3.montages.length) },
+  { id: "etabli3-3e-all", cat: "etabli", name: "Aucune grille claquée", description: "Tous les montages du niveau 3 sans incident (3 étoiles)", prog: (p) => n(done3.montages(p, 3), L3.montages.length) },
+  { id: "defi3-all", cat: "defi", name: "Calculs de grille", description: `Les ${L3.defis.length} défis du niveau 3 réussis`, prog: (p) => n(done3.defis(p, 1), L3.defis.length) },
+  { id: "defi3-3e-all", cat: "defi", name: "VGS dans le sang", description: "3 étoiles à tous les défis du niveau 3", prog: (p) => n(done3.defis(p, 3), L3.defis.length) },
   { id: "lecon2-all", cat: "cours", name: "L'ampli en théorie", description: `Terminer les ${L2.lecons.length} leçons du niveau 2`, prog: (p) => n(done2.lecons(p), L2.lecons.length) },
   { id: "lecon2-3e-all", cat: "cours", name: "Major des transistors", description: "Toutes les leçons du niveau 2 à 3 étoiles", prog: (p) => n(done2.lecons(p, 3), L2.lecons.length) },
   { id: "quiz2-all", cat: "cours", name: "Dix quiz de transistors", description: "Réussir les 10 quiz du niveau 2", prog: (p) => n(count(COURS[2]?.chapitres ?? [], (_, i) => quizPassed(p, 2, i + 1)), COURS[2]?.chapitres.length ?? 10) },
@@ -206,6 +246,7 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "boss-3e-5", cat: "boss", name: "Sans une égratignure", description: "5 boss battus avec leurs 3 vies", prog: (p) => n(Object.values(p.bosses ?? {}).filter((b) => b.lives >= 3).length, 5) },
   { id: "boss-30e", cat: "boss", name: "Légende du niveau 1", description: "Les 30 étoiles des boss du niveau 1", prog: (p) => n(starsOfLevel(p, 1, "boss").stars, 30) },
   { id: "boss2-30e", cat: "boss", name: "Légende du niveau 2", description: "Les 30 étoiles des boss du niveau 2", prog: (p) => n(starsOfLevel(p, 2, "boss").stars, 30) },
+  { id: "boss3-30e", cat: "boss", name: "Légende du niveau 3", description: "Les 30 étoiles des boss du niveau 3", prog: (p) => n(starsOfLevel(p, 3, "boss").stars, 30) },
   { id: "boss-rapide", cat: "boss", name: "Expéditif", description: "Battre un boss en moins de 3 minutes", prog: (p) => n(Object.values(p.bosses ?? {}).some((b) => b.best > 0 && b.best < 180) ? 1 : 0, 1) },
   // Challenges.
   { id: "challenge-1", cat: "challenge", name: "Premier chantier", description: "Finir un challenge : schéma puis câblage", prog: (p) => n(challengeStars(p).done, 1) },
@@ -255,6 +296,8 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "collec-all", cat: "collection", name: "Collection complète", description: "Découvrir tous les composants du niveau 1", prog: (p) => n(cartesDuNiveau(1).filter((c) => p.composants?.[c.id]).length, cartesDuNiveau(1).length) },
   { id: "collec-2-all", cat: "collection", name: "Tiroir à transistors", description: "Découvrir tous les composants du niveau 2", prog: (p) => n(cartesDuNiveau(2).filter((c) => p.composants?.[c.id]).length, cartesDuNiveau(2).length) },
   { id: "collec-puissance", cat: "collection", name: "Gros calibres", description: "Découvrir le BD139 et le BD140", prog: (p) => n(["bd139", "bd140"].filter((id) => p.composants?.[id]).length, 2) },
+  { id: "collec-3-all", cat: "collection", name: "Tiroir à FET", description: "Découvrir tous les composants du niveau 3", prog: (p) => n(cartesDuNiveau(3).filter((c) => p.composants?.[c.id]).length, cartesDuNiveau(3).length) },
+  { id: "collec-irlz", cat: "collection", name: "Niveau logique", description: "Découvrir le MOSFET de puissance IRLZ44N", prog: (p) => n(p.composants?.irlz44n ? 1 : 0, 1) },
   { id: "collec-epique", cat: "collection", name: "Pièces rares", description: "Découvrir toutes les cartes épiques", prog: (p) => n(COMPOSANTS.filter((c) => c.rarete === "epique" && p.composants?.[c.id]).length, COMPOSANTS.filter((c) => c.rarete === "epique").length) },
 ];
 

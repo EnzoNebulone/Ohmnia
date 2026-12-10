@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.49.0 (2026-12-10)
+
+- **Collection du niveau 3** : 4 nouvelles cartes, le MOSFET 2N7000, le JFET J113, le MOSFET canal P BS250 et le MOSFET de puissance IRLZ44N (épique). Chacune sert dans les schémas (les MOSFET de puissance arrivent quand le schéma commande une lampe, un moteur ou une bobine), sur l'établi 3D et en versus.
+- **IRLZ44N sur l'établi** : boîtier TO-220 avec son vrai brochage (grille, drain, source), qui tient des ampères là où un 2N7000 grille au-delà de 200 mA. Le message de pièce détruite dit pourquoi (courant ou puissance).
+- **La radio nomade vivante** dans la Collection : chaque module s'allume quand son boss est battu ; on bascule marche et veille, on règle l'éclairage du cadran (MLI), on change de source, on tourne l'accord motorisé, on branche le chargeur, et la jauge donne la consommation et l'autonomie de la batterie de 2 000 mAh.
+- **Badges du niveau 3** : une nouvelle catégorie « Radio nomade » (modules installés, veille, dépannage, moteur, certification), un badge par section, et les badges de leçons, quiz, schémas, établi, défis, boss et collection du niveau 3.
+- **Statistiques** : un onglet Niveau 3 au profil.
+- **Versus : 4 nouvelles familles ouvertes par les cartes FET** : marche / veille (un interrupteur qui n'attaque qu'une grille, puis un second 2N7000 qui inverse le premier aux rangs hauts), interrupteur général côté + (BS250), voyant qui ne faiblit pas (J113 en source de courant, plage trop serrée pour une simple résistance entre 9,6 et 7,5 V) et moteur d'accord (IRLZ44N ; un 2N7000 grille). Les cartes mettent leurs transistors au bac.
+
 ## 4.48.0 (2026-12-10)
 
 - **Épreuves du niveau 3 autour de la radio nomade** : chaque section a son défi, ses missions de schéma et ses montages 3D, et une épreuve de module exigée avant le boss.

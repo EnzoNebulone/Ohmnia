@@ -1,0 +1,218 @@
+/**
+ * Les gabarits « FET » (v4.49) : les transistors à effet de champ du niveau 3, jugés à l'arrêt.
+ * Chaque sujet tient en une idée de la radio nomade : une commande sans courant de grille (2N7000),
+ * un interrupteur côté + (BS250), un voyant à courant constant (J113) et un moteur qu'un petit MOSFET
+ * ne tiendrait pas (IRLZ44N). Brochages : TO-92 = source, grille, drain ; IRLZ44N = grille, drain, source.
+ */
+import { boardRig, type Challenge, type Env } from "../challenge";
+import type { LedColor } from "../leds";
+import { Plaque } from "../plaque";
+import { alim, budget, CLIENTS, COLOR_NAME, moteur, pick, PILES, plural, resistorFor, sizeOf, SW, voyant, type Gabarit, type Gen, type Rand } from "./outils";
+
+const COULEURS: LedColor[] = ["rouge", "jaune", "vert", "blanc"];
+const nmos = { kind: "transistor", fet: "nmos" } as const;
+const inter = { kind: "resistor", role: "inter", closed: false } as const;
+
+/**
+ * Marche / veille : un interrupteur commande des LED par un 2N7000, grille tenue au − par 10 kΩ.
+ * Rangs hauts : un second 2N7000 inverse le premier pour allumer un voyant de veille quand tout est éteint.
+ */
+function veille(r: Rand, d: number): Gen | null {
+  const n = 1 + Math.floor(r() * (1 + 2 * d));
+  const c = pick(r, COULEURS);
+  const inverse = d > 0.4 && r() < 0.3 + 0.6 * d;
+  const c2 = pick(r, COULEURS.filter((x) => x !== c));
+  const ohms = resistorFor([c], [8, 18], [9]);
+  const ohms2 = resistorFor([c2], [6, 16], [9]);
+  if (!ohms || !ohms2) return null;
+  const p = alim(new Plaque("m"), false);
+  // L'interrupteur amène le + sur la grille ; 10 kΩ la ramènent au − quand il est ouvert.
+  p.add(inter, "B+", "H3").r(10000, "H3", "B-");
+  // 2N7000 en L10 : source L10, grille L11, drain L12.
+  p.tri(nmos, 10, "L").wire("L10", "B-", "#222").wire("H3", "L11");
+  let col = 16;
+  for (let k = 0; k < n; k++, col += 4) p.r(ohms, "B+", `L${col}`).led(c, `L${col}`, `L${col + 1}`).wire(`L${col + 1}`, "L12");
+  if (inverse) {
+    // Le drain du premier, tiré au + par 10 kΩ, commande la grille du second : veille allumée quand le premier est bloqué.
+    p.wire("L12", "H12").r(10000, "B+", "H12").tri(nmos, 28, "L").wire("L28", "B-", "#222").wire("H12", "L29");
+    p.r(ohms2, "B+", "H34").led(c2, "H34", "H35").wire("H35", "L30");
+  }
+  const solution = p.board();
+  const maxMA = budget(solution, SW, 1.25);
+  const client = pick(r, CLIENTS);
+  const label = plural(n, c);
+  const nom2 = COLOR_NAME[c2][0];
+  const challenge: Challenge = {
+    id: "vs", level: 3, title: inverse ? "Le bouton marche / veille" : "La commande sans courant", client,
+    pitch: "Un interrupteur qui ne fournit aucun courant : la grille suffit.",
+    story: inverse
+      ? `${client} veut un vrai bouton marche / veille : en marche, ${label} ; en veille, un seul voyant (${nom2}). Le bouton ne doit porter aucun courant de LED, ce sont des MOSFET qui commutent.`
+      : `${client} veut commander ${label} par un minuscule interrupteur qui ne supporte presque aucun courant : il ne doit attaquer qu'une grille de MOSFET.`,
+    specs: [
+      `Interrupteur fermé : ${label} ${n > 1 ? "allumées, entre 8 et 18 mA chacune" : "allumée, entre 8 et 18 mA"}. Ouvert : ${n > 1 ? "éteintes" : "éteinte"}.`,
+      ...(inverse ? [`Interrupteur ouvert : le voyant de veille (${nom2}) s'allume, entre 6 et 16 mA ; fermé, il s'éteint.`] : []),
+      "Interrupteur ouvert, la grille ne doit pas rester en l'air : une résistance la ramène au −.",
+      `La pile ne fournit jamais plus de ${maxMA} mA.`,
+    ],
+    outputs: inverse ? [{ key: `led:${c}`, count: n, name: COLOR_NAME[c][n > 1 ? 1 : 0] }, { key: `led:${c2}`, count: 1, name: nom2 }] : [{ key: `led:${c}`, count: n, name: COLOR_NAME[c][n > 1 ? 1 : 0] }],
+    envs: SW, want: (e) => ({ [`led:${c}`]: !!e.sw, ...(inverse ? { [`led:${c2}`]: !e.sw } : {}) }),
+    led: [6, 18], ledBy: { [c]: [8, 18] as [number, number], ...(inverse ? { [c2]: [6, 16] as [number, number] } : {}) }, maxMA,
+    needs: { inter: 1, nmos: inverse ? 2 : 1 },
+    size: sizeOf(solution),
+    tips: [
+      "2N7000, face plate vers soi : source, grille, drain. Source au −, LED et résistances entre le + et le drain.",
+      "L'interrupteur relie la grille au + ; 10 kΩ entre grille et source la bloquent quand il s'ouvre.",
+      ...(inverse ? ["Le drain du premier, tiré au + par 10 kΩ, attaque la grille du second : quand l'un conduit, l'autre est bloqué."] : []),
+    ],
+    xpPerStar: 0,
+  };
+  return { famille: "veille", challenge, solution };
+}
+
+/**
+ * L'interrupteur général côté + : les LED sont déjà reliées au −, un BS250 coupe leur +.
+ * Grille tirée au + par 10 kΩ (bloqué), l'interrupteur la tire au −.
+ */
+function general(r: Rand, d: number): Gen | null {
+  const n = 1 + Math.floor(r() * (2 + 2 * d));
+  const colors = Array.from({ length: n }, () => pick(r, COULEURS));
+  const range = pick(r, [[8, 16], [6, 14], [10, 18]] as [number, number][]);
+  const p = alim(new Plaque("g"), false);
+  // BS250 en L10 : source L10 (au +), grille L11, drain L12 (le + commuté).
+  p.tri({ kind: "transistor", fet: "pmos" }, 10, "L").wire("L10", "B+", "#d33").r(10000, "B+", "L11").add(inter, "L11", "B-");
+  let col = 16;
+  for (const c of colors) {
+    const ohms = resistorFor([c], range, [8.8]);
+    if (!ohms) return null;
+    p.r(ohms, "L12", `L${col}`).led(c, `L${col}`, `L${col + 1}`).wire(`L${col + 1}`, "B-", "#222");
+    col += 4;
+  }
+  const solution = p.board();
+  const maxMA = budget(solution, SW, 1.25);
+  const client = pick(r, CLIENTS);
+  const outs = colors.reduce((m, c) => m.set(c, (m.get(c) ?? 0) + 1), new Map<LedColor, number>());
+  const challenge: Challenge = {
+    id: "vs", level: 3, title: "L'interrupteur général côté +", client,
+    pitch: "Le − reste commun à tout le boîtier : on coupe le +.",
+    story: `${client} a un boîtier où toutes les LED partagent le même fil −, impossible à couper. L'interrupteur général doit donc agir sur le + : un MOSFET canal P fait le travail, l'interrupteur ne fait que basculer sa grille.`,
+    specs: [
+      `Interrupteur fermé : ${[...outs].map(([c, k]) => plural(k, c)).join(", ")} ${n > 1 ? "allumées, chacune sur sa branche," : "allumée,"} entre ${range[0]} et ${range[1]} mA.`,
+      "Interrupteur ouvert : tout s'éteint, et la grille ne reste pas en l'air.",
+      "L'interrupteur ne porte aucun courant de LED : il ne touche que la grille.",
+      `La pile ne fournit jamais plus de ${maxMA} mA.`,
+    ],
+    outputs: [...outs].map(([c, k]) => ({ key: `led:${c}` as const, count: k, name: COLOR_NAME[c][k > 1 ? 1 : 0] })),
+    envs: SW, want: (e) => Object.fromEntries([...outs.keys()].map((c) => [`led:${c}`, !!e.sw])),
+    led: range, maxMA, needs: { inter: 1, pmos: 1 },
+    size: sizeOf(solution),
+    tips: [
+      "BS250, face plate vers soi : source, grille, drain. Source au +, les branches de LED partent du drain.",
+      "10 kΩ de la grille au + : bloqué au repos. L'interrupteur tire la grille au − : V_GS vaut −9 V, il conduit.",
+    ],
+    xpPerStar: 0,
+  };
+  return { famille: "general", challenge, solution };
+}
+
+/** Le voyant à courant constant : un J113 (grille à la source, ou par une petite résistance) tient le courant malgré la pile. */
+function constant(r: Rand, d: number): Gen | null {
+  const c = pick(r, ["rouge", "jaune", "vert"] as LedColor[]);
+  const rs = pick(r, d < 0.3 ? [0] : [0, 100, 220, 330]);
+  const avecVoyant = d > 0.5 && r() < 0.6;
+  const c2 = pick(r, COULEURS.filter((x) => x !== c));
+  const p = alim(new Plaque("j"), false);
+  // J113 en L10 : source L10, grille L11, drain L12 (au +). La grille rejoint la source, directement ou après Rs.
+  p.tri({ kind: "transistor", fet: "njfet" }, 10, "L").wire("L12", "B+", "#d33");
+  if (rs) p.r(rs, "L10", "H11").wire("L11", "H11");
+  else p.wire("L10", "L11");
+  const anode = rs ? "H11" : "L10";
+  p.led(c, anode, "H14").wire("H14", "B-", "#222");
+  if (avecVoyant && !voyant(p, c2, 20, [9.6, 7.5])) return null;
+  const solution = p.board();
+  const rig = boardRig(solution);
+  const led = solution.parts.find((x) => x.kind === "led" && x.color === c)!;
+  const ma = PILES.map((e) => rig.observe(e).leds.find((l) => l.id === led.id)?.mA ?? 0);
+  const lo = Math.min(...ma), hi = Math.max(...ma);
+  if (lo < 1 || hi > 20 || hi / lo > 1.15) return null;
+  // Plage serrée autour du corrigé : moins de 30 % d'écart, alors qu'une résistance seule perd plus d'un quart (9,6 → 7,5 V).
+  const marge = d > 0.6 ? 0.04 : 0.07;
+  const plage: [number, number] = [Math.floor(lo * (1 - marge) * 10) / 10, Math.ceil(hi * (1 + marge) * 10) / 10];
+  if (plage[1] / plage[0] > 1.3) return null;
+  const maxMA = budget(solution, PILES, 1.25);
+  const client = pick(r, CLIENTS);
+  const nom = COLOR_NAME[c][0];
+  const fr = (x: number) => x.toLocaleString("fr-FR");
+  const challenge: Challenge = {
+    id: "vs", level: 3, title: "Le voyant qui ne faiblit pas", client,
+    pitch: "La pile s'use, le voyant garde le même éclat.",
+    story: `${client} veut un voyant de station (${nom}) dont l'éclat ne bouge pas pendant toute la vie de la batterie, de 9,6 V neuve à 7,5 V usée. Une simple résistance ne tient pas : son courant chute de plus d'un quart.`,
+    specs: [
+      `Batterie neuve (9,6 V) comme usée (7,5 V) : la ${nom} reçoit entre ${fr(plage[0])} et ${fr(plage[1])} mA.`,
+      ...(avecVoyant ? [`Un voyant de marche (${COLOR_NAME[c2][0]}) reste allumé, entre 6 et 16 mA.`] : []),
+      `La pile ne fournit jamais plus de ${maxMA} mA.`,
+    ],
+    outputs: avecVoyant ? [{ key: `led:${c}`, count: 1, name: nom }, { key: `led:${c2}`, count: 1, name: COLOR_NAME[c2][0] }] : [{ key: `led:${c}`, count: 1, name: nom }],
+    envs: PILES, want: () => ({ [`led:${c}`]: true, ...(avecVoyant ? { [`led:${c2}`]: true } : {}) }),
+    led: [Math.min(plage[0], 6), Math.max(plage[1], 16)], ledBy: { [c]: plage, ...(avecVoyant ? { [c2]: [6, 16] as [number, number] } : {}) }, maxMA,
+    needs: { njfet: 1 },
+    size: sizeOf(solution),
+    tips: [
+      "J113, face plate vers soi : source, grille, drain. Drain au +, la LED part de la source.",
+      "Grille reliée à la source : il laisse passer son courant de saturation, presque le même quelle que soit la tension.",
+      "Une petite résistance entre source et grille polarise la grille en négatif et baisse ce courant : essaie 100 à 330 Ω.",
+    ],
+    xpPerStar: 0,
+  };
+  return { famille: "constant", challenge, solution };
+}
+
+/** Le moteur d'accord : six cents milliampères dans un moteur, un IRLZ44N côté bas ; un 2N7000 grillerait. */
+function accord(r: Rand, d: number): Gen | null {
+  const c = pick(r, ["vert", "rouge", "jaune"] as LedColor[]);
+  const temoin = r() < 0.4 + 0.5 * d;
+  const p = alim(new Plaque("a"), false);
+  p.add(inter, "B+", "H3").r(10000, "H3", "B-");
+  // IRLZ44N en L10 : grille L10, drain L11, source L12.
+  p.tri({ kind: "transistor", fet: "nmos", fetModel: "irlz44n" }, 10, "L").wire("H3", "L10").wire("L12", "B-", "#222").add(moteur, "B+", "L11").add({ kind: "diode" }, "L11", "B+");
+  if (temoin) {
+    const ohms = resistorFor([c], [6, 16], [9]);
+    if (!ohms) return null;
+    p.r(ohms, "B+", "L20").led(c, "L20", "L21").wire("L21", "L11");
+  } else if (!voyant(p, c, 20)) return null;
+  const solution = p.board();
+  const maxMA = budget(solution, SW, 1.2);
+  const client = pick(r, CLIENTS);
+  const nom = COLOR_NAME[c][0];
+  const envs: Env[] = SW;
+  const challenge: Challenge = {
+    id: "vs", level: 3, title: "Le moteur d'accord", client,
+    pitch: "Une grille, six cents milliampères : choisis le bon MOSFET.",
+    story: `${client} motorise le cadran d'une radio : un petit moteur fait tourner l'aiguille quand on appuie. Il tire plus d'un demi-ampère, et l'interrupteur ne doit attaquer qu'une grille.`,
+    specs: [
+      "Interrupteur fermé : le moteur tourne. Ouvert : il s'arrête, grille tenue au −.",
+      temoin ? `Une ${nom} s'allume avec le moteur, entre 6 et 16 mA.` : `Un voyant (${nom}) reste allumé dans les deux positions, entre 6 et 16 mA.`,
+      "Le moteur tire plus d'un demi-ampère : choisis un MOSFET qui le tient, et une diode de roue libre.",
+      `La pile ne fournit jamais plus de ${maxMA} mA.`,
+    ],
+    outputs: [{ key: "moteur", count: 1, name: "moteur" }, { key: `led:${c}`, count: 1, name: nom }],
+    envs, want: (e) => ({ moteur: !!e.sw, [`led:${c}`]: temoin ? !!e.sw : true }),
+    led: [6, 16], maxMA, needs: { inter: 1, nmos: 1 },
+    size: sizeOf(solution),
+    tips: [
+      "Un 2N7000 ne tient que 200 mA : il grillerait. L'IRLZ44N, MOSFET logique de puissance, tient des ampères.",
+      "IRLZ44N, face imprimée vers soi : grille, drain, source. Source au −, moteur entre le + et le drain, diode aux bornes du moteur, cathode au +.",
+    ],
+    xpPerStar: 0,
+  };
+  return { famille: "accord-fet", challenge, solution };
+}
+
+export const GABARITS_FET: Gabarit[] = [
+  { famille: "veille", nom: "Marche / veille", bonus: 1.4, gen: (r, u, d) => veille(r, d), poids: (u, d) => (u.has("2n7000") && u.has("inter") ? 0.4 + 0.5 * d : 0) },
+  { famille: "general", nom: "Interrupteur côté +", bonus: 1.5, gen: (r, u, d) => general(r, d), poids: (u, d) => (u.has("bs250") && u.has("inter") ? 0.3 + 0.6 * d : 0) },
+  { famille: "constant", nom: "Voyant à courant constant", bonus: 1.5, gen: (r, u, d) => constant(r, d), poids: (u, d) => (u.has("j113") ? 0.3 + 0.6 * d : 0) },
+  {
+    famille: "accord-fet", nom: "Moteur d'accord", bonus: 1.6, gen: (r, u, d) => accord(r, d),
+    poids: (u, d) => (u.has("irlz44n") && u.has("inter") && u.has("moteur") && u.has("diode") ? 0.3 + 0.6 * d : 0),
+  },
+];

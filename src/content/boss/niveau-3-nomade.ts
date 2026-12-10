@@ -3,12 +3,12 @@
  * Questions, schémas et montages inédits, propres à chaque boss.
  */
 import { bjtPins, type Sheet } from "@/engine/schema";
-import { midHole, type Part } from "@/engine/breadboard";
+import { fetHoles, type Part } from "@/engine/breadboard";
 import type { MontageCtx } from "../niveau-1/montages";
 import type { BossContent } from "./types";
 import { XP, alive, allClosed, chk, fV, fmA, litLeds, mA, mc, measured, near, nets, noDead, pointVolt } from "./kit";
 
-const sgd = (p: Part) => ({ s: p.a, g: midHole(p), d: p.b });
+const sgd = (p: Part) => fetHoles(p);
 const fetsOf = (c: MontageCtx, t: Part["fet"]) => alive(c, "transistor").filter((p) => p.fet === t);
 const resBetween = (c: MontageCtx, x: string, y: string, min = 0) => {
   const n = nets(c.board);

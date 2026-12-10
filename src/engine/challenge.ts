@@ -23,7 +23,7 @@ export type OutKey = `led:${LedColor}` | "buzzer" | "lampe" | "moteur";
 
 /** Ce que doivent contenir le schéma et la plaque, au minimum : pour imposer une technologie (AOP, MOSFET…). */
 export type Need = "npn" | "pnp" | "nmos" | "pmos" | "aop" | "relais" | "ctn" | "ldr" | "fusible" | "zener" | "inter" | "inverseur"
-  | "condensateur" | "bobine" | "ecouteur" | "hp" | "schottky" | "pot";
+  | "condensateur" | "bobine" | "ecouteur" | "hp" | "schottky" | "pot" | "njfet";
 export type { Dyn, DynCible } from "./dynamique";
 export const NEED_NAMES: Record<Need, [string, string]> = {
   npn: ["transistor NPN", "transistors NPN"], pnp: ["transistor PNP", "transistors PNP"], nmos: ["MOSFET canal N", "MOSFET canal N"],
@@ -31,7 +31,7 @@ export const NEED_NAMES: Record<Need, [string, string]> = {
   ldr: ["photorésistance", "photorésistances"], fusible: ["fusible", "fusibles"], zener: ["diode zener", "diodes zener"],
   inter: ["interrupteur", "interrupteurs"], inverseur: ["inverseur", "inverseurs"],
   condensateur: ["condensateur", "condensateurs"], bobine: ["bobine", "bobines"], ecouteur: ["écouteur", "écouteurs"], hp: ["haut-parleur", "haut-parleurs"],
-  schottky: ["diode Schottky", "diodes Schottky"], pot: ["potentiomètre", "potentiomètres"],
+  schottky: ["diode Schottky", "diodes Schottky"], pot: ["potentiomètre", "potentiomètres"], njfet: ["JFET canal N", "JFET canal N"],
 };
 
 export interface Challenge {
@@ -250,7 +250,7 @@ export function starsOf(checks: CCheck[]): 0 | 1 | 2 {
 
 // ——— Le schéma de l'éditeur ———
 
-const SHEET_NEED: Record<Need, SKind> = { npn: "npn", pnp: "pnp", nmos: "nmos", pmos: "pmos", aop: "aop", relais: "relais", ctn: "ctn", ldr: "ldr", fusible: "fusible", zener: "zener", inter: "inter", inverseur: "inverseur", condensateur: "condensateur", bobine: "bobine", ecouteur: "ecouteur", hp: "ecouteur", schottky: "schottky", pot: "pot" };
+const SHEET_NEED: Record<Need, SKind> = { npn: "npn", pnp: "pnp", nmos: "nmos", pmos: "pmos", aop: "aop", relais: "relais", ctn: "ctn", ldr: "ldr", fusible: "fusible", zener: "zener", inter: "inter", inverseur: "inverseur", condensateur: "condensateur", bobine: "bobine", ecouteur: "ecouteur", hp: "ecouteur", schottky: "schottky", pot: "pot", njfet: "njfet" };
 
 export function sheetRig(sheet: Sheet, volts: number, labels: Record<string, string>): Rig {
   const node = nodesOf(sheet);
@@ -295,7 +295,7 @@ function boardNets(board: Board): (h: string) => string {
 const isNeed = (p: Part, n: Need) => {
   switch (n) {
     case "npn": case "pnp": return p.kind === "transistor" && p.bjt === n && !p.fet;
-    case "nmos": case "pmos": return p.kind === "transistor" && p.fet === n;
+    case "nmos": case "pmos": case "njfet": return p.kind === "transistor" && p.fet === n;
     case "aop": return p.kind === "opamp";
     case "relais": return p.kind === "relay";
     case "ctn": case "ldr": case "fusible": case "inter": case "inverseur": return p.role === n;

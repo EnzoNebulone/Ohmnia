@@ -4,6 +4,8 @@ import { ITEM } from "@/content/boutique";
 import { boardRig, gradeChallenge } from "./challenge";
 import { GABARITS } from "./gabarits";
 import type { Board, Part } from "./breadboard";
+import { Plaque } from "./plaque";
+import { alim, VS_RESISTORS } from "./gabarits/outils";
 
 const base = new Set(["pile", "resistance", "led", "inter"]);
 const tout = new Set([...base, "diode", "zener", "fusible", "buzzer", "ctn", "relais", "pot", "ldr"]);
@@ -112,7 +114,7 @@ describe("versus : familles", () => {
 
 describe("versus : gabarits et signaux (v4.46)", () => {
   const signaux = new Set([...tout, "condensateur", "bobine", "gbf", "oscillo", "ecouteur", "hp8"]);
-  const tous = new Set([...signaux, "inverseur", "lampe", "moteur", "bc547", "bc557", "bd139", "bd140", "schottky"]);
+  const tous = new Set([...signaux, "inverseur", "lampe", "moteur", "bc547", "bc557", "bd139", "bd140", "schottky", "2n7000", "bs250", "j113", "irlz44n"]);
   const fails = (s: { challenge: Parameters<typeof gradeChallenge>[0] }, b: Board) => gradeChallenge(s.challenge, boardRig(b)).filter((c) => !c.ok).map((c) => c.text);
   const sans = (b: Board, f: (p: Part) => boolean) => ({ ...b, parts: b.parts.filter((p) => !f(p)) });
 
@@ -200,3 +202,40 @@ describe("versus : gabarits et signaux (v4.46)", () => {
   });
 });
 
+
+describe("versus : les FET du niveau 3 (v4.49)", () => {
+  const cartes = new Set(["resistance", "led", "diode", "inter", "moteur", "2n7000", "bs250", "j113", "irlz44n"]);
+  const fails = (s: { challenge: Parameters<typeof gradeChallenge>[0] }, b: Board) => gradeChallenge(s.challenge, boardRig(b)).filter((c) => !c.ok).map((c) => c.text);
+
+  it("chaque carte FET met sa pièce au bac et ouvre sa famille", () => {
+    expect(trayOf(cartes).transistors).toEqual(["nmos", "pmos", "njfet", "irlz44n"]);
+    expect(trayOf(new Set(["resistance", "led"])).transistors).toBeUndefined();
+    const f = famillesOf(cartes, 0.8);
+    for (const k of ["veille", "general", "constant", "accord-fet"]) expect(f).toContain(k);
+    expect(famillesOf(new Set(["resistance", "led", "inter", "moteur", "diode"]), 0.8)).not.toContain("accord-fet");
+  });
+
+  it("un 2N7000 à la place de l'IRLZ44N grille sous le moteur", () => {
+    const s = genererSujet(cartes, 11, { famille: "accord-fet", diff: 0.5 })!;
+    const q = s.solution.parts.find((p) => p.fetModel === "irlz44n")!;
+    // Même brochage logique en TO-92 (source, grille, drain) sur trois colonnes libres, câblé aux mêmes nœuds.
+    const col = (h: string) => Number(h.slice(1));
+    const g = col(q.a), sCol = col(q.b), dCol = g + 1;
+    const p = new Plaque("t");
+    p.tri({ kind: "transistor", fet: "nmos" }, 34, "L").wire("L34", `L${sCol}`).wire("L35", `L${g}`).wire("L36", `L${dCol}`);
+    const b = { ...s.solution, parts: [...s.solution.parts.filter((x) => x !== q), ...p.parts] };
+    expect(fails(s, b).join(" ")).toMatch(/détruit/);
+  });
+
+  it("le voyant constant refuse une simple résistance", () => {
+    for (const seed of [3, 5, 9]) {
+      const s = genererSujet(cartes, seed, { famille: "constant", diff: 0 })!;
+      const led = s.solution.parts.find((p) => p.kind === "led")!;
+      for (const ohms of VS_RESISTORS) {
+        const pl = alim(new Plaque("r"), false).r(ohms, "B+", "L30").led(led.color!, "L30", "L31").wire("L31", "B-", "#222");
+        const b = { ...s.solution, parts: pl.parts };
+        expect(fails(s, b).length, `${seed} ${ohms}`).toBeGreaterThan(0);
+      }
+    }
+  });
+});
