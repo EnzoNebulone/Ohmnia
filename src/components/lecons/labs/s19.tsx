@@ -194,9 +194,9 @@ export function LabSonde({ but, onGoal }: LabProps) {
   useGoal(but === "compense" ? ok : false, onGoal);
   const zin = { r: rp + rs, c: (cp * cs) / (cp + cs) };
   return (
-    <LabBox view={<Scope tdiv={2e-4} vdiv={0.2} labels={[ok ? "carré net : sonde compensée" : v0 > vInf ? "pointes : surcompensée" : "fronts arrondis : sous-compensée"]} traces={[{ f: sq, c: "#ffc700" }]} />}>
-      <Slider label="Condensateur de la sonde Cp" value={cp} onChange={setCp} min={2e-12} max={40e-12} step={0.1e-12} unit="F" />
-      <Readouts items={[["Rp (dans la sonde)", "9 MΩ"], ["Entrée scope + câble", "1 MΩ ∥ 80 pF"], ["Rp·Cp", eng(rp * cp, "s"), ok ? "ok" : undefined], ["Rs·Cs", eng(rs * cs, "s")], ["Vu du circuit", `${eng(zin.r, "Ω")} ∥ ${eng(zin.c, "F")}`]]} />
+    <LabBox view={<Scope tdiv={2e-4} vdiv={0.2} labels={[ok ? "carré net : sonde compensée" : v0 > vInf ? "pointes : trop de capacité" : "coins arrondis : pas assez de capacité"]} traces={[{ f: sq, c: "#ffc700" }]} />}>
+      <Slider label="Condensateur de la pointe" value={cp} onChange={setCp} min={2e-12} max={40e-12} step={0.1e-12} unit="F" />
+      <Readouts items={[["R × C de la pointe (9 MΩ)", eng(rp * cp, "s"), ok ? "ok" : undefined], ["R × C de l'entrée (1 MΩ, 80 pF)", eng(rs * cs, "s")], ["Vu du circuit", `${eng(zin.r, "Ω")} et ${eng(zin.c, "F")}`]]} />
     </LabBox>
   );
 }

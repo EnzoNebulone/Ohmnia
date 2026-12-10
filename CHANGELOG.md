@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.61.0 (2026-12-10)
+
+- **Niveau 1, section 10 réécrite pour un débutant complet** : les 2 leçons deviennent 6, une idée neuve chacune. Ce que l'oscilloscope ajoute au circuit, la sonde ×10, régler sa sonde (la compensation), la méthode du dépanneur, puis deux leçons de cas d'atelier : les pannes d'alimentation et les pannes de signal.
+- **Le niveau 1 est entièrement réécrit** : 94 leçons, toutes sur le même déroulé (rappel, problème de la radio, image, mot exact, exemple résolu, calcul, labo, retour à la radio, bilan et suite). Le test « aucun mot avant sa leçon » couvre maintenant tout le niveau.
+- **Un seul fil** : la station qui disparaît quand on pose l'oscilloscope dessus, puis cinq radios en panne à réparer avec la méthode du club, une mesure à la fois.
+- **Lexique** : 3 mots de plus (sonde ×10, compensation, dépannage).
+- **Labo de la sonde** : libellés en français courant.
+- **Progression gardée**, comme pour les sections précédentes.
+
 ## 4.60.0 (2026-12-10)
 
 - **Niveau 1, section 9 réécrite pour un débutant complet** : les 3 leçons sur la radio complète deviennent 7, une idée neuve chacune. Ce que l'antenne reçoit (l'onde radio, la porteuse), déposer le son sur la porteuse (la modulation d'amplitude), la place d'une station, accorder la radio sur une station, du détecteur à l'oreille, la main qui dérègle la radio, et un projet final qui suit le signal de l'antenne au haut-parleur.
