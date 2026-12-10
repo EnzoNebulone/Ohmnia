@@ -45,7 +45,7 @@ export interface MeshRig {
 /** Une bande du buste (haut du dessus, rayure, liseré) : sa hauteur dans le repère du buste et son ouverture devant. */
 export interface Band { m: THREE.Material; off: number; y0: number; y1: number; phiGap: number; front?: number }
 
-export interface MeshItems { peau: Item; regard: Item; expression: Item; haut: Item; pantalon: Item; chaussures: Item; mains: Item; visage?: Item }
+export interface MeshItems { coupe?: Item; cheveux?: Item; peau: Item; regard: Item; expression: Item; haut: Item; pantalon: Item; chaussures: Item; mains: Item; visage?: Item }
 
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 /** Les longueurs du bras (épaule → coude, coude → poignet) du profil actif. */
@@ -89,6 +89,110 @@ function faceOf(expr: string): MeshRig["face"] {
     case "bisou": return { jaw: 0, mouth: m(-0.75, 0, -0.5), brow: 0.1 };
     case "boude": return { jaw: 0, mouth: m(-0.1, -0.6), brow: -0.2 };
     default: return { jaw: 0, mouth: m(0.3, 0.55, 0.2), brow: 0.1 };
+  }
+}
+
+/** La coiffure en mèches de chaque coupe (les autres coupes gardent leur forme sculptée). */
+export const MECHES: Record<string, string> = {
+  courte: "short02", raie: "short02", degrade: "short04", brosse: "short04",
+  longue: "long01", ondulee: "long01", queue: "ponytail01", "queue-haute": "ponytail01",
+  afro: "afro01",
+};
+export const mecheOf = (coupe?: Item) => (coupe?.style ? MECHES[coupe.style] : undefined);
+const texCache = new Map<string, THREE.Texture>();
+function mecheTexture(name: string): THREE.Texture {
+  let t = texCache.get(name);
+  if (!t) {
+    t = new THREE.TextureLoader().load(`/models/meches/${name}.png`);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    t.flipY = false;
+    texCache.set(name, t);
+  }
+  return t;
+}
+/** Un noir pur efface les reflets des mèches : on remonte un peu les teintes très sombres. */
+function liftDark(c: THREE.Color): THREE.Color {
+  const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+  return l < 0.06 ? c.clone().lerp(new THREE.Color("#4a4038"), 0.35 * (1 - l / 0.06)) : c;
+}
+
+/** Une texture de brins verticaux (alpha = densité), pour les poils de barbe en couches. */
+let strands: THREE.DataTexture | null = null;
+function strandTexture(): THREE.DataTexture {
+  if (strands) return strands;
+  const N = 256, data = new Uint8Array(N * N * 4);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const col = Array.from({ length: N }, () => ({ s: Math.pow(rnd(), 0.7), ph: rnd() * 6.3, f: 0.02 + rnd() * 0.05 }));
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = col[x], c2 = col[(x + 1) % N];
+    const a = Math.max(c.s * (0.55 + 0.45 * Math.sin(y * c.f * 6.3 + c.ph)), 0.6 * c2.s * (0.55 + 0.45 * Math.sin(y * c2.f * 6.3 + c2.ph)));
+    const i = (y * N + x) * 4, l = 200 + 55 * c.s;
+    data[i] = data[i + 1] = data[i + 2] = l;
+    data[i + 3] = Math.round(255 * Math.min(1, a));
+  }
+  strands = new THREE.DataTexture(data, N, N);
+  strands.wrapS = strands.wrapT = THREE.RepeatWrapping;
+  strands.magFilter = THREE.LinearFilter;
+  strands.minFilter = THREE.LinearMipmapLinearFilter;
+  strands.generateMipmaps = true;
+  strands.needsUpdate = true;
+  return strands;
+}
+
+/** Charge d'avance les textures de mèches (rendus d'une seule image, tests visuels). */
+export function loadMeches(names = [...new Set([...Object.values(MECHES), "eyebrow001"])]): Promise<void> {
+  return Promise.all(names.map((n) => new Promise<void>((ok) => { const t = mecheTexture(n); if (t.image) ok(); else { const l = new THREE.ImageLoader(); l.load(`/models/meches/${n}.png`, (img) => { t.image = img; t.needsUpdate = true; ok(); }, undefined, () => ok()); } }))).then(() => undefined);
+}
+
+/**
+ * Chaque sommet de mèche suit trois sommets du corps réglé (poids _w), plus un écart proportionnel aux mesures de la
+ * tête (_off, mis à l'échelle comme MakeHuman) et un écart fixe (_fix, sommets d'aide).
+ */
+function meches(scene: THREE.Object3D, body: THREE.SkinnedMesh | null, it: MeshItems, forme: Forme) {
+  const list: THREE.SkinnedMesh[] = [];
+  scene.traverse((o) => {
+    const m = o as THREE.SkinnedMesh;
+    if (!m.isSkinnedMesh) return;
+    const n = (m.material as THREE.Material).name;
+    if (n.startsWith("hair:") || n.startsWith("eyebrows:")) list.push(m);
+  });
+  const want = mecheOf(it.coupe);
+  const color = liftDark(new THREE.Color(it.cheveux?.color ?? "#3a2a1a"));
+  for (const m of list) {
+    const [kind, name] = (m.material as THREE.Material).name.split(":");
+    if (!body || (kind === "hair" && name !== want)) { m.removeFromParent(); m.geometry.dispose(); continue; }
+    const B = (body as THREE.SkinnedMesh).geometry.getAttribute("position");
+    const src = m.geometry, geo = src.clone();
+    const pos = geo.getAttribute("position") as THREE.BufferAttribute;
+    const ref = src.getAttribute("_ref"), w = src.getAttribute("_w"), off = src.getAttribute("_off"), fix = src.getAttribute("_fix");
+    const sc = (((m.material as THREE.Material).userData as { scale?: ([number, number, number] | null)[] }).scale ?? [null, null, null]).map((e, k) =>
+      e ? Math.abs(B.getComponent(e[0], k) - B.getComponent(e[1], k)) / e[2] : 1);
+    const dy = kind === "eyebrows" ? 0.6 * Math.max(-1, Math.min(1, forme["sourcils-hauteur"] ?? 0)) : 0;
+    const tilt = kind === "eyebrows" ? -0.06 * Math.max(-1, Math.min(1, forme["sourcils-angle"] ?? 0)) : 0;
+    for (let i = 0; i < pos.count; i++) {
+      const q = [0, 0, 0];
+      for (let k = 0; k < 3; k++) {
+        const r = ref.getComponent(i, k), wk = w.getComponent(i, k);
+        if (wk) for (let c = 0; c < 3; c++) q[c] += wk * B.getComponent(r, c);
+      }
+      for (let c = 0; c < 3; c++) q[c] += off.getComponent(i, c) * sc[c] + fix.getComponent(i, c);
+      // Sourcils : hauteur réglée, et l'angle (le bout côté tempe monte ou descend).
+      if (kind === "eyebrows") q[1] += dy + tilt * (Math.abs(q[0]) - 3.3) * 2;
+      pos.setXYZ(i, q[0], q[1], q[2]);
+    }
+    for (const a of ["_ref", "_w", "_off", "_fix"]) geo.deleteAttribute(a);
+    geo.computeVertexNormals();
+    m.geometry = geo;
+    m.frustumCulled = false;
+    const mat = new THREE.MeshStandardMaterial({
+      name: `${kind}:${name}`, map: mecheTexture(name), color: kind === "eyebrows" ? color.clone().multiplyScalar(1.7) : color,
+      roughness: 0.5, side: THREE.DoubleSide, alphaTest: kind === "eyebrows" ? 0.3 : 0.35, alphaToCoverage: true,
+    });
+    m.material = mat;
+    m.castShadow = kind === "hair";
+    m.userData.meche = kind;
   }
 }
 
@@ -142,6 +246,8 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
     m.morphTargetInfluences = undefined;
     m.morphTargetDictionary = undefined;
   });
+  // ── Les mèches (cheveux et sourcils MakeHuman) : recalées sur le corps réglé, teintes à la couleur choisie ──
+  meches(scene, body as THREE.SkinnedMesh | null, it, forme);
   const restPos: Record<string, THREE.Vector3> = {}, restLocal: Record<string, THREE.Vector3> = {};
   const nameOf = new Map<THREE.Object3D, string>();
   for (const n of Object.keys(BONES)) { restPos[n] = v3(BONES[n]); nameOf.set(bones[n], n); }
@@ -386,7 +492,7 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
           let k = ids.get(v);
           if (k === undefined) {
             k = P3.length / 3; ids.set(v, k);
-            const l = Math.hypot(v.n[0], v.n[1], v.n[2]) || 1, o = thick * mask(v) - (bs === "troisjours" ? 0.03 : 0.12);
+            const l = Math.hypot(v.n[0], v.n[1], v.n[2]) || 1, o = thick * mask(v) * (bs === "troisjours" ? 1 : 0.4) - (bs === "troisjours" ? 0.03 : 0.12);
             for (let d = 0; d < 3; d++) { P3.push(v.p[d] + (v.n[d] / l) * o); N3.push(v.n[d] / l); }
             J4.push(...v.j); W4.push(...v.w);
           }
@@ -400,10 +506,38 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
           g2.setAttribute("skinWeight", new THREE.Float32BufferAttribute(W4, 4));
           g2.setAttribute("normal", new THREE.Float32BufferAttribute(N3, 3));
           g2.setIndex(tri);
-          const m = new THREE.SkinnedMesh(g2, mats.beard);
+          // Sous les poils, la barbe pleine est plus sombre : l'ombre entre les brins.
+          const under = bs === "troisjours" ? mats.beard : (mats.beard as THREE.MeshStandardMaterial).clone();
+          if (under !== mats.beard) (under as THREE.MeshStandardMaterial).color.multiplyScalar(0.55);
+          const m = new THREE.SkinnedMesh(g2, under);
           m.bind(sm.skeleton, sm.bindMatrix);
           m.frustumCulled = false;
           sm.parent!.add(m);
+          // Les poils : des couches successives (« coquilles ») au-dessus de la barbe, texturées de brins verticaux.
+          // Plus on s'éloigne de la peau, moins il reste de brins : la barbe a un volume et un contour en mèches.
+          if (bs !== "troisjours") {
+            const layers = 7, base = liftDark((mats.beard as THREE.MeshStandardMaterial).color ?? new THREE.Color("#3a2a1a"));
+            const uv: number[] = [], outer: number[] = [];
+            for (const [v] of [...ids.entries()].sort((a, b) => a[1] - b[1])) {
+              const a = Math.atan2(v.p[0], -(v.p[2] - cz));
+              uv.push(a * 9, v.p[1] * 0.3);
+              const l = Math.hypot(v.n[0], v.n[1], v.n[2]) || 1;
+              outer.push(...v.n.map((d) => (d / l) * thick * mask(v) * 0.9));
+            }
+            for (let k = 1; k <= layers; k++) {
+              const t = k / layers, g3 = g2.clone();
+              const pa = g3.getAttribute("position") as THREE.BufferAttribute;
+              // Les brins tombent un peu en s'éloignant de la peau.
+              for (let i = 0; i < pa.count; i++) pa.setXYZ(i, pa.getX(i) + outer[i * 3] * t, pa.getY(i) + outer[i * 3 + 1] * t - 0.25 * t * t * thick, pa.getZ(i) + outer[i * 3 + 2] * t);
+              g3.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+              const mat = new THREE.MeshStandardMaterial({ color: base.clone().multiplyScalar(0.85 + 0.35 * t), map: strandTexture(), roughness: 0.8, alphaTest: 0.18 + 0.62 * t, side: THREE.DoubleSide });
+              const sh = new THREE.SkinnedMesh(g3, mat);
+              sh.bind(sm.skeleton, sm.bindMatrix);
+              sh.frustumCulled = false;
+              sh.userData.poils = k;
+              sm.parent!.add(sh);
+            }
+          }
         }
       }
     }

@@ -178,6 +178,13 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
     });
     c.mesh = buildMeshRig(g, it, { skin, shirt: body.mats.shirt, sleeveUpper: body.sleeves.upper, sleeveFore: body.sleeves.fore, pants: body.mats.pants, shoe: body.mats.shoe, sole: body.mats.sole, pantStyle: body.mats.pantStyle, collar, bands, glove, mitaine, beard, skirt }, BODY_Z, forme);
     inner.add(c.mesh.scene);
+    // Coiffure et sourcils en mèches : les formes sculptées correspondantes s'effacent.
+    let hair = false, brows = false;
+    c.mesh.scene.traverse((o) => { if (o.userData.meche === "hair") hair = true; if (o.userData.meche === "eyebrows") brows = true; });
+    root.traverse((o) => {
+      if (hair && (o.name === "slot-coupe" || o.name === "slot-coupe-dos")) o.visible = false;
+      if (brows && o.userData.sourcil) o.visible = false;
+    });
     for (const a of arms) a.shoulder.copy(restBone(a.elbowOut < 0 ? "upperarm.L" : "upperarm.R", BODY_Z));
   };
   if (persoReady()) upgrade();

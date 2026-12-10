@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 4.36.0 (2026-12-09)
+
+- **Cheveux en mèches** : les coupes courte, raie, dégradé, en brosse, longue, ondulée, queue de cheval, queue haute et afro sont faites de vraies mèches texturées (coiffures MakeHuman), à la couleur choisie en boutique. Elles se recalent sur la tête réglée dans l'éditeur (largeur, hauteur, forme). Les autres coupes gardent leur forme sculptée.
+- **Sourcils poil à poil**, qui suivent les curseurs de hauteur et d'angle.
+- **Barbes en brins** : au-dessus de la barbe taillée dans le visage, des couches de brins de plus en plus clairsemées lui donnent du volume et un contour en poils.
+
 ## 4.35.0 (2026-12-09)
 
 - **Éditeur de personnage** (`/personnage`) : à la création du profil, on règle son personnage de la tête aux pieds avec des curseurs, sans jamais parler de genre. Visage (largeur, hauteur et forme de la tête, mâchoire, menton, yeux, sourcils, nez, bouche, lèvres, oreilles, cou), corps (silhouette « en sablier » à « en V », corpulence, musculature, taille, carrure, épaules, torse, pectoraux, poitrine, tour de taille, hanches, jambes, pieds) et style (teinte de peau, coupe, couleur des cheveux et des yeux). Chacun féminise ou masculinise son personnage à son gré. Boutons « Au hasard » et « Tout au milieu », double-clic pour remettre un curseur au centre. L'éditeur se rouvre à tout moment depuis le profil ou la boutique.

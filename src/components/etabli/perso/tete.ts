@@ -155,7 +155,9 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       pos.setXYZ(i, v.x, v.y, v.z);
     }
     g.computeVertexNormals();
-    exprG.add(new THREE.Mesh(g, hairM));
+    const brow = new THREE.Mesh(g, hairM);
+    brow.userData.sourcil = true;
+    exprG.add(brow);
   }
   /**
    * Les lèvres : deux bourrelets qui suivent le visage. smile > 0 relève les coins, open écarte les lèvres,
