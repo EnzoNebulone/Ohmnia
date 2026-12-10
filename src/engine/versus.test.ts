@@ -30,7 +30,7 @@ describe("mode versus", () => {
       for (const p of s.solution.parts) expect(["wire", "resistor", "led"]).toContain(p.kind);
       expect(s.solution.parts.some((p) => p.role)).toBe(false);
     }
-    expect(trayOf(base).extras).toBeUndefined();
+    expect(trayOf(base).extras).toEqual(["inter"]);
   });
   it("le sujet est reproductible par sa graine", () => {
     expect(JSON.stringify(genererSujet(tout, 7))).toBe(JSON.stringify(genererSujet(tout, 7)));
@@ -83,5 +83,27 @@ describe("versus : familles", () => {
       expect(s.famille).toBe("alarme");
       expect(gradeChallenge(s.challenge, boardRig(s.solution)).filter((c) => !c.ok)).toEqual([]);
     }
+  });
+  it("les familles de la v4.45 : chaque composant des niveaux 1 et 2 a son sujet", () => {
+    const n2 = new Set([...tout, "inverseur", "lampe", "moteur", "bc547", "bc557", "bd139"]);
+    for (const f of ["baie", "regulee", "crepuscule", "ventilation"] as const) {
+      expect(famillesOf(n2, 0.8), f).toContain(f);
+      const vus = new Set<string>();
+      for (let seed = 1; seed <= 24; seed++) {
+        const s = genererSujet(n2, seed, { famille: f, diff: (seed % 5) / 4 })!;
+        expect(s?.famille, `${f} ${seed}`).toBe(f);
+        expect(gradeChallenge(s.challenge, boardRig(s.solution)).filter((c) => !c.ok).map((c) => c.text), `${f} ${seed}`).toEqual([]);
+        for (const p of s.solution.parts) vus.add(p.role ?? p.model ?? p.kind);
+        vus.add(s.challenge.title);
+      }
+      if (f === "baie") for (const k of ["inverseur", "inter", "lampe", "moteur"]) expect(vus, k).toContain(k);
+      if (f === "crepuscule") for (const k of ["bc547", "bc557", "ldr", "La veilleuse automatique", "Le témoin de jour"]) expect(vus, k).toContain(k);
+      if (f === "ventilation") for (const k of ["bd139", "moteur", "inter"]) expect(vus, k).toContain(k);
+    }
+    // Un BC547 à la place du BD139 grille sous le courant du moteur.
+    const s = genererSujet(n2, 3, "ventilation")!;
+    const bad = { ...s.solution, parts: s.solution.parts.map((p) => (p.model === "bd139" ? { ...p, model: "bc547" as const, a: p.b, b: p.a } : p)) };
+    expect(gradeChallenge(s.challenge, boardRig(bad)).some((c) => !c.ok)).toBe(true);
+    expect(trayOf(n2).transistors).toEqual(["bc547", "bc557", "bd139"]);
   });
 });

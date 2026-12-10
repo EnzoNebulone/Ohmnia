@@ -9,7 +9,7 @@ import { mesTrophees } from "@/lib/mur";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
 import { Stars } from "../niveau1/ui";
-import { BJT_PINS, BJT_TYPE, isBjtModel, Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, relayPins, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
+import { LAMPE, MOTEUR, threeLegs, BJT_PINS, BJT_TYPE, isBjtModel, Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, relayPins, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
 import { formatOhms } from "@/engine/e12";
 import { formatFarads, formatHenries } from "@/engine/schema";
 import { LiveBench, type ScopeProbes } from "@/engine/live";
@@ -75,6 +75,8 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
   const [impact, setImpact] = useState(0);
   const scene = useRef<EtabliScene | null>(null);
   const [board, setBoard] = useState<Board>(() => ({ parts: m.start.map((p) => ({ ...p })), power: false, volts: 9, supply: true, gen: m.gen }));
+  // Le transformateur du banc (redresseurs) : sa carte se gagne en le mettant sous tension.
+  useEffect(() => { if (board.power && m.gen?.label.startsWith("Transfo")) decouvre(["transfo"]); }, [board.power, m.gen, decouvre]);
   const [scopeP, setScopeP] = useState<ScopeProbes>({ tip: null, gnd: null });
   const bench = useRef(new LiveBench());
   const [liveSim, setLiveSim] = useState<BoardState | null>(null);
@@ -242,6 +244,12 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
       setImpact(Date.now());
       setBoard((b) => ({ ...b, parts: b.parts.map((p) => (coils.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
     }
+    const bulbs = board.parts.filter((p) => p.role === "lampe" && !p.dead && sim.parts[p.id]?.burnt);
+    if (bulbs.length) {
+      for (const p of bulbs) incident(`bulb${p.id}`, `L'ampoule ${p.rating ?? LAMPE.volts} V a claqué : ${Math.abs(sim.parts[p.id].voltage).toFixed(1).replace(".", ",")} V à ses bornes. Le filament supporte sa tension nominale, pas 40 % de plus. Retire-la à la pince et limite la tension.`);
+      setImpact(Date.now());
+      setBoard((b) => ({ ...b, parts: b.parts.map((p) => (bulbs.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
+    }
     const fuses = board.parts.filter((p) => p.role === "fusible" && !p.dead && Math.abs(sim.parts[p.id]?.current ?? 0) > (p.rating ?? 0.5));
     if (fuses.length) {
       for (const p of fuses) incident(`fuse-part${p.id}`, `Le fusible de ${fuseName(p.rating ?? 0.5)} a fondu : ${Math.round(Math.abs(sim.parts[p.id].current) * 1000)} mA l'ont traversé. Il a protégé le circuit ; trouve la cause, puis remplace-le (pince, puis un neuf du bac).`);
@@ -345,6 +353,12 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
         setMsg(`Tu tournes le curseur : ${Math.round(ratio * 100)} % de la piste depuis la patte gauche.`);
         return;
       }
+      if (!tool && (touched?.role === "inter" || touched?.role === "inverseur")) {
+        const closed = !touched.closed;
+        setBoard((b) => ({ ...b, parts: b.parts.map((p) => (p.id === id ? { ...p, closed } : p)) }));
+        setMsg(touched.role === "inter" ? (closed ? "Tu pousses la glissière : contact fermé, le courant passe." : "Tu tires la glissière : contact ouvert, plus rien ne passe.") : `Tu bascules l'inverseur : le commun (patte du milieu) rejoint maintenant la patte ${closed ? "droite" : "gauche"}.`);
+        return;
+      }
       if (!tool && touched?.role === "ctn") {
         const hot = (board.temp ?? 25) < 40;
         setBoard((b) => ({ ...b, temp: hot ? 60 : 25 }));
@@ -404,7 +418,7 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
         return;
       }
       if (!pending) { setPending(h); return; }
-      const err = tool.startsWith("tool:transistor") || tool.startsWith("tool:pot") ? canPlaceTransistor(board, pending, h)?.replace("Un transistor", "Un potentiomètre").replace("l'émetteur", "une patte").replace(" (collecteur)", "") ?? null : canPlace(board, pending, h);
+      const err = tool.startsWith("tool:transistor") || tool.startsWith("tool:pot") || tool.startsWith("tool:inverseur") ? canPlaceTransistor(board, pending, h)?.replace("Un transistor", "Un potentiomètre").replace("l'émetteur", "une patte").replace(" (collecteur)", "") ?? null : canPlace(board, pending, h);
       if (err) { setMsg(err); setPending(null); return; }
       const id = `u${++counter.current}`;
       const [, kind, value] = tool.split(":");
@@ -418,6 +432,10 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
         : kind === "pot" ? { id, kind: "resistor", a: pending, b: h, role: "pot", ohms: Number(value), ratio: 0.5 }
         : kind === "ctn" ? { id, kind: "resistor", a: pending, b: h, role: "ctn", ohms: Number(value) }
         : kind === "ldr" ? { id, kind: "resistor", a: pending, b: h, role: "ldr" }
+        : kind === "inter" ? { id, kind: "resistor", a: pending, b: h, role: "inter", closed: false }
+        : kind === "inverseur" ? { id, kind: "resistor", a: pending, b: h, role: "inverseur", closed: false }
+        : kind === "lampe" ? { id, kind: "resistor", a: pending, b: h, role: "lampe", rating: Number(value) || LAMPE.volts, ohms: ((Number(value) || LAMPE.volts) / LAMPE.volts) * LAMPE.ohms }
+        : kind === "moteur" ? { id, kind: "resistor", a: pending, b: h, role: "moteur", ohms: MOTEUR.ohms }
         : kind === "fusible" ? { id, kind: "resistor", a: pending, b: h, role: "fusible", rating: Number(value) }
         : kind === "buzzer" ? { id, kind: "resistor", a: pending, b: h, role: "buzzer" }
         : kind === "ecouteur" ? { id, kind: "resistor", a: pending, b: h, role: "ecouteur", ohms: Number(value) }
@@ -425,7 +443,7 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
           : isBjtModel(value) ? { id, kind: "transistor", a: pending, b: h, bjt: BJT_TYPE[value], model: value }
           : { id, kind: "transistor", a: pending, b: h, bjt: value as "npn" | "pnp" })
         : { id, kind: "led", a: pending, b: h, color: value as LedColor };
-      if (part.kind !== "wire" && part.kind !== "transistor" && part.role !== "pot" && stripOf(part.a) === stripOf(part.b)) setMsg("Attention : les deux pattes sont dans la même bande, le composant est court-circuité.");
+      if (part.kind !== "wire" && !threeLegs(part) && stripOf(part.a) === stripOf(part.b)) setMsg("Attention : les deux pattes sont dans la même bande, le composant est court-circuité.");
       setBoard((b) => ({ ...b, parts: [...b.parts, part] }));
       const carte = carteEtabli(part);
       if (carte) decouvre([carte]);
@@ -566,12 +584,20 @@ const EXTRA_NAMES: Record<string, (v: string) => string> = {
   buzzer: () => "Buzzer actif",
   ecouteur: (v) => `${Number(v) <= 16 ? "Haut-parleur" : "Écouteur"} ${formatOhms(Number(v))}`,
   relais: (v) => `Relais ${v} V`,
+  inter: () => "Interrupteur à glissière",
+  inverseur: () => "Inverseur à glissière",
+  lampe: (v) => `Ampoule ${v || LAMPE.volts} V`,
+  moteur: () => "Moteur 3-6 V",
 };
 const EXTRA_LINES: Record<string, (v: string) => string> = {
   schottky: () => "Schottky en main : clique l'anode, puis la cathode (bague claire). Seuil 0,3 V au lieu de 0,7 V.",
   pot: (v) => `Potentiomètre ${formatOhms(Number(v))} en main : trois pattes sur une même rangée. Clique la patte gauche, puis le trou deux colonnes plus loin ; le curseur tombe au milieu. Posé, clique-le mains libres pour tourner l'axe.`,
   ctn: (v) => `Thermistance ${formatOhms(Number(v))} à 25 °C en main : deux trous, pas de sens. Posée, clique-la mains libres pour la chauffer.`,
   ldr: () => "Photorésistance en main : deux trous, pas de sens. Posée, clique-la mains libres pour la cacher sous ta main.",
+  inter: () => "Interrupteur en main : deux trous, pas de sens. Il arrive ouvert ; posé, clique-le mains libres pour le fermer.",
+  inverseur: () => "Inverseur en main : trois pattes sur une rangée, le commun au milieu. Clique la patte gauche, puis le trou deux colonnes plus loin. Posé, clique-le mains libres pour basculer.",
+  lampe: (v) => `Ampoule ${v || LAMPE.volts} V en main : deux trous, pas de sens. Elle brille pleinement à ${v || LAMPE.volts} V et claque 40 % au-delà.`,
+  moteur: () => "Moteur en main : deux trous. Le sens du courant choisit le sens de rotation ; il démarre vers 1,5 V.",
   fusible: (v) => `Fusible ${fuseName(Number(v))} en main : deux trous, en série dans le fil qu'il protège.`,
   buzzer: () => "Buzzer en main : borne + (patte longue) d'abord, puis la borne −. Il sonne à partir de 3 V.",
   ecouteur: (v) => `${Number(v) <= 16 ? "Haut-parleur" : "Écouteur"} ${formatOhms(Number(v))} en main : deux trous, pas de sens.`,
@@ -582,6 +608,10 @@ function partName(p: Part, hide?: boolean) {
   if (p.kind === "wire") return "Fil";
   if (p.role === "pot") return `Potentiomètre ${formatOhms(p.ohms ?? 0)}`;
   if (p.role === "ctn") return "Thermistance";
+  if (p.role === "inter") return `Interrupteur ${p.closed ? "fermé" : "ouvert"}`;
+  if (p.role === "inverseur") return "Inverseur";
+  if (p.role === "lampe") return `Ampoule ${p.rating ?? LAMPE.volts} V`;
+  if (p.role === "moteur") return "Moteur";
   if (p.role === "ldr") return "Photorésistance";
   if (p.role === "fusible") return `Fusible ${fuseName(p.rating ?? 0.5)}`;
   if (p.role === "buzzer") return "Buzzer";

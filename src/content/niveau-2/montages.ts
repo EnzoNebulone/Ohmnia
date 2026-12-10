@@ -4,7 +4,7 @@
  * le BC547 / BC557 : collecteur, base, émetteur ; le BD139 / BD140 : émetteur, collecteur, base (bjtHoles).
  */
 import type { Board, HoleId, Part } from "@/engine/breadboard";
-import { bjtHoles, midHole, relayPins, stripOf } from "@/engine/breadboard";
+import { bjtHoles, midHole, relayPins, simulate, stripOf } from "@/engine/breadboard";
 import { MONTAGES_AMPLI } from "./fil-rouge";
 import type { Measure, Montage, MontageCtx } from "../niveau-1/montages";
 
@@ -465,6 +465,36 @@ export const MONTAGES_BJT: Montage[] = [
     tray: { resistors: [47, 470, 680, 4700, 6800, 47000], leds: [], caps: [1e-5], transistors: ["bc547"] },
     checks: (c) => ecChecks(c, 0.05),
     xpPerStar: 100,
+  },
+  {
+    id: "a-m-moteur", level: 2, chapitre: 2, difficulty: "moyen",
+    title: "Le ventilateur du radiateur", client: "Ton ampli · refroidissement",
+    brief: "Le radiateur du push-pull a son petit ventilateur. Un transistor le commande depuis un interrupteur : moteur du rail + au collecteur, émetteur au rail −, l'interrupteur et une résistance du rail + vers la base, et une diode de roue libre aux bornes du moteur, cathode côté +. Le moteur tire plus d'un demi-ampère : choisis le transistor qui tient ce courant.",
+    tips: [
+      "Un BC547 supporte 100 mA : le moteur le grillerait. Le BD139 tient 1,5 A ; face imprimée vers toi : émetteur, collecteur, base.",
+      "Pour saturer le BD139, il faut au moins 5 à 10 mA dans sa base. Avec 4,7 kΩ il n'en passe pas 2 mA : il reste à moitié ouvert et chauffe.",
+      "Le moteur est une bobine : à la coupure, sa surtension doit passer dans la diode et non dans le transistor.",
+    ],
+    start: [],
+    tray: { resistors: [100, 470, 4700], leds: [], transistors: ["bc547", "bd139"], diodes: true, extras: ["inter", "moteur"] },
+    checks: (c) => {
+      const q = qs(c).find((x) => x.bjt !== "pnp");
+      const mot = c.board.parts.find((p) => p.role === "moteur");
+      const sw = c.board.parts.find((p) => p.role === "inter");
+      const n = nets(c.board);
+      const spin = (s: typeof c.sim) => !!mot && Math.abs(s.parts[mot.id]?.voltage ?? 0) >= 1.5;
+      const off = sw ? simulate({ ...c.board, power: true, parts: c.board.parts.map((p) => (p.id === sw.id ? { ...p, closed: !p.closed } : p)) }) : null;
+      const vce = q ? Math.abs((c.sim.volts[stripOf(pins(q).c)] ?? 0) - (c.sim.volts[stripOf(pins(q).e)] ?? 0)) : 99;
+      const fly = !!mot && alive(c, "diode").some((d) => !d.zener && linked(c, d, mot.a, mot.b) && n(d.b) === n("T+"));
+      return [
+        { label: "Interrupteur fermé : le ventilateur tourne", ok: c.board.power && !!sw?.closed && spin(c.sim) },
+        { label: "Interrupteur ouvert : il s'arrête", ok: c.board.power && !!sw?.closed && spin(c.sim) && !!off && !spin(off) },
+        { label: "Transistor saturé (moins de 1 V entre collecteur et émetteur)", ok: !!q && c.board.power && spin(c.sim) && vce < 1 },
+        { label: "Diode de roue libre aux bornes du moteur, cathode côté +", ok: fly },
+        { label: "Aucun transistor grillé", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 70,
   },
 ];
 

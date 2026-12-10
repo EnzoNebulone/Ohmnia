@@ -13,6 +13,10 @@ const Q = (id: string, e: string, c: string, bjt: "npn" | "pnp" = "npn"): Part =
 /** Transistor réel du bac de l'ampli : premier trou, second trou, dans l'ordre de son brochage (BC547 : C puis E ; BD139 : E puis B). */
 const QM = (id: string, first: string, second: string, model: NonNullable<Part["model"]>): Part => ({ id, kind: "transistor", a: first, b: second, bjt: model === "bc557" || model === "bd140" ? "pnp" : "npn", model });
 const POT = (id: string, a: string, b: string, ohms: number): Part => ({ id, kind: "resistor", role: "pot", ohms, ratio: 0.5, a, b });
+const SW = (id: string, a: string, b: string, closed = false): Part => ({ id, kind: "resistor", role: "inter", closed, a, b });
+const INV = (id: string, a: string, b: string, closed = false): Part => ({ id, kind: "resistor", role: "inverseur", closed, a, b });
+const LP = (id: string, a: string, b: string, rating: number): Part => ({ id, kind: "resistor", role: "lampe", rating, ohms: (rating / 6) * 60, a, b });
+const MOT = (id: string, a: string, b: string): Part => ({ id, kind: "resistor", role: "moteur", ohms: 15, a, b });
 const FU = (id: string, a: string, b: string, rating: number): Part => ({ id, kind: "resistor", role: "fusible", rating, a, b });
 const F = (id: string, s: string, d: string, fet: "nmos" | "pmos" | "njfet"): Part => ({ id, kind: "transistor", a: s, b: d, fet });
 const U = (id: string, col: number, op: Part["op"] = "lm358"): Part => ({ id, kind: "opamp", a: `e${col}`, b: `f${col}`, op });
@@ -62,6 +66,12 @@ const SOLUTIONS: Record<string, Step[]> = {
   "rc-oscillo": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b8", 10000), C("c", "c8", "T-:9", 100e-6)), scope: ["d8", "T-:20"] }, { power: true, run: 3 }],
   "redresseur-oscillo": [{ parts: add(D("d", "T+:2", "a5"), C("c", "b5", "T-:5", 1000e-6), R("r", "c5", "T-:7", 1000)), scope: ["d5", "T-:20"], power: true, run: 0.5 }],
   "passe-bas-oscillo": [{ parts: add(R("r", "T+:2", "a8", 4700), C("c", "b8", "T-:8", 470e-9)), scope: ["c8", "T-:20"], power: true, run: 0.12 }],
+  // v4.45 · interrupteurs, inverseurs, ampoules, moteur.
+  "torche-etabli": [{ parts: add(W("w1", "T+:2", "a2"), SW("s", "b2", "b4", true), LP("l", "c4", "c8", 9), W("w2", "d8", "T-:8")), power: true, m: ["V", "e4", "e8"] }],
+  "ventilo-etabli": [{ parts: add(INV("i", "a10", "a12"), W("c", "T+:11", "b11"), MOT("m", "c10", "T-:9"), LP("l", "b12", "b16", 9), W("lw", "c16", "T-:16")), power: true },
+    { parts: (ps) => del("lw")(ps).map((p) => (p.id === "i" ? { ...p, closed: true } : p)) }, { m: ["A", "e16", "T-:17"] }, { parts: (ps) => [...ps.map((p) => (p.id === "i" ? { ...p, closed: false } : p)), W("lw", "c16", "T-:16")] }],
+  "va-et-vient-etabli": [{ parts: add(INV("i1", "a2", "a4"), W("p", "T+:3", "b3"), INV("i2", "a14", "a16"), W("n1", "c2", "c14"), W("n2", "c4", "c16"), LP("l", "b15", "T-:20", 9)), power: true }],
+  "a-m-moteur": [{ parts: add(QM("q", "a20", "a22", "bd139"), W("e", "b20", "T-:20"), MOT("m", "T+:21", "b21"), D("d", "c21", "T+:23"), SW("s", "T+:26", "b26", true), R("rb", "c26", "c22", 470)), power: true }],
   // Niveau 2 · transistors bipolaires.
   "b-m-inter": [{ parts: add(Q("q", "a10", "a12"), W("e", "b10", "T-:10"), R("rb", "T+:15", "b11", 4700), W("w1", "T+:2", "a2"), R("rc", "b2", "b7", 470), L("d", "c7", "d12", "rouge")), power: true, m: ["V", "e12", "e10"] }],
   "b-m-beta": [{ power: true, parts: del("wb") }, { m: ["A", "T+:15", "c15"] }, { parts: add(W("wb", "T+:15", "a15")) }, { parts: del("wc") }, { m: ["A", "T+:2", "c2"] }, { parts: add(W("wc", "T+:2", "a2")) }],
