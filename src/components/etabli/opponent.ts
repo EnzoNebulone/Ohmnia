@@ -190,7 +190,7 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
         if (hair && (o.name === "slot-coupe" || o.name === "slot-coupe-dos")) o.visible = false;
         if (brows && o.userData.sourcil) o.visible = false;
         if ((fullBeard || beardM) && o.userData.stache) o.visible = false;
-        if (beardM && o.userData.barbeLongue) o.visible = false;
+        if (beardM && (o.userData.barbeLongue || o.userData.barbeSculptee)) o.visible = false;
         if (o instanceof THREE.Mesh && o.userData.poil && !o.userData.calotte && o.visible) poils.push(o);
       });
       // Les poils sculptés qui restent (mèches en volume, moustaches) reçoivent des brins.

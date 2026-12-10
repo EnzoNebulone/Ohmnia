@@ -98,10 +98,26 @@ export const MECHES: Record<string, string> = {
   longue: "long01", ondulee: "shaggy_green", queue: "ponytail01", "queue-haute": "ponytail01", afro: "afro01",
   carre: "bob_blunt", frange: "bob_curled_under_bangs", "mi-longue": "bob_inverted",
   herisson: "short_messy", mulet: "hair1",
+  chignon: "rehmanpolanski_hair_bun_brown", "chignon-bas": "elvs_braid_bun", boucles: "punkduck_alpha7_curly",
+  iroquoise: "elvs_braided_rows", pics: "culturalibre_hair_13", couettes: "grinsegold_wig_bun_blonde_braids",
+  banane: "elvs_50s_updo", macarons: "elvs_micky_afro", dreads: "culturalibre_hair_01",
+  classique: "culturalibre_hair_02", rebelle: "faydaen_hair_1", bol: "littleright_bobcut_hair", sauvage: "sonntag78_junglebook_hair",
+  "carre-frange": "toigo_blunt_bob_with_bangs", plongeant: "toigo_inverted_bob_with_bangs", bombe: "toigo_curled_under_bob",
+  "frange-droite": "cortu_straight_bangs", vague: "elvs_adrienne_hair", volume: "elvs_daisy_hair",
+  "courte-ondulee": "elvs_grump_hair", "degradee-longue": "elvs_hazel_hair", "carre-boucle": "elvs_inverted_curly_bob",
+  "longue-frange": "elvs_katherine_hair", arriere: "elvs_keylth_hair", retro: "elvs_lara_hair", "mi-ondulee": "elvs_short_daisy_hair",
+  "annees-80": "elvs_that_80s_babe_hair", "carre-ondule": "elvs_wavy_bob", "frange-epaisse": "elvs_witchy_lil_bob",
+  criniere: "culturalibre_hair_17", "carre-long": "culturalibre_hair_18", catogan: "grinsegold_wig_bow_tie",
+  asymetrique: "o4saken_chinesebob01", "boucles-longues": "punkduck_alpha7_curly2",
+  "longue-lisse": "punkduck_alpha7_long",
 };
 /** Les barbes et moustaches en mèches (pack Viking CC0), par style de visage. */
 export const BARBES: Record<string, string[]> = {
   moustache: ["moustacheviking"], "barbe-longue": ["beardviking", "moustacheviking"], viking: ["beardviking", "moustacheviking"],
+  barbe: ["grinsegold_full_beard", "grinsegold_moustache"], collier: ["grinsegold_full_beard"], bouc: ["culturalibre_faun_beard"],
+  mousquetaire: ["culturalibre_faun_beard", "grinsegold_moustache"], crayon: ["grinsegold_moustache"], guidon: ["culturalibre_dal_moustache"],
+  favoris: ["wdg_scruffy_beard"], pointe: ["elvs_scruffy_beard1", "grinsegold_moustache"], rouflaquettes: ["grinsegold_beard_sigmund_wip"],
+  "barbe-guidon": ["grinsegold_full_beard", "culturalibre_dal_moustache"], "hirsute-moustache": ["wdg_scruffy_beard", "moustacheviking"],
 };
 /** Les coiffures livrées sans texture : une matière pleine. */
 const SANS_TEXTURE = new Set<string>();
@@ -523,7 +539,9 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
         }
         return 0;
       };
-      const thick = ({ barbe: 0.9, "barbe-longue": 1.1, viking: 1.1, troisjours: 0.1, collier: 0.7, bouc: 0.8, mousquetaire: 0.8, pointe: 0.8, favoris: 0.6, rouflaquettes: 0.7 } as Record<string, number>)[bs];
+      // Une barbe en mèches se suffit : rien n'est taillé dans la peau dessous (sauf grande barbe et viking).
+      const enMeches = !!BARBES[bs] && bs !== "barbe-longue" && bs !== "viking";
+      const thick = enMeches ? 0 : ({ barbe: 0.9, "barbe-longue": 1.1, viking: 1.1, troisjours: 0.1, collier: 0.7, bouc: 0.8, mousquetaire: 0.8, pointe: 0.8, favoris: 0.6, rouflaquettes: 0.7 } as Record<string, number>)[bs];
       if (thick) {
         const vert = (i: number): BV => ({ p: [pos.getX(i), pos.getY(i), pos.getZ(i)], n: [wn[i * 3], wn[i * 3 + 1], wn[i * 3 + 2]], j: [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)], w: [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)], dom: domOf(i) });
         const mid = (a: BV, b: BV): BV => ({ p: a.p.map((v, d) => (v + b.p[d]) / 2), n: a.n.map((v, d) => (v + b.n[d]) / 2), j: a.j, w: a.w, dom: a.dom });

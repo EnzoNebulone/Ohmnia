@@ -216,8 +216,9 @@ const ASSETS = process.argv[3];
 // Les proxys : coiffures système MakeHuman (hair/<nom>) et packs communautaires CC0 (MH2_Asset_Repository_CCO :
 // community_hair_pack1, RP_Viking_set), cherchés par nom de fichier .mhclo sous ASSETS.
 const WANT = [
-  ["hair", ["short02", "short04", "long01", "ponytail01", "afro01", "bob_blunt", "bob_curled_under_bangs", "bob_inverted", "short_messy", "hair1", "scalpviking", "shaggy_green"]],
-  ["beard", ["moustacheviking", "beardviking"]],
+  ["hair", ["short02", "short04", "long01", "ponytail01", "afro01", "bob_blunt", "bob_curled_under_bangs", "bob_inverted", "short_messy", "hair1", "scalpviking", "shaggy_green",
+    "culturalibre_hair_01", "culturalibre_hair_02", "faydaen_hair_1", "littleright_bobcut_hair", "rehmanpolanski_hair_bun_brown", "sonntag78_junglebook_hair", "toigo_blunt_bob_with_bangs", "toigo_inverted_bob_with_bangs", "toigo_curled_under_bob", "cortu_straight_bangs", "elvs_50s_updo", "elvs_adrienne_hair", "elvs_braid_bun", "elvs_braided_rows", "elvs_daisy_hair", "elvs_grump_hair", "elvs_hazel_hair", "elvs_inverted_curly_bob", "elvs_katherine_hair", "elvs_keylth_hair", "elvs_lara_hair", "elvs_micky_afro", "elvs_short_daisy_hair", "elvs_that_80s_babe_hair", "elvs_wavy_bob", "elvs_witchy_lil_bob", "culturalibre_hair_13", "culturalibre_hair_17", "culturalibre_hair_18", "grinsegold_wig_bow_tie", "grinsegold_wig_bun_blonde_braids", "o4saken_chinesebob01", "punkduck_alpha7_curly", "punkduck_alpha7_curly2", "punkduck_alpha7_long"]],
+  ["beard", ["moustacheviking", "beardviking", "culturalibre_faun_beard", "grinsegold_beard_sigmund_wip", "wdg_scruffy_beard", "culturalibre_dal_moustache", "elvs_scruffy_beard1", "grinsegold_full_beard", "grinsegold_moustache"]],
   ["eyebrows", ["eyebrow001"]],
 ];
 const findMhclo = (() => {

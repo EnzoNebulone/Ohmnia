@@ -78,7 +78,7 @@ for (const [nom, f] of Object.entries(SILHOUETTES)) describe(`personnage : cosm�
         expect(bad.length, `${coupe.id} + ${tete.id} : ${slot} devant les yeux`).toBe(0);
       }
     }
-  }, 60_000);
+  }, 240_000);
 
   it("barbes, oreilles et détails du visage laissent les yeux dégagés", () => {
     for (const slot of ["visage", "oreilles", "marque"] as const) for (const x of itemsOf(slot)) {

@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 4.38.0 (2026-12-10)
+
+- **Plus aucune coupe ni barbe de fantaisie : tout est en mèches.** 52 coupes (dont 26 nouvelles : courte classique, mèche rebelle, coupe au bol, sauvage, carrés frangé, plongeant, bombé, bouclé, ondulé, asymétrique, à frange épaisse, long frangé, frange droite, ondulée sur le côté, mi-longues volumineuse et ondulée, courte ondulée, longue dégradée, longue à frange, coiffée en arrière, rétro tressée, années 80, crinière, catogan, boucles longues, longue lisse) et 16 barbes, toutes à la couleur choisie.
+- Les anciennes coupes de fantaisie deviennent de vraies coiffures du même esprit (chignon, chignon tressé, bouclée, tresses plaquées, en pointes, chignon et nattes, banane rétro, macarons afro, longue effilée) ; les barbes sculptées deviennent des barbes en mèches (bouc, barbe courte, collier, mousquetaire, moustache fine, guidon, barbe hirsute, pointue, taillée), plus « Barbe et guidon » et « Barbe hirsute et moustache ». Les achats déjà faits sont conservés.
+- Textures des mèches en 512 px et modèles trop lourds écartés : chaque coiffure reste un petit fichier chargé à la demande.
+- Crédits : packs CC0 et CC-BY de la communauté MakeHuman, auteurs cités dans `public/models/CREDITS.md`.
+
 ## 4.37.0 (2026-12-10)
 
 - **Toutes les coupes possibles passent en mèches** : 17 coupes sur 26 sont faites de vraies mèches texturées (coiffures MakeHuman et packs communautaires CC0), à la couleur choisie : courte, raie, dégradé, en brosse, longue, longue ondulée (mèches en bataille), queue de cheval, queue haute, afro, carré, frange, mi-longue, hérisson, mulet et tresse (crête tressée et longue natte). Les coupes de fantaisie sans équivalent libre (chignons, couettes, macarons, banane, bouclée, iroquoise, électrisée, dreadlocks) et le crâne rasé gardent leur forme sculptée.
