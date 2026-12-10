@@ -122,8 +122,8 @@ export function buildPoste(setupIds: Partial<Setup> | undefined): { root: THREE.
   const wood = new THREE.Mesh(new THREE.BoxGeometry(150, 2, 90), tableMaterial(s.table));
   wood.position.y = -2.6;
   wood.receiveShadow = true;
-  const mat = new THREE.Mesh(new THREE.BoxGeometry(84 + 2 * DX, 0.3, 46), tapisMaterial(s.tapis));
-  mat.position.set(0, -1.45, 4);
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(84 + 2 * DX, 0.3, 56), tapisMaterial(s.tapis));
+  mat.position.set(0, -1.45, 9);
   mat.receiveShadow = true;
   root.add(wood, mat, boardVisual(s.plaque));
   // Pieds de la table.

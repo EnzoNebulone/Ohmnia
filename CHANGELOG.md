@@ -8,6 +8,17 @@
 - **Un boss par section** : les 6 boss existants sont rangés dans leur nouvelle section, et 4 nouveaux arrivent (l'Écho, la Pente, le Cadran, le Frein), chacun avec son quiz, son schéma et son montage 3D.
 - Missions et montages du niveau 3 rangés dans leur nouvelle section.
 - Progression reprise : quiz réussis et boss battus suivent leur nouvelle section (COURS_V 46). Les anciennes fiches lues du niveau 3 ne comptent plus, puisque le cours est neuf.
+## 4.46.0 (2026-12-10)
+
+- **Versus : les 6 derniers composants entrent en jeu** (condensateur, bobine, GBF, oscilloscope, écouteur, haut-parleur 8 Ω), avec 5 nouvelles familles de sujets ouvertes par les cartes de la collection : écoute filtrée (filtre RC passe-bas ou passe-haut devant l'écouteur, le GBF joue deux sons à la fois), accord d'une station (bobine et condensateur en parallèle), liaison du haut-parleur (condensateur qui bloque le continu d'un ampli ; à l'envers, il claque), voyant sur transformateur (redresser et lisser pour une LED qui ne scintille pas), minuterie de couloir (la LED reste allumée quelques secondes après l'ouverture de l'interrupteur).
+- **Correction dans le temps** : la fiche fait tourner le montage pas à pas et mesure ce qu'une correction à l'arrêt ne voit pas : tension crête à crête aux bornes de l'écouteur, du haut-parleur ou de la bobine à une fréquence donnée, courant continu, courant minimal sur une période, durée d'allumage. Les seuils viennent du corrigé, avec de la marge : toute façon juste de câbler passe.
+- Quand la carte Oscilloscope est débloquée, il faut aussi montrer le signal à l'écran (sonde et pince aux bornes de la pièce). En versus, l'oscilloscope est posé devant, à droite du bac, pour ne plus être caché par l'adversaire.
+- **Registre de gabarits** : chaque famille de sujets est un objet (nom, prime, poids selon les cartes et le rang, tirage). En ajouter une, c'est écrire son tirage et l'inscrire dans `engine/gabarits/index.ts` ; les tests essaient automatiquement chaque gabarit inscrit, du Cuivre à la Légende.
+- Les sujets « signaux » ont leur propre bac (condensateurs de 22 nF à 1000 µF, bobines de 1, 10 et 100 mH, écouteurs 2 kΩ et 32 Ω, haut-parleur 8 Ω). Pas d'épreuve de mesure au multimètre sur ces sujets ; le dépannage marche.
+- **Les 29 cartes des niveaux 1 et 2 servent toutes en versus.** Les 3 dernières arrivent : le BD140 (la ventilation commandée côté + par un PNP de puissance), le potentiomètre (variateur de veilleuse : la fiche essaie les deux butées, à fond la LED ne doit pas griller), la diode Schottky (boîtier protégé contre la pile branchée à l'envers : sans elle, l'électrolytique de découplage claque).
+- **Bac de l'établi lisible même plein** : au-delà de 10 sortes de pièces, elles se rangent en rangées sur toute la largeur, avec un pas fixe ; plus aucune étiquette ne se chevauche, même avec toutes les cartes débloquées. Le tapis est agrandi vers l'avant pour porter tout le bac.
+- Mode test : `/versus?famille=accord` force la famille du sujet.
+
 ## 4.45.0 (2026-12-10)
 
 - **Tous les composants des niveaux 1 et 2 sur l'établi 3D** : interrupteur et inverseur à glissière (on les bascule mains libres), ampoule 6 V ou 9 V (elle brille selon la tension et claque 40 % au-delà), petit moteur dont l'hélice tourne dans le sens du courant. Le générateur « Transfo » des redresseurs est maintenant dessiné en vrai transformateur, et sa carte se gagne en le mettant sous tension.
