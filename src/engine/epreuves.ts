@@ -70,7 +70,8 @@ export function depannage(s: Sujet, r: Rand, d: number): Sujet | null {
 
 /** Le montage est posé ; on demande 2 à 4 relevés tirés parmi tensions, courants et résistances. */
 export function mesure(s: Sujet, r: Rand, d: number): Sujet | null {
-  if (s.solution.parts.some((p) => p.kind === "relay")) return null;
+  // Relais, et montages jugés dans le temps (générateur, condensateurs) : pas de relevé à l'arrêt.
+  if (s.solution.parts.some((p) => p.kind === "relay") || s.challenge.dyn || s.gen) return null;
   const board: Board = { ...s.solution, power: true, volts: 9 };
   const sim = simulate(board);
   const branche = (rp: Part) => s.solution.parts.find((p) => p.kind === "led" && (stripOf(p.a) === stripOf(rp.b) || stripOf(p.a) === stripOf(rp.a)));

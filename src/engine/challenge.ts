@@ -7,6 +7,7 @@
 import { LEDS, type LedColor } from "./leds";
 import { BUZZER_MIN_V } from "./passifs";
 import { nodesOf, simulate as simSheet, type SKind, type Sheet } from "./schema";
+import { CIBLE_NOM, fmtDyn, mesurer, type Dyn } from "./dynamique";
 import { MOTEUR, opPins, relayPins, simulate as simBoard, stripOf, type Board, type Part } from "./breadboard";
 
 /** Une situation du client : la thermistance à 25 ou 60 °C, la photorésistance à la lumière ou dans le noir. */
@@ -21,12 +22,15 @@ export const envName = (e: Env, uses: { temp: boolean; lux: boolean; volts: bool
 export type OutKey = `led:${LedColor}` | "buzzer" | "lampe" | "moteur";
 
 /** Ce que doivent contenir le schéma et la plaque, au minimum : pour imposer une technologie (AOP, MOSFET…). */
-export type Need = "npn" | "pnp" | "nmos" | "pmos" | "aop" | "relais" | "ctn" | "ldr" | "fusible" | "zener" | "inter" | "inverseur";
+export type Need = "npn" | "pnp" | "nmos" | "pmos" | "aop" | "relais" | "ctn" | "ldr" | "fusible" | "zener" | "inter" | "inverseur"
+  | "condensateur" | "bobine" | "ecouteur" | "hp";
+export type { Dyn, DynCible } from "./dynamique";
 export const NEED_NAMES: Record<Need, [string, string]> = {
   npn: ["transistor NPN", "transistors NPN"], pnp: ["transistor PNP", "transistors PNP"], nmos: ["MOSFET canal N", "MOSFET canal N"],
   pmos: ["MOSFET canal P", "MOSFET canal P"], aop: ["AOP", "AOP"], relais: ["relais", "relais"], ctn: ["thermistance CTN", "thermistances CTN"],
   ldr: ["photorésistance", "photorésistances"], fusible: ["fusible", "fusibles"], zener: ["diode zener", "diodes zener"],
   inter: ["interrupteur", "interrupteurs"], inverseur: ["inverseur", "inverseurs"],
+  condensateur: ["condensateur", "condensateurs"], bobine: ["bobine", "bobines"], ecouteur: ["écouteur", "écouteurs"], hp: ["haut-parleur", "haut-parleurs"],
 };
 
 export interface Challenge {
@@ -63,6 +67,8 @@ export interface Challenge {
   needs?: Partial<Record<Need, number>>;
   /** Chaque AOP posé doit basculer d'une situation à l'autre (il sert vraiment de comparateur). */
   aopSwitches?: boolean;
+  /** Exigences « dans le temps » (v4.46) : signaux, filtres, temporisations ; la plaque tourne pas à pas. */
+  dyn?: Dyn[];
   /** Ordre de grandeur, pour annoncer la taille du montage. */
   size: { parts: number; wires: number };
   tips: string[];
@@ -94,6 +100,8 @@ export interface Rig {
   bareCoils: (envs: Env[]) => string[];
   fuses: number;
   name: (id: string) => string;
+  /** Mesure dans le temps (plaque de l'établi seulement). */
+  dyn?: (d: Dyn) => { values: number[] } | { why: string };
 }
 
 export interface CCheck { ok: boolean; text: string; hard: boolean }
@@ -205,6 +213,15 @@ export function gradeChallenge(ch: Challenge, rig: Rig): CCheck[] {
     const idle = ids.filter((id) => keys.filter((k) => k.split(":")[0] === id).every((k) => swing(k) < 2));
     out.push({ ok: !!ids.length && !idle.length, hard: true, text: !ids.length ? "Aucun AOP en service." : idle.length ? `${idle.map(rig.name).join(", ")} ne bascule jamais : sa sortie reste la même dans toutes les situations.` : "Chaque AOP bascule d'une situation à l'autre : ce sont eux qui décident." });
   }
+  for (const d of ch.dyn ?? []) {
+    const r = rig.dyn ? rig.dyn(d) : { why: "mesure impossible sur un schéma" };
+    if ("why" in r) { out.push({ ok: false, hard: true, text: `${d.texte} : ${r.why}.` }); continue; }
+    // La pire des pièces visées fait foi.
+    const bad = r.values.find((v) => v < d.plage[0] || v > d.plage[1]);
+    const v = bad ?? (d.plage[0] > 0 ? Math.min(...r.values) : Math.max(...r.values));
+    const qui = r.values.length > 1 ? ` (${CIBLE_NOM[d.cible][1]} : la moins bonne)` : "";
+    out.push({ ok: works && bad === undefined, hard: true, text: `${d.texte}${qui} : ${fmtDyn(v, d.mesure)}.` });
+  }
   const warm = [...new Set(obs.flatMap((x) => x.o.hot))];
   out.push({ ok: !warm.length, hard: false, text: warm.length ? `${warm.map(rig.name).join(", ")} chauffe au-delà de sa puissance.` : "Rien ne chauffe trop." });
   return out;
@@ -218,7 +235,7 @@ export function starsOf(checks: CCheck[]): 0 | 1 | 2 {
 
 // ——— Le schéma de l'éditeur ———
 
-const SHEET_NEED: Record<Need, SKind> = { npn: "npn", pnp: "pnp", nmos: "nmos", pmos: "pmos", aop: "aop", relais: "relais", ctn: "ctn", ldr: "ldr", fusible: "fusible", zener: "zener", inter: "inter", inverseur: "inverseur" };
+const SHEET_NEED: Record<Need, SKind> = { npn: "npn", pnp: "pnp", nmos: "nmos", pmos: "pmos", aop: "aop", relais: "relais", ctn: "ctn", ldr: "ldr", fusible: "fusible", zener: "zener", inter: "inter", inverseur: "inverseur", condensateur: "condensateur", bobine: "bobine", ecouteur: "ecouteur", hp: "ecouteur" };
 
 export function sheetRig(sheet: Sheet, volts: number, labels: Record<string, string>): Rig {
   const node = nodesOf(sheet);
@@ -268,6 +285,10 @@ const isNeed = (p: Part, n: Need) => {
     case "relais": return p.kind === "relay";
     case "ctn": case "ldr": case "fusible": case "inter": case "inverseur": return p.role === n;
     case "zener": return p.kind === "diode" && !!p.zener;
+    case "condensateur": return p.kind === "capacitor";
+    case "bobine": return p.kind === "inductor";
+    case "ecouteur": return p.role === "ecouteur" && (p.ohms ?? 32) > 16;
+    case "hp": return p.role === "ecouteur" && (p.ohms ?? 32) <= 16;
   }
 };
 
@@ -276,6 +297,10 @@ export function boardPartName(p: Part): string {
   const where = ` en ${p.a}`;
   if (p.kind === "led") return `LED ${LEDS[p.color ?? "rouge"].name.toLowerCase()}${where}`;
   if (p.role === "buzzer") return `Le buzzer${where}`;
+  if (p.role === "ecouteur") return `${(p.ohms ?? 32) <= 16 ? "Le haut-parleur" : "L'écouteur"}${where}`;
+  if (p.kind === "capacitor") return `Le condensateur${where}`;
+  if (p.kind === "inductor") return `La bobine${where}`;
+  if (p.kind === "diode") return `La diode${where}`;
   if (p.role === "fusible") return `Le fusible${where}`;
   if (p.role === "lampe") return `L'ampoule${where}`;
   if (p.role === "moteur") return `Le moteur${where}`;
@@ -324,5 +349,6 @@ export function boardRig(board: Board): Rig {
       return !diodes.some((d) => envs.every((e) => Math.abs(run(e).parts[d.id]?.current ?? 0) < 0.001));
     }).map((k) => k.id),
     name: (id) => { const p = board.parts.find((x) => x.id === id); return p ? boardPartName(p) : id; },
+    dyn: (d) => mesurer({ ...board, parts: alive }, d),
   };
 }

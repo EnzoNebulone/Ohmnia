@@ -15,7 +15,8 @@ import { boardChecks } from "@/content/challenges";
 import { simulate } from "@/engine/breadboard";
 import { FAMILLES, botBoard, botPlan, botProgress, canPlay, genererBot, primeOf, signature, VS_MIN, type Bot, type Epreuve, type Step, type Sujet } from "@/engine/versus";
 import { EPREUVES, genererMatch, tacheFaite } from "@/engine/epreuves";
-import type { Check, MontageCtx } from "@/content/niveau-1/montages";
+import { nets, type Check, type MontageCtx } from "@/content/niveau-1/montages";
+import { ciblesOf } from "@/engine/dynamique";
 import { crediter, fmtCr } from "@/lib/credits";
 import { addXpTo, dayKey } from "@/lib/progress";
 import { carteNom } from "@/lib/collection";
@@ -114,9 +115,13 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
   const { progress, update, toast } = useProgress();
   const bot = useMemo(() => genererBot(seed, points), [seed, points]);
   const diff = Math.min(1, difficulte(points));
-  // Mode test : « ?epreuve=depannage » force l'épreuve, pour tout essayer.
-  const force = useMemo(() => { if (!progress.sandbox || typeof window === "undefined") return undefined; const e = new URLSearchParams(window.location.search).get("epreuve"); return e && e in EPREUVES ? (e as Epreuve) : undefined; }, [progress.sandbox]);
-  const sujet = useMemo(() => genererMatch(unlocked, seed, { diff, avoid: vus, epreuve: force }), [unlocked, seed, diff, vus, force]);
+  // Mode test : « ?epreuve=depannage » force l'épreuve et « ?famille=accord » le gabarit, pour tout essayer.
+  const force = useMemo(() => {
+    if (!progress.sandbox || typeof window === "undefined") return {};
+    const q = new URLSearchParams(window.location.search), e = q.get("epreuve"), f = q.get("famille");
+    return { epreuve: e && e in EPREUVES ? (e as Epreuve) : undefined, famille: f && f in FAMILLES ? f : undefined };
+  }, [progress.sandbox]);
+  const sujet = useMemo(() => genererMatch(unlocked, seed, { diff, avoid: vus, ...force }), [unlocked, seed, diff, vus, force]);
   const plan = useMemo<Step[]>(() => (sujet ? botPlan(sujet, bot, seed) : []), [sujet, bot, seed]);
   const enjeu = enjeuOf(points, serie);
   const moi = rangOf(points), lui = rangOf(bot.points);
@@ -211,7 +216,7 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
     id: `vs-${seed}`, level: 1, difficulty: "difficile", title: sujet.challenge.title, client: sujet.challenge.client,
     brief: `${sujet.challenge.story} Cahier des charges : ${sujet.challenge.specs.join(" ")}`,
     tips: sujet.challenge.tips, start: sujet.start ?? [], tray: sujet.tray,
-    checks: checksOf(sujet), xpPerStar: 1,
+    checks: checksOf(sujet), xpPerStar: 1, gen: sujet.gen, scope: !!sujet.scope,
   }), [sujet, seed]);
 
   if (!sujet || !montage) {
@@ -367,6 +372,19 @@ function checksOf(s: Sujet): (c: MontageCtx) => Check[] {
     return (c) => {
       const n = c.board.parts.filter((p) => p.kind !== "wire").length;
       return [...boardChecks(s.challenge, c.board), { label: `Au plus ${s.maxParts} composants (${n} sur la plaque)`, ok: n <= s.maxParts! }];
+    };
+  }
+  if (s.scope) {
+    // L'oscilloscope : sonde et pince de masse aux deux bornes de la pièce visée, et un signal à l'écran.
+    const { sur, texte } = s.scope;
+    return (c) => {
+      const net = nets(c.board);
+      const sc = c.scope;
+      const branche = !!sc?.tip && !!sc.gnd && ciblesOf(c.board, sur).some((p) => {
+        const ends = [net(p.a), net(p.b)];
+        return ends[0] !== ends[1] && ends.includes(net(sc.tip!)) && ends.includes(net(sc.gnd!)) && net(sc.tip!) !== net(sc.gnd!);
+      });
+      return [...boardChecks(s.challenge, c.board), { label: texte, ok: c.board.power && branche && (sc?.stats?.pp ?? 0) > 0.02 }];
     };
   }
   return (c) => boardChecks(s.challenge, c.board);

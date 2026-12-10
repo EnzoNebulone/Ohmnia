@@ -1306,12 +1306,17 @@ export class EtabliScene {
     return t;
   }
 
+  /** Derrière la plaque, à droite ; en versus, cet endroit est caché par l'incrustation de l'adversaire : il passe devant, à droite du bac. */
+  private placeScope(g: THREE.Object3D) {
+    if (this.opp) { g.position.set(22 + DX, FRONT_Y + 2.1, 20); g.rotation.set(-0.6, -0.3, 0, "YXZ"); }
+    else { g.position.set(17, FRONT_Y, -17.5); g.rotation.set(0, -0.35, 0); }
+  }
+
   /** L'oscilloscope : boîtier incliné, écran vivant, sonde jaune et pince de masse. */
   private buildScope() {
     const g = new THREE.Group();
     g.name = "scope";
-    g.position.set(17, FRONT_Y, -17.5);
-    g.rotation.y = -0.35;
+    this.placeScope(g);
     const body = new THREE.Mesh(new THREE.BoxGeometry(16, 8.5, 7), new THREE.MeshStandardMaterial({ color: 0x2b2d33, roughness: 0.55 }));
     body.position.set(0, 4.25, 0);
     body.castShadow = true;
@@ -1894,6 +1899,7 @@ export class EtabliScene {
       this.opp = { root, parts, char, key: "", input: o };
       this.oppCam.position.set(0, 40, OPP_Z + 84);
       this.oppCam.lookAt(0, 22, OPP_Z - 30);
+      if (this.scopeGroup) this.placeScope(this.scopeGroup);
       this.view(this.current);
     }
     this.opp.input = o;

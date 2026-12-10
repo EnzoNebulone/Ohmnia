@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { botBoard, botPlan, canPlay, famillesOf, genererBot, genererSujet, primeOf, signature, trayOf } from "./versus";
 import { ITEM } from "@/content/boutique";
 import { boardRig, gradeChallenge } from "./challenge";
+import { GABARITS } from "./gabarits";
+import type { Board, Part } from "./breadboard";
 
 const base = new Set(["pile", "resistance", "led", "inter"]);
 const tout = new Set([...base, "diode", "zener", "fusible", "buzzer", "ctn", "relais", "pot", "ldr"]);
@@ -107,3 +109,69 @@ describe("versus : familles", () => {
     expect(trayOf(n2).transistors).toEqual(["bc547", "bc557", "bd139"]);
   });
 });
+
+describe("versus : gabarits et signaux (v4.46)", () => {
+  const signaux = new Set([...tout, "condensateur", "bobine", "gbf", "oscillo", "ecouteur", "hp8"]);
+  const tous = new Set([...signaux, "inverseur", "lampe", "moteur", "bc547", "bc557", "bd139"]);
+  const fails = (s: { challenge: Parameters<typeof gradeChallenge>[0] }, b: Board) => gradeChallenge(s.challenge, boardRig(b)).filter((c) => !c.ok).map((c) => c.text);
+  const sans = (b: Board, f: (p: Part) => boolean) => ({ ...b, parts: b.parts.filter((p) => !f(p)) });
+
+  it("chaque gabarit inscrit se tire et son corrigé passe, du Cuivre à la Légende", () => {
+    for (const g of GABARITS) {
+      expect(famillesOf(tous, 0.8), g.famille).toContain(g.famille);
+      const vus = new Set<string>();
+      for (let seed = 1; seed <= 8; seed++) for (const diff of [0, 0.5, 1].filter((d) => g.poids(tous, d) > 0)) {
+        const s = genererSujet(tous, seed * 31, { famille: g.famille, diff })!;
+        expect(s?.famille, `${g.famille} ${seed} ${diff}`).toBe(g.famille);
+        expect(fails(s, s.solution), `${g.famille} ${seed} ${diff}`).toEqual([]);
+        vus.add(signature(s));
+      }
+      expect(vus.size, `${g.famille} : sujets distincts`).toBeGreaterThan(["ecoute", "accord", "liaison", "lissage", "minuterie"].includes(g.famille) ? 5 : 2);
+    }
+  });
+
+  it("les 6 composants « dans le temps » ont tous leur sujet", () => {
+    const vus = new Set<string>();
+    for (const f of ["ecoute", "accord", "liaison", "lissage", "minuterie"]) for (let seed = 1; seed <= 6; seed++) {
+      const s = genererSujet(signaux, seed, { famille: f, diff: 0.5 })!;
+      for (const p of s.solution.parts) vus.add(p.kind === "resistor" && p.role === "ecouteur" ? ((p.ohms ?? 32) <= 16 ? "hp8" : "ecouteur") : p.kind);
+      if (s.gen?.label.startsWith("GBF") || s.gen?.label.startsWith("Antenne") || s.gen?.label.startsWith("Ampli")) vus.add("gbf");
+      if (s.scope) vus.add("oscillo");
+    }
+    for (const k of ["capacitor", "inductor", "gbf", "oscillo", "ecouteur", "hp8"]) expect(vus, k).toContain(k);
+    expect(trayOf(signaux, true).extras).toEqual(expect.arrayContaining(["ecouteur:2000", "ecouteur:32", "ecouteur:8"]));
+    expect(trayOf(signaux, true).inductors?.length).toBe(3);
+    // Sans les cartes, aucun de ces sujets.
+    expect(famillesOf(tout, 1)).not.toContain("ecoute");
+  });
+
+  it("la correction dans le temps refuse les montages faux", () => {
+    for (let seed = 1; seed <= 4; seed++) {
+      // Écoute et accord : sans le condensateur, plus de filtre.
+      for (const f of ["ecoute", "accord", "lissage", "minuterie"]) {
+        const s = genererSujet(signaux, seed, { famille: f, diff: 0.5 })!;
+        expect(fails(s, sans(s.solution, (p) => p.kind === "capacitor")).length, `${f} sans condensateur`).toBeGreaterThan(0);
+      }
+      const l = genererSujet(signaux, seed, { famille: "liaison", diff: 0.5 })!;
+      const cap = l.solution.parts.find((p) => p.kind === "capacitor")!;
+      // Haut-parleur en direct : le continu passe dans sa bobine.
+      const direct = { ...l.solution, parts: [...sans(l.solution, (p) => p.kind === "capacitor").parts, { id: "w", kind: "wire" as const, a: cap.a, b: cap.b }, { ...cap, a: "j30", b: "j31" }] };
+      expect(fails(l, direct).join(" "), "liaison directe").toMatch(/continu/);
+      // Électrolytique à l'envers : il claque.
+      const envers = { ...l.solution, parts: l.solution.parts.map((p) => (p === cap ? { ...p, a: p.b, b: p.a } : p)) };
+      expect(fails(l, envers).length, "électrolytique à l'envers").toBeGreaterThan(0);
+      // Trop petit condensateur : le son ne passe plus.
+      const petit = { ...l.solution, parts: l.solution.parts.map((p) => (p === cap ? { ...p, farads: 10e-6 } : p)) };
+      expect(fails(l, petit).length, "liaison 10 µF").toBeGreaterThan(0);
+    }
+  });
+
+  it("les sujets « signaux » portent leur générateur et l'oscilloscope quand la carte est là", () => {
+    const s = genererSujet(signaux, 5, "ecoute")!;
+    expect(s.gen?.wave.others?.length).toBe(1);
+    expect(s.scope?.sur).toBe("ecouteur");
+    const sansOscillo = new Set([...signaux].filter((k) => k !== "oscillo"));
+    expect(genererSujet(sansOscillo, 5, "ecoute")!.scope).toBeUndefined();
+  });
+});
+
