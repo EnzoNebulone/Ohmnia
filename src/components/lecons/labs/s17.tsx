@@ -125,11 +125,11 @@ export function LabAM({ but, onGoal }: LabProps) {
   const ok = rc >= 4e-6 && rc <= 30e-6;
   useGoal(but === "detecte" ? etage === "rc" && ok && m <= 1 : false, onGoal);
   return (
-    <LabBox view={<Scope tdiv={2e-4} vdiv={0.5} labels={[etage === "antenne" ? "signal AM" : etage === "diode" ? "après la diode" : "après le RC"]} traces={[{ f: trace, c: "#ffc700" }]} />}>
-      <Toggle items={[["antenne", "Signal reçu"], ["diode", "Après la diode"], ["rc", "Après la diode + RC"]]} value={etage} onPick={setEtage} />
+    <LabBox view={<Scope n={4000} tdiv={2e-4} vdiv={0.5} labels={[etage === "antenne" ? "signal reçu" : etage === "diode" ? "après la diode" : "après le détecteur"]} traces={[{ f: trace, c: "#ffc700" }]} />}>
+      <Toggle items={[["antenne", "Signal reçu"], ["diode", "Après la diode"], ["rc", "Après le détecteur complet"]]} value={etage} onPick={setEtage} />
       <Slider label="Taux de modulation" value={m} onChange={setM} min={0} max={1.2} step={0.01} fmt={(x) => `${Math.round(x * 100)} %`} />
-      <Slider label="Constante R·C du détecteur" value={rc} onChange={setRc} min={0.1e-6} max={1e-3} log unit="s" />
-      <Readouts items={[["Période porteuse (1 MHz)", "1 µs"], ["Période audio max (4,5 kHz)", "222 µs"], ["τ = RC", eng(rc, "s"), ok ? "ok" : rc < 5e-6 ? "bad" : "bad"]]} />
+      <Slider label="τ du détecteur" value={rc} onChange={setRc} min={0.1e-6} max={1e-3} log unit="s" />
+      <Readouts items={[["Période de la porteuse", "1 µs"], ["Période du son le plus aigu", "222 µs"], ["τ = R × C", eng(rc, "s"), ok ? "ok" : rc < 5e-6 ? "bad" : "bad"]]} />
     </LabBox>
   );
 }
@@ -152,17 +152,17 @@ export function LabPoste({ but, onGoal }: LabProps) {
     <LabBox view={
       <div className="lv2">
         <Graph h={160} x={[500e3, 1700e3]} y={[0, 1.05]} xl="fréquence (Hz)" yl="réponse de l'accord"
-          curves={[{ f: lvl, c: "#ffc700", n: 500 }]} points={STATIONS.map((s) => ({ at: [s.f, lvl(s.f)] as [number, number], c: s.nom === "Radio Labo" ? "#4fd685" : "#7fd3ff" }))}
-          marks={STATIONS.map((s) => ({ x: s.f, c: "#2e4a5a" }))} />
+          curves={[{ f: lvl, c: "#ffc700", n: 500 }]} points={STATIONS.map((s) => ({ at: [s.f, lvl(s.f)] as [number, number], c: s.nom === "Radio Labo" ? "#4fd685" : "#f2f2f2" }))}
+          marks={STATIONS.map((s) => ({ x: s.f, c: "#3a3a40" }))} />
         <div className={`poste${capte ? " on" : ""}`}>
           <b>{capte ? `♪ ${capte.nom} · ${eng(capte.f, "Hz")}` : "… souffle …"}</b>
           <span>{`accord sur ${eng(f0, "Hz")}`}</span>
         </div>
       </div>
     }>
-      <Slider label="Condensateur variable CV" value={c} onChange={setC} min={30e-12} max={365e-12} log unit="F" />
-      <Toggle items={[["non", "Mains loin du poste"], ["main", "Main posée près de CV (≈ 25 pF)"], ["couvercle", "Couvercle métallique fermé (≈ 15 pF)"]]} value={cable} onPick={setCable} />
-      <Readouts items={[["L (ta bobine)", "240 µH"], ["C totale", eng(cTot, "F")], ["f0", eng(f0, "Hz"), "acc"]]} />
+      <Slider label="Condensateur variable" value={c} onChange={setC} min={30e-12} max={365e-12} log unit="F" />
+      <Toggle items={[["non", "Mains loin du poste"], ["main", "Main posée près du circuit (≈ 25 pF)"], ["couvercle", "Couvercle métallique fermé (≈ 15 pF)"]]} value={cable} onPick={setCable} />
+      <Readouts items={[["Ta self", "240 µH"], ["Capacité totale", eng(cTot, "F")], ["Résonance f0", eng(f0, "Hz"), "acc"]]} />
     </LabBox>
   );
 }

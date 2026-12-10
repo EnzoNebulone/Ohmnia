@@ -178,9 +178,19 @@ export const LEXIQUE: Terme[] = [
   t("8H", "facteur de qualité (Q)", "Finesse d'une résonance : Q = f0 / largeur de bande.", re("facteurs? de qualité")),
   t("8I", "condensateur variable", "Condensateur à lames tournantes, réglé par le bouton d'accord.", re("condensateurs? variables?")),
   t("8J", "facteur de puissance", "Nombre entre 0 et 1 : part de U × I réellement consommée.", re("facteurs? de puissance")),
+  t("9A", "onde radio", "Ce qu'émet l'antenne d'une station : elle fait naître une petite tension dans l'antenne qui la reçoit.", re("ondes? radio")),
+  t("9A", "porteuse", "Sinusoïde de fréquence élevée propre à une station, qui transporte le son.", re("porteuses?")),
+  t("9B", "modulation d'amplitude (AM)", "L'amplitude de la porteuse varie au rythme du son.", re("modulations?|modulée?s?|moduler|modulent")),
+  t("9B", "taux de modulation", "De combien l'amplitude de la porteuse s'écarte de sa valeur de repos, en pourcentage."),
+  t("9B", "surmodulation", "Taux de modulation au-delà de 100 % : l'enveloppe se replie, le son est déformé.", re("surmodulations?")),
+  t("9C", "bandes latérales", "Fréquences occupées de part et d'autre de la porteuse par une station modulée.", re("bandes? latérales?")),
+  t("9D", "sélectivité", "Capacité d'une radio à isoler une station de ses voisines.", re("sélectivités?")),
+  t("9D", "prise", "Fil soudé à quelques spires d'une bobine, pour s'y brancher sans trop la charger."),
+  t("9E", "haute impédance", "Se dit d'un écouteur ou d'une entrée qui prélève très peu de courant.", re("hautes? impédances?")),
+  t("9F", "blindage", "Boîte métallique reliée à la masse, qui protège un circuit de ce qui l'entoure.", re("blind[\\p{L}]*")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["transistor", "polarisation",
-    "conductance", "siemens", "logarithmique", "tampon", "Norton", "porteuse", "modulation"] as const)
+    "conductance", "siemens", "logarithmique", "tampon", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
 ];
 

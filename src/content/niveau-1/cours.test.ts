@@ -162,13 +162,29 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
       erreurs: { "lecon:8B#3": { n: 1 } as never, "lecon:9A#2": { n: 1 } as never },
     });
     expect(p.coursV).toBe(COURS_V);
-    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["8C", "8D", "8G", "8H", "8I", "9A"]);
-    expect(p.lecons).toEqual({ "8C": 3, "8D": 3, "8G": 2, "8H": 2, "8I": 2, "9A": 1 });
-    expect(Object.keys(p.erreurs ?? {})).toEqual(["lecon:9A#2"]);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["8C", "8D", "8G", "8H", "8I", "9A", "9B", "9C"]);
+    // v4.60 : la section 9 est réécrite à son tour, l'ancienne 9A est reprise par 9A, 9B et 9C.
+    expect(p.lecons).toEqual({ "8C": 3, "8D": 3, "8G": 2, "8H": 2, "8I": 2, "9A": 1, "9B": 1, "9C": 1 });
+    expect(Object.keys(p.erreurs ?? {})).toEqual([]);
     const q = migrate({ ...EMPTY_PROGRESS, coursV: 53, read: [71, 72, 73, 74, 75, 76, 77, 78], quizPassed: [8] });
     expect(q.acquis).toEqual([8]);
     expect(chapterDone(q, 1, 8)).toBe(true);
     expect(FICHES.filter((f) => f.chapitre === 8 && f.plus).map((f) => f.ref)).toEqual(["8J"]);
+  });
+
+  it("v4.60 : la section 9 réécrite reprend la lecture et les étoiles des anciennes leçons", () => {
+    // v4.59 : positions 81 à 83 = anciennes 9A à 9C ; 84 = 10A.
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 54, read: [82, 83, 84], lecons: { "9B": 3, "9C": 2, "10A": 1 },
+      erreurs: { "lecon:9B#3": { n: 1 } as never, "lecon:10A#2": { n: 1 } as never },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["10A", "9D", "9E", "9F", "9G"]);
+    expect(p.lecons).toEqual({ "9D": 3, "9E": 2, "9F": 2, "9G": 2, "10A": 1 });
+    expect(Object.keys(p.erreurs ?? {})).toEqual(["lecon:10A#2"]);
+    const q = migrate({ ...EMPTY_PROGRESS, coursV: 54, read: [81, 82, 83], quizPassed: [9] });
+    expect(q.acquis).toEqual([9]);
+    expect(chapterDone(q, 1, 9)).toBe(true);
   });
 
   it("v4.42 : une progression sur les anciennes leçons est reprise sur les nouvelles", () => {
