@@ -64,7 +64,7 @@ export function LabRedresseur({ but, onGoal }: LabProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, vrms, c, il]);
   const ripple = sim.max - sim.min;
-  useGoal(but === "ex120" ? mode === "pont" && il >= 0.01 && sim.min >= 10 && ripple <= 0.1 : false, onGoal);
+  useGoal(but === "alim-radio" ? mode === "pont" && il >= 0.05 && sim.min >= 9.5 && ripple <= 0.5 : false, onGoal);
   return (
     <LabBox view={
       <Scope tdiv={5e-3} vdiv={vp > 12 ? 5 : 2} labels={["secondaire", "sortie"]}
@@ -77,7 +77,7 @@ export function LabRedresseur({ but, onGoal }: LabProps) {
       <Slider label="Secondaire (efficace)" value={vrms} onChange={setVrms} min={3} max={24} step={0.1} fmt={(x) => `${nf(x, 1)} V`} />
       <Slider label="Condensateur" value={c} onChange={setC} min={10e-6} max={10000e-6} log unit="F" />
       <Slider label="Courant de charge" value={il} onChange={setIl} min={0.001} max={1} log unit="A" />
-      <Readouts items={[["Crête redressée", `${nf(vp - drop, 2)} V`], ["Minimum en charge", `${nf(sim.min, 2)} V`, sim.min >= 10 ? "ok" : undefined], ["Ondulation cc", eng(ripple, "V"), ripple <= 0.1 ? "ok" : "acc"]]} />
+      <Readouts items={[["Crête redressée", `${nf(vp - drop, 2)} V`], ["Minimum en charge", `${nf(sim.min, 2)} V`, sim.min >= 9.5 ? "ok" : undefined], ["Ondulation cc", eng(ripple, "V"), ripple <= 0.5 ? "ok" : "acc"]]} />
     </LabBox>
   );
 }

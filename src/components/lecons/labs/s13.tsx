@@ -121,21 +121,22 @@ export function LabFormes({ but, onGoal }: LabProps) {
   );
 }
 
-/** Une entrée logique 74LVC alimentée en 3,3 V : seuil de décision à 1,5 V. */
+/** Une entrée logique CMOS alimentée en 3,3 V : BAS garanti sous 0,8 V, HAUT garanti au-dessus de 2 V, entre les deux on ne sait pas. */
 export function LabLogique({ but, onGoal }: LabProps) {
-  const [v, setV] = useState(0.4);
+  const [v, setV] = useState(0.3);
   const [seen, setSeen] = useState<Set<string>>(() => new Set());
-  const haut = v > 1.5;
-  const set = (x: number) => { setV(x); setSeen((s) => new Set(s).add(x > 1.5 ? "H" : "L")); };
+  const etat = (x: number) => (x >= 2 ? "H" : x <= 0.8 ? "L" : "?");
+  const e = etat(v);
+  const set = (x: number) => { setV(x); setSeen((s) => new Set(s).add(etat(x))); };
   useGoal(but === "seuil" ? seen.has("H") && seen.has("L") : false, onGoal);
   return (
     <LabBox view={
       <Graph h={200} x={[0, 3.3]} y={[0, 3.3]} xl="tension d'entrée (V)" yl="sortie (V)"
-        curves={[{ f: (x) => (x > 1.5 ? 3.3 : 0), c: "#ffc700", n: 400 }]} points={[{ at: [v, haut ? 3.3 : 0], c: "#ff5a4a", label: haut ? "HAUT (1)" : "BAS (0)" }]}
-        marks={[{ x: 1.5, c: "#5b8cff", label: "seuil 1,5 V" }, { x: 0.4, c: "#4fd685" }, { x: 2.9, c: "#4fd685" }]} />
+        curves={[{ f: (x) => (x >= 2 ? 3.3 : x <= 0.8 ? 0 : 1.65), c: "#ffc700", n: 400 }]} points={[{ at: [v, e === "H" ? 3.3 : e === "L" ? 0 : 1.65], c: "#ff5a4a", label: e === "H" ? "HAUT (1)" : e === "L" ? "BAS (0)" : "zone interdite" }]}
+        marks={[{ x: 0.8, c: "#5b8cff", label: "VIL 0,8 V" }, { x: 2, c: "#5b8cff", label: "VIH 2 V" }]} />
     }>
       <Slider label="Tension d'entrée" value={v} onChange={set} min={0} max={3.3} step={0.05} fmt={(x) => `${nf(x)} V`} />
-      <Readouts items={[["État lu", haut ? "HAUT = 1" : "BAS = 0", "acc"], ["Sortie garantie", "BAS < 0,4 V · HAUT > 2,9 V"], ["Marge au seuil", `${nf(Math.abs(v - 1.5))} V`]]} />
+      <Readouts items={[["État lu", e === "H" ? "HAUT = 1" : e === "L" ? "BAS = 0" : "indéterminé", "acc"], ["Entrée garantie", "BAS ≤ 0,8 V · HAUT ≥ 2 V"], ["Marge", e === "H" ? `${nf(v - 2)} V au-dessus de VIH` : e === "L" ? `${nf(0.8 - v)} V sous VIL` : "aucune"]]} />
     </LabBox>
   );
 }

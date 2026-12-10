@@ -154,7 +154,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const built = n + 1 <= LAST_LEVEL;
         setParty({
           kind: "cert", title: "Certification obtenue",
-          sub: `${LEVELS[n - 1]?.cert ?? "Niveau " + n} · +200 XP.${next ? (built ? ` Le niveau ${n + 1}, ${next.name}, est débloqué.` : ` Le niveau ${n + 1}, ${next.name}, arrive bientôt.`) : " Tu as fini tout le livre !"}`,
+          sub: `${LEVELS[n - 1]?.cert ?? "Niveau " + n} · +200 XP.${next ? (built ? ` Le niveau ${n + 1}, ${next.name}, est débloqué.` : ` Le niveau ${n + 1}, ${next.name}, arrive bientôt.`) : " Tu as fini tout le parcours !"}`,
           ...(next && built ? { href: `/niveau/${n + 1}/cours`, cta: `Entrer dans le niveau ${n + 1}` } : {}),
         });
       }

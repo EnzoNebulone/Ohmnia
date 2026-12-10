@@ -84,7 +84,7 @@ const S = (...ids: string[]) => ids.map((i) => `mission-${i}`);
 const MT = (...ids: string[]) => ids.map((i) => `montage-${i}`);
 
 /**
- * Niveau 1 · Fondements (chapitre 1 du livre, sections 1.1 à 1.10), fil rouge : la radio AM.
+ * Niveau 1 · Fondements (sections 1.1 à 1.10), fil rouge : la radio AM.
  * Chaque section suit le même rythme : la leçon, ses défis, puis les épreuves faciles,
  * moyennes (ouvertes après deux faciles de la section) et difficiles (facultatives, après deux moyennes).
  * Le niveau se termine par l'assemblage de la radio complète, qui vaut certification.

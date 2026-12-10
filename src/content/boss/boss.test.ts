@@ -50,7 +50,7 @@ function play(mo: Montage, steps: Step[]) {
 }
 
 describe("les boss", () => {
-  it("un boss par section du livre, niveaux 1 à 4", () => {
+  it("un boss par section, niveaux 1 à 4", () => {
     for (const lv of [1, 2, 3, 4]) {
       if (!BOSSES.some((b) => b.level === lv)) continue;
       const chs = BOSSES.filter((b) => b.level === lv).map((b) => b.chapter).sort((a, b) => a - b);

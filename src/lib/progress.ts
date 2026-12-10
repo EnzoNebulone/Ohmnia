@@ -6,6 +6,7 @@ import type { RangState } from "./rang";
 import { CONCEPTIONS } from "@/engine/conceptions";
 import { COURS } from "@/content/cours";
 import { LEGACY_FICHES, OLD_FICHE_SECTION, OLD_TO_SECTION } from "@/content/niveau-1/cours";
+import { LECONS_1_V42 } from "@/content/lecons/niveau-1";
 import { PARCOURS, nodeDone, type NodeKind, type PathNode } from "./parcours";
 
 export type Goal = "decouverte" | "bricolage" | "reconversion" | "pro";
@@ -75,7 +76,7 @@ export interface Progress {
   lecons?: Record<string, number>;
   /** v4.11 : XP gagnée par catégorie d'épreuve (depuis la v4.11 seulement). */
   xpBy?: Partial<Record<XpSource, number>>;
-  /** v4.12 : le carnet d'erreurs, par clé (« defi:tpl », « lecon:1.2.3#4 », « mission:id »…). */
+  /** v4.12 : le carnet d'erreurs, par clé (« defi:tpl », « lecon:2F#4 », « mission:id »…). */
   erreurs?: Record<string, Erreur>;
   /** v4.12 : composants de la collection débloqués, avec leur date (AAAA-MM-JJ). */
   composants?: Record<string, string>;
@@ -142,7 +143,7 @@ export function quizPassed(p: Progress, level: number, ch: number): boolean {
 }
 
 /** Version actuelle du cours du niveau 1. */
-export const COURS_V = 42;
+export const COURS_V = 43;
 
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
@@ -151,7 +152,7 @@ export const EMPTY_PROGRESS: Progress = {
   badges: [], badgeDates: {}, certificates: {}, activeDays: [], stats: EMPTY_STATS, updatedAt: 0, coursV: COURS_V,
 };
 
-/** v3.0 : une section du livre est acquise si tous les anciens chapitres qui la composent l'étaient. */
+/** v3.0 : une section est acquise si tous les anciens chapitres qui la composent l'étaient. */
 function remapSections(old: number[] | undefined): number[] {
   const set = new Set(Array.isArray(old) ? old : []);
   return COURS[1].chapitres.map((_, k) => k + 1).filter((sec) => {
@@ -187,7 +188,7 @@ export function migrate(raw: unknown): Progress {
     p.quizPassed = remapSections(r.quizPassed);
     p.coursV = COURS_V;
   } else if (r.coursV < 30) {
-    // v3.0 : le niveau 1 suit les sections 1.1 à 1.10 du livre. Une section est acquise
+    // v3.0 : le niveau 1 passe à 10 sections. Une section est acquise
     // si tous les anciens chapitres qui la composent l'étaient.
     const remap = remapSections;
     const oldDone = new Set([...(r.acquis ?? []), ...(r.quizPassed ?? [])]);
@@ -201,7 +202,7 @@ export function migrate(raw: unknown): Progress {
     p.certificates = certificates;
     p.coursV = COURS_V;
   }
-  // v4.2 : les fiches du niveau 1 deviennent des leçons interactives, une par sous-section du livre.
+  // v4.2 : les fiches du niveau 1 deviennent des leçons interactives.
   // Une section dont toutes les anciennes fiches étaient lues reste acquise ; les positions lues repartent de zéro.
   if ((r.coursV ?? 0) < 42) {
     const read = new Set(p.read);
@@ -211,6 +212,30 @@ export function migrate(raw: unknown): Progress {
     });
     p.acquis = [...new Set([...(p.acquis ?? []), ...done])].sort((a, b) => a - b);
     p.read = [];
+    p.coursV = COURS_V;
+  }
+  // v4.42 : les leçons du niveau 1 sont réécrites et réordonnées. Une section dont toutes les anciennes
+  // leçons étaient lues reste acquise ; chaque nouvelle leçon hérite des étoiles des anciennes qu'elle remplace.
+  if (r.coursV === 42) {
+    const read = new Set(p.read);
+    const sections = [...new Set(LECONS_1_V42.map((o) => o.section))];
+    const done = sections.filter((sec) => LECONS_1_V42.every((o, i) => o.section !== sec || read.has(i)));
+    p.acquis = [...new Set([...(p.acquis ?? []), ...done])].sort((a, b) => a - b);
+    const stars: Record<string, number> = {};
+    const lues = new Set<string>();
+    LECONS_1_V42.forEach((o, i) => {
+      const s = r.lecons?.[o.ref] ?? 0;
+      for (const v of o.vers) {
+        if (s > 0) stars[v] = Math.max(stars[v] ?? 0, s);
+        if (read.has(i)) lues.add(v);
+      }
+    });
+    p.read = COURS[1].fiches.map((f, j) => (f.ref && lues.has(f.ref) ? j : -1)).filter((j) => j >= 0);
+    p.lecons = stars;
+    // Les erreurs et rappels des anciennes leçons ne correspondent plus à rien.
+    const vieux = (k: string) => /^lecon:1\./.test(k);
+    if (p.erreurs) p.erreurs = Object.fromEntries(Object.entries(p.erreurs).filter(([k]) => !vieux(k)));
+    if (p.revision?.boxes) p.revision = { ...p.revision, boxes: Object.fromEntries(Object.entries(p.revision.boxes).filter(([k]) => !vieux(k))) };
     p.coursV = COURS_V;
   }
   if (!p.lecons || typeof p.lecons !== "object") p.lecons = {};
@@ -311,7 +336,7 @@ export const TITLES: { xp: number; name: string; motto: string }[] = [
   { xp: 47000, name: "Concepteur", motto: "Tu dessines tes propres circuits." },
   { xp: 57000, name: "Ingénieur de banc", motto: "Les AOP n'ont plus de secret." },
   { xp: 70000, name: "Expert", motto: "On vient te demander conseil." },
-  { xp: 85000, name: "Maître de l'électronique", motto: "Tout le livre, à la force du fer à souder." },
+  { xp: 85000, name: "Maître de l'électronique", motto: "Tout le parcours, à la force du fer à souder." },
 ];
 
 /** Le titre gagné avec l'XP, et le suivant. */

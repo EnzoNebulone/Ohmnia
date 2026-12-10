@@ -133,20 +133,20 @@ export function LabAM({ but, onGoal }: LabProps) {
   );
 }
 
-const STATIONS = [{ f: 612e3, nom: "Station 612" }, { f: 882e3, nom: "Radio Lingua, en espagnol" }, { f: 1000e3, nom: "Radio Labo" }, { f: 1404e3, nom: "Station 1404" }];
+const STATIONS = [{ f: 612e3, nom: "Station 612" }, { f: 900e3, nom: "Radio Lingua" }, { f: 1000e3, nom: "Radio Labo" }, { f: 1404e3, nom: "Station 1404" }];
 
-/** Le poste à galène complet : accord, détection, écoute. Avec le câble de l'oscilloscope en option. */
+/** Le poste à galène complet : accord, détection, écoute. Avec, en option, la main de l'opérateur ou un cordon de mesure près du point chaud. */
 export function LabPoste({ but, onGoal }: LabProps) {
   const [c, setC] = useState(200e-12);
-  const [cable, setCable] = useState<"non" | "sonde" | "bnc">("non");
+  const [cable, setCable] = useState<"non" | "main" | "cordon">("non");
   const l = 240e-6;
-  const cTot = c + (cable === "sonde" ? 10e-12 : cable === "bnc" ? 30e-12 : 0);
+  const cTot = c + (cable === "main" ? 25e-12 : cable === "cordon" ? 60e-12 : 0);
   const f0 = 1 / (2 * Math.PI * Math.sqrt(l * cTot));
   const q = 15;
   const lvl = (fs: number) => 1 / Math.hypot(1, q * (fs / f0 - f0 / fs));
   const best = STATIONS.map((s) => ({ ...s, a: lvl(s.f) })).sort((a, b) => b.a - a.a)[0];
   const capte = best.a > 0.5 ? best : null;
-  useGoal(but === "labo" ? capte?.nom === "Radio Labo" && cable === "non" : but === "langue" ? capte?.nom === "Radio Lingua, en espagnol" && cable === "bnc" : false, onGoal);
+  useGoal(but === "labo" ? capte?.nom === "Radio Labo" && cable === "non" : but === "main" ? capte?.nom === "Radio Lingua" && cable === "main" : false, onGoal);
   return (
     <LabBox view={
       <div className="lv2">
@@ -160,7 +160,7 @@ export function LabPoste({ but, onGoal }: LabProps) {
       </div>
     }>
       <Slider label="Condensateur variable C1" value={c} onChange={setC} min={30e-12} max={365e-12} log unit="F" />
-      <Toggle items={[["non", "Rien sur le point X"], ["sonde", "Sonde d'oscilloscope (10 pF)"], ["bnc", "Câble coaxial d'un pied (30 pF)"]]} value={cable} onPick={setCable} />
+      <Toggle items={[["non", "Mains loin du poste"], ["main", "Main posée près de C1 (≈ 25 pF)"], ["cordon", "Cordon de mesure pendu au point X (≈ 60 pF)"]]} value={cable} onPick={setCable} />
       <Readouts items={[["L (ta bobine)", "240 µH"], ["C totale", eng(cTot, "F")], ["f0", eng(f0, "Hz"), "acc"]]} />
     </LabBox>
   );

@@ -54,7 +54,7 @@ describe("quiz aléatoire", () => {
     expect(quizPassed(p, 2, 3)).toBe(true);
     expect(quizPassed(p, 2, 4)).toBe(false);
     const old = { ...EMPTY_PROGRESS, quiz: Object.fromEntries(COURS[1].quiz.slice(0, 20).map((q, i) => [i, q.answer])) };
-    // Les 20 questions d'avant la v2.1, rangées dans les sections du livre : chaque section touchée reste acquise.
+    // Les 20 questions d'avant la v2.1, rangées dans les sections du niveau : chaque section touchée reste acquise.
     for (const ch of new Set(COURS[1].quiz.slice(0, 20).map((q) => q.chapitre))) expect(quizPassed(old, 1, ch)).toBe(true);
     // Les nouvelles questions arrivent juste après les anciennes, rangées par section.
     expect(COURS[1].quiz[20]).toEqual({ ...QUIZ_1_POOL[0], chapitre: OLD_TO_SECTION[QUIZ_1_POOL[0].chapitre] });

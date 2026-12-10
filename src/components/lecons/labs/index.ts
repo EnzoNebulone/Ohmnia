@@ -6,7 +6,7 @@ import { LabBobine, LabDecoupage, LabTransfo, LabWheeler } from "./s15";
 import { LabDiode, LabEcreteur, LabRedresseur, LabRoueLibre } from "./s16";
 import { LabAM, LabFiltreRC, LabLC, LabPhaseur, LabPoste } from "./s17";
 import { LabLED, LabMarquage, LabPortiere, LabSonde, LabVaEtVient } from "./s19";
-import { LabAssoc, LabDiviseur, LabOhm, LabSource, LabThevenin, LabTropChaud, LabVoltmetre, LabZener } from "./s12";
+import { LabAssoc, LabDiviseur, LabOhm, LabSource, LabThevenin, LabPileFaible, LabVoltmetre, LabZener } from "./s12";
 
 /** Les mini-labos des leçons, par identifiant. */
 export const LABS: Record<string, ComponentType<LabProps>> = {
@@ -17,7 +17,7 @@ export const LABS: Record<string, ComponentType<LabProps>> = {
   source: LabSource,
   thevenin: LabThevenin,
   zener: LabZener,
-  "trop-chaud": LabTropChaud,
+  "pile-faible": LabPileFaible,
   sinus: LabSinus,
   db: LabDecibels,
   formes: LabFormes,
