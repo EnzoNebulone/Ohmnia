@@ -100,6 +100,8 @@ export interface SceneEvents {
 /** Décalage des appareils posés de part et d'autre de la plaque (plaque de 30 colonnes à l'origine). */
 const DX = ((COLS - 30) / 2) * P;
 const FRONT_Y = -1.3; // dessus de la table (tapis)
+/** Profondeur et centre du tapis : de z = −19 (derrière la plaque) à z = 37 (devant un bac de 4 rangées). */
+export const MAT_DEEP = 56, MAT_Z = 9;
 
 let glow: THREE.Texture | null = null;
 /** Un disque flou blanc, partagé par tous les halos de LED. */
@@ -616,15 +618,16 @@ export class EtabliScene {
     wood.position.y = -2.6;
     wood.receiveShadow = true;
     this.scene.add(wood);
-    const mat = new THREE.Mesh(new THREE.BoxGeometry(84 + 2 * DX, 0.3, 46), tapisMaterial("tapis-gris"));
-    mat.position.set(0, -1.45, 4);
+    // Le tapis va de derrière la plaque jusque devant le bac, même rangé sur plusieurs rangées (v4.46).
+    const mat = new THREE.Mesh(new THREE.BoxGeometry(84 + 2 * DX, 0.3, MAT_DEEP), tapisMaterial("tapis-gris"));
+    mat.position.set(0, -1.45, MAT_Z);
     mat.receiveShadow = true;
     this.scene.add(mat);
     // Grille du tapis antistatique.
     const grid = new THREE.GridHelper(44, 22, 0x3a3a40, 0x333338);
     this.deco = { wood, mat, grid, wall: null, body: null as unknown as THREE.Mesh, groove: null as unknown as THREE.Mesh, key: "" };
-    grid.scale.set((84 + 2 * DX) / 44, 1, 46 / 44);
-    grid.position.set(0, -1.28, 4);
+    grid.scale.set((84 + 2 * DX) / 44, 1, MAT_DEEP / 44);
+    grid.position.set(0, -1.28, MAT_Z);
     this.scene.add(grid);
   }
 
