@@ -164,9 +164,23 @@ export const LEXIQUE: Terme[] = [
   t("7E", "diode de roue libre", "Diode en parallèle sur une bobine, cathode vers le + : elle laisse le courant s'éteindre à la coupure.", re("roues? libres?")),
   t("7F", "ferrite", "Céramique noire magnétique : glissée dans une bobine, elle multiplie son inductance.", re("ferrites?")),
   t("7H", "alimentation à découpage", "Alimentation qui hache la tension et la lisse avec une bobine : très peu de pertes.", re("découpages?")),
+  t("8A", "réactance", "Opposition d'un condensateur ou d'une bobine à un signal, en ohms. Elle dépend de la fréquence.", re("réactances?")),
+  t("8B", "impédance (Z)", "Mot général pour toute opposition au courant, en ohms : résistance ou réactance.", re("impédances?")),
+  t("8C", "filtre", "Montage qui trie les signaux selon leur fréquence.", re("filtr[\\p{L}]*")),
+  t("8C", "passe-bas", "Filtre qui laisse passer les basses fréquences : R, puis C vers la masse.", re("passe-bas")),
+  t("8C", "fréquence de coupure (fc)", "Frontière d'un filtre : fc = 1 / (6,28 × R × C). La sortie y vaut 0,7 fois l'entrée.", re("fréquences? de coupure")),
+  t("8D", "décade, octave", "Décade : fréquence multipliée par 10. Octave : fréquence doublée.", re("octaves?")),
+  t("8E", "passe-haut", "Filtre qui laisse passer les hautes fréquences : C en série, R vers la masse.", re("passe-haut")),
+  t("8G", "résonance", "Rythme propre d'une bobine et d'un condensateur associés : f0 = 1 / (6,28 × √(L × C)).", re("résonances?|résonn[\\p{L}]*")),
+  t("8G", "racine carrée (√)", "Nombre qui, multiplié par lui-même, redonne le nombre de départ. √9 = 3.", re("racines? carrées?")),
+  t("8G", "circuit bouchon", "Bobine et condensateur en parallèle : impédance très grande à la résonance.", re("circuits? bouchons?")),
+  t("8H", "largeur de bande", "Largeur du pic de résonance, mesurée à 0,7 fois le maximum.", re("largeurs? de bande")),
+  t("8H", "facteur de qualité (Q)", "Finesse d'une résonance : Q = f0 / largeur de bande.", re("facteurs? de qualité")),
+  t("8I", "condensateur variable", "Condensateur à lames tournantes, réglé par le bouton d'accord.", re("condensateurs? variables?")),
+  t("8J", "facteur de puissance", "Nombre entre 0 et 1 : part de U × I réellement consommée.", re("facteurs? de puissance")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
-  ...(["transistor", "impédance", "résonance", "polarisation",
-    "conductance", "siemens", "filtre", "logarithmique", "tampon", "Norton", "porteuse", "modulation"] as const)
+  ...(["transistor", "polarisation",
+    "conductance", "siemens", "logarithmique", "tampon", "Norton", "porteuse", "modulation"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
 ];
 

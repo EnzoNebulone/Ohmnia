@@ -213,7 +213,7 @@ export const BOBINES: Lecon[] = [
         "D'où sont venus les volts en trop ? De la bobine du relais, à l'instant précis où on l'a coupée.",
       ]),
       notion("Une image : le coup de bélier", [
-        "Ferme d'un coup sec le robinet d'un long tuyau où l'eau coule vite : un grand « clac » résonne dans les murs.",
+        "Ferme d'un coup sec le robinet d'un long tuyau où l'eau coule vite : un grand « clac » secoue les murs.",
         "L'eau lancée ne peut pas s'arrêter net. Elle vient s'écraser contre le robinet fermé, et la pression monte brutalement.",
         "Les plombiers appellent cela un **coup de bélier**. Il peut faire éclater un tuyau.",
       ]),

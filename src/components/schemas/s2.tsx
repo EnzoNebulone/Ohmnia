@@ -310,51 +310,51 @@ export const S2 = {
   ),
   reactance: () => (
     <Frame w={520} h={250} label="Réactance en fonction de la fréquence : celle du condensateur baisse, celle de la bobine monte">
-      <Axes x={50} y={20} w={450} h={190} xl="fréquence" yl="X (Ω)" />
-      <Plot x={50} y={20} w={430} h={190} from={0.08} to={1} min={0} max={10} f={(f) => 0.8 / f} c={BLUE} />
-      <Plot x={50} y={20} w={430} h={190} from={0.08} to={1} min={0} max={10} f={(f) => 9 * f} c={RED} />
-      <T at={[130, 60]} c={BLUE} bold>XC = 1 / (2πfC)</T>
-      <T at={[420, 60]} c={RED} bold>XL = 2πfL</T>
+      <Axes x={50} y={20} w={450} h={190} xl="fréquence" yl="réactance (Ω)" />
+      <Plot x={50} y={20} w={430} h={190} from={0.08} to={1} min={0} max={10} f={(f) => 0.8 / f} c={INK} />
+      <Plot x={50} y={20} w={430} h={190} from={0.08} to={1} min={0} max={10} f={(f) => 9 * f} c={ACC} />
+      <T at={[150, 60]} c={INK} bold>condensateur : Xc</T>
+      <T at={[440, 120]} c={ACC} bold>bobine : XL</T>
       <T at={[280, 240]} size={12}>Le condensateur laisse passer l'aigu, la bobine le grave</T>
     </Frame>
   ),
   "passe-bas": () => (
-    <Frame w={620} h={250} label="Filtre RC passe-bas et sa courbe de réponse">
+    <Frame w={620} h={250} label="Filtre passe-bas : ce qu'il laisse passer selon la fréquence">
       <W p={[[30, 60], [60, 60]]} />
       <R a={[60, 60]} b={[160, 60]} label="R" />
       <W p={[[160, 60], [230, 60]]} />
       <C a={[200, 60]} b={[200, 170]} label="C" labelSide={-1} />
       <W p={[[30, 170], [230, 170]]} />
       <T at={[30, 45]} c={INK} anchor="start">entrée</T><T at={[230, 45]} c={ACC} anchor="end">sortie</T>
-      <Axes x={290} y={20} w={310} h={180} xl="f (échelle log)" yl="gain" />
+      <Axes x={290} y={20} w={310} h={180} xl="fréquence" yl="sortie / entrée" />
       <Plot x={290} y={20} w={300} h={180} from={-2} to={2} min={0} max={1.1} f={(x) => 1 / Math.sqrt(1 + Math.pow(10, 2 * x))} />
       <path d="M440 20 V200" stroke={OK} strokeDasharray="5 4" strokeWidth={1.6} />
-      <T at={[440, 218]} c={OK} bold>fc = 1 / (2πRC)</T>
-      <T at={[360, 50]} size={12}>graves : passent</T><T at={[540, 170]} size={12}>aigus : atténués</T>
+      <T at={[440, 218]} c={OK} bold>coupure fc</T>
+      <T at={[360, 75]} size={12}>graves : passent</T><T at={[540, 170]} size={12}>aigus : atténués</T>
     </Frame>
   ),
   "passe-haut": () => (
-    <Frame w={620} h={250} label="Filtre RC passe-haut et sa courbe de réponse">
+    <Frame w={620} h={250} label="Filtre passe-haut : ce qu'il laisse passer selon la fréquence">
       <W p={[[30, 60], [60, 60]]} />
       <C a={[60, 60]} b={[140, 60]} label="C" />
       <W p={[[140, 60], [230, 60]]} />
       <R a={[200, 60]} b={[200, 170]} label="R" labelSide={-1} />
       <W p={[[30, 170], [230, 170]]} />
-      <Axes x={290} y={20} w={310} h={180} xl="f (échelle log)" yl="gain" />
+      <Axes x={290} y={20} w={310} h={180} xl="fréquence" yl="sortie / entrée" />
       <Plot x={290} y={20} w={300} h={180} from={-2} to={2} min={0} max={1.1} f={(x) => Math.pow(10, x) / Math.sqrt(1 + Math.pow(10, 2 * x))} />
       <path d="M440 20 V200" stroke={OK} strokeDasharray="5 4" strokeWidth={1.6} />
-      <T at={[440, 218]} c={OK} bold>fc = 1 / (2πRC)</T>
+      <T at={[440, 218]} c={OK} bold>coupure fc</T>
     </Frame>
   ),
   "lc-resonance": () => (
-    <Frame w={600} h={250} label="Circuit LC parallèle : il ne répond fortement qu'à sa fréquence de résonance">
+    <Frame w={600} h={250} label="Bobine et condensateur en parallèle : une forte réponse à la fréquence de résonance seulement">
       <W p={[[60, 50], [220, 50]]} /><W p={[[60, 200], [220, 200]]} />
       <L a={[100, 50]} b={[100, 200]} label="L" labelSide={1} />
       <C a={[200, 80]} b={[200, 170]} label="C" labelSide={-1} />
       <W p={[[200, 50], [200, 80]]} /><W p={[[200, 170], [200, 200]]} />
-      <Axes x={290} y={20} w={290} h={190} xl="f" yl="réponse" />
+      <Axes x={290} y={20} w={290} h={190} xl="fréquence" yl="réponse" />
       <Plot x={290} y={20} w={270} h={190} from={0} to={2} min={0} max={1.1} f={(f) => 1 / Math.sqrt(1 + Math.pow(12 * (f - 1 / Math.max(f, 0.01)) , 2) * 0.05)} />
-      <T at={[425, 238]} c={ACC} bold>f0 = 1 / (2π√(LC))</T>
+      <T at={[425, 238]} c={ACC} bold>pic à la résonance f0</T>
     </Frame>
   ),
   "am-signal": () => (

@@ -145,13 +145,30 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
       erreurs: { "lecon:7B#3": { n: 1 } as never, "lecon:8A#2": { n: 1 } as never },
     });
     expect(p.coursV).toBe(COURS_V);
-    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["7D", "7E", "7F", "7G", "7H", "8A"]);
-    expect(p.lecons).toEqual({ "7F": 3, "7G": 3, "7D": 2, "7E": 2, "7H": 2, "8A": 1 });
-    expect(Object.keys(p.erreurs ?? {})).toEqual(["lecon:8A#2"]);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["7D", "7E", "7F", "7G", "7H", "8A", "8B"]);
+    // v4.59 : la section 8 est réécrite à son tour, l'ancienne 8A est reprise par 8A et 8B.
+    expect(p.lecons).toEqual({ "7F": 3, "7G": 3, "7D": 2, "7E": 2, "7H": 2, "8A": 1, "8B": 1 });
+    expect(Object.keys(p.erreurs ?? {})).toEqual([]);
     const q = migrate({ ...EMPTY_PROGRESS, coursV: 52, read: [63, 64, 65], quizPassed: [7] });
     expect(q.acquis).toEqual([7]);
     expect(chapterDone(q, 1, 7)).toBe(true);
     expect(FICHES.filter((f) => f.chapitre === 7 && f.plus).map((f) => f.ref)).toEqual(["7H"]);
+  });
+
+  it("v4.59 : la section 8 réécrite reprend la lecture et les étoiles des anciennes leçons", () => {
+    // v4.58 : positions 71 à 78 = anciennes 8A à 8H ; 79 = 9A.
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 53, read: [72, 77, 79], lecons: { "8B": 3, "8G": 2, "9A": 1 },
+      erreurs: { "lecon:8B#3": { n: 1 } as never, "lecon:9A#2": { n: 1 } as never },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["8C", "8D", "8G", "8H", "8I", "9A"]);
+    expect(p.lecons).toEqual({ "8C": 3, "8D": 3, "8G": 2, "8H": 2, "8I": 2, "9A": 1 });
+    expect(Object.keys(p.erreurs ?? {})).toEqual(["lecon:9A#2"]);
+    const q = migrate({ ...EMPTY_PROGRESS, coursV: 53, read: [71, 72, 73, 74, 75, 76, 77, 78], quizPassed: [8] });
+    expect(q.acquis).toEqual([8]);
+    expect(chapterDone(q, 1, 8)).toBe(true);
+    expect(FICHES.filter((f) => f.chapitre === 8 && f.plus).map((f) => f.ref)).toEqual(["8J"]);
   });
 
   it("v4.42 : une progression sur les anciennes leçons est reprise sur les nouvelles", () => {
