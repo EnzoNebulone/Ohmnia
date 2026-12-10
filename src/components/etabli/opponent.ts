@@ -10,7 +10,7 @@ import { buildHead } from "./perso/tete";
 import { BODY_Z, FLOOR, HIP, buildBody } from "./perso/tenue";
 import { dressHand, handGeometry } from "./perso/mains";
 import { stepFx, type Fx } from "./perso/fx";
-import { HIDDEN, armLengths, buildMeshRig, loadPerso, persoReady, poseLegs, poseMeshRig, restBone, type Band, type MeshRig } from "./perso/mesh";
+import { HIDDEN, addStrands, armLengths, buildMeshRig, loadPerso, persoReady, poseLegs, poseMeshRig, restBone, type Band, type MeshRig } from "./perso/mesh";
 
 export { BODY_Z, FLOOR, HIP };
 
@@ -176,15 +176,27 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
       if (o.userData.base) hide(o);
       if (o.name === "slot-pantalon") for (const m of o.children) if (!m.userData.keep) hide(m);
     });
-    c.mesh = buildMeshRig(g, it, { skin, shirt: body.mats.shirt, sleeveUpper: body.sleeves.upper, sleeveFore: body.sleeves.fore, pants: body.mats.pants, shoe: body.mats.shoe, sole: body.mats.sole, pantStyle: body.mats.pantStyle, collar, bands, glove, mitaine, beard, skirt }, BODY_Z, forme);
+    c.mesh = buildMeshRig(g, it, { skin, shirt: body.mats.shirt, sleeveUpper: body.sleeves.upper, sleeveFore: body.sleeves.fore, pants: body.mats.pants, shoe: body.mats.shoe, sole: body.mats.sole, pantStyle: body.mats.pantStyle, collar, bands, glove, mitaine, beard, skirt, onMeches: () => applyMeches() }, BODY_Z, forme);
     inner.add(c.mesh.scene);
-    // Coiffure et sourcils en mèches : les formes sculptées correspondantes s'effacent.
-    let hair = false, brows = false;
-    c.mesh.scene.traverse((o) => { if (o.userData.meche === "hair") hair = true; if (o.userData.meche === "eyebrows") brows = true; });
-    root.traverse((o) => {
-      if (hair && (o.name === "slot-coupe" || o.name === "slot-coupe-dos")) o.visible = false;
-      if (brows && o.userData.sourcil) o.visible = false;
-    });
+    // Coiffure, barbe et sourcils en mèches (chargées à la demande) : les formes sculptées correspondantes s'effacent.
+    const applyMeches = () => {
+      if (!c.mesh) return;
+      let hair = false, brows = false, beardM = false;
+      c.mesh.scene.traverse((o) => { if (o.userData.meche === "hair") hair = true; if (o.userData.meche === "eyebrows") brows = true; if (o.userData.meche === "beard") beardM = true; });
+      // La barbe taillée couvre la lèvre supérieure : la moustache sculptée ferait double.
+      const fullBeard = ["barbe", "barbe-longue", "viking"].includes(it.visage?.style ?? "");
+      const poils: THREE.Mesh[] = [];
+      root.traverse((o) => {
+        if (hair && (o.name === "slot-coupe" || o.name === "slot-coupe-dos")) o.visible = false;
+        if (brows && o.userData.sourcil) o.visible = false;
+        if ((fullBeard || beardM) && o.userData.stache) o.visible = false;
+        if (beardM && (o.userData.barbeLongue || o.userData.barbeSculptee)) o.visible = false;
+        if (o instanceof THREE.Mesh && o.userData.poil && !o.userData.calotte && o.visible) poils.push(o);
+      });
+      // Les poils sculptés qui restent (mèches en volume, moustaches) reçoivent des brins.
+      for (const m of poils) { let vis = true; m.traverseAncestors((a) => { if (!a.visible) vis = false; }); if (vis) addStrands(m); }
+    };
+    applyMeches();
     for (const a of arms) a.shoulder.copy(restBone(a.elbowOut < 0 ? "upperarm.L" : "upperarm.R", BODY_Z));
   };
   if (persoReady()) upgrade();
