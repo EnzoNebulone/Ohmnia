@@ -100,6 +100,8 @@ export interface SceneEvents {
 /** Décalage des appareils posés de part et d'autre de la plaque (plaque de 30 colonnes à l'origine). */
 const DX = ((COLS - 30) / 2) * P;
 const FRONT_Y = -1.3; // dessus de la table (tapis)
+/** Profondeur et centre du tapis : de z = −19 (derrière la plaque) à z = 37 (devant un bac de 4 rangées). */
+export const MAT_DEEP = 56, MAT_Z = 9;
 
 let glow: THREE.Texture | null = null;
 /** Un disque flou blanc, partagé par tous les halos de LED. */
@@ -616,15 +618,16 @@ export class EtabliScene {
     wood.position.y = -2.6;
     wood.receiveShadow = true;
     this.scene.add(wood);
-    const mat = new THREE.Mesh(new THREE.BoxGeometry(84 + 2 * DX, 0.3, 46), tapisMaterial("tapis-gris"));
-    mat.position.set(0, -1.45, 4);
+    // Le tapis va de derrière la plaque jusque devant le bac, même rangé sur plusieurs rangées (v4.46).
+    const mat = new THREE.Mesh(new THREE.BoxGeometry(84 + 2 * DX, 0.3, MAT_DEEP), tapisMaterial("tapis-gris"));
+    mat.position.set(0, -1.45, MAT_Z);
     mat.receiveShadow = true;
     this.scene.add(mat);
     // Grille du tapis antistatique.
     const grid = new THREE.GridHelper(44, 22, 0x3a3a40, 0x333338);
     this.deco = { wood, mat, grid, wall: null, body: null as unknown as THREE.Mesh, groove: null as unknown as THREE.Mesh, key: "" };
-    grid.scale.set((84 + 2 * DX) / 44, 1, 46 / 44);
-    grid.position.set(0, -1.28, 4);
+    grid.scale.set((84 + 2 * DX) / 44, 1, MAT_DEEP / 44);
+    grid.position.set(0, -1.28, MAT_Z);
     this.scene.add(grid);
   }
 
@@ -1306,12 +1309,17 @@ export class EtabliScene {
     return t;
   }
 
+  /** Derrière la plaque, à droite ; en versus, cet endroit est caché par l'incrustation de l'adversaire : il passe devant, à droite du bac. */
+  private placeScope(g: THREE.Object3D) {
+    if (this.opp) { g.position.set(22 + DX, FRONT_Y + 2.1, 20); g.rotation.set(-0.6, -0.3, 0, "YXZ"); }
+    else { g.position.set(17, FRONT_Y, -17.5); g.rotation.set(0, -0.35, 0); }
+  }
+
   /** L'oscilloscope : boîtier incliné, écran vivant, sonde jaune et pince de masse. */
   private buildScope() {
     const g = new THREE.Group();
     g.name = "scope";
-    g.position.set(17, FRONT_Y, -17.5);
-    g.rotation.y = -0.35;
+    this.placeScope(g);
     const body = new THREE.Mesh(new THREE.BoxGeometry(16, 8.5, 7), new THREE.MeshStandardMaterial({ color: 0x2b2d33, roughness: 0.55 }));
     body.position.set(0, 4.25, 0);
     body.castShadow = true;
@@ -1648,17 +1656,25 @@ export class EtabliScene {
     this.trayKey = key;
     this.tools = this.tools.filter((t) => !this.trayGroup.children.includes(t));
     this.clear(this.trayGroup);
-    const deep = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0) + (tray.extras?.length ?? 0) > 10 ? 4 : 0;
+    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0) + (tray.extras?.length ?? 0);
+    // Un grand bac (challenges, versus) : la 1re rangée suit les bobines de fil, les suivantes prennent toute la largeur,
+    // avec un pas fixe pour que chaque étiquette reste lisible ; les résistances reculent d'autant.
+    const PAS = 2.6, first = items <= 7 ? items : 7, wide = 12;
+    const rows = items <= 10 ? (items > 7 ? 2 : 1) : 1 + Math.ceil((items - first) / wide);
+    const deep = (rows - 1) * 4;
     const base = new THREE.Mesh(new THREE.BoxGeometry(34, 0.8, 11 + deep), new THREE.MeshStandardMaterial({ color: 0x2c2c31, roughness: 0.8 }));
     base.position.set(0, FRONT_Y + 0.4, 17.5 + deep / 2);
     base.receiveShadow = true;
     this.trayGroup.add(base);
     const y0 = FRONT_Y + 0.8;
-    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0) + (tray.extras?.length ?? 0);
-    // Un grand bac (challenges) : les pièces se rangent sur deux rangées, les résistances reculent d'autant.
-    const two = items > 10, perRow = two ? Math.ceil(items / 2) : items, back = two ? 4 : 0;
-    const rowX = (i: number) => (items <= 5 ? 4 + i * 2.4 : -2 + (i % perRow) * Math.min(2.4, 18 / perRow));
-    const rowZ = (i: number) => (two && i >= perRow ? 4 : 0);
+    const back = deep;
+    const small = items <= 10;
+    const perSmall = items > 7 ? Math.ceil(items / 2) : items;
+    const rowX = (i: number) => {
+      if (small) return items <= 5 ? 4 + i * 2.4 : -2 + (i % perSmall) * Math.min(2.4, 18 / perSmall);
+      return i < first ? -2 + i * PAS : -15.5 + ((i - first) % wide) * PAS;
+    };
+    const rowZ = (i: number) => (small ? (items > 7 && i >= perSmall ? 4 : 0) : i < first ? 0 : 4 * (1 + Math.floor((i - first) / wide)));
     // Bobines de fil.
     WIRE_COLORS.forEach(([c, name], i) => {
       const g = new THREE.Group();
@@ -1894,6 +1910,7 @@ export class EtabliScene {
       this.opp = { root, parts, char, key: "", input: o };
       this.oppCam.position.set(0, 40, OPP_Z + 84);
       this.oppCam.lookAt(0, 22, OPP_Z - 30);
+      if (this.scopeGroup) this.placeScope(this.scopeGroup);
       this.view(this.current);
     }
     this.opp.input = o;

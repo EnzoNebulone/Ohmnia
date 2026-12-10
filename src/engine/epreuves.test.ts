@@ -67,4 +67,19 @@ describe("épreuves du versus", () => {
     for (let seed = 1; seed <= 30; seed++) vus.push(signature(genererMatch(tout, seed * 101, { diff: 0.5, avoid: vus })!));
     expect(new Set(vus).size).toBe(30);
   });
+  it("les sujets « signaux » se dépannent, mais ne se mesurent pas à l'arrêt", () => {
+    const u = new Set(["pile", "resistance", "led", "diode", "condensateur", "inter", "gbf", "ecouteur"]);
+    let dep = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const s = genererMatch(u, seed, { epreuve: "depannage", famille: "minuterie", diff: 0.5 })!;
+      if (s.epreuve === "depannage") {
+        dep++;
+        const start: Board = { ...s.solution, parts: s.start! };
+        expect(gradeChallenge(s.challenge, boardRig(start)).some((c) => !c.ok)).toBe(true);
+        expect(gradeChallenge(s.challenge, boardRig(s.solution)).every((c) => c.ok)).toBe(true);
+      }
+      expect(genererMatch(u, seed, { epreuve: "mesure", famille: "ecoute" })!.epreuve).toBe("cablage");
+    }
+    expect(dep).toBeGreaterThan(3);
+  });
 });
