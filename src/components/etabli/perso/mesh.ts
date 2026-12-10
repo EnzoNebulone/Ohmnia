@@ -94,10 +94,17 @@ function faceOf(expr: string): MeshRig["face"] {
 
 /** La coiffure en mèches de chaque coupe (les autres coupes gardent leur forme sculptée). */
 export const MECHES: Record<string, string> = {
-  courte: "short02", raie: "short02", degrade: "short04", brosse: "short04",
-  longue: "long01", ondulee: "long01", queue: "ponytail01", "queue-haute": "ponytail01",
-  afro: "afro01",
+  courte: "short02", raie: "short04", degrade: "short04", brosse: "short02", tresse: "scalpviking",
+  longue: "long01", ondulee: "shaggy_green", queue: "ponytail01", "queue-haute": "ponytail01", afro: "afro01",
+  carre: "bob_blunt", frange: "bob_curled_under_bangs", "mi-longue": "bob_inverted",
+  herisson: "short_messy", mulet: "hair1",
 };
+/** Les barbes et moustaches en mèches (pack Viking CC0), par style de visage. */
+export const BARBES: Record<string, string[]> = {
+  moustache: ["moustacheviking"], "barbe-longue": ["beardviking", "moustacheviking"], viking: ["beardviking", "moustacheviking"],
+};
+/** Les coiffures livrées sans texture : une matière pleine. */
+const SANS_TEXTURE = new Set<string>();
 export const mecheOf = (coupe?: Item) => (coupe?.style ? MECHES[coupe.style] : undefined);
 const texCache = new Map<string, THREE.Texture>();
 function mecheTexture(name: string): THREE.Texture {
@@ -128,7 +135,7 @@ function strandTexture(): THREE.DataTexture {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const c = col[x], c2 = col[(x + 1) % N];
     const a = Math.max(c.s * (0.55 + 0.45 * Math.sin(y * c.f * 6.3 + c.ph)), 0.6 * c2.s * (0.55 + 0.45 * Math.sin(y * c2.f * 6.3 + c2.ph)));
-    const i = (y * N + x) * 4, l = 200 + 55 * c.s;
+    const i = (y * N + x) * 4, l = 120 + 135 * c.s;
     data[i] = data[i + 1] = data[i + 2] = l;
     data[i + 3] = Math.round(255 * Math.min(1, a));
   }
@@ -141,58 +148,112 @@ function strandTexture(): THREE.DataTexture {
   return strands;
 }
 
+/**
+ * Des brins sur une forme sculptée (coupe, moustache, longue barbe) : quelques couches décalées le long des normales,
+ * texturées de brins verticaux, de plus en plus clairsemées. La forme pleine, assombrie, fait l'ombre du dessous.
+ */
+export function addStrands(mesh: THREE.Mesh, layers = 4) {
+  if (mesh.userData.brins) return;
+  mesh.userData.brins = true;
+  const src = mesh.geometry;
+  if (!src.getAttribute("normal")) src.computeVertexNormals();
+  src.computeBoundingBox();
+  const size = src.boundingBox!.getSize(new THREE.Vector3());
+  const depth = Math.min(0.9, 0.14 * Math.max(size.x, size.y, size.z));
+  const mat0 = mesh.material as THREE.MeshStandardMaterial;
+  const color = liftDark((mat0.color ?? new THREE.Color("#3a2a1a")).clone());
+  const under = mat0.clone();
+  under.color = color.clone().multiplyScalar(0.45);
+  mesh.material = under;
+  const pos = src.getAttribute("position"), nrm = src.getAttribute("normal");
+  // Les brins rayonnent depuis le sommet de la forme (le haut du crâne) : coordonnées polaires autour de son centre.
+  const uv = new Float32Array(pos.count * 2), p = new THREE.Vector3(), c = src.boundingBox!.getCenter(new THREE.Vector3());
+  c.y -= size.y * 0.2;
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos as THREE.BufferAttribute, i).sub(c);
+    uv[i * 2] = Math.atan2(p.x, -p.z) * 6;
+    uv[i * 2 + 1] = Math.acos(Math.max(-1, Math.min(1, p.y / (p.length() || 1)))) * 5;
+  }
+  for (let k = 1; k <= layers; k++) {
+    const t = k / layers, g = src.clone();
+    const pa = g.getAttribute("position") as THREE.BufferAttribute;
+    for (let i = 0; i < pa.count; i++) pa.setXYZ(i, pa.getX(i) + nrm.getX(i) * depth * t, pa.getY(i) + nrm.getY(i) * depth * t - 0.15 * t * t * depth, pa.getZ(i) + nrm.getZ(i) * depth * t);
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: color.clone().multiplyScalar(0.9 + 0.5 * t), map: strandTexture(), roughness: 0.6, alphaTest: 0.3 + 0.55 * t, side: THREE.DoubleSide }));
+    m.userData.poils = k;
+    mesh.add(m);
+  }
+}
+
 /** Charge d'avance les textures de mèches (rendus d'une seule image, tests visuels). */
-export function loadMeches(names = [...new Set([...Object.values(MECHES), "eyebrow001"])]): Promise<void> {
-  return Promise.all(names.map((n) => new Promise<void>((ok) => { const t = mecheTexture(n); if (t.image) ok(); else { const l = new THREE.ImageLoader(); l.load(`/models/meches/${n}.png`, (img) => { t.image = img; t.needsUpdate = true; ok(); }, undefined, () => ok()); } }))).then(() => undefined);
+/** Les mèches chargées : géométrie (avec ses attributs de recalage) et échelles de la tête, par nom. */
+const mecheCache = new Map<string, { geo: THREE.BufferGeometry; scale: ([number, number, number] | null)[] }>();
+const mecheLoads = new Map<string, Promise<void>>();
+const mecheKind = (name: string) => (name === "eyebrow001" ? "eyebrows" : Object.values(BARBES).some((l) => l.includes(name)) ? "beard" : "hair");
+function loadMeche(name: string): Promise<void> {
+  let p = mecheLoads.get(name);
+  if (!p) {
+    p = new GLTFLoader().loadAsync(`/models/meches/${name}.glb`).then((g) => {
+      g.scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) mecheCache.set(name, { geo: m.geometry, scale: ((m.material as THREE.Material).userData as { scale?: ([number, number, number] | null)[] }).scale ?? [null, null, null] });
+      });
+    }).catch(() => undefined);
+    mecheLoads.set(name, p);
+  }
+  return p;
+}
+/** Charge d'avance des mèches et leurs textures (rendus d'une seule image, tests visuels). */
+export function loadMeches(names = [...new Set([...Object.values(MECHES), ...Object.values(BARBES).flat(), "eyebrow001"])]): Promise<void> {
+  return Promise.all(names.map((n) => Promise.all([loadMeche(n), new Promise<void>((ok) => { if (SANS_TEXTURE.has(n)) return ok(); const t = mecheTexture(n); if (t.image) ok(); else new THREE.ImageLoader().load(`/models/meches/${n}.png`, (img) => { t.image = img; t.needsUpdate = true; ok(); }, undefined, () => ok()); })]))).then(() => undefined);
 }
 
 /**
  * Chaque sommet de mèche suit trois sommets du corps réglé (poids _w), plus un écart proportionnel aux mesures de la
- * tête (_off, mis à l'échelle comme MakeHuman) et un écart fixe (_fix, sommets d'aide).
+ * tête (_off, mis à l'échelle comme MakeHuman) et un écart fixe (_fix, sommets d'aide). Les mèches sont chargées à la
+ * demande : déjà là, elles sont posées tout de suite ; sinon dès leur arrivée, et onAdded prévient le personnage.
  */
-function meches(scene: THREE.Object3D, body: THREE.SkinnedMesh | null, it: MeshItems, forme: Forme) {
-  const list: THREE.SkinnedMesh[] = [];
-  scene.traverse((o) => {
-    const m = o as THREE.SkinnedMesh;
-    if (!m.isSkinnedMesh) return;
-    const n = (m.material as THREE.Material).name;
-    if (n.startsWith("hair:") || n.startsWith("eyebrows:")) list.push(m);
-  });
-  const want = mecheOf(it.coupe);
+function meches(body: THREE.SkinnedMesh | null, it: MeshItems, forme: Forme, onAdded?: () => void) {
+  if (!body) return;
+  const want = mecheOf(it.coupe), barbes = BARBES[it.visage?.style ?? ""] ?? [];
   const color = liftDark(new THREE.Color(it.cheveux?.color ?? "#3a2a1a"));
-  for (const m of list) {
-    const [kind, name] = (m.material as THREE.Material).name.split(":");
-    if (!body || (kind === "hair" && name !== want)) { m.removeFromParent(); m.geometry.dispose(); continue; }
-    const B = (body as THREE.SkinnedMesh).geometry.getAttribute("position");
-    const src = m.geometry, geo = src.clone();
+  const B = body.geometry.getAttribute("position");
+  const attach = (name: string) => {
+    const c = mecheCache.get(name);
+    if (!c || !body.parent) return;
+    const kind = mecheKind(name), src = c.geo, geo = src.clone();
     const pos = geo.getAttribute("position") as THREE.BufferAttribute;
     const ref = src.getAttribute("_ref"), w = src.getAttribute("_w"), off = src.getAttribute("_off"), fix = src.getAttribute("_fix");
-    const sc = (((m.material as THREE.Material).userData as { scale?: ([number, number, number] | null)[] }).scale ?? [null, null, null]).map((e, k) =>
-      e ? Math.abs(B.getComponent(e[0], k) - B.getComponent(e[1], k)) / e[2] : 1);
+    const sc = c.scale.map((e, k) => (e ? Math.abs(B.getComponent(e[0], k) - B.getComponent(e[1], k)) / e[2] : 1));
     const dy = kind === "eyebrows" ? 0.6 * Math.max(-1, Math.min(1, forme["sourcils-hauteur"] ?? 0)) : 0;
     const tilt = kind === "eyebrows" ? -0.06 * Math.max(-1, Math.min(1, forme["sourcils-angle"] ?? 0)) : 0;
     for (let i = 0; i < pos.count; i++) {
       const q = [0, 0, 0];
       for (let k = 0; k < 3; k++) {
         const r = ref.getComponent(i, k), wk = w.getComponent(i, k);
-        if (wk) for (let c = 0; c < 3; c++) q[c] += wk * B.getComponent(r, c);
+        if (wk) for (let d = 0; d < 3; d++) q[d] += wk * B.getComponent(r, d);
       }
-      for (let c = 0; c < 3; c++) q[c] += off.getComponent(i, c) * sc[c] + fix.getComponent(i, c);
+      for (let d = 0; d < 3; d++) q[d] += off.getComponent(i, d) * sc[d] + fix.getComponent(i, d);
       // Sourcils : hauteur réglée, et l'angle (le bout côté tempe monte ou descend).
       if (kind === "eyebrows") q[1] += dy + tilt * (Math.abs(q[0]) - 3.3) * 2;
       pos.setXYZ(i, q[0], q[1], q[2]);
     }
     for (const a of ["_ref", "_w", "_off", "_fix"]) geo.deleteAttribute(a);
     geo.computeVertexNormals();
-    m.geometry = geo;
-    m.frustumCulled = false;
     const mat = new THREE.MeshStandardMaterial({
-      name: `${kind}:${name}`, map: mecheTexture(name), color: kind === "eyebrows" ? color.clone().multiplyScalar(1.7) : color,
-      roughness: 0.5, side: THREE.DoubleSide, alphaTest: kind === "eyebrows" ? 0.3 : 0.35, alphaToCoverage: true,
+      name: `${kind}:${name}`, map: SANS_TEXTURE.has(name) ? null : mecheTexture(name), color: kind === "eyebrows" ? color.clone().multiplyScalar(1.7) : color,
+      roughness: 0.5, side: THREE.DoubleSide, alphaTest: SANS_TEXTURE.has(name) ? 0 : kind === "eyebrows" ? 0.3 : 0.35, alphaToCoverage: !SANS_TEXTURE.has(name),
     });
-    m.material = mat;
-    m.castShadow = kind === "hair";
+    const m = new THREE.SkinnedMesh(geo, mat);
+    m.bind(body.skeleton, body.bindMatrix);
+    m.frustumCulled = false;
+    m.castShadow = kind !== "eyebrows";
     m.userData.meche = kind;
+    body.parent.add(m);
+  };
+  for (const name of [...(want ? [want] : []), ...barbes, "eyebrow001"]) {
+    if (mecheCache.has(name)) attach(name);
+    else loadMeche(name).then(() => { attach(name); if (!SANS_TEXTURE.has(name)) mecheTexture(name); onAdded?.(); });
   }
 }
 
@@ -200,7 +261,7 @@ function meches(scene: THREE.Object3D, body: THREE.SkinnedMesh | null, it: MeshI
  * Habille le vrai modèle et le pose dans le repère du personnage (root). mats donne les matériaux des vêtements de
  * base, repris du personnage de secours pour garder exactement les mêmes couleurs et motifs.
  */
-export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Material; shirt: THREE.Material; sleeveUpper: THREE.Material; sleeveFore: THREE.Material; pants: THREE.Material; shoe: THREE.Material; sole: THREE.Material; pantStyle: string; collar: { m: THREE.Material; h: number } | null; bands: Band[]; glove: THREE.Material | null; mitaine: THREE.Material | null; beard?: THREE.Material | null; skirt?: { m: THREE.Material; hem: THREE.Material | null } | null }, bodyZ: number, forme: Forme = {}): MeshRig {
+export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Material; shirt: THREE.Material; sleeveUpper: THREE.Material; sleeveFore: THREE.Material; pants: THREE.Material; shoe: THREE.Material; sole: THREE.Material; pantStyle: string; collar: { m: THREE.Material; h: number } | null; bands: Band[]; glove: THREE.Material | null; mitaine: THREE.Material | null; beard?: THREE.Material | null; skirt?: { m: THREE.Material; hem: THREE.Material | null } | null; onMeches?: () => void }, bodyZ: number, forme: Forme = {}): MeshRig {
   const scene = cloneSkinned(g.scene);
   scene.position.set(0, 0, bodyZ);
   const bones: Record<string, THREE.Bone> = {};
@@ -247,7 +308,7 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
     m.morphTargetDictionary = undefined;
   });
   // ── Les mèches (cheveux et sourcils MakeHuman) : recalées sur le corps réglé, teintes à la couleur choisie ──
-  meches(scene, body as THREE.SkinnedMesh | null, it, forme);
+  meches(body as THREE.SkinnedMesh | null, it, forme, mats.onMeches);
   const restPos: Record<string, THREE.Vector3> = {}, restLocal: Record<string, THREE.Vector3> = {};
   const nameOf = new Map<THREE.Object3D, string>();
   for (const n of Object.keys(BONES)) { restPos[n] = v3(BONES[n]); nameOf.set(bones[n], n); }

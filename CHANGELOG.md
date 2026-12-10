@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 4.37.0 (2026-12-10)
+
+- **Toutes les coupes possibles passent en mèches** : 17 coupes sur 26 sont faites de vraies mèches texturées (coiffures MakeHuman et packs communautaires CC0), à la couleur choisie : courte, raie, dégradé, en brosse, longue, longue ondulée (mèches en bataille), queue de cheval, queue haute, afro, carré, frange, mi-longue, hérisson, mulet et tresse (crête tressée et longue natte). Les coupes de fantaisie sans équivalent libre (chignons, couettes, macarons, banane, bouclée, iroquoise, électrisée, dreadlocks) et le crâne rasé gardent leur forme sculptée.
+- **Barbes en mèches** : grande barbe et barbe de viking en vraies mèches (pack Viking CC0), moustache en mèches. La moustache sculptée disparaît quand une barbe en mèches la remplace.
+- **Chargement à la demande** : chaque coiffure, barbe ou paire de sourcils est un petit fichier (`public/models/meches/`, 20 à 700 Ko) chargé seulement quand on la porte ; le modèle de base revient à 3,3 Mo.
+- Crédits : tous les assets MakeHuman utilisés sont sous licence CC0.
+
 ## 4.36.0 (2026-12-09)
 
 - **Cheveux en mèches** : les coupes courte, raie, dégradé, en brosse, longue, ondulée, queue de cheval, queue haute et afro sont faites de vraies mèches texturées (coiffures MakeHuman), à la couleur choisie en boutique. Elles se recalent sur la tête réglée dans l'éditeur (largeur, hauteur, forme). Les autres coupes gardent leur forme sculptée.

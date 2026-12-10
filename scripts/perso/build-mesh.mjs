@@ -213,12 +213,21 @@ const prims = { body: primitive(faces.body), eyes: primitive(faces.eyes), mouth:
 // ── Les coiffures et sourcils en mèches (proxys MakeHuman .mhclo, plans texturés à transparence) ──
 // ASSETS = dossier « base » des assets MakeHuman (hair/<nom>/<nom>.mhclo + .obj) ; facultatif (3e argument).
 const ASSETS = process.argv[3];
-const PROXIES = ASSETS ? [
-  ...["short02", "short04", "long01", "ponytail01", "afro01"].map((n) => ({ kind: "hair", name: n })),
-  { kind: "eyebrows", name: "eyebrow001" },
-].filter((p) => fs.existsSync(path.join(ASSETS, p.kind, p.name, `${p.name}.mhclo`))) : [];
-function readProxy({ kind, name }) {
-  const dir = path.join(ASSETS, kind, name);
+// Les proxys : coiffures système MakeHuman (hair/<nom>) et packs communautaires CC0 (MH2_Asset_Repository_CCO :
+// community_hair_pack1, RP_Viking_set), cherchés par nom de fichier .mhclo sous ASSETS.
+const WANT = [
+  ["hair", ["short02", "short04", "long01", "ponytail01", "afro01", "bob_blunt", "bob_curled_under_bangs", "bob_inverted", "short_messy", "hair1", "scalpviking", "shaggy_green"]],
+  ["beard", ["moustacheviking", "beardviking"]],
+  ["eyebrows", ["eyebrow001"]],
+];
+const findMhclo = (() => {
+  const all = new Map();
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory() || (e.isSymbolicLink() && fs.statSync(f).isDirectory())) walk(f); else if (e.name.endsWith(".mhclo")) all.set(e.name.slice(0, -6), d); } };
+  if (ASSETS) walk(ASSETS);
+  return (n) => all.get(n);
+})();
+const PROXIES = ASSETS ? WANT.flatMap(([kind, names]) => names.map((name) => ({ kind, name, dir: findMhclo(name) })).filter((p) => p.dir)) : [];
+function readProxy({ kind, name, dir }) {
   const clo = fs.readFileSync(path.join(dir, `${name}.mhclo`), "utf8").split("\n");
   const scale = {}, refs = [];
   let inVerts = false;
@@ -233,7 +242,8 @@ function readProxy({ kind, name }) {
       else if (t.length >= 9) refs.push({ v: t.slice(0, 3).map(Number), w: t.slice(3, 6).map(Number), o: t.slice(6, 9).map(Number) });
     }
   }
-  const o = fs.readFileSync(path.join(dir, `${name}.obj`), "utf8").split("\n");
+  const objName = (clo.find((l) => l.startsWith("obj_file ")) ?? `obj_file ${name}.obj`).slice(9).trim();
+  const o = fs.readFileSync(path.join(dir, objName), "utf8").split("\n");
   const vt = [], fcs = [];
   for (const l of o) {
     if (l.startsWith("vt ")) vt.push(l.split(/\s+/).slice(1, 3).map(Number));
@@ -413,25 +423,43 @@ const materials = [
     }),
   });
 });
-// Les mèches : un second maillage (sans cibles), même squelette. Attributs _REF/_W/_OFF pour le recalage.
-const mechePrims = proxyPrims.map(({ key, p, ref, w, off, fix }) => {
-  materials.push({ name: key, extras: proxyMeta[key], alphaMode: "MASK", doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 0.7 } });
-  return {
-    attributes: {
-      POSITION: add(p.pos, "VEC3", 5126, 34962, true),
-      NORMAL: add(p.nrm, "VEC3", 5126, 34962),
-      TEXCOORD_0: add(p.uv, "VEC2", 5126, 34962),
-      JOINTS_0: add(p.joints, "VEC4", 5121, 34962),
-      WEIGHTS_0: add(p.weights, "VEC4", 5126, 34962),
-      _REF: add(new Float32Array(ref), "VEC3", 5126, 34962),
-      _W: add(w, "VEC3", 5126, 34962),
-      _OFF: add(off, "VEC3", 5126, 34962),
-      _FIX: add(fix, "VEC3", 5126, 34962),
-    },
-    indices: add(p.idx, "SCALAR", 5125, 34963),
-    material: materials.length - 1,
+// Les mèches : un petit GLB par coiffure (public/models/meches/<nom>.glb), chargé seulement quand on la porte.
+// Attributs _REF/_W/_OFF/_FIX pour le recalage ; JOINTS_0 suit l'ordre des os du squelette de perso.glb.
+function writeMeche({ key, p, ref, w, off, fix }) {
+  const ch = [], vw = [], ac = [];
+  let o = 0;
+  const put = (arr, type, comp, target, minmax) => {
+    const buf = Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength), pad = (4 - (buf.length % 4)) % 4;
+    vw.push({ buffer: 0, byteOffset: o, byteLength: buf.length, ...(target ? { target } : {}) });
+    ch.push(buf, Buffer.alloc(pad)); o += buf.length + pad;
+    const n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[type];
+    const a = { bufferView: vw.length - 1, componentType: comp, count: arr.length / n, type };
+    if (minmax) { const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < arr.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], arr[i + k]); mx[k] = Math.max(mx[k], arr[i + k]); } Object.assign(a, { min: mn, max: mx }); }
+    ac.push(a); return ac.length - 1;
   };
-});
+  const prim = {
+    attributes: {
+      POSITION: put(p.pos, "VEC3", 5126, 34962, true), NORMAL: put(p.nrm, "VEC3", 5126, 34962), TEXCOORD_0: put(p.uv, "VEC2", 5126, 34962),
+      JOINTS_0: put(p.joints, "VEC4", 5121, 34962), WEIGHTS_0: put(p.weights, "VEC4", 5126, 34962),
+      _REF: put(new Float32Array(ref), "VEC3", 5126, 34962), _W: put(w, "VEC3", 5126, 34962), _OFF: put(off, "VEC3", 5126, 34962), _FIX: put(fix, "VEC3", 5126, 34962),
+    },
+    indices: put(p.idx, "SCALAR", 5125, 34963), material: 0,
+  };
+  const bin = Buffer.concat(ch);
+  const gl = { asset: { version: "2.0", generator: "Ohmnia build-mesh", copyright: "MakeHuman community assets, CC0 1.0" }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ name: key, mesh: 0 }],
+    meshes: [{ name: key, primitives: [prim] }], materials: [{ name: key, extras: proxyMeta[key], alphaMode: "MASK", doubleSided: true }],
+    accessors: ac, bufferViews: vw, buffers: [{ byteLength: bin.length }] };
+  let js = Buffer.from(JSON.stringify(gl)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 0x20)]);
+  const h = Buffer.alloc(12); h.writeUInt32LE(0x46546c67, 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(12 + 8 + js.length + 8 + bin.length, 8);
+  const jh = Buffer.alloc(8); jh.writeUInt32LE(js.length, 0); jh.writeUInt32LE(0x4e4f534a, 4);
+  const bh = Buffer.alloc(8); bh.writeUInt32LE(bin.length, 0); bh.writeUInt32LE(0x004e4942, 4);
+  const file = `public/models/meches/${key.split(":")[1]}.glb`;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, Buffer.concat([h, jh, js, bh, bin]));
+  console.log(`${file} : ${(fs.statSync(file).size / 1024).toFixed(0)} Ko`);
+}
+proxyPrims.forEach(writeMeche);
+const mechePrims = [];
 const ibmAcc = add(ibm, "MAT4", 5126);
 const meshNode = nodes.length;
 nodes.push({ name: "Perso", mesh: 0, skin: 0 });
