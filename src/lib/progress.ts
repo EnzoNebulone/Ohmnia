@@ -149,8 +149,11 @@ const BOSS_V45: Record<number, number> = { 1: 2, 2: 4, 3: 5, 4: 7, 5: 8, 6: 9 };
 /** v4.47, niveau 3 : ancien chapitre → nouvelle section de la radio nomade (quiz réussis et boss battus). */
 const SECTION_V47: Record<number, number> = { 1: 1, 2: 5, 3: 3, 4: 8, 5: 7, 6: 10 };
 
+/** v4.50, niveau 4 : ancien chapitre → nouvelle section du studio de la radio (quiz réussis et boss battus). */
+const SECTION_V50: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 6, 5: 8, 6: 5, 7: 4, 8: 7, 9: 10 };
+
 /** Version actuelle du cours du niveau 1. */
-export const COURS_V = 46;
+export const COURS_V = 47;
 
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
@@ -281,6 +284,14 @@ export function migrate(raw: unknown): Progress {
     const c3 = p.courses?.[3];
     if (c3) p.courses = { ...p.courses, 3: { read: [], quiz: {}, passed: [...new Set((c3.passed ?? []).map((k) => SECTION_V47[k] ?? k))].sort((a, b) => a - b) } };
     if (p.bosses) p.bosses = Object.fromEntries(Object.entries(p.bosses).map(([k, v]) => [/^3\.\d+$/.test(k) ? `3.${SECTION_V47[Number(k.slice(2))] ?? k.slice(2)}` : k, v]));
+    p.coursV = COURS_V;
+  }
+  // v4.50 : le niveau 4 passe de 9 chapitres à 10 sections (une par module du studio de la radio).
+  // Les quiz réussis et les boss battus suivent leur nouvelle section ; les anciennes fiches lues ne comptent plus.
+  if ((r.coursV ?? 0) < 47) {
+    const c4 = p.courses?.[4];
+    if (c4) p.courses = { ...p.courses, 4: { read: [], quiz: {}, passed: [...new Set((c4.passed ?? []).map((k) => SECTION_V50[k] ?? k))].sort((a, b) => a - b) } };
+    if (p.bosses) p.bosses = Object.fromEntries(Object.entries(p.bosses).map(([k, v]) => [/^4\.\d+$/.test(k) ? `4.${SECTION_V50[Number(k.slice(2))] ?? k.slice(2)}` : k, v]));
     p.coursV = COURS_V;
   }
   if (!p.lecons || typeof p.lecons !== "object") p.lecons = {};
@@ -439,7 +450,7 @@ export const LEVELS = [
   { name: "Fondements", cert: "Fondements de l'électronique" },
   { name: "L'ampli de la radio", cert: "Transistors bipolaires · l'ampli de la radio" },
   { name: "La radio nomade", cert: "Transistors à effet de champ · la radio nomade" },
-  { name: "Amplificateurs opérationnels", cert: "Amplificateurs opérationnels" },
+  { name: "Le studio de la radio", cert: "Amplificateurs opérationnels · le studio de la radio" },
   { name: "Circuits de précision", cert: "Circuits de précision" },
   { name: "Filtres", cert: "Filtres" },
   { name: "Oscillateurs et temporisateurs", cert: "Oscillateurs et temporisateurs" },
@@ -520,9 +531,9 @@ export function skills(p: Progress): Skill[] {
     { name: "MOSFET en commutation", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.1", "3.6", "3.7", "3.8", "f-mos", "f-com", "f-general", "f-veille"].includes(n.ref) || ["n-general", "n-nand", "n-panne", "f-commande", "f-lampe", "f-high-side", "f-cmos", "f-mli", "f-protection", "f-m-inter", "f-m-pluie", "f-m-high", "f-m-bandeau", "f-m-cmos"].includes(n.ref)))), detail: "Sections 1 et 6 à 8 : cadran, interrupteur général, veille" },
     { name: "JFET et circuits linéaires à FET", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.2", "3.3", "3.4", "3.5", "f-antenne", "f-jfet", "f-lin", "f-select"].includes(n.ref) || n.ref.includes("jfet") || n.ref.includes("suiveur") || ["f-ampli", "f-apparie", "f-analog", "f-m-idss", "n-repos", "n-selecteur", "n-m-repos", "n-m-selecteur"].includes(n.ref)))), detail: "Sections 2 à 5 : antenne active, voyant, préampli, sélecteur" },
     { name: "MOSFET de puissance", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.9", "3.10", "f-puiss", "f-soa"].includes(n.ref) || ["f-pont-h", "f-gache", "f-puits", "n-m-accord", "n-m-puits", "nomade-complete"].includes(n.ref)))), detail: "Sections 9 et 10 : accord motorisé, chargeur" },
-    { name: "Montages de base à AOP", level: 4, value: pct(nodeShare(p, (n) => n.level === 4 && (["4.1", "4.2", "4.3", "o-gain", "o-montage"].includes(n.ref) || ["a-suiveur", "a-comparateur", "a-inverseur", "a-noninv", "a-cna", "a-integrateur", "a-schmitt", "o-m-suiveur", "o-m-comparateur", "o-m-noninv", "o-m-triangle"].includes(n.ref)))), detail: "Sections 4.1 à 4.3, règles d'or, buffet de montages" },
-    { name: "Limites de l'AOP réel", level: 4, value: pct(nodeShare(p, (n) => n.level === 4 && (["4.4", "4.6", "4.7", "o-reel", "o-unique"].includes(n.ref) || ["a-sature", "a-bande", "a-unique", "a-rail", "a-slew", "o-m-dynamique", "o-m-inverseur", "o-m-tl071"].includes(n.ref)))), detail: "Rails, décalage, gain-bande, vitesse de balayage, alimentation unique" },
-    { name: "Circuits complets à AOP", level: 4, value: pct(nodeShare(p, (n) => n.level === 4 && (["4.5", "4.8", "4.9", "o-precis", "o-typique", "o-stab"].includes(n.ref) || ["a-redresseur", "a-source-courant", "a-difference", "a-booster", "a-alim-labo", "a-oscillateur", "a-filtre", "o-m-source", "o-m-oscillateur", "o-m-alim"].includes(n.ref)))), detail: "Précision, alimentations, oscillateurs, filtres et stabilité" },
+    { name: "Montages de base à AOP", level: 4, value: pct(nodeShare(p, (n) => n.level === 4 && (["4.1", "4.2", "4.3", "o-gain", "o-montage"].includes(n.ref) || ["a-suiveur", "a-comparateur", "a-inverseur", "a-noninv", "a-cna", "o-m-suiveur", "o-m-comparateur", "o-m-noninv"].includes(n.ref)))), detail: "Sections 1 à 3 : voyant, préampli micro, mélangeur" },
+    { name: "Limites de l'AOP réel", level: 4, value: pct(nodeShare(p, (n) => n.level === 4 && (["4.4", "4.5", "4.6", "o-reel", "o-unique"].includes(n.ref) || ["a-difference", "a-sature", "a-unique", "a-rail", "a-slew", "a-booster", "a-source-courant", "a-alim-labo", "o-m-dynamique", "o-m-inverseur", "o-m-source", "o-m-alim"].includes(n.ref)))), detail: "Sections 4 à 6 : ligne symétrique, batterie, ampli casque" },
+    { name: "Circuits complets à AOP", level: 4, value: pct(nodeShare(p, (n) => n.level === 4 && (["4.7", "4.8", "4.9", "4.10", "o-precis", "o-typique", "o-stab"].includes(n.ref) || ["a-redresseur", "a-filtre", "a-integrateur", "a-schmitt", "a-oscillateur", "a-bande", "o-m-triangle", "o-m-oscillateur", "o-m-tl071"].includes(n.ref)))), detail: "Sections 7 à 10 : tonalité, VU-mètre, oscillateur, stabilité" },
     { name: "Circuits de précision", level: 5, value: 0, detail: "Niveau 5" },
   ];
 }

@@ -293,6 +293,13 @@ const RAW: Record<number, Record<number, Gen[]>> = {
     ],
   },
   4: {
+    1: [
+      (r) => {
+        const rh = pick(r, [10, 22, 47]), rb = pick(r, [2.2, 4.7, 10]);
+        const v = (12 * rb) / (rh + rb);
+        return numQ(1, `Voyant « À l'antenne » : seuil tiré du +12 V par ${rh} kΩ (en haut) et ${num(rb)} kΩ (en bas). Seuil ?`, v, "V", [(12 * rh) / (rh + rb), 12 * rb / rh], `Seuil = 12 × ${num(rb)} / (${rh} + ${num(rb)}) = ${num(v)} V.`);
+      },
+    ],
     2: [
       (r) => {
         const r1 = pick(r, [1000, 2200, 4700, 10000]), k = pick(r, [2, 4.7, 10, 22]);
@@ -302,55 +309,76 @@ const RAW: Record<number, Record<number, Gen[]>> = {
       (r) => {
         const r1 = pick(r, [1000, 2200, 4700, 10000]), k = pick(r, [2, 4.7, 10, 22]);
         const rf = r1 * k;
-        return numQ(2, `Non-inverseur : R1 = ${si(r1, "Ω")} vers la masse, Rf = ${si(rf, "Ω")}. Gain ?`, 1 + k, "", [k, k - 1 || 0.5], `G = 1 + Rf / R1 = 1 + ${num(k)} = ${num(1 + k)}.`);
+        return numQ(2, `Préampli micro non inverseur : R1 = ${si(r1, "Ω")} vers la masse, Rf = ${si(rf, "Ω")}. Gain ?`, 1 + k, "", [k, k - 1 || 0.5], `G = 1 + Rf / R1 = 1 + ${num(k)} = ${num(1 + k)}.`);
       },
     ],
     3: [
       (r) => {
-        const rr = pick(r, [10, 22, 47, 100]), c = pick(r, [10, 22, 47, 100]), ve = pick(r, [0.5, 1, 2]);
-        const slope = ve / (rr * 1e3 * c * 1e-9) / 1000;
-        return numQ(3, `Intégrateur : R = ${rr} kΩ, C = ${c} nF, entrée constante de ${num(ve)} V. Pente de la sortie (valeur absolue, en V/ms) ?`, slope, "V/ms", [slope * 10, slope / 10], `Pente = Ve / RC = ${num(ve)} / (${rr} kΩ × ${c} nF) = ${num(slope)} V/ms.`);
+        const rf = pick(r, [10, 22, 47]), r1 = pick(r, [10, 22, 47]), r2 = pick(r, [10, 22, 47, 100]), v1 = pick(r, [0.2, 0.5, 1]), v2 = pick(r, [0.1, 0.5, 1]);
+        const vs = rf * (v1 / r1 + v2 / r2);
+        return numQ(3, `Mélangeur : Rf = ${rf} kΩ, voie 1 de ${num(v1)} V sur ${r1} kΩ, voie 2 de ${num(v2)} V sur ${r2} kΩ. |Vs| ?`, vs, "V", [v1 + v2, (rf * (v1 + v2)) / (r1 + r2)], `|Vs| = ${rf} × (${num(v1)}/${r1} + ${num(v2)}/${r2}) = ${num(vs)} V.`);
       },
     ],
     4: [
       (r) => {
-        const ft = pick(r, [1, 3, 4, 10]), g = pick(r, [10, 20, 50, 100]);
-        const bw = (ft * 1e6) / g;
-        return numQ(4, `AOP de produit gain-bande ${ft} MHz monté en non-inverseur de gain ${g}. Bande passante ?`, bw, "Hz", [ft * 1e6 * g, ft * 1e6], `f ≈ GBW / G = ${ft} MHz / ${g} = ${si(bw, "Hz")}.`);
-      },
-      (r) => {
-        const sr = pick(r, [0.3, 0.5, 13, 20]), v = pick(r, [5, 10, 12]);
-        const fmax = (sr * 1e6) / (2 * Math.PI * v);
-        return numQ(4, `Vitesse de balayage ${num(sr)} V/µs. Fréquence maximale d'une sinusoïde de ${v} V crête sans déformation ?`, fmax, "Hz", [fmax * 2 * Math.PI, (sr * 1e6) / v], `f = SR / (2π Vcrête) = ${num(sr)}·10⁶ / (6,28 × ${v}) ≈ ${si(fmax, "Hz")}.`);
-      },
-      (r) => {
-        const vos = pick(r, [1, 2, 3, 5]), g = pick(r, [10, 50, 100, 200]);
-        return numQ(4, `Vos = ${vos} mV, montage de gain non inverseur ${g}. Erreur continue en sortie ?`, (vos * g) / 1000, "V", [vos / 1000, (vos * g) / 1e5], `Erreur = G × Vos = ${g} × ${vos} mV = ${si((vos * g) / 1000, "V")}.`);
+        const rg = pick(r, [100, 250, 500, 1000, 5000]);
+        const g = 1 + 50000 / rg;
+        return numQ(4, `Ampli d'instrumentation du micro, G = 1 + 50 kΩ / RG, RG = ${si(rg, "Ω")}. Gain ?`, g, "", [50000 / rg / 2, g * 2], `G = 1 + 50 000 / ${num(rg)} = ${num(g)}.`);
       },
     ],
     5: [
       (r) => {
-        const v = pick(r, [1.25, 2.5, 5.1]), re = pick(r, [100, 220, 470, 1000]);
-        return numQ(5, `Source de courant à AOP et transistor : Vréf = ${num(v)} V, RE = ${si(re, "Ω")}. Courant ?`, v / re, "A", [(v - 0.6) / re, v * re / 1e6], `I = Vréf / RE = ${num(v)} / ${num(re)} = ${si(v / re, "A")} (le VBE est dans la boucle).`);
+        const vz = pick(r, [2.5, 5.1, 6.2]), r1 = pick(r, [1000, 4700, 10000]), k = pick(r, [0.5, 1, 1.2, 2.2]);
+        const vs = vz * (1 + k);
+        return numQ(5, `Alimentation du studio : référence ${num(vz)} V, R1 = ${si(r1, "Ω")}, R2 = ${si(r1 * k, "Ω")}. Tension de sortie ?`, vs, "V", [vz * k, vz], `Vs = Vréf × (1 + R2 / R1) = ${num(vz)} × ${num(1 + k)} = ${num(vs)} V.`);
+      },
+    ],
+    6: [
+      (r) => {
+        const ft = pick(r, [1, 3, 4, 10]), g = pick(r, [10, 20, 50, 100]);
+        const bw = (ft * 1e6) / g;
+        return numQ(6, `AOP de produit gain-bande ${ft} MHz monté en non-inverseur de gain ${g}. Bande passante ?`, bw, "Hz", [ft * 1e6 * g, ft * 1e6], `f ≈ GBW / G = ${ft} MHz / ${g} = ${si(bw, "Hz")}.`);
+      },
+      (r) => {
+        const sr = pick(r, [0.3, 0.5, 13, 20]), v = pick(r, [5, 10, 12]);
+        const fmax = (sr * 1e6) / (2 * Math.PI * v);
+        return numQ(6, `Vitesse de balayage ${num(sr)} V/µs. Fréquence maximale d'une sinusoïde de ${v} V crête sans déformation ?`, fmax, "Hz", [fmax * 2 * Math.PI, (sr * 1e6) / v], `f = SR / (2π Vcrête) = ${num(sr)}·10⁶ / (6,28 × ${v}) ≈ ${si(fmax, "Hz")}.`);
+      },
+      (r) => {
+        const rl = pick(r, [16, 32, 64]), i = pick(r, [20, 25, 40]);
+        return numQ(6, `Sortie d'AOP limitée à ${i} mA, casque de ${rl} Ω. Crête maximale ?`, (rl * i) / 1000, "V", [(rl * i) / 100, rl / i], `U = ${rl} × ${i} mA = ${num((rl * i) / 1000)} V.`);
       },
     ],
     7: [
       (r) => {
-        const rg = pick(r, [100, 250, 500, 1000, 5000]);
-        const g = 1 + 50000 / rg;
-        return numQ(7, `Ampli d'instrumentation G = 1 + 50 kΩ / RG, RG = ${si(rg, "Ω")}. Gain ?`, g, "", [50000 / rg / 2, g * 2], `G = 1 + 50 000 / ${num(rg)} = ${num(g)}.`);
+        const rr = pick(r, [4.7, 10, 22]), c = pick(r, [1, 2.2, 4.7, 10]);
+        const f = 1 / (2 * Math.PI * rr * 1e3 * c * 1e-9);
+        return numQ(7, `Filtre actif du premier ordre : R = ${num(rr)} kΩ, C = ${num(c)} nF. Fréquence de coupure ?`, f, "Hz", [1 / (rr * 1e3 * c * 1e-9), f * 2 * Math.PI], `f = 1 / (2π R C) ≈ ${si(f, "Hz")}.`);
       },
     ],
     8: [
       (r) => {
-        const vz = pick(r, [2.5, 5.1, 6.2]), r1 = pick(r, [1000, 4700, 10000]), k = pick(r, [0.5, 1, 1.2, 2.2]);
-        const vs = vz * (1 + k);
-        return numQ(8, `Alimentation : référence ${num(vz)} V, R1 = ${si(r1, "Ω")}, R2 = ${si(r1 * k, "Ω")}. Tension de sortie ?`, vs, "V", [vz * k, vz], `Vs = VZ × (1 + R2 / R1) = ${num(vz)} × ${num(1 + k)} = ${num(vs)} V.`);
+        const rr = pick(r, [47, 100, 220, 470]), c = pick(r, [0.47, 1, 2.2]);
+        const t = rr * 1e3 * c * 1e-6;
+        return numQ(8, `VU-mètre : condensateur de crête ${num(c)} µF, décharge ${rr} kΩ. Constante de temps ?`, t, "s", [t * 10, t / 10], `τ = R C = ${rr} kΩ × ${num(c)} µF = ${si(t, "s")}.`);
+      },
+    ],
+    9: [
+      (r) => {
+        const rr = pick(r, [10, 22, 47, 100]), c = pick(r, [10, 22, 47, 100]), ve = pick(r, [0.5, 1, 2]);
+        const slope = ve / (rr * 1e3 * c * 1e-9) / 1000;
+        return numQ(9, `Intégrateur : R = ${rr} kΩ, C = ${c} nF, entrée constante de ${num(ve)} V. Pente de la sortie (valeur absolue, en V/ms) ?`, slope, "V/ms", [slope * 10, slope / 10], `Pente = Ve / RC = ${num(ve)} / (${rr} kΩ × ${c} nF) = ${num(slope)} V/ms.`);
       },
       (r) => {
         const rr = pick(r, [10, 22, 47]), c = pick(r, [10, 47, 100]);
         const f = 1 / (2 * rr * 1e3 * c * 1e-9 * Math.log(3));
-        return numQ(8, `Oscillateur à relaxation symétrique, R1 = R2, R = ${rr} kΩ, C = ${c} nF. Fréquence ?`, f, "Hz", [1 / (rr * 1e3 * c * 1e-9), 1 / (2 * Math.PI * rr * 1e3 * c * 1e-9)], `T = 2 RC ln 3 ≈ 2,2 RC → f ≈ ${si(f, "Hz")}.`);
+        return numQ(9, `Oscillateur de test à relaxation, R1 = R2, R = ${rr} kΩ, C = ${c} nF. Fréquence ?`, f, "Hz", [1 / (rr * 1e3 * c * 1e-9), 1 / (2 * Math.PI * rr * 1e3 * c * 1e-9)], `T = 2 RC ln 3 ≈ 2,2 RC → f ≈ ${si(f, "Hz")}.`);
+      },
+    ],
+    10: [
+      (r) => {
+        const vos = pick(r, [1, 2, 3, 5]), g = pick(r, [10, 50, 100, 200]);
+        return numQ(10, `Vos = ${vos} mV, montage de gain non inverseur ${g}. Erreur continue en sortie ?`, (vos * g) / 1000, "V", [vos / 1000, (vos * g) / 1e5], `Erreur = G × Vos = ${g} × ${vos} mV = ${si((vos * g) / 1000, "V")}.`);
       },
     ],
   },

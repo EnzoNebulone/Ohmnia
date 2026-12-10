@@ -97,7 +97,7 @@ export const MONTAGES_AOP: Montage[] = [
     xpPerStar: 70,
   },
   {
-    id: "o-m-tl071", level: 4, chapitre: 7, difficulty: "moyen",
+    id: "o-m-tl071", level: 4, chapitre: 10, difficulty: "moyen",
     title: "Le brochage qui change", client: "Réparateur d'amplis",
     brief: "Le client n'a que des TL071 : refais le suiveur de 4,5 V avec un TL071. Son brochage n'est pas celui du LM358 : sortie broche 6, alimentation + broche 7, entrées 2 et 3, alimentation − broche 4. Mesure la sortie.",
     tips: [
@@ -118,7 +118,7 @@ export const MONTAGES_AOP: Montage[] = [
     xpPerStar: 80,
   },
   {
-    id: "o-m-inverseur", level: 4, chapitre: 6, difficulty: "moyen",
+    id: "o-m-inverseur", level: 4, chapitre: 5, difficulty: "moyen",
     title: "Inverseur sur une seule pile", client: "Fabricant de pédales d'effet",
     brief: "Sur une pile, l'inverseur travaille autour de la mi-tension : polarise l'entrée + à 4,5 V (deux 10 kΩ). Le signal d'entrée vient d'un pont 10 kΩ / 6,8 kΩ (≈ 3,6 V). R1 = 10 kΩ de ce pont à l'entrée −, Rf de l'entrée − à la sortie : vise un gain de −2 autour de 4,5 V (±15 %). Mesure l'entrée +, puis la sortie.",
     tips: [
@@ -148,7 +148,7 @@ export const MONTAGES_AOP: Montage[] = [
     xpPerStar: 80,
   },
   {
-    id: "o-m-source", level: 4, chapitre: 5, difficulty: "moyen",
+    id: "o-m-source", level: 4, chapitre: 6, difficulty: "moyen",
     title: "LED à courant exact", client: "Éclairage de vitrine",
     brief: "Alimente une LED rouge à 16 mA (±3 mA) avec une source de courant de précision : référence de 1,6 V sur l'entrée + (pont 10 kΩ / 2,2 kΩ), sortie de l'AOP sur la base d'un NPN, émetteur relié à l'entrée − et au rail − par RE. La LED va du rail + au collecteur. Mesure la tension aux bornes de RE.",
     tips: [
@@ -174,7 +174,7 @@ export const MONTAGES_AOP: Montage[] = [
     xpPerStar: 80,
   },
   {
-    id: "o-m-oscillateur", level: 4, chapitre: 8, difficulty: "difficile",
+    id: "o-m-oscillateur", level: 4, chapitre: 9, difficulty: "difficile",
     title: "Le clignotant à AOP", client: "Balisage de chantier",
     brief: "Fais clignoter une LED avec un oscillateur à relaxation sur la pile : trois 100 kΩ sur l'entrée + (vers le +, vers le −, vers la sortie) placent les seuils à 3 et 6 V ; une 100 kΩ de la sortie à l'entrée −, et un 10 µF de l'entrée − au rail −. La LED (avec 1 kΩ) va de la sortie au rail −. Laisse tourner : au moins trois éclats.",
     tips: [
@@ -197,7 +197,7 @@ export const MONTAGES_AOP: Montage[] = [
     xpPerStar: 100,
   },
   {
-    id: "o-m-alim", level: 4, chapitre: 8, difficulty: "difficile",
+    id: "o-m-alim", level: 4, chapitre: 5, difficulty: "difficile",
     title: "Alimentation stabilisée 5,5 V", client: "Club de robotique",
     brief: "Construis une alimentation de 5,3 à 5,9 V qui débite dans une charge de 220 Ω : référence par pont 22 kΩ / 10 kΩ sur l'entrée +, sortie de l'AOP sur la base d'un NPN ballast (collecteur au rail +), contre-réaction prise sur l'émetteur par un pont de deux 10 kΩ vers l'entrée −. Mesure la sortie chargée.",
     tips: [
@@ -223,7 +223,7 @@ export const MONTAGES_AOP: Montage[] = [
     xpPerStar: 100,
   },
   {
-    id: "o-m-dynamique", level: 4, chapitre: 4, difficulty: "moyen",
+    id: "o-m-dynamique", level: 4, chapitre: 6, difficulty: "moyen",
     title: "Le plus de gain sans écrêter", client: "Studio d'enregistrement",
     brief: "Un micro délivre environ 0,6 V (pont 47 kΩ / 3,3 kΩ). Amplifie-le avec un LM358 non inverseur pour que la sortie soit entre 5 et 7,2 V, sans jamais toucher le plafond du LM358 (7,5 V sur 9 V). Trop peu de gain : signal faible ; trop : sortie collée au rail. Mesure la sortie.",
     tips: [
@@ -246,7 +246,7 @@ export const MONTAGES_AOP: Montage[] = [
     xpPerStar: 80,
   },
   {
-    id: "o-m-triangle", level: 4, chapitre: 3, difficulty: "difficile",
+    id: "o-m-triangle", level: 4, chapitre: 9, difficulty: "difficile",
     title: "Générateur de triangles", client: "Fabricant de synthétiseurs",
     brief: "Avec les deux AOP d'un LM358, fabrique un générateur de triangles autour de 4,5 V. AOP A en intégrateur : entrée + à 4,5 V (deux 10 kΩ), 1 MΩ de la sortie B vers l'entrée − A, 470 nF de l'entrée − A à la sortie A. AOP B en trigger de Schmitt : entrée − B à 4,5 V, 10 kΩ de la sortie A vers l'entrée + B, 22 kΩ de la sortie B vers l'entrée + B. À l'oscilloscope, sur la sortie A : un triangle de 2 à 5 V crête à crête.",
     tips: [

@@ -8,6 +8,7 @@ import { LabAM, LabFiltreRC, LabLC, LabPhaseur, LabPoste } from "./s17";
 import { LabLED, LabMarquage, LabPortiere, LabSonde, LabVaEtVient } from "./s19";
 import { LabBoucle, LabDiff, LabEmetteurCommun, LabInter, LabPushPull, LabRegimes, LabRegulateur, LabSourceCourant, LabSuiveur } from "./n2";
 import { LabCmos, LabChargeur, LabFetLoi, LabFetMli, LabFetSc, LabFetVcr, LabJfetSource, LabJfetSuiveur, LabPontH } from "./n3";
+import { LabCasque, LabComparateur, LabGain, LabLigne, LabMasse, LabMixage, LabOscillateur, LabStabilite, LabTonalite, LabVumetre } from "./n4";
 import { LabAssoc, LabDiviseur, LabOhm, LabSource, LabThevenin, LabTesteurPile, LabVoltmetre, LabZener } from "./s12";
 
 /** Les mini-labos des leçons, par identifiant. */
@@ -65,4 +66,15 @@ export const LABS: Record<string, ComponentType<LabProps>> = {
   cmos: LabCmos,
   "pont-h": LabPontH,
   chargeur: LabChargeur,
+  // Niveau 4 · le studio de la radio, à AOP
+  "aop-comparateur": LabComparateur,
+  "aop-gain": LabGain,
+  "aop-mixage": LabMixage,
+  "aop-ligne": LabLigne,
+  "aop-masse": LabMasse,
+  "aop-casque": LabCasque,
+  "aop-tonalite": LabTonalite,
+  "aop-vumetre": LabVumetre,
+  "aop-oscillateur": LabOscillateur,
+  "aop-stabilite": LabStabilite,
 };

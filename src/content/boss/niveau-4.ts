@@ -1,5 +1,5 @@
 /**
- * Les boss du niveau 4 · Amplificateurs opérationnels (sections 4.1 à 4.9).
+ * Les boss du niveau 4 · le studio de la radio (anciens chapitres 4.1 à 4.9, rangés dans leur section).
  * Questions, schémas et montages inédits.
  */
 import type { Ctx } from "@/engine/conceptions";
@@ -249,7 +249,7 @@ export const BOSS_4: BossContent[] = [
   },
   // ——— 4.4 Limites de l'AOP ———
   {
-    level: 4, chapter: 4, name: "Le Plafond", pitch: "Vingt-cinq milliampères, pas un de plus. Plus de gain, c'est un sinus écrasé. Moins, c'est un sinus timide.",
+    level: 4, chapter: 6, name: "Le Plafond", pitch: "Vingt-cinq milliampères, pas un de plus. Plus de gain, c'est un sinus écrasé. Moins, c'est un sinus timide.",
     quiz: [
       { question: "Un AOP limité à 25 mA de sortie, charge de 220 Ω : amplitude maximale avant limitation ?", options: ["5,5 V crête", "25 V", "2,2 V", "11 V"], answer: 0, explain: "V = I × R = 0,025 × 220 = 5,5 V." },
       { question: "Sur ±12 V, un TL071 (marge 1,5 V) ne dépasse pas en sortie :", options: ["≈ ±10,5 V", "±12 V", "±15 V", "±6 V"], answer: 0, explain: "Il garde environ 1,5 V de marge sous chaque rail." },
@@ -264,7 +264,7 @@ export const BOSS_4: BossContent[] = [
       { question: "La charge vue par la sortie d'un non-inverseur comprend aussi :", options: ["Le réseau de contre-réaction (Rf + R1)", "Rien d'autre", "L'impédance de la source", "Le condensateur d'entrée"], answer: 0, explain: "Rf + R1 est en parallèle sur la charge : à garder grand devant elle." },
     ],
     mission: {
-      id: "boss-4-4-m", level: 4, title: "Le plus fort, sans écraser", client: "Le Plafond", difficulty: "difficile", chapitre: 4,
+      id: "boss-4-4-m", level: 4, title: "Le plus fort, sans écraser", client: "Le Plafond", difficulty: "difficile", chapitre: 6,
       brief: (v) => `Un non-inverseur attaque un module de ${v.load} Ω avec le signal de 0,5 V crête. La sortie de l'AOP fournit 25 mA au plus et reste 1,5 V sous les rails (±12 V). Vise une amplitude entre ${fV(v.p!.lo, 1)} et ${fV(v.p!.hi, 1)}, sans la moindre déformation.`,
       specs: (v) => [`Amplitude sur le module : ${fV(v.p!.lo, 1)} à ${fV(v.p!.hi, 1)} crête.`, "Sinus fidèle : écart à un sinus parfait sous 3 %.", "Oscilloscope sur le module."],
       palette: { secteur: () => ({ label: "Signal 0,5 V crête, 1 kHz", wave: { shape: "sine", peak: 0.5, freq: 1000 } }), aop: 1, resistances: 3, charge: true, oscillo: 1 },
@@ -286,7 +286,7 @@ export const BOSS_4: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-4-4-e", level: 4, difficulty: "difficile", chapitre: 4,
+      id: "boss-4-4-e", level: 4, difficulty: "difficile", chapitre: 6,
       title: "Au ras des 25 mA", client: "Le Plafond",
       brief: "Le LM358 en suiveur recopie la mi-tension (deux 10 kΩ sur l'entrée +). Sa sortie alimente directement une LED rouge par une seule résistance : 18 à 22 mA, juste sous la limite de 25 mA du LM358. Mesure la sortie : elle doit rester à mi-tension malgré la charge.",
       tips: [],
@@ -310,7 +310,7 @@ export const BOSS_4: BossContent[] = [
   },
   // ——— 4.5 Circuits de précision ———
   {
-    level: 4, chapter: 5, name: "La Crête", pitch: "Une diode perd 0,6 V. Mise dans la boucle d'un AOP, elle ne perd plus rien : même 0,2 V de crête se lit au millivolt.",
+    level: 4, chapter: 8, name: "La Crête", pitch: "Une diode perd 0,6 V. Mise dans la boucle d'un AOP, elle ne perd plus rien : même 0,2 V de crête se lit au millivolt.",
     quiz: [
       { question: "Un détecteur de crête à diode simple, sur un sinus de 0,5 V crête, donne :", options: ["Presque rien : la diode ne conduit pas", "0,5 V", "1 V", "0,35 V"], answer: 0, explain: "0,5 V ne suffit pas à ouvrir franchement une diode silicium." },
       { question: "En mettant la diode dans la boucle de contre-réaction d'un AOP, sa chute de tension :", options: ["Est divisée par le gain de boucle", "Double", "Reste 0,6 V", "Devient négative"], answer: 0, explain: "L'AOP monte sa sortie de ce qu'il faut pour que la sortie après la diode suive l'entrée." },
@@ -325,7 +325,7 @@ export const BOSS_4: BossContent[] = [
       { question: "Un condensateur de crête trop gros :", options: ["Se charge lentement si l'AOP limite son courant", "Améliore tout", "Supprime la diode", "Augmente l'ondulation"], answer: 0, explain: "L'AOP ne fournit que 25 mA : la première charge prend plusieurs crêtes." },
     ],
     mission: {
-      id: "boss-4-5-m", level: 4, title: "Le détecteur de crête de précision", client: "La Crête", difficulty: "difficile", chapitre: 5,
+      id: "boss-4-5-m", level: 4, title: "Le détecteur de crête de précision", client: "La Crête", difficulty: "difficile", chapitre: 8,
       brief: (v) => `Le signal fait ${fV(v.p!.peak, 1)} crête. Mesure cette crête à 4 % près : un AOP, une diode dans sa boucle, un condensateur qui garde la crête et une résistance de fuite.`,
       specs: (v) => [`Valeur moyenne lue : ${fV(v.p!.peak, 1)} à 4 % près.`, "Ondulation sous 5 % de la crête.", "Contre-réaction prise après la diode.", "Oscilloscope sur le condensateur."],
       palette: { secteur: (v) => ({ label: `Signal ${fV(v.p!.peak, 1)} crête, 1 kHz`, wave: { shape: "sine", peak: v.p!.peak, freq: 1000 } }), aop: 1, diode: 1, condensateur: 1, resistances: 1, oscillo: 1 },
@@ -346,7 +346,7 @@ export const BOSS_4: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-4-5-e", level: 4, difficulty: "difficile", chapitre: 5,
+      id: "boss-4-5-e", level: 4, difficulty: "difficile", chapitre: 8,
       title: "Le puits de courant à MOSFET", client: "La Crête",
       brief: "Une LED rouge et une LED verte en série, du rail + au drain d'un MOSFET N. Sa source va au rail − par une résistance de mesure et revient sur l'entrée − du LM358 ; la sortie de l'AOP pilote la grille ; l'entrée + reçoit ≈ 0,82 V d'un pont 10 kΩ / 1 kΩ. Courant : 8,5 à 11,5 mA. Mesure la tension de la résistance de mesure.",
       tips: [],
@@ -372,7 +372,7 @@ export const BOSS_4: BossContent[] = [
   },
   // ——— 4.6 Alimentation unique ———
   {
-    level: 4, chapter: 6, name: "Le Pivot", pitch: "Une seule pile, et il faut un zéro au milieu. Un pont de résistances plie sous la charge. Lui, non.",
+    level: 4, chapter: 5, name: "Le Pivot", pitch: "Une seule pile, et il faut un zéro au milieu. Un pont de résistances plie sous la charge. Lui, non.",
     quiz: [
       { question: "Sur une pile de 9 V, la « masse virtuelle » d'un montage audio se place à :", options: ["4,5 V", "0 V", "9 V", "−4,5 V"], answer: 0, explain: "À mi-tension, le signal peut monter et descendre d'autant." },
       { question: "Pourquoi un simple pont de deux 10 kΩ ne suffit-il pas comme masse virtuelle chargée ?", options: ["Sa tension bouge dès qu'un courant y entre ou en sort", "Il chauffe", "Il oscille", "Il suffit toujours"], answer: 0, explain: "Sa résistance de sortie est de 5 kΩ : 1 mA le décale de 5 V." },
@@ -387,7 +387,7 @@ export const BOSS_4: BossContent[] = [
       { question: "Le diviseur de rail chargé par 470 Ω côté + (pile 9 V) doit absorber :", options: ["≈ 9,6 mA", "≈ 19 mA", "≈ 4,7 mA", "0"], answer: 0, explain: "(9 − 4,5) / 470 ≈ 9,6 mA, qui rentrent dans la sortie." },
     ],
     mission: {
-      id: "boss-4-6-m", level: 4, title: "La masse virtuelle qui tient", client: "Le Pivot", difficulty: "difficile", chapitre: 6,
+      id: "boss-4-6-m", level: 4, title: "La masse virtuelle qui tient", client: "Le Pivot", difficulty: "difficile", chapitre: 5,
       brief: (v) => `Fabrique une masse virtuelle à mi-tension de la pile de ${v.volts} V avec un LM358. Le module de ${v.load} Ω est branché ${v.p!.side ? "entre le + et la masse virtuelle" : "entre la masse virtuelle et la masse"}. Même si on divise le module par deux, la masse virtuelle ne doit pas bouger de plus de 2 %.`,
       specs: (v) => [`Masse virtuelle : ${fV(v.volts / 2, 2)} à 2 % près.`, `Module de ${v.load} Ω ou de ${v.load! / 2} Ω : toujours à 2 % près.`, `Module ${v.p!.side ? "entre le + et la masse virtuelle" : "entre la masse virtuelle et la masse"}.`],
       palette: { aop: 1, aopModels: ["lm358"], aopSupply: "single", resistances: 2, charge: true }, need: { aop: 1, charge: 1 }, minR: 2, logics: [() => ({})],
@@ -408,7 +408,7 @@ export const BOSS_4: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-4-6-e", level: 4, difficulty: "difficile", chapitre: 6,
+      id: "boss-4-6-e", level: 4, difficulty: "difficile", chapitre: 5,
       title: "Le diviseur de rail qui absorbe", client: "Le Pivot",
       brief: "LM358 en suiveur d'un pont de deux 10 kΩ : sa sortie est la masse virtuelle. Charge-la avec 470 Ω vers le rail + (l'AOP doit absorber près de 10 mA). Mesure la sortie : 4,4 à 4,6 V. Un condensateur sur le pont calme la mi-tension.",
       tips: [],
@@ -431,7 +431,7 @@ export const BOSS_4: BossContent[] = [
   },
   // ——— 4.7 Instrumentation et galerie ———
   {
-    level: 4, chapter: 7, name: "L'Instrumentiste", pitch: "Vingt millivolts perchés sur quatre volts et demi. Il veut les vingt millivolts, et rien des quatre volts et demi.",
+    level: 4, chapter: 4, name: "L'Instrumentiste", pitch: "Vingt millivolts perchés sur quatre volts et demi. Il veut les vingt millivolts, et rien des quatre volts et demi.",
     quiz: [
       { question: "Un amplificateur d'instrumentation se distingue d'un soustracteur à un AOP par :", options: ["Des entrées à très haute impédance, égales", "Un gain fixe de 1", "Une seule entrée", "Une sortie en courant"], answer: 0, explain: "Les entrées attaquent directement des entrées + d'AOP : la source n'est pas chargée." },
       { question: "Le taux de réjection du mode commun (TRMC) mesure :", options: ["La capacité à ignorer ce qui est commun aux deux entrées", "Le gain", "Le bruit", "La vitesse"], answer: 0, explain: "Un TRMC de 80 dB divise le mode commun par 10 000 par rapport au signal différentiel." },
@@ -446,7 +446,7 @@ export const BOSS_4: BossContent[] = [
       { question: "Le signal différentiel d'un pont de jauge vaut 10 mV sous 4,5 V de mode commun. Pour 1 V en sortie, il faut un gain de :", options: ["100", "10", "0,22", "1 000"], answer: 0, explain: "1 V / 10 mV = 100, en rejetant les 4,5 V communs." },
     ],
     mission: {
-      id: "boss-4-7-m", level: 4, title: "L'instrumentation à deux AOP", client: "L'Instrumentiste", difficulty: "difficile", chapitre: 7,
+      id: "boss-4-7-m", level: 4, title: "L'instrumentation à deux AOP", client: "L'Instrumentiste", difficulty: "difficile", chapitre: 4,
       brief: (v) => `Le capteur donne 20 mV crête entre ses deux fils, perchés sur 4,5 V de mode commun (pont 100 kΩ / 100 kΩ sur la pile de ${v.volts} V). Deux AOP, quatre résistances : amplifie la différence ${fr(v.p!.gain, 1)} fois, et rejette le mode commun.`,
       specs: (v) => [`Gain différentiel : ${fr(v.p!.gain, 1)} à 5 % près.`, "Sortie centrée sur 0 V : moyenne inférieure à 5 % de l'amplitude.", "Les deux fils du capteur attaquent des entrées + d'AOP."],
       palette: { secteur: () => ({ label: "Capteur 20 mV crête, 1 kHz (flottant)", wave: { shape: "sine", peak: 0.02, freq: 1000 } }), piles: 1, aop: 2, resistances: 6, oscillo: 1 },
@@ -471,7 +471,7 @@ export const BOSS_4: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-4-7-e", level: 4, difficulty: "difficile", chapitre: 7,
+      id: "boss-4-7-e", level: 4, difficulty: "difficile", chapitre: 4,
       title: "Les deux AOP du boîtier", client: "L'Instrumentiste",
       brief: "Utilise les deux AOP du LM358. A est un suiveur de la tension de 3 V tirée de trois 10 kΩ en série. B est un non-inverseur de gain 2 (deux 10 kΩ), dont l'entrée + reçoit la sortie de A. Mesure les deux sorties : 2,8 à 3,2 V, puis 5,7 à 6,3 V.",
       tips: [],
@@ -494,7 +494,7 @@ export const BOSS_4: BossContent[] = [
   },
   // ——— 4.8 Applications ———
   {
-    level: 4, chapter: 8, name: "Le Filtreur", pitch: "Deux résistances, deux condensateurs, un suiveur. Et une pente de quarante décibels par décade qui ne pardonne rien.",
+    level: 4, chapter: 7, name: "Le Filtreur", pitch: "Deux résistances, deux condensateurs, un suiveur. Et une pente de quarante décibels par décade qui ne pardonne rien.",
     quiz: [
       { question: "Un filtre passe-bas du 2e ordre atténue, loin au-dessus de sa coupure, de :", options: ["40 dB par décade", "20 dB par décade", "6 dB par décade", "Rien"], answer: 0, explain: "Chaque ordre ajoute 20 dB par décade (12 dB par octave pour le 2e ordre)." },
       { question: "Sallen-Key à gain 1, R1 = R2 = R : pour Q = 0,707 (Butterworth), il faut :", options: ["C1 (vers la sortie) = 2 × C2 (vers la masse)", "C1 = C2", "C2 = 2 × C1", "C1 = 0"], answer: 0, explain: "Q = ½ √(C1/C2) : C1/C2 = 2 donne Q ≈ 0,707." },
@@ -509,7 +509,7 @@ export const BOSS_4: BossContent[] = [
       { question: "Dans un Sallen-Key à gain 1, l'AOP est monté en :", options: ["Suiveur", "Inverseur", "Intégrateur", "Comparateur"], answer: 0, explain: "Sa sortie renvoie le signal par C1 : c'est cette réaction qui crée la résonance." },
     ],
     mission: {
-      id: "boss-4-8-m", level: 4, title: "Le Sallen-Key de Butterworth", client: "Le Filtreur", difficulty: "difficile", chapitre: 8,
+      id: "boss-4-8-m", level: 4, title: "Le Sallen-Key de Butterworth", client: "Le Filtreur", difficulty: "difficile", chapitre: 7,
       brief: (v) => `Construis un passe-bas Sallen-Key du 2e ordre, coupure ${fHz(v.p!.f)}, réponse plate (Butterworth) : deux résistances égales, deux condensateurs, un AOP en suiveur. Le Filtreur balaie trois fréquences.`,
       specs: (v) => [`À ${fHz(v.p!.f / 10)} : gain d'au moins 0,95.`, `À ${fHz(v.p!.f)} : gain entre 0,6 et 0,8.`, `À ${fHz(v.p!.f * 10)} : gain de 0,03 au plus.`, "Oscilloscope sur la sortie."],
       palette: { secteur: (v) => ({ label: `Balayage 1 V crête, autour de ${fHz(v.p!.f)}`, wave: { shape: "sine", peak: 1, freq: v.p!.f } }), aop: 1, resistances: 2, condensateur: 2, oscillo: 1 },
@@ -529,7 +529,7 @@ export const BOSS_4: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-4-8-e", level: 4, difficulty: "difficile", chapitre: 8,
+      id: "boss-4-8-e", level: 4, difficulty: "difficile", chapitre: 7,
       title: "Le clignotant asymétrique", client: "Le Filtreur",
       brief: "Oscillateur à relaxation sur le LM358 (seuils à 3 et 6 V par trois 100 kΩ sur l'entrée +), mais la charge et la décharge du 10 µF passent par deux chemins : une diode et une résistance chacun, en sens opposés, entre la sortie et l'entrée −. La LED verte (avec 1 kΩ) sur la sortie clignote au moins trois fois.",
       tips: [],
@@ -554,7 +554,7 @@ export const BOSS_4: BossContent[] = [
   },
   // ——— 4.9 Stabilité ———
   {
-    level: 4, chapter: 9, name: "Le Déphaseur", pitch: "Le gain ne bouge pas d'un poil. Seule la phase tourne. Et c'est la phase qui fait osciller les boucles.",
+    level: 4, chapter: 10, name: "Le Déphaseur", pitch: "Le gain ne bouge pas d'un poil. Seule la phase tourne. Et c'est la phase qui fait osciller les boucles.",
     quiz: [
       { question: "Une boucle de contre-réaction oscille quand, au gain de boucle 1, le déphasage atteint :", options: ["180° de plus que l'inversion (−360° en tout)", "90°", "45°", "0°"], answer: 0, explain: "La contre-réaction devient réaction positive : critère de Barkhausen." },
       { question: "La marge de phase d'un montage stable et sans dépassement est d'environ :", options: ["60° ou plus", "5°", "0°", "180°"], answer: 0, explain: "Sous 45°, la réponse à un échelon dépasse et sonne ; à 0°, ça oscille." },
@@ -569,7 +569,7 @@ export const BOSS_4: BossContent[] = [
       { question: "Le « gain de bruit » d'un montage, qui décide de sa stabilité, vaut pour un inverseur de gain −1 :", options: ["2", "1", "0", "−1"], answer: 0, explain: "1 + Rf/R1 : un inverseur −1 est aussi stable qu'un non-inverseur de gain 2." },
     ],
     mission: {
-      id: "boss-4-9-m", level: 4, title: "Le déphaseur à 90°", client: "Le Déphaseur", difficulty: "difficile", chapitre: 9,
+      id: "boss-4-9-m", level: 4, title: "Le déphaseur à 90°", client: "Le Déphaseur", difficulty: "difficile", chapitre: 10,
       brief: (v) => `Construis un déphaseur (passe-tout) du 1er ordre : un AOP, deux résistances égales autour de l'entrée −, et un R-C sur l'entrée +. À ${fHz(v.p!.f)}, la sortie doit retarder de 90° sur l'entrée, sans jamais changer d'amplitude.`,
       specs: (v) => [`Retard à ${fHz(v.p!.f)} : 90° à 10° près.`, `Gain entre 0,9 et 1,1 à ${fHz(v.p!.f / 10)}, ${fHz(v.p!.f)} et ${fHz(v.p!.f * 10)}.`, "Oscilloscope sur la sortie."],
       palette: { secteur: (v) => ({ label: `Signal 1 V crête, autour de ${fHz(v.p!.f)}`, wave: { shape: "sine", peak: 1, freq: v.p!.f } }), aop: 1, resistances: 3, condensateur: 1, oscillo: 1 },
@@ -589,7 +589,7 @@ export const BOSS_4: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-4-9-e", level: 4, difficulty: "difficile", chapitre: 9,
+      id: "boss-4-9-e", level: 4, difficulty: "difficile", chapitre: 10,
       title: "Le suiveur sur une charge capacitive", client: "Le Déphaseur",
       brief: "Le LM358 en suiveur recopie la mi-tension (deux 10 kΩ) vers un gros condensateur de 10 µF. Pour garder la boucle stable : une résistance d'isolement de 47 à 220 Ω entre la sortie et le condensateur, la contre-réaction prise directement sur la sortie, et un 100 nF de découplage entre les broches d'alimentation. Mesure la tension du condensateur.",
       tips: [],

@@ -13,6 +13,7 @@ import { BOSS_2_AMPLI } from "./niveau-2-ampli";
 import { BOSS_3 } from "./niveau-3";
 import { BOSS_3_NOMADE } from "./niveau-3-nomade";
 import { BOSS_4 } from "./niveau-4";
+import { BOSS_4_STUDIO } from "./niveau-4-studio";
 
 export type P = Omit<SPart, "id">;
 export type Step = { parts?: (ps: Part[]) => Part[]; power?: boolean; m?: [MeterMode, string, string]; scope?: [string, string]; run?: number };
@@ -47,7 +48,7 @@ export const best = <T,>(xs: T[], score: (x: T) => number) => xs.reduce((a, b) =
 export const pairs = <A, B>(as: A[], bs: B[]) => as.flatMap((a) => bs.map((b) => [a, b] as [A, B]));
 const preset = (id: string, v: Variant) => ALL().find((b) => b.mission.id === id)!.mission.palette.secteur!(v).wave;
 const E = E12.filter((x) => x >= 10 && x <= 1e6);
-const ALL = () => [...BOSS_1, ...BOSS_2, ...BOSS_2_AMPLI, ...BOSS_3, ...BOSS_3_NOMADE, ...BOSS_4];
+const ALL = () => [...BOSS_1, ...BOSS_2, ...BOSS_2_AMPLI, ...BOSS_3, ...BOSS_3_NOMADE, ...BOSS_4, ...BOSS_4_STUDIO];
 const missionOf = (id: string) => ALL().find((b) => b.mission.id === id)!.mission;
 /** Le premier candidat qui vaut 3 étoiles (sinon le dernier essayé). */
 export function firstPass(id: string, v: Variant, cands: Iterable<P[]>): P[] {
@@ -461,6 +462,19 @@ const SOL_4: Record<string, (v: Variant, i: number) => P[]> = {
     return firstPass("boss-4-9-m", v, ranked(pairs(Ez(1000, 100000), CAPS.filter((c) => c <= 1e-6)), ([r, c]) => Math.abs(1 / (2 * Math.PI * r * c) / f - 1)).slice(0, 6).map(([r, c]) => mk(r, c)));
   },
 };
+/** Le générateur triangle-carré (v4.50) : intégrateur en (6, 4), trigger non inverseur en (12, 4), retour du carré par le haut. */
+const SOL_4S: Record<string, (v: Variant, i: number) => P[]> = {
+  "boss-4-a9-m": (v) => {
+    const mk = (r: number, c: number): P[] => [{ kind: "pile", a: [0, 2], b: [0, 6] }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8]), wire([0, 8], [14, 8]),
+      op(6, 4), wire([4, 5], [4, 8]), wire([4, 3], [4, 1]), { kind: "condensateur", a: [4, 1], b: [7, 1], farads: c }, wire([7, 1], [7, 4]), wire([6, 4], [7, 4]),
+      wire([7, 4], [8, 4]), wire([8, 4], [8, 3]), Rp([8, 3], [10, 3], 10000), op(12, 4, 1), wire([10, 5], [10, 8]),
+      wire([12, 4], [13, 4]), wire([13, 4], [13, 2]), Rp([13, 2], [10, 2], 22000), wire([10, 2], [10, 3]),
+      wire([13, 4], [14, 4]), wire([14, 4], [14, 0]), wire([14, 0], [2, 0]), wire([2, 0], [2, 3]), Rp([2, 3], [4, 3], r),
+      wire([7, 4], [7, 6]), { kind: "oscillo", a: [7, 6], b: [7, 8], ch: 1 }];
+    const f = v.p!.f;
+    return firstPass("boss-4-a9-m", v, ranked(pairs(Ez(1000, 100000), CAPS.filter((c) => c <= 1e-6)), ([r, c]) => Math.abs(2.2 / (4 * r * c) / f - 1)).slice(0, 6).map(([r, c]) => mk(r, c)));
+  },
+};
 const U = (id: string, col: number): Part => ({ id, kind: "opamp", a: `e${col}`, b: `f${col}`, op: "lm358" });
 const PW = [W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13")];
 const STEPS_4: Record<string, Step[]> = {
@@ -480,8 +494,11 @@ const STEPS_4: Record<string, Step[]> = {
   "boss-4-8-e": [{ parts: add(U("u", 10), ...PW, Rb("ra", "T+:14", "a12", 100000), Rb("rb", "b12", "T-:15", 100000), Rb("rc", "c12", "c10", 100000),
     D("d1", "d10", "a16"), Rb("r1", "b16", "b11", 47000), Rb("r2", "c11", "a18", 100000), W("ox", "a10", "a24"), D("d2", "b18", "b24"),
     Cb("c", "d11", "T-:11", 10e-6), Rb("rl", "c24", "a27", 1000), L("led", "b27", "T-:27", "vert")), power: true, run: 8 }],
+  "boss-4-a9-e": [{ parts: add(U("u", 10), ...PW, Rb("ra", "T+:14", "a12", 100000), Rb("rb", "b12", "T-:15", 100000), Rb("rc", "c12", "c10", 100000),
+    Rb("rt", "d10", "a11", 100000), Cb("c", "b11", "T-:11", 10e-6), Rb("rv", "b10", "a24", 1000), L("lv", "b24", "T-:23", "vert"),
+    Rb("rr", "T+:26", "a26", 1000), L("lr", "b26", "a28", "rouge"), W("or", "b28", "a10")), power: true, run: 8 }],
   "boss-4-9-e": [{ parts: add(U("u", 10), ...PW, Rb("b1", "T+:14", "a12", 10000), Rb("b2", "b12", "T-:15", 10000), W("fb", "b10", "b11"), Rb("ri", "c10", "a7", 100), Cb("cl", "b7", "T-:7", 10e-6), Cb("cd", "i10", "d13", 100e-9)), power: true, m: ["V", "c7", "T-:20"] }],
 };
 
-export const BOSS_SOL = { ...SOL_1, ...SOL_2, ...SOL_3, ...SOL_3N, ...SOL_4 };
+export const BOSS_SOL = { ...SOL_1, ...SOL_2, ...SOL_3, ...SOL_3N, ...SOL_4, ...SOL_4S };
 export const BOSS_STEPS = { ...STEPS_1, ...STEPS_2, ...STEPS_3, ...STEPS_3N, ...STEPS_4 };

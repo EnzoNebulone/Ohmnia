@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.50.0 (2026-12-10)
+
+- **Niveau 4 refait, fil rouge « le studio de la radio »** : la radio se dote d'un petit studio pour parler à l'antenne, module par module, grâce aux amplificateurs opérationnels. Dix sections : l'AOP et le voyant « À l'antenne » (comparateur, règles d'or, hystérésis), préampli micro (non inverseur, inverseur, suiveur, liaisons), mélangeur (sommateur, dosage, soustracteur, sommateur pondéré), ligne symétrique (ampli de différence, réjection du mode commun, ampli d'instrumentation, choix de l'AOP), studio sur batterie (mi-tension, masse virtuelle, AOP pour une seule tension, alimentation stabilisée), ampli casque (courant de sortie, push-pull dans la boucle, vitesse de balayage, produit gain-bande), correcteur de tonalité (filtres actifs, Sallen-Key, graves et aigus, filtre de voix), VU-mètre et limiteur (redresseur de précision, détecteur de crête, échelle de comparateurs, zeners), oscillateur de test (intégrateur, trigger de Schmitt, relaxation, triangle-carré) et stabilité (décalage, marge de phase, charge capacitive, contrôle du studio).
+- **40 leçons** interactives (4.1A à 4.10D) au format des niveaux 1 à 3, avec des exemples et des valeurs originales, 10 nouveaux mini-labos (voyant à hystérésis, gain, mélangeur, ligne symétrique, masse virtuelle, ampli casque, tonalité, VU-mètre, oscillateur, stabilité) et 10 nouveaux schémas.
+- **Quiz** : 7 questions par section, et des générateurs de questions chiffrées pour les 10 sections.
+- **Un boss par section** : les 9 boss existants sont rangés dans leur nouvelle section, et un nouveau arrive pour l'oscillateur de test (le Métronome : un générateur triangle-carré à deux AOP, et un métronome bicolore sur l'établi).
+- Missions, montages et défis du niveau 4 rangés dans leur nouvelle section.
+- Progression reprise : quiz réussis et boss battus suivent leur nouvelle section (COURS_V 47). Les anciennes fiches lues du niveau 4 ne comptent plus, puisque le cours est neuf.
+- Les schémas des AOP n'utilisent plus de bleu.
+
 ## 4.49.0 (2026-12-10)
 
 - **Collection du niveau 3** : 4 nouvelles cartes, le MOSFET 2N7000, le JFET J113, le MOSFET canal P BS250 et le MOSFET de puissance IRLZ44N (épique). Chacune sert dans les schémas (les MOSFET de puissance arrivent quand le schéma commande une lampe, un moteur ou une bobine), sur l'établi 3D et en versus.

@@ -201,7 +201,7 @@ describe("niveau 3", () => {
     expect(access(n3done, "cours", "4.1").open).toBe(true);
     expect(access(n3done, "cours", "4.2").open).toBe(false);
     const n4 = levelNodes(4);
-    expect(n4.filter((n) => n.kind === "cours").map((n) => n.ref)).toEqual(["4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "4.9"]);
+    expect(n4.filter((n) => n.kind === "cours").map((n) => n.ref)).toEqual(Array.from({ length: 10 }, (_, i) => `4.${i + 1}`));
     expect(n4.filter((n) => n.kind === "mission").length).toBe(19);
     expect(n4.filter((n) => n.kind === "montage").length).toBe(10);
     const all = {
