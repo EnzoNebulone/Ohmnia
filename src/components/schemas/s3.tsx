@@ -76,7 +76,7 @@ export const S3 = {
   ),
   "bjt-source": () => (
     <Frame w={560} h={270} label="Source de courant : la charge reçoit (VB − 0,65) / RE, quelle que soit sa valeur">
-      <W p={[[300, 30], [300, 50]]} /><T at={[300, 22]} c={INK}>+VCC</T>
+      <W p={[[300, 30], [300, 50]]} /><T at={[300, 22]} c={INK}>+12 V</T>
       <R a={[300, 50]} b={[300, 110]} label="charge" labelSide={1} />
       <Q at={[288, 150]} />
       <R a={[300, 190]} b={[300, 240]} label="RE" labelSide={1} />
@@ -159,9 +159,29 @@ export const S3 = {
       <Dot at={[380, 90]} /><W p={[[380, 90], [470, 90]]} /><T at={[500, 94]} c={ACC} bold>Vs</T>
     </Frame>
   ),
+  "bjt-voyant": () => (
+    <Frame w={560} h={290} label="Le voyant à courant constant : deux diodes tiennent la base, RE fixe le courant">
+      <W p={[[160, 30], [340, 30]]} /><T at={[250, 22]} c={INK}>+ pile (9 V à 6 V)</T>
+      <R a={[160, 30]} b={[160, 110]} label="6,8 kΩ" labelSide={1} />
+      <W p={[[160, 110], [160, 130]]} /><Dot at={[160, 130]} />
+      <D a={[160, 140]} b={[160, 190]} />
+      <D a={[160, 195]} b={[160, 245]} />
+      <W p={[[160, 130], [160, 140]]} /><W p={[[160, 245], [160, 255]]} />
+      <Gnd at={[160, 255]} />
+      <T at={[100, 195]} c={INK} size={12}>2 diodes</T>
+      <D a={[340, 30]} b={[340, 90]} led={ACC} label="LED" labelSide={-1} />
+      <Q at={[328, 130]} />
+      <W p={[[160, 130], [298, 130]]} />
+      <T at={[230, 120]} c={ACC} size={12}>1,3 V</T>
+      <R a={[340, 170]} b={[340, 255]} label="RE 68 Ω" labelSide={-1} />
+      <Gnd at={[340, 255]} />
+      <T at={[470, 130]} c={ACC} bold>I ≈ 9,6 mA</T>
+      <T at={[470, 152]} c={INK} size={12}>pile neuve ou usée</T>
+    </Frame>
+  ),
   "bjt-miroir": () => (
     <Frame w={540} h={260} label="Miroir de courant : le second transistor recopie le courant du premier">
-      <W p={[[120, 30], [420, 30]]} /><T at={[80, 34]} c={INK}>+VCC</T>
+      <W p={[[120, 30], [420, 30]]} /><T at={[80, 34]} c={INK}>+12 V</T>
       <R a={[180, 30]} b={[180, 110]} label="Rprog" labelSide={-1} />
       <R a={[380, 30]} b={[380, 110]} label="charge" labelSide={1} />
       <g transform="translate(360 0) scale(-1 1)"><Q at={[168, 150]} /></g>
@@ -170,7 +190,7 @@ export const S3 = {
       <W p={[[180, 120], [230, 120], [230, 150], [338, 150]]} /><Dot at={[180, 120]} />
       <W p={[[192, 150], [210, 150]]} />
       <W p={[[180, 190], [180, 220], [380, 220], [380, 190]]} /><Gnd at={[280, 220]} />
-      <T at={[280, 250]} c={ACC} bold>Icharge ≈ Iprog = (VCC − 0,65) / Rprog</T>
+      <T at={[110, 80]} c={ACC} size={12}>Iprog</T><T at={[450, 80]} c={ACC} size={12}>Icopie</T>
     </Frame>
   ),
   "bjt-cr": () => (

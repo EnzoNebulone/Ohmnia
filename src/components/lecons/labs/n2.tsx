@@ -167,7 +167,7 @@ export function LabSourceCourant({ but, onGoal }: LabProps) {
   const tient = rl * iSet <= compliance;
   const [max, setMax] = useState(false);
   useEffect(() => { if (rl === 820 && tient) setMax(true); }, [rl, tient]);
-  useGoal(but === "compliance" ? max && rl >= 820 : false, onGoal);
+  useGoal(but === "compliance" ? max && rl >= 820 : but === "tient" ? tient && rl >= 470 : false, onGoal);
   return (
     <LabBox view={
       <div>

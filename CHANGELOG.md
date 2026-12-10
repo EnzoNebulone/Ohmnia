@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.65.0 (2026-12-10)
+
+- **Niveau 2, section 4 réécrite pour un débutant complet** : les 4 leçons des sources de courant deviennent 8, une idée neuve chacune. Un voyant qui faiblit, une source de courant à un transistor, jusqu'où le courant tient, tenir la base, la chaleur fait dériver le courant, le miroir de courant, une copie fidèle, puis le projet du voyant qui ne faiblit pas.
+- **Le problème d'abord** : la section s'ouvre sur le voyant de l'ampli portable qui pâlit quand la pile s'use, et chaque leçon apporte une pièce de la solution. Image du régulateur de vitesse pour la source de courant.
+- **Plus d'exponentielle** : l'erreur d'un miroir se retient comme une règle simple (2 mV ou 1 °C d'écart : 8 %).
+- **Labo et schéma** : le labo de la source sert deux fois (le courant qui tient, puis la limite) ; nouveau schéma du voyant à courant constant.
+- **Lexique** : 6 mots de plus (dérive, effet Early, monté en diode, courant de programmation, miroir de courant, appariés).
+- **Progression gardée** : lecture, étoiles et section acquise sont reprises sur les nouvelles leçons.
+
 ## 4.64.0 (2026-12-10)
 
 - **Niveau 2, section 3 réécrite pour un débutant complet** : les 4 leçons du suiveur deviennent 9, une idée neuve chacune. Une source trop faible, l'émetteur suit la base, ce que gagne le suiveur (du courant), ce que voit la source, ce que voit la charge, le point de repos, le pont de base, faire entrer et sortir le signal, puis les limites du suiveur.

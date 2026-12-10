@@ -219,6 +219,12 @@ export const LEXIQUE: Terme[] = [
   t2("2.3F", "polariser, polarisation", "Régler le point de repos d'un transistor avec des résistances.", re("polarisations?|polariser|polarise")),
   t2("2.3G", "pont de base", "Pont diviseur qui fixe la tension de base. Son courant vaut dix fois le courant de base.", re("ponts? de base")),
   t2("2.3I", "écrêter", "Raboter le sommet ou le creux d'un signal, quand le montage arrive au bout de sa course.", re("écrêt[\\p{L}]*")),
+  t2("2.4E", "dérive", "Changement lent et involontaire d'un courant ou d'une tension, souvent dû à la température."),
+  t2("2.4E", "effet Early", "Petit défaut du transistor : son courant monte légèrement quand VCE augmente.", re("Early", false)),
+  t2("2.4F", "monté en diode", "Transistor dont le collecteur est relié à la base : il se comporte comme une diode.", re("monté en diode")),
+  t2("2.4F", "courant de programmation", "Courant imposé au premier transistor d'un miroir, par une résistance.", re("courants? de programmation")),
+  t2("2.4F", "miroir de courant", "Deux transistors identiques soumis à la même VBE : le second recopie le courant du premier.", re("miroirs? de courant")),
+  t2("2.4G", "appariés", "Se dit de deux transistors triés ou fabriqués ensemble pour avoir la même VBE.", re("appari[\\p{L}]*")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
