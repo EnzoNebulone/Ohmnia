@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.47.0 (2026-12-10)
+
+- **Niveau 3 refait, fil rouge « la radio nomade »** : la radio quitte la prise et passe sur batterie 12 V, module par module, grâce aux transistors à effet de champ. Dix sections : démarrer avec les FET, antenne active (suiveur JFET), voyant de station (source de courant JFET), préampli d'antenne (source commune), sélecteur de source (interrupteur analogique, FET en résistance variable), éclairage du cadran (côté bas, MLI), interrupteur général (côté haut, protection contre l'inversion), marche/veille (CMOS), accord motorisé (pilotage de grille, pont en H) et chargeur (MOSFET linéaire, aire de sécurité, contrôle).
+- **40 leçons** interactives (3.1A à 3.10D) au format des niveaux 1 et 2, avec des exemples et des valeurs originales, 9 nouveaux mini-labos (loi du FET, suiveur JFET, source de courant, source commune, FET en résistance, MLI, CMOS, pont en H, chargeur) et 14 nouveaux schémas.
+- **Quiz** : 7 questions par section, plus des générateurs de questions chiffrées pour les 10 sections.
+- **Un boss par section** : les 6 boss existants sont rangés dans leur nouvelle section, et 4 nouveaux arrivent (l'Écho, la Pente, le Cadran, le Frein), chacun avec son quiz, son schéma et son montage 3D.
+- Missions et montages du niveau 3 rangés dans leur nouvelle section.
+- Progression reprise : quiz réussis et boss battus suivent leur nouvelle section (COURS_V 46). Les anciennes fiches lues du niveau 3 ne comptent plus, puisque le cours est neuf.
+
 ## 4.44.0 (2026-12-10)
 
 - **Collection du niveau 2** : 5 nouvelles cartes (BC547, BC557, BD139, BD140, haut-parleur 8 Ω) avec leur brochage, leurs limites et leur rôle dans l'ampli. Elles se gagnent en posant la pièce sur l'établi ou dans un schéma (un NPN annoncé BD139 donne aussi la carte BD139). La page range les cartes par niveau.

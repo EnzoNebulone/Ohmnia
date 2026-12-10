@@ -120,7 +120,7 @@ export const MONTAGES_FET: Montage[] = [
     xpPerStar: 70,
   },
   {
-    id: "f-m-high", level: 3, chapitre: 4, difficulty: "moyen",
+    id: "f-m-high", level: 3, chapitre: 7, difficulty: "moyen",
     title: "Couper le plus avec un MOSFET P", client: "Constructeur de vélos électriques",
     brief: "La LED (avec 470 Ω) a sa cathode au rail − : on coupe le +. MOSFET P, source au rail + ; une 100 kΩ rappelle la grille au + (bloqué), et un fil la tire au rail − pour l'allumer. Mesure la chute entre source et drain.",
     tips: [
@@ -144,7 +144,7 @@ export const MONTAGES_FET: Montage[] = [
     xpPerStar: 70,
   },
   {
-    id: "f-m-bandeau", level: 3, chapitre: 5, difficulty: "moyen",
+    id: "f-m-bandeau", level: 3, chapitre: 6, difficulty: "moyen",
     title: "Un bandeau de trois LED", client: "Vitrine du fleuriste",
     brief: "Un seul MOSFET commande trois LED, chacune avec sa propre résistance, en parallèle sur le drain. Le 2N7000 supporte 200 mA : vise 45 à 75 mA au total, et vérifie au multimètre qu'il ne perd presque rien.",
     tips: [
@@ -167,7 +167,7 @@ export const MONTAGES_FET: Montage[] = [
     xpPerStar: 70,
   },
   {
-    id: "f-m-jfet-led", level: 3, chapitre: 2, difficulty: "difficile",
+    id: "f-m-jfet-led", level: 3, chapitre: 3, difficulty: "difficile",
     title: "LED à courant réglé par un JFET", client: "Laboratoire de photométrie",
     brief: "Fais passer 1,5 à 2,2 mA dans une LED avec un JFET autopolarisé : la LED dans le drain, RS entre la source et le rail −, la grille au rail −. Choisis RS, puis vérifie le courant à l'ampèremètre, en série avec la LED.",
     tips: [
@@ -192,7 +192,7 @@ export const MONTAGES_FET: Montage[] = [
     xpPerStar: 100,
   },
   {
-    id: "f-m-cmos", level: 3, chapitre: 4, difficulty: "difficile",
+    id: "f-m-cmos", level: 3, chapitre: 8, difficulty: "difficile",
     title: "Construire un inverseur CMOS", client: "Fabricant de montres",
     brief: "MOSFET P en haut (source au rail +), MOSFET N en bas (source au rail −), grilles reliées (l'entrée), drains reliés (la sortie). Mets l'entrée au rail − et mesure la sortie, puis l'entrée au rail + et mesure encore : la sortie fait toujours l'inverse.",
     tips: [

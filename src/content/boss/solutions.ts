@@ -11,6 +11,7 @@ import { BOSS_1 } from "./niveau-1";
 import { BOSS_2 } from "./niveau-2";
 import { BOSS_2_AMPLI } from "./niveau-2-ampli";
 import { BOSS_3 } from "./niveau-3";
+import { BOSS_3_NOMADE } from "./niveau-3-nomade";
 import { BOSS_4 } from "./niveau-4";
 
 export type P = Omit<SPart, "id">;
@@ -46,7 +47,7 @@ export const best = <T,>(xs: T[], score: (x: T) => number) => xs.reduce((a, b) =
 export const pairs = <A, B>(as: A[], bs: B[]) => as.flatMap((a) => bs.map((b) => [a, b] as [A, B]));
 const preset = (id: string, v: Variant) => ALL().find((b) => b.mission.id === id)!.mission.palette.secteur!(v).wave;
 const E = E12.filter((x) => x >= 10 && x <= 1e6);
-const ALL = () => [...BOSS_1, ...BOSS_2, ...BOSS_2_AMPLI, ...BOSS_3, ...BOSS_4];
+const ALL = () => [...BOSS_1, ...BOSS_2, ...BOSS_2_AMPLI, ...BOSS_3, ...BOSS_3_NOMADE, ...BOSS_4];
 const missionOf = (id: string) => ALL().find((b) => b.mission.id === id)!.mission;
 /** Le premier candidat qui vaut 3 étoiles (sinon le dernier essayé). */
 export function firstPass(id: string, v: Variant, cands: Iterable<P[]>): P[] {
@@ -353,6 +354,45 @@ const STEPS_3: Record<string, Step[]> = {
 };
 
 
+// ——— Niveau 3 · radio nomade (v4.47) ———
+/** Courant d'un JFET autopolarisé (IDSS ≈ 4,95 mA, VP = −1,5 V), pour classer les candidats. */
+const jfetId = (rs: number) => {
+  let lo = 0, hi = 0.005;
+  for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2; if (0.00495 * (1 - (m * rs) / 1.5) ** 2 > m) lo = m; else hi = m; }
+  return lo;
+};
+const SOL_3N: Record<string, (v: Variant, i: number) => P[]> = {
+  "boss-3-a2-m": (v) => {
+    const mk = (r1: number, r2: number): P[] => [...RAILS, Rp([2, 0], [2, 4], r1), Rp([2, 4], [2, 8], r2), wire([2, 4], [5, 4]),
+      Q(6, 4, "njfet"), wire([6, 0], [6, 3]), Q(6, 6, "njfet"), wire([5, 6], [5, 7]), wire([5, 7], [6, 7]), wire([6, 7], [6, 8])];
+    const F = Ez(100000, 1000000);
+    return firstPass("boss-3-a2-m", v, ranked(pairs(F, F), ([a, b]) => Math.abs((v.volts * b) / (a + b) - v.p!.vg)).slice(0, 10).map(([a, b]) => mk(a, b)));
+  },
+  "boss-3-a4-m": (v) => {
+    const mk = (rs: number, rd: number): P[] => [...RAILS, Rp([6, 0], [6, 3], rd), Q(6, 4, "njfet"), Rp([6, 5], [6, 8], rs), wire([5, 4], [4, 4]), Rp([4, 4], [4, 8], 1000000)];
+    return firstPass("boss-3-a4-m", v, ranked(pairs(Ez(100, 4700), Ez(1000, 47000)), ([rs, rd]) => Math.abs(v.volts - jfetId(rs) * rd - v.p!.vd) + (rs < 470 ? 1 : 0)).slice(0, 40).map(([rs, rd]) => mk(rs, rd)));
+  },
+  "boss-3-a6-m": (v) => {
+    const mk = (r1: number, r2: number): P[] => [...RAILS, { kind: "lampe", a: [6, 0], b: [6, 2] }, wire([6, 2], [6, 3]), Q(6, 4, "nmos"), wire([6, 5], [6, 8]),
+      { kind: "inter", a: [2, 0], b: [2, 2], closed: false }, Rp([2, 2], [2, 4], r1), Rp([2, 4], [2, 8], r2), wire([2, 4], [5, 4])];
+    const F = Ez(1000, 1000000);
+    return firstPass("boss-3-a6-m", v, ranked(pairs(F, F).filter(([a, b]) => v.volts / (a + b) < 0.00018 && b >= 47000), ([a, b]) => Math.abs((v.volts * b) / (a + b) - 4.5)).slice(0, 10).map(([a, b]) => mk(a, b)));
+  },
+  "boss-3-a9-m": () => [...RAILS, Rp([2, 0], [2, 4], 100000), { kind: "inter", a: [2, 4], b: [2, 6], closed: false }, wire([2, 6], [2, 8]), wire([2, 4], [4, 4]),
+    wire([4, 2], [4, 4]), wire([4, 4], [4, 5]), Q(5, 2, "pmos", 1), wire([5, 0], [5, 1]), Q(5, 5, "nmos"), wire([5, 6], [5, 8]), wire([5, 3], [5, 4]),
+    wire([5, 3], [7, 3]), { kind: "moteur", a: [7, 3], b: [7, 5] }, wire([7, 5], [7, 8])],
+};
+const STEPS_3N: Record<string, Step[]> = {
+  "boss-3-a2-e": [{ parts: add(Qf("j1", "a10", "a12", "njfet"), W("d1", "b12", "T+:13"), Rb("r1", "T+:9", "b11", 1000000), Rb("r2", "c11", "T-:13", 1000000),
+    Qf("j2", "a20", "a22", "njfet"), W("x", "b10", "b22"), W("gs", "c20", "c21"), W("s2", "d20", "T-:20")), power: true, m: ["V", "d10", "d11"] }, { m: ["V", "e10", "T-:8"] }],
+  "boss-3-a4-e": [{ parts: add(Qf("q", "a10", "a12", "njfet"), Rb("rg", "b11", "T-:11", 1000000), Rb("rs", "b10", "T-:9", 820), Rb("rd", "T+:13", "b12", 4700)), power: true, m: ["V", "d12", "T-:20"] }, { m: ["V", "d10", "d11"] }],
+  "boss-3-a6-e": [{ parts: add(Qf("q", "a10", "a12", "nmos"), W("s", "b10", "T-:10"), Rb("r1", "T+:9", "b11", 47000), Rb("r2", "c11", "T-:13", 47000), Rb("rd", "T+:15", "b15", 470), L("d", "c15", "b12", "rouge")), power: true, m: ["V", "d11", "d10"] }, { m: ["V", "d12", "d10"] }],
+  "boss-3-a9-e": [{ parts: add(Qf("p", "a10", "a12", "pmos"), W("ps", "b10", "T+:10"), Qf("n", "a14", "a16", "nmos"), W("ns", "b14", "T-:14"), W("dd", "b12", "b16"), W("gg", "b11", "b15"),
+    Rb("ru", "T+:9", "c11", 100000), L("d", "c16", "c18", "rouge"), Rb("rl", "b18", "T-:20", 470), W("g0", "d15", "T-:15")), power: true, m: ["V", "d12", "T-:20"] },
+    { parts: del("g0"), m: ["V", "d12", "T-:20"] }],
+};
+
+
 // ——— Niveau 4 ———
 /** AOP, sortie en (x, y) : entrée − en (x − 2, y − 1), + en (x − 2, y + 1) ; pos 1 les échange. */
 const op = (x: number, y: number, pos: 0 | 1 = 0, single = false): P => ({ kind: "aop", a: [x, y], b: [x - 2, y], pos, ...(single ? { model: "lm358", single: true } : { model: "tl071", rails: [-12, 12] }) });
@@ -443,5 +483,5 @@ const STEPS_4: Record<string, Step[]> = {
   "boss-4-9-e": [{ parts: add(U("u", 10), ...PW, Rb("b1", "T+:14", "a12", 10000), Rb("b2", "b12", "T-:15", 10000), W("fb", "b10", "b11"), Rb("ri", "c10", "a7", 100), Cb("cl", "b7", "T-:7", 10e-6), Cb("cd", "i10", "d13", 100e-9)), power: true, m: ["V", "c7", "T-:20"] }],
 };
 
-export const BOSS_SOL = { ...SOL_1, ...SOL_2, ...SOL_3, ...SOL_4 };
-export const BOSS_STEPS = { ...STEPS_1, ...STEPS_2, ...STEPS_3, ...STEPS_4 };
+export const BOSS_SOL = { ...SOL_1, ...SOL_2, ...SOL_3, ...SOL_3N, ...SOL_4 };
+export const BOSS_STEPS = { ...STEPS_1, ...STEPS_2, ...STEPS_3, ...STEPS_3N, ...STEPS_4 };

@@ -146,8 +146,11 @@ export function quizPassed(p: Progress, level: number, ch: number): boolean {
 const QUIZ_V45: Record<number, number> = { 1: 1, 2: 2, 3: 5, 4: 7, 5: 8, 6: 9 };
 const BOSS_V45: Record<number, number> = { 1: 2, 2: 4, 3: 5, 4: 7, 5: 8, 6: 9 };
 
+/** v4.47, niveau 3 : ancien chapitre → nouvelle section de la radio nomade (quiz réussis et boss battus). */
+const SECTION_V47: Record<number, number> = { 1: 1, 2: 5, 3: 3, 4: 8, 5: 7, 6: 10 };
+
 /** Version actuelle du cours du niveau 1. */
-export const COURS_V = 45;
+export const COURS_V = 46;
 
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
@@ -270,6 +273,14 @@ export function migrate(raw: unknown): Progress {
     const c2 = p.courses?.[2];
     if (c2) p.courses = { ...p.courses, 2: { read: [], quiz: {}, passed: [...new Set((c2.passed ?? []).map((k) => QUIZ_V45[k] ?? k))].sort((a, b) => a - b) } };
     if (p.bosses) p.bosses = Object.fromEntries(Object.entries(p.bosses).map(([k, v]) => [/^2\.\d+$/.test(k) ? `2.${BOSS_V45[Number(k.slice(2))] ?? k.slice(2)}` : k, v]));
+    p.coursV = COURS_V;
+  }
+  // v4.47 : le niveau 3 passe de 6 chapitres à 10 sections (une par module de la radio nomade).
+  // Les quiz réussis et les boss battus suivent leur nouvelle section ; les anciennes fiches lues ne comptent plus.
+  if ((r.coursV ?? 0) < 46) {
+    const c3 = p.courses?.[3];
+    if (c3) p.courses = { ...p.courses, 3: { read: [], quiz: {}, passed: [...new Set((c3.passed ?? []).map((k) => SECTION_V47[k] ?? k))].sort((a, b) => a - b) } };
+    if (p.bosses) p.bosses = Object.fromEntries(Object.entries(p.bosses).map(([k, v]) => [/^3\.\d+$/.test(k) ? `3.${SECTION_V47[Number(k.slice(2))] ?? k.slice(2)}` : k, v]));
     p.coursV = COURS_V;
   }
   if (!p.lecons || typeof p.lecons !== "object") p.lecons = {};
@@ -427,7 +438,7 @@ export const BADGES: Badge[] = [
 export const LEVELS = [
   { name: "Fondements", cert: "Fondements de l'électronique" },
   { name: "L'ampli de la radio", cert: "Transistors bipolaires · l'ampli de la radio" },
-  { name: "Transistors à effet de champ", cert: "Transistors à effet de champ" },
+  { name: "La radio nomade", cert: "Transistors à effet de champ · la radio nomade" },
   { name: "Amplificateurs opérationnels", cert: "Amplificateurs opérationnels" },
   { name: "Circuits de précision", cert: "Circuits de précision" },
   { name: "Filtres", cert: "Filtres" },
@@ -506,9 +517,9 @@ export function skills(p: Progress): Skill[] {
     { name: "Transistor en commutation", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && (["2.2", "b-inter"].includes(n.ref) || n.ref.includes("inter") || n.ref.includes("relais")))), detail: "Section 2 (sourdine et anti-ploc), défi Interrupteur, missions de commutation" },
     { name: "Amplificateurs à transistors", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && ["2.1", "2.3", "2.4", "2.5", "2.6", "b-suiveur", "b-source", "b-ec", "b-em"].includes(n.ref))), detail: "Sections 1 et 3 à 6 : suiveur, sources, gain, différentiel" },
     { name: "Contre-réaction et circuits complets", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && ["2.7", "2.8", "2.9", "2.10", "b-cr"].includes(n.ref))), detail: "Sections 7 à 10 : push-pull, contre-réaction, alimentation, contrôle" },
-    { name: "MOSFET en commutation", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.1", "3.4", "f-mos", "f-com"].includes(n.ref) || ["f-commande", "f-lampe", "f-high-side", "f-cmos", "f-mli", "f-gache"].includes(n.ref) || n.ref.startsWith("f-m-inter") || n.ref === "f-m-high" || n.ref === "f-m-cmos"))), detail: "Sections 3.1 et 3.4, défis, missions de commutation" },
-    { name: "JFET et circuits linéaires à FET", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.2", "3.3", "f-jfet", "f-lin"].includes(n.ref) || n.ref.includes("jfet") || n.ref.includes("suiveur") || ["f-ampli", "f-apparie", "f-m-idss"].includes(n.ref)))), detail: "Sections 3.2 et 3.3, sources de courant, suiveurs, préampli" },
-    { name: "MOSFET de puissance", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.5", "3.6", "f-puiss", "f-soa"].includes(n.ref) || ["f-pont-h", "f-protection", "f-puits", "f-m-bandeau"].includes(n.ref)))), detail: "Sections 3.5 et 3.6, pont en H, protection, puits de courant" },
+    { name: "MOSFET en commutation", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.1", "3.6", "3.7", "3.8", "f-mos", "f-com"].includes(n.ref) || ["f-commande", "f-lampe", "f-high-side", "f-cmos", "f-mli", "f-protection", "f-m-inter", "f-m-pluie", "f-m-high", "f-m-bandeau", "f-m-cmos"].includes(n.ref)))), detail: "Sections 1 et 6 à 8 : cadran, interrupteur général, veille" },
+    { name: "JFET et circuits linéaires à FET", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.2", "3.3", "3.4", "3.5", "f-jfet", "f-lin"].includes(n.ref) || n.ref.includes("jfet") || n.ref.includes("suiveur") || ["f-ampli", "f-apparie", "f-analog", "f-m-idss"].includes(n.ref)))), detail: "Sections 2 à 5 : antenne active, voyant, préampli, sélecteur" },
+    { name: "MOSFET de puissance", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.9", "3.10", "f-puiss", "f-soa"].includes(n.ref) || ["f-pont-h", "f-gache", "f-puits"].includes(n.ref)))), detail: "Sections 9 et 10 : accord motorisé, chargeur" },
     { name: "Montages de base à AOP", level: 4, value: pct(nodeShare(p, (n) => n.level === 4 && (["4.1", "4.2", "4.3", "o-gain", "o-montage"].includes(n.ref) || ["a-suiveur", "a-comparateur", "a-inverseur", "a-noninv", "a-cna", "a-integrateur", "a-schmitt", "o-m-suiveur", "o-m-comparateur", "o-m-noninv", "o-m-triangle"].includes(n.ref)))), detail: "Sections 4.1 à 4.3, règles d'or, buffet de montages" },
     { name: "Limites de l'AOP réel", level: 4, value: pct(nodeShare(p, (n) => n.level === 4 && (["4.4", "4.6", "4.7", "o-reel", "o-unique"].includes(n.ref) || ["a-sature", "a-bande", "a-unique", "a-rail", "a-slew", "o-m-dynamique", "o-m-inverseur", "o-m-tl071"].includes(n.ref)))), detail: "Rails, décalage, gain-bande, vitesse de balayage, alimentation unique" },
     { name: "Circuits complets à AOP", level: 4, value: pct(nodeShare(p, (n) => n.level === 4 && (["4.5", "4.8", "4.9", "o-precis", "o-typique", "o-stab"].includes(n.ref) || ["a-redresseur", "a-source-courant", "a-difference", "a-booster", "a-alim-labo", "a-oscillateur", "a-filtre", "o-m-source", "o-m-oscillateur", "o-m-alim"].includes(n.ref)))), detail: "Précision, alimentations, oscillateurs, filtres et stabilité" },

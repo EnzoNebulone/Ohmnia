@@ -1,0 +1,136 @@
+/** Section 10 · Le chargeur : le MOSFET en régime linéaire, sa chaleur, son aire de sécurité, et le contrôle final. */
+import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
+
+export const CHARGEUR_3: Lecon[] = [
+  {
+    ref: "3.10A",
+    section: 10,
+    title: "Charger à courant constant",
+    minutes: 10,
+    goal: "Construire une source de courant de puissance avec un MOSFET, une résistance de mesure et un bipolaire.",
+    ecrans: [
+      radio("Le chargeur", [
+        "La batterie NiMH de 2 000 mAh se recharge doucement à **un dixième de sa capacité**, 200 mA, pendant environ 14 heures, depuis un adaptateur secteur de **18 V**.",
+        "Pendant la charge, sa tension monte de 12 à 14,5 V : une simple résistance donnerait un courant qui baisse au fil de la charge. Il faut une **source de courant**.",
+      ]),
+      notion("Le MOSFET dosé par un bipolaire", [
+        "Le MOSFET est en série avec la batterie et une petite résistance de mesure **RS**. Une 10 kΩ tire sa grille vers le haut : il conduit.",
+        "Un NPN surveille RS : dès qu'elle porte **0,65 V**, il conduit et tire la grille vers le bas. Le courant se cale donc à **0,65 V / RS**, quel que soit le MOSFET et quelle que soit la batterie.",
+      ], { schema: "chargeur-cc", formule: "I ≈ 0,65 V / RS" }),
+      calcul("Quelle RS pour un courant de charge de 200 mA ?", 0.65 / 0.2, "Ω",
+        "RS = 0,65 V / I.",
+        ["0,65 / 0,2.", "RS = **3,25 Ω** ; avec 3,3 Ω, on obtient ≈ 197 mA."]),
+      calcul("Puissance dissipée dans RS ?", 0.65 * 0.197, "W",
+        "P = U × I.",
+        ["0,65 V × 0,197 A.", "P ≈ **0,13 W** : une résistance de 0,5 W suffit."], { tol: 0.03 }),
+      qcm("Pourquoi confier la mesure à un NPN plutôt que fixer la grille par un pont ?", ["Le seuil du MOSFET est trop dispersé et dérive avec la chaleur ; le VBE du NPN est bien plus stable", "Le MOSFET ne supporte pas de pont", "Le NPN fournit le courant de charge", "Pour réduire RDS(on)"], 0,
+        "On confie la précision à la jonction base-émetteur et la puissance au MOSFET : chacun son métier."),
+      exemple("Combien de temps de charge ?", "On recharge 2 000 mAh à 197 mA, avec un rendement de charge d'environ 70 % (une partie de l'énergie part en chaleur dans la batterie).", [
+        "Charge à apporter : 2 000 / 0,7 ≈ 2 860 mAh.",
+        "Durée : 2 860 / 197 ≈ **14,5 h**.",
+        "D'où la règle d'usage : une nuit et une matinée pour une charge complète.",
+      ]),
+      bilan(
+        "Charge lente : **C / 10**, soit 200 mA pour 2 000 mAh.",
+        "Source de courant : MOSFET + **RS** + **NPN** de mesure : **I ≈ 0,65 / RS**.",
+        "Le MOSFET porte la puissance, le NPN la précision.",
+      ),
+    ],
+  },
+  {
+    ref: "3.10B",
+    section: 10,
+    title: "Où part la chaleur",
+    minutes: 11,
+    goal: "Calculer la puissance d'un MOSFET en régime linéaire et la température de sa puce, avec ou sans radiateur.",
+    ecrans: [
+      notion("Le MOSFET absorbe la différence", [
+        "Dans le chargeur, le MOSFET n'est ni bloqué ni grand ouvert : il porte la tension que la batterie et RS laissent. Il dissipe **VDS × ID**.",
+        "Le pire cas est une batterie **vide** : sa tension est basse, donc VDS est grand.",
+      ], { formule: "P = VDS × ID" }),
+      calcul("Adaptateur 18 V, batterie vide à 11 V, RS porte 0,65 V, courant 0,2 A. Puissance dans le MOSFET ?", (18 - 11 - 0.65) * 0.2, "W",
+        "VDS = 18 − 11 − 0,65.",
+        ["VDS = 6,35 V.", "P = 6,35 × 0,2 = **1,27 W**."]),
+      notion("La température de la puce", [
+        "Chaque watt fait monter la puce au-dessus de l'air ambiant de **Rth** degrés : c'est la résistance thermique, en °C/W.",
+        "Un boîtier TO-220 nu fait environ **62 °C/W** jusqu'à l'air. Avec un petit radiateur, l'ensemble tombe vers **20 °C/W**.",
+      ], { formule: "Tj = Tair + P × Rth" }),
+      calcul("1,27 W dans un TO-220 nu (62 °C/W), air à 30 °C. Température de puce ?", 30 + 1.27 * 62, "°C",
+        "Tj = Tair + P × Rth.",
+        ["30 + 1,27 × 62.", "Tj ≈ **109 °C** : brûlant au toucher, et au-delà de ce qu'on accepte pour une charge de 14 h."], { tol: 0.02 }),
+      calcul("Même puissance avec le radiateur (20 °C/W au total) ?", 30 + 1.27 * 20, "°C",
+        "Même formule.",
+        ["30 + 1,27 × 20.", "Tj ≈ **55 °C** : confortable."], { tol: 0.02 }),
+      labo("Le chargeur", "chargeur", "Choisis RS et le radiateur, puis fais varier la tension de la batterie de vide à pleine.", { but: "sur", texte: ["Le courant doit rester entre 190 et 210 mA, et la puce sous 80 °C même avec la batterie vide."] }),
+      bilan(
+        "Régime linéaire : **P = VDS × ID**, maximale batterie vide.",
+        "**Tj = Tair + P × Rth**.",
+        "Un radiateur divise Rth par trois : il est indispensable ici.",
+      ),
+    ],
+  },
+  {
+    ref: "3.10C",
+    section: 10,
+    title: "L'aire de sécurité",
+    minutes: 10,
+    goal: "Lire l'aire de sécurité d'un MOSFET et savoir quand un bipolaire convient mieux.",
+    ecrans: [
+      notion("Le graphe qui dit tout", [
+        "La fiche technique trace, en échelles logarithmiques, les couples VDS-ID permis : c'est l'**aire de sécurité** (SOA). En impulsion très courte, la zone est large ; **en continu**, elle se réduit à la puissance que le boîtier évacue.",
+        "Un chargeur, une charge électronique ou un régulateur travaillent **en continu** : c'est la ligne DC qui compte.",
+      ], { schema: "fet-soa" }),
+      calcul("La ligne DC d'un petit MOSFET permet 2 W. À VDS = 20 V, quel courant au plus ?", 2 / 20, "A",
+        "I = P / V.",
+        ["2 / 20.", "**0,1 A** seulement, même si le MOSFET est annoncé « 10 A »."]),
+      piege("Les points chauds", [
+        "À faible courant, un MOSFET conduit **davantage en chauffant** : une zone de la puce un peu plus chaude prend plus de courant, chauffe encore, et ainsi de suite.",
+        "Les MOSFET modernes, faits pour commuter, y sont très sensibles. En régime linéaire, on choisit un modèle dont la fiche donne une **ligne DC**, et on reste bien en dessous.",
+      ]),
+      notion("FET ou bipolaire ?", [
+        "Le **MOSFET** l'emporte en commutation : commande sans courant, RDS(on) minuscule, vitesse.",
+        "Le **bipolaire** reste excellent en régime linéaire précis : VBE stable, gain élevé, et pour les faibles tensions sa saturation est franche.",
+        "Le chargeur marie les deux : le MOSFET dissipe, le NPN mesure.",
+      ], { schema: "fet-cmp-bjt" }),
+      qcm("Pour commuter 5 A depuis une logique 3,3 V, on prend…", ["Un MOSFET niveau logique", "Un bipolaire de puissance", "Un JFET", "Un relais à bobine de 3,3 V"], 0,
+        "Un bipolaire demanderait 500 mA de base ; le MOSFET ne demande rien en continu."),
+      qcm("Pour une source de courant précise de 2 mA, on prend…", ["Un JFET ou un bipolaire avec une résistance d'émetteur", "Un MOSFET de puissance seul, grille sur un pont", "Une résistance seule", "Un pont en H"], 0,
+        "Un MOSFET de puissance aurait un seuil trop dispersé et serait surdimensionné."),
+      bilan(
+        "**SOA** : en continu, c'est la ligne DC, donc la puissance, qui limite.",
+        "En linéaire, méfie-toi des **points chauds** des MOSFET de commutation.",
+        "MOSFET pour commuter, bipolaire ou JFET pour la précision.",
+      ),
+    ],
+  },
+  {
+    ref: "3.10D",
+    section: 10,
+    title: "Contrôle final de la radio nomade",
+    minutes: 12,
+    goal: "Dépanner chaque module de la radio nomade à partir d'un symptôme et d'une mesure.",
+    ecrans: [
+      radio("La radio est assemblée", [
+        "Antenne active et son préampli, sélecteur, voyant, cadran, interrupteur général, marche/veille, accord motorisé, chargeur : tout est câblé. Avant de partir en balade, on passe chaque module au contrôle.",
+      ], { schema: "nomade-plan" }),
+      qcm("Logique éteinte, le cadran reste faiblement éclairé et son MOSFET est tiède. Cause probable ?", ["La résistance de rappel de grille manque : la grille flotte", "La bande de LED est à l'envers", "Le MOSFET est trop gros", "La MLI est trop rapide"], 0,
+        "Une grille en l'air garde une charge et entrouvre le MOSFET."),
+      qcm("La radio ne s'éteint jamais. La grille du P de l'interrupteur général est reliée directement à la sortie 3,3 V de la bascule. Pourquoi ?", ["À 3,3 V, sa grille reste 8,7 V sous sa source : il conduit toujours", "La bascule est grillée", "Le P est monté à l'envers", "Il manque la zener"], 0,
+        "Il faut le 2N7000 et le pont : seul un P dont la grille remonte au +12 V se bloque."),
+      qcm("La sortie de l'antenne active est 0,4 V au-dessus de sa grille, et le gain n'est que de 0,9. Suspect ?", ["J1 et J2 ne sont pas appariés", "La 10 MΩ est coupée", "Le fouet est trop long", "La batterie est pleine"], 0,
+        "Un J2 au IDSS plus petit force J1 à prendre un VGS négatif : la sortie se décale."),
+      qcm("Après une batterie branchée à l'envers, la radio est morte, alors qu'elle avait sa protection à MOSFET P. Que vérifier en premier ?", ["Le sens du P : drain côté batterie, sinon sa diode interne laisse passer l'inversion", "La valeur de la 10 kΩ", "La fréquence de la MLI", "Le temps mort du pont"], 0,
+        "Monté à l'envers, la diode interne conduit justement quand la batterie est inversée."),
+      qcm("Le chargeur donne 290 mA au lieu de 200 mA. On mesure 0,96 V aux bornes de RS = 3,3 Ω. Que conclure ?", ["Le NPN de mesure ne conduit pas : il est absent, mal câblé ou mort", "RS est trop grande", "La batterie est pleine", "C'est normal à froid"], 0,
+        "Avec un NPN qui fonctionne, RS ne peut pas dépasser 0,65 V environ."),
+      calcul("Bilan en marche : radio et ampli 80 mA, antenne active 5 mA, préampli 1 mA, voyant 2 mA, cadran 45 mA en MLI. Autonomie avec 2 000 mAh ?", 2000 / 133, "h",
+        "Additionne tous les courants.",
+        ["80 + 5 + 1 + 2 + 45 = 133 mA.", "2 000 / 133 ≈ **15 h** d'écoute, cadran allumé."], { tol: 0.03 }),
+      bilan(
+        "Grille en l'air, P commandé en direct, JFET non appariés, protection à l'envers, NPN de mesure absent : les cinq pannes classiques.",
+        "Une mesure (VGS, la tension sur RS, l'écart grille-source) suffit souvent à trancher.",
+        "La radio nomade tient **une quinzaine d'heures** d'écoute.",
+      ),
+    ],
+  },
+];

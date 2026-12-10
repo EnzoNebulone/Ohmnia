@@ -7,6 +7,7 @@ import { LabDiode, LabEcreteur, LabRedresseur, LabRoueLibre } from "./s16";
 import { LabAM, LabFiltreRC, LabLC, LabPhaseur, LabPoste } from "./s17";
 import { LabLED, LabMarquage, LabPortiere, LabSonde, LabVaEtVient } from "./s19";
 import { LabBoucle, LabDiff, LabEmetteurCommun, LabInter, LabPushPull, LabRegimes, LabRegulateur, LabSourceCourant, LabSuiveur } from "./n2";
+import { LabCmos, LabChargeur, LabFetLoi, LabFetMli, LabFetSc, LabFetVcr, LabJfetSource, LabJfetSuiveur, LabPontH } from "./n3";
 import { LabAssoc, LabDiviseur, LabOhm, LabSource, LabThevenin, LabTesteurPile, LabVoltmetre, LabZener } from "./s12";
 
 /** Les mini-labos des leçons, par identifiant. */
@@ -54,4 +55,14 @@ export const LABS: Record<string, ComponentType<LabProps>> = {
   pushpull: LabPushPull,
   "contre-reaction": LabBoucle,
   regulateur: LabRegulateur,
+  // Niveau 3 · la radio nomade, à FET
+  "fet-loi": LabFetLoi,
+  "jfet-suiveur": LabJfetSuiveur,
+  "jfet-source": LabJfetSource,
+  "fet-sc": LabFetSc,
+  "fet-vcr": LabFetVcr,
+  "fet-mli": LabFetMli,
+  cmos: LabCmos,
+  "pont-h": LabPontH,
+  chargeur: LabChargeur,
 };

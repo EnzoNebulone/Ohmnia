@@ -155,9 +155,9 @@ describe("niveau 3", () => {
   });
   it("chaque section du niveau 3 a du cours, et les missions et montages suivent leur section", () => {
     const n3 = levelNodes(3);
-    expect(n3.filter((n) => n.kind === "cours").map((n) => n.ref)).toEqual(["3.1", "3.2", "3.3", "3.4", "3.5", "3.6"]);
+    expect(n3.filter((n) => n.kind === "cours").map((n) => n.ref)).toEqual(Array.from({ length: 10 }, (_, i) => `3.${i + 1}`));
     expect(n3.find((n) => n.id === "mission-f-commande")!.after).toEqual(["n3-cours-1"]);
-    expect(n3.find((n) => n.id === "montage-f-m-cmos")!.after).toEqual(["n3-cours-4"]);
+    expect(n3.find((n) => n.id === "montage-f-m-cmos")!.after).toEqual(["n3-cours-8"]);
     expect(n3.filter((n) => n.kind === "mission").length).toBe(15);
     expect(n3.filter((n) => n.kind === "montage").length).toBe(8);
     for (const d of ["facile", "moyen", "difficile"]) expect(n3.filter((n) => n.difficulty === d).length).toBeGreaterThanOrEqual(3);

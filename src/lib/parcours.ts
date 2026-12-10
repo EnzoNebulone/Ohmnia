@@ -204,25 +204,18 @@ export const AMPLI_FINALE = "ampli-complet";
 const NIVEAU_2_ALL = niveauSections(2, SECTIONS_2, AMPLI_FINALE, ["certif"]);
 const NIVEAU_2: PathNode[] = [...NIVEAU_2_ALL, certif(2, "Certification · L'ampli de la radio", NIVEAU_2_ALL)];
 
-/** Niveau 3 · Transistors à effet de champ (chapitre 3 du livre, sections 3.1 à 3.6). */
+/** Niveau 3 · La radio nomade, à transistors à effet de champ (sections 1 à 10, une par module). */
 const C3 = (k: number) => CL(3, k);
+const DEFIS_3: Record<number, string[]> = { 1: ["f-mos"], 3: ["f-jfet"], 4: ["f-lin"], 6: ["f-com"], 9: ["f-puiss"], 10: ["f-soa"] };
 const NIVEAU_3_NODES: PathNode[] = [
-  cours(3, 1, ["n2-certif"]),
-  defi("f-mos", [C3(1)]),
-  cours(3, 2, [C3(1)]),
-  defi("f-jfet", [C3(2)]),
-  defi("f-lin", [C3(2)]),
-  cours(3, 3, [C3(2)]),
-  cours(3, 4, [C3(3)]),
-  defi("f-com", [C3(4)]),
-  cours(3, 5, [C3(4)]),
-  defi("f-puiss", [C3(5)]),
-  cours(3, 6, [C3(5)]),
-  defi("f-soa", [C3(6)]),
+  ...Array.from({ length: 10 }, (_, i) => i + 1).flatMap((k) => [
+    cours(3, k, [k === 1 ? "n2-certif" : C3(k - 1)]),
+    ...(DEFIS_3[k] ?? []).map((id) => defi(id, [C3(k)])),
+  ]),
   defi("f-eclair", ["defi-f-mos", "defi-f-jfet", "defi-f-com", "defi-f-puiss"]),
 ];
 const NIVEAU_3_ALL = withChapters(3, NIVEAU_3_NODES, practice(3));
-const NIVEAU_3: PathNode[] = [...NIVEAU_3_ALL, certif(3, "Certification · Transistors à effet de champ", NIVEAU_3_ALL)];
+const NIVEAU_3: PathNode[] = [...NIVEAU_3_ALL, certif(3, "Certification · La radio nomade", NIVEAU_3_ALL)];
 
 /** Niveau 4 · Amplificateurs opérationnels (chapitre 4 du livre, sections 4.1 à 4.9). */
 const C4 = (k: number) => CL(4, k);
