@@ -13,7 +13,7 @@ import {
   AVATAR_COLORS, EMPTY_PROGRESS, GOALS, LEVELS, TITLES, XP_SOURCES, dayKey, formatDay, levelProgress,
   migrate, parseDay, skills, streak, titleOf, type Goal, type Profile, type Progress, type XpSource,
 } from "@/lib/progress";
-import { allBadges, statsOf } from "@/lib/recompenses";
+import { NIVEAUX_STATS, allBadges, statsOf } from "@/lib/recompenses";
 import { CONCEPTIONS, DIFFICULTES } from "@/engine/conceptions";
 
 export function ProfilePage() {
@@ -90,6 +90,7 @@ const fr = (n: number) => n.toLocaleString("fr-FR");
 function ProfileView() {
   const { progress, update } = useProgress();
   const [editing, setEditing] = useState(false);
+  const [statLvl, setStatLvl] = useState(progress.certificates.niveau1 ? 2 : 1);
   const profile = progress.profile!;
   const tt = titleOf(progress.xp);
   const days = streak(progress.activeDays);
@@ -211,9 +212,14 @@ function ProfileView() {
 
       <section className="band alt">
         <div className="wrap">
-          <h2>Statistiques du niveau 1</h2>
+          <h2>Statistiques du niveau {statLvl}</h2>
+          <div className="stat-tabs" role="tablist" aria-label="Niveau des statistiques">
+            {NIVEAUX_STATS.map((l) => (
+              <button key={l} role="tab" aria-selected={statLvl === l} className={`btn${statLvl === l ? " pri" : ""}`} onClick={() => setStatLvl(l)}>Niveau {l}</button>
+            ))}
+          </div>
           <div className="stat-groups">
-            {statsOf(progress).map((g) => (
+            {statsOf(progress, statLvl).map((g) => (
               <div key={g.title} className="stat-group">
                 <h3>{g.title}</h3>
                 <dl>

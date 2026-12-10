@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 4.44.0 (2026-12-10)
+
+- **Collection du niveau 2** : 5 nouvelles cartes (BC547, BC557, BD139, BD140, haut-parleur 8 Ω) avec leur brochage, leurs limites et leur rôle dans l'ampli. Elles se gagnent en posant la pièce sur l'établi ou dans un schéma (un NPN annoncé BD139 donne aussi la carte BD139). La page range les cartes par niveau.
+- **Ampli vivant** dans la Collection : il se monte module par module, un par boss du niveau 2 battu. Une fois certifié, on y branche la radio : le haut-parleur bat au rythme du son et le vumètre bouge. La sourdine coupe sans « ploc », et couper la boucle de contre-réaction fait entendre la distorsion de croisement.
+- **28 badges du niveau 2** : fil rouge de l'ampli (premier étage, moitié, tous les étages, certification, « Ça sonne ! », réparation), un badge par section bouclée, et des badges de cours, schémas, établi, défis, boss et collection.
+- **Statistiques par niveau** dans le profil (onglets Niveau 1 et Niveau 2).
+
 ## 4.43.0 (2026-12-10)
 
 - **Épreuves du niveau 2 autour de l'ampli** : chaque section a ses défis, ses missions de schéma et ses montages 3D, et une épreuve de module exigée avant le boss.

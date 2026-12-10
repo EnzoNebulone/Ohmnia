@@ -3,9 +3,10 @@
  * et statistiques du profil. Tout se calcule à partir de la progression enregistrée.
  */
 import { ITEM } from "@/content/boutique";
-import { COMPOSANTS } from "@/content/composants";
+import { COMPOSANTS, cartesDuNiveau } from "@/content/composants";
 import { joursRevision, serieRevision } from "./revision";
 import { LECONS_1 } from "@/content/lecons/niveau-1";
+import { LECONS_2 } from "@/content/lecons/niveau-2";
 import { CONCEPTIONS } from "@/engine/conceptions";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { DEFIS, SERIE_LENGTH, type DefiDef } from "@/engine/defi";
@@ -62,9 +63,9 @@ export function challengeStars(p: Progress, level?: number): { stars: number; to
 
 // ——— Badges ———
 
-export type BadgeCat = "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "challenge" | "regularite" | "xp" | "carnet" | "collection" | "versus" | "divers";
+export type BadgeCat = "ampli" | "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "challenge" | "regularite" | "xp" | "carnet" | "collection" | "versus" | "divers";
 export const BADGE_CATS: Record<BadgeCat, string> = {
-  radio: "Fil rouge · la radio AM", cours: "Cours", schema: "Missions de schéma", etabli: "Établi 3D", defi: "Défis", boss: "Boss",
+  radio: "Fil rouge · la radio AM", ampli: "Fil rouge · l'ampli de la radio", cours: "Cours", schema: "Missions de schéma", etabli: "Établi 3D", defi: "Défis", boss: "Boss",
   challenge: "Challenges", regularite: "Régularité", xp: "Expérience", carnet: "Carnet d'erreurs", collection: "Collection de composants", versus: "Versus et boutique", divers: "Coulisses de l'atelier",
 };
 
@@ -74,12 +75,18 @@ export interface AutoBadge extends Badge {
   prog: (p: Progress) => [number, number];
 }
 
-const L1 = {
-  lecons: LECONS_1,
-  missions: CONCEPTIONS.filter((m) => lvl(m) === 1),
-  montages: MONTAGES.filter((m) => lvl(m) === 1 && m.xpPerStar > 0),
-  defis: DEFIS.filter((d) => lvl(d) === 1),
-};
+/** Le contenu noté d'un niveau : leçons, missions, montages et défis. */
+const contenu = (level: number, lecons: typeof LECONS_1) => ({
+  lecons,
+  missions: CONCEPTIONS.filter((m) => lvl(m) === level),
+  montages: MONTAGES.filter((m) => lvl(m) === level && m.xpPerStar > 0),
+  defis: DEFIS.filter((d) => lvl(d) === level),
+});
+const L1 = contenu(1, LECONS_1);
+const L2 = contenu(2, LECONS_2);
+const DU_NIVEAU: Record<number, typeof L1> = { 1: L1, 2: L2 };
+/** Les niveaux qui ont leurs statistiques au profil. */
+export const NIVEAUX_STATS = [1, 2];
 
 const count = <T,>(xs: T[], ok: (x: T, i: number) => boolean) => xs.filter(ok).length;
 const leconsDone = (p: Progress, min = 1) => count(L1.lecons, (l) => (p.lecons?.[l.ref] ?? 0) >= min);
@@ -87,6 +94,13 @@ const missionsAt = (p: Progress, min: number) => count(L1.missions, (m) => (p.mi
 const montagesAt = (p: Progress, min: number) => count(L1.montages, (m) => (p.montages[m.id] ?? 0) >= min);
 const defisAt = (p: Progress, min: number) => count(L1.defis, (d) => defiStars(p, d.id) >= min);
 const bossesL1 = (p: Progress, min = 1) => count(SECTION_TITLES, (_, i) => bossStars(p, 1, i + 1) >= min);
+const bossesOf = (p: Progress, level: number) => count(Array.from({ length: 10 }), (_, i) => bossStars(p, level, i + 1) >= 1);
+const done2 = {
+  lecons: (p: Progress, min = 1) => count(L2.lecons, (l) => (p.lecons?.[l.ref] ?? 0) >= min),
+  missions: (p: Progress, min: number) => count(L2.missions, (m) => (p.missions[m.id] ?? 0) >= min),
+  montages: (p: Progress, min: number) => count(L2.montages, (m) => (p.montages[m.id] ?? 0) >= min),
+  defis: (p: Progress, min: number) => count(L2.defis, (d) => defiStars(p, d.id) >= min),
+};
 const bestStreak = (days: string[]) => {
   let best = 0, cur = 0, prev = 0;
   for (const d of [...days].sort()) {
@@ -112,10 +126,24 @@ const SECTION_TITLES: [string, string][] = [
   ["Déchiffreur de marquages", "1.10 bouclée : codes couleur, fusibles et dépannage"],
 ];
 
-function sectionProg(p: Progress, ch: number): [number, number] {
-  const sec = pathSections(1).find((s) => s.chapter === ch);
+/** Les dix sections du niveau 2, une par module de l'ampli, et le badge qui les ferme. */
+const SECTION_TITLES_2: [string, string][] = [
+  ["Robinet à électrons", "2.1 bouclée : régimes, brochage et gain du transistor"],
+  ["Coupe-son", "2.2 bouclée : sourdine PNP, relais et anti-ploc"],
+  ["Tampon", "2.3 bouclée : suiveurs et impédances d'entrée"],
+  ["Débit constant", "2.4 bouclée : sources et miroirs de courant"],
+  ["Gain dompté", "2.5 bouclée : l'émetteur commun stabilisé, le préampli"],
+  ["Œil différentiel", "2.6 bouclée : la paire différentielle d'entrée"],
+  ["Pousse-tire", "2.7 bouclée : Darlington, push-pull et haut-parleur"],
+  ["Boucle bouclée", "2.8 bouclée : la contre-réaction"],
+  ["Tension tenue", "2.9 bouclée : alimentation régulée et limitation de courant"],
+  ["Médecin des amplis", "2.10 bouclée : contrôle, mesures et dépannage"],
+];
+
+function sectionProg(p: Progress, ch: number, level = 1): [number, number] {
+  const sec = pathSections(level).find((s) => s.chapter === ch);
   const req = (sec?.rows.flat() ?? []).filter((n) => !n.optional);
-  return [count(req, (n) => nodeDone(p, n)) + (bossRecord(p, 1, ch) ? 1 : 0), req.length + 1];
+  return [count(req, (n) => nodeDone(p, n)) + (bossRecord(p, level, ch) ? 1 : 0), req.length + 1];
 }
 
 const n = (x: number, k: number): [number, number] => [Math.min(x, k), k];
@@ -127,6 +155,23 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "radio-10", cat: "radio", name: "Tous les modules", description: "Installer les 10 modules de la radio", prog: (p) => n(bossesL1(p), 10) },
   { id: "radio-am", cat: "radio", name: "Radio AM", description: "Assembler ta radio : certification du niveau 1", prog: (p) => n(p.certificates.niveau1 ? 1 : 0, 1) },
   ...SECTION_TITLES.map(([name, description], i): AutoBadge => ({ id: `section-1-${i + 1}`, cat: "radio", name, description, prog: (p) => sectionProg(p, i + 1) })),
+  // Fil rouge du niveau 2 : l'ampli, étage par étage.
+  { id: "ampli-1", cat: "ampli", name: "Premier étage", description: "Battre un boss du niveau 2 : il installe un module de l'ampli", prog: (p) => n(bossesOf(p, 2), 1) },
+  { id: "ampli-5", cat: "ampli", name: "Ampli à moitié câblé", description: "Installer 5 modules de l'ampli (5 boss du niveau 2)", prog: (p) => n(bossesOf(p, 2), 5) },
+  { id: "ampli-10", cat: "ampli", name: "Tous les étages", description: "Installer les 10 modules de l'ampli", prog: (p) => n(bossesOf(p, 2), 10) },
+  { id: "ampli-certif", cat: "ampli", name: "La radio dans la pièce", description: "Assembler ton ampli : certification du niveau 2", prog: (p) => n(p.certificates.niveau2 ? 1 : 0, 1) },
+  { id: "ampli-hp", cat: "ampli", name: "Ça sonne !", description: "Faire sonner le haut-parleur 8 Ω sur l'établi (montage de l'étage de sortie)", prog: (p) => n((p.montages["a-m-sortie"] ?? 0) >= 1 ? 1 : 0, 1) },
+  { id: "ampli-panne", cat: "ampli", name: "Réparé à la main", description: "Réparer le préampli en panne, en schéma et sur l'établi", prog: (p) => n(((p.missions["a-panne"] ?? 0) >= 1 ? 1 : 0) + ((p.montages["a-m-panne"] ?? 0) >= 1 ? 1 : 0), 2) },
+  ...SECTION_TITLES_2.map(([name, description], i): AutoBadge => ({ id: `section-2-${i + 1}`, cat: "ampli", name, description, prog: (p) => sectionProg(p, i + 1, 2) })),
+  { id: "lecon2-all", cat: "cours", name: "L'ampli en théorie", description: `Terminer les ${L2.lecons.length} leçons du niveau 2`, prog: (p) => n(done2.lecons(p), L2.lecons.length) },
+  { id: "lecon2-3e-all", cat: "cours", name: "Major des transistors", description: "Toutes les leçons du niveau 2 à 3 étoiles", prog: (p) => n(done2.lecons(p, 3), L2.lecons.length) },
+  { id: "quiz2-all", cat: "cours", name: "Dix quiz de transistors", description: "Réussir les 10 quiz du niveau 2", prog: (p) => n(count(COURS[2]?.chapitres ?? [], (_, i) => quizPassed(p, 2, i + 1)), COURS[2]?.chapitres.length ?? 10) },
+  { id: "schema2-all", cat: "schema", name: "Planches de l'ampli", description: `Les ${L2.missions.length} missions du niveau 2 à 2 étoiles ou plus`, prog: (p) => n(done2.missions(p, 2), L2.missions.length) },
+  { id: "schema2-dur", cat: "schema", name: "Sommets de l'ampli", description: "5 missions difficiles du niveau 2 réussies", prog: (p) => n(count(L2.missions, (m) => m.difficulty === "difficile" && (p.missions[m.id] ?? 0) >= 2), 5) },
+  { id: "etabli2-all", cat: "etabli", name: "Banc de l'ampli", description: `Les ${L2.montages.length} montages 3D du niveau 2`, prog: (p) => n(done2.montages(p, 1), L2.montages.length) },
+  { id: "etabli2-3e-all", cat: "etabli", name: "Rien n'a chauffé", description: "Tous les montages du niveau 2 sans incident (3 étoiles)", prog: (p) => n(done2.montages(p, 3), L2.montages.length) },
+  { id: "defi2-all", cat: "defi", name: "Calculs de polarisation", description: `Les ${L2.defis.length} défis du niveau 2 réussis`, prog: (p) => n(done2.defis(p, 1), L2.defis.length) },
+  { id: "defi2-3e-all", cat: "defi", name: "VBE dans le sang", description: "3 étoiles à tous les défis du niveau 2", prog: (p) => n(done2.defis(p, 3), L2.defis.length) },
   // Cours.
   { id: "lecon-1", cat: "cours", name: "Première leçon", description: "Terminer une leçon interactive", prog: (p) => n(leconsDone(p), 1) },
   { id: "lecon-10", cat: "cours", name: "Élève appliqué", description: "Terminer 10 leçons du niveau 1", prog: (p) => n(leconsDone(p), 10) },
@@ -160,6 +205,7 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "boss-5", cat: "boss", name: "Chasseur de boss", description: "Battre 5 boss", prog: (p) => n(Object.keys(p.bosses ?? {}).length, 5) },
   { id: "boss-3e-5", cat: "boss", name: "Sans une égratignure", description: "5 boss battus avec leurs 3 vies", prog: (p) => n(Object.values(p.bosses ?? {}).filter((b) => b.lives >= 3).length, 5) },
   { id: "boss-30e", cat: "boss", name: "Légende du niveau 1", description: "Les 30 étoiles des boss du niveau 1", prog: (p) => n(starsOfLevel(p, 1, "boss").stars, 30) },
+  { id: "boss2-30e", cat: "boss", name: "Légende du niveau 2", description: "Les 30 étoiles des boss du niveau 2", prog: (p) => n(starsOfLevel(p, 2, "boss").stars, 30) },
   { id: "boss-rapide", cat: "boss", name: "Expéditif", description: "Battre un boss en moins de 3 minutes", prog: (p) => n(Object.values(p.bosses ?? {}).some((b) => b.best > 0 && b.best < 180) ? 1 : 0, 1) },
   // Challenges.
   { id: "challenge-1", cat: "challenge", name: "Premier chantier", description: "Finir un challenge : schéma puis câblage", prog: (p) => n(challengeStars(p).done, 1) },
@@ -206,7 +252,9 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "collec-1", cat: "collection", name: "Première carte", description: "Découvrir un composant", prog: (p) => n(cards(p), 1) },
   { id: "collec-8", cat: "collection", name: "Tiroir bien rempli", description: "Découvrir 8 composants", prog: (p) => n(cards(p), 8) },
   { id: "collec-16", cat: "collection", name: "Collectionneur", description: "Découvrir 16 composants", prog: (p) => n(cards(p), 16) },
-  { id: "collec-all", cat: "collection", name: "Collection complète", description: "Découvrir tous les composants du niveau 1", prog: (p) => n(cards(p), COMPOSANTS.length) },
+  { id: "collec-all", cat: "collection", name: "Collection complète", description: "Découvrir tous les composants du niveau 1", prog: (p) => n(cartesDuNiveau(1).filter((c) => p.composants?.[c.id]).length, cartesDuNiveau(1).length) },
+  { id: "collec-2-all", cat: "collection", name: "Tiroir à transistors", description: "Découvrir tous les composants du niveau 2", prog: (p) => n(cartesDuNiveau(2).filter((c) => p.composants?.[c.id]).length, cartesDuNiveau(2).length) },
+  { id: "collec-puissance", cat: "collection", name: "Gros calibres", description: "Découvrir le BD139 et le BD140", prog: (p) => n(["bd139", "bd140"].filter((id) => p.composants?.[id]).length, 2) },
   { id: "collec-epique", cat: "collection", name: "Pièces rares", description: "Découvrir toutes les cartes épiques", prog: (p) => n(COMPOSANTS.filter((c) => c.rarete === "epique" && p.composants?.[c.id]).length, COMPOSANTS.filter((c) => c.rarete === "epique").length) },
 ];
 
@@ -235,28 +283,30 @@ export const newAutoBadges = (p: Progress) => AUTO_BADGES.filter((b) => !p.badge
 
 export const badgeName = (id: string) => BADGES.find((b) => b.id === id)?.name ?? AUTO_BADGES.find((b) => b.id === id)?.name;
 
-// ——— Statistiques du niveau 1 ———
+// ——— Statistiques par niveau ———
 
 export interface StatGroup { title: string; rows: { label: string; value: string; ratio?: number }[] }
 
 const frac = (a: number, b: number) => `${a}/${b}`;
 const avg = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0);
 
-export function statsOf(p: Progress): StatGroup[] {
-  const lec = L1.lecons.map((l) => p.lecons?.[l.ref] ?? 0).filter((x) => x > 0);
-  const ms = L1.missions.map((m) => p.missions[m.id] ?? 0);
-  const mo = L1.montages.map((m) => p.montages[m.id] ?? 0);
-  const triesDone = L1.missions.filter((m) => (p.missions[m.id] ?? 0) >= 1).map((m) => p.tries[m.id] ?? 1);
-  const dStars = starsOfLevel(p, 1, "defi"), bStars = starsOfLevel(p, 1, "boss"), ch = challengeStars(p, 1);
-  const bosses = Object.values(p.bosses ?? {});
+export function statsOf(p: Progress, level = 1): StatGroup[] {
+  const L = DU_NIVEAU[level] ?? L1;
+  const lec = L.lecons.map((l) => p.lecons?.[l.ref] ?? 0).filter((x) => x > 0);
+  const ms = L.missions.map((m) => p.missions[m.id] ?? 0);
+  const mo = L.montages.map((m) => p.montages[m.id] ?? 0);
+  const triesDone = L.missions.filter((m) => (p.missions[m.id] ?? 0) >= 1).map((m) => p.tries[m.id] ?? 1);
+  const dStars = starsOfLevel(p, level, "defi"), bStars = starsOfLevel(p, level, "boss"), ch = challengeStars(p, level);
+  const bosses = Object.entries(p.bosses ?? {}).filter(([k]) => k.startsWith(`${level}.`)).map(([, b]) => b);
   const bestBoss = bosses.length ? Math.min(...bosses.map((b) => b.best)) : 0;
-  const quiz = count(COURS[1].chapitres, (_, i) => quizPassed(p, 1, i + 1));
+  const quiz = count(COURS[level]?.chapitres ?? [], (_, i) => quizPassed(p, level, i + 1));
+  const nq = COURS[level]?.chapitres.length ?? 10;
   return [
     { title: "Cours", rows: [
-      { label: "Leçons terminées", value: frac(lec.length, L1.lecons.length), ratio: lec.length / L1.lecons.length },
+      { label: "Leçons terminées", value: frac(lec.length, L.lecons.length), ratio: lec.length / L.lecons.length },
       { label: "Étoiles moyennes par leçon", value: lec.length ? avg(lec).toFixed(1).replace(".", ",") : "–" },
       { label: "Leçons à 3 étoiles", value: String(count(lec, (x) => x >= 3)) },
-      { label: "Quiz de chapitre sans faute", value: frac(quiz, COURS[1].chapitres.length), ratio: quiz / COURS[1].chapitres.length },
+      { label: "Quiz de chapitre sans faute", value: frac(quiz, nq), ratio: quiz / nq },
     ] },
     { title: "Missions de schéma", rows: [
       { label: "Réussies (2 étoiles ou plus)", value: frac(count(ms, (x) => x >= 2), ms.length), ratio: count(ms, (x) => x >= 2) / ms.length },
@@ -272,20 +322,22 @@ export function statsOf(p: Progress): StatGroup[] {
       { label: "LED grillées", value: String(p.stats.ledsBurnt) },
     ] },
     { title: "Défis", rows: [
-      { label: "Étoiles", value: frac(dStars.stars, dStars.total), ratio: dStars.stars / dStars.total },
+      { label: "Étoiles", value: frac(dStars.stars, dStars.total), ratio: dStars.total ? dStars.stars / dStars.total : 0 },
       { label: "Défis joués", value: String(p.stats.defiRuns) },
       { label: "Bonnes réponses", value: String(p.stats.defiCorrect) },
       { label: "Moyenne par défi", value: p.stats.defiRuns ? (p.stats.defiCorrect / p.stats.defiRuns).toFixed(1).replace(".", ",") : "–" },
     ] },
     { title: "Boss", rows: [
-      { label: "Boss battus", value: frac(bossesL1(p), 10), ratio: bossesL1(p) / 10 },
+      { label: "Boss battus", value: frac(bossesOf(p, level), 10), ratio: bossesOf(p, level) / 10 },
       { label: "Étoiles (vies gardées)", value: frac(bStars.stars, bStars.total), ratio: bStars.stars / bStars.total },
       { label: "Victoires sans perdre de vie", value: String(bosses.filter((b) => b.lives >= 3).length) },
       { label: "Combat le plus rapide", value: bestBoss ? `${Math.floor(bestBoss / 60)} min ${String(bestBoss % 60).padStart(2, "0")} s` : "–" },
     ] },
-    { title: "Challenges et régularité", rows: [
-      { label: "Challenges finis", value: frac(ch.done, ch.count), ratio: ch.count ? ch.done / ch.count : 0 },
-      { label: "Étoiles de challenge", value: frac(ch.stars, ch.total), ratio: ch.total ? ch.stars / ch.total : 0 },
+    { title: ch.count ? "Challenges et régularité" : "Régularité", rows: [
+      ...(ch.count ? [
+        { label: "Challenges finis", value: frac(ch.done, ch.count), ratio: ch.done / ch.count },
+        { label: "Étoiles de challenge", value: frac(ch.stars, ch.total), ratio: ch.total ? ch.stars / ch.total : 0 },
+      ] : []),
       { label: "Jours d'entraînement", value: String(p.activeDays.length) },
       { label: "Série en cours · meilleure", value: `${streak(p.activeDays)} · ${bestStreak(p.activeDays)} jours` },
     ] },

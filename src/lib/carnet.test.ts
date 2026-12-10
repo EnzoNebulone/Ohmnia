@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_PROGRESS } from "./progress";
 import { cle, corriger, nbCorrigees, nbOuvertes, noter, ouvertes } from "./carnet";
 import { cartesMeritees, decouvrir } from "./collection";
-import { COMPOSANTS, carteEtabli } from "@/content/composants";
+import { COMPOSANTS, carteEtabli, cartesSchema, cartesDuNiveau } from "@/content/composants";
+import { transfert } from "@/components/AmpliVivant";
 import { DEFIS, questionFromTpl } from "@/engine/defi";
 import { ALL_CONCEPTIONS } from "@/engine/conceptions";
 
@@ -49,6 +50,27 @@ describe("collection", () => {
     expect(carteEtabli({ kind: "resistor", role: "ctn" })).toBe("ctn");
     expect(carteEtabli({ kind: "diode", zener: 5.1 })).toBe("zener");
     expect(carteEtabli({ kind: "wire" })).toBeNull();
+  });
+  it("reconnaît les transistors et le haut-parleur du niveau 2", () => {
+    expect(carteEtabli({ kind: "transistor", bjt: "npn", model: "bc547" })).toBe("bc547");
+    expect(carteEtabli({ kind: "transistor", bjt: "npn" })).toBe("bc547");
+    expect(carteEtabli({ kind: "transistor", bjt: "pnp", model: "bd140" })).toBe("bd140");
+    expect(carteEtabli({ kind: "transistor", fet: "2n7000" })).toBeNull();
+    expect(carteEtabli({ kind: "resistor", role: "ecouteur", ohms: 8 })).toBe("hp8");
+    expect(carteEtabli({ kind: "resistor", role: "ecouteur", ohms: 2000 })).toBe("ecouteur");
+    expect(cartesSchema("npn", { npnRef: "BC547 / BD139" })).toEqual(["bc547", "bd139"]);
+    expect(cartesSchema("ecouteur", { ohms: 8 })).toEqual(["hp8"]);
+    const ampli = cartesMeritees({ ...EMPTY_PROGRESS, missions: { "ampli-complet": 2 } });
+    expect(ampli).toEqual(expect.arrayContaining(["bc547", "bd139", "bd140", "hp8"]));
+    // Chaque carte du niveau 2 s'obtient dans au moins une mission de schéma.
+    const toutes = cartesMeritees({ ...EMPTY_PROGRESS, missions: Object.fromEntries(ALL_CONCEPTIONS.map((m) => [m.id, 3])) });
+    for (const c of cartesDuNiveau(2)) expect(toutes, c.id).toContain(c.id);
+  });
+  it("l'ampli vivant : la boucle redresse la courbe, sans elle un trou apparaît autour de zéro", () => {
+    expect(transfert(0.1, false)).toBe(0);
+    expect(transfert(0.1, true)).toBeGreaterThan(0.05);
+    expect(transfert(-1, true)).toBeCloseTo(-1);
+    expect(Math.abs(transfert(1, false))).toBeLessThanOrEqual(0.8);
   });
   it("donne les cartes des missions déjà réussies", () => {
     const m = ALL_CONCEPTIONS.find((x) => x.need.pile && Object.keys(x.need).some((k) => k.startsWith("led")))!;
