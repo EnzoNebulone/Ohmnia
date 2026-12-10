@@ -6,6 +6,38 @@ import { ACC, Axes, BLUE, Bat, BG, C, D, Dot, Frame, Gnd, I, INK, Lamp, M, MUT, 
 const loop = (x0: number, y0: number, x1: number, y1: number): P[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
 
 export const S1 = {
+  "circuit-ferme": () => (
+    <Frame w={560} h={240} label="Boucle ouverte à gauche, boucle fermée à droite : l'ampoule ne brille que si le chemin est complet">
+      <T at={[155, 28]} c={INK} bold size={18}>Boucle ouverte</T>
+      <W p={[[70, 110], [70, 70], [115, 70]]} /><W p={[[195, 70], [240, 70], [240, 110]]} />
+      <W p={[[70, 180], [70, 220], [240, 220], [240, 180]]} />
+      <Bat a={[70, 180]} b={[70, 110]} label="pile" labelSide={1} />
+      <Sw a={[115, 70]} b={[195, 70]} />
+      <Lamp a={[240, 110]} b={[240, 180]} />
+      <T at={[155, 150]} c={MUT} size={15}>ampoule éteinte</T>
+      <T at={[415, 28]} c={ACC} bold size={18}>Boucle fermée</T>
+      <W p={[[330, 110], [330, 70], [375, 70]]} /><W p={[[455, 70], [500, 70], [500, 110]]} />
+      <W p={[[330, 180], [330, 220], [500, 220], [500, 180]]} />
+      <Bat a={[330, 180]} b={[330, 110]} label="pile" labelSide={1} />
+      <Sw a={[375, 70]} b={[455, 70]} closed />
+      <Lamp a={[500, 110]} b={[500, 180]} on />
+      <T at={[415, 150]} c={ACC} size={15}>ampoule allumée</T>
+      <I at={[415, 220]} dir="left" />
+    </Frame>
+  ),
+  prefixes: () => (
+    <Frame w={560} h={250} label="L'échelle des préfixes : chaque marche vaut mille fois la précédente">
+      <T at={[280, 26]} c={ACC} size={16} bold>× 1 000 à chaque marche vers la droite</T>
+      {([["µ", "micro", "millionième"], ["m", "milli", "millième"], ["", "unité", "1"], ["k", "kilo", "mille"], ["M", "méga", "million"]] as const).map(([s, nom, sens], k) => (
+        <g key={nom}>
+          <rect x={14 + k * 108} y={176 - k * 26} width={100} height={34 + k * 26} fill={BG} stroke={k === 2 ? ACC : INK} strokeWidth={2.4} />
+          <T at={[64 + k * 108, 166 - k * 26]} c={k === 2 ? ACC : INK} bold size={26}>{s || "1"}</T>
+          <T at={[64 + k * 108, 200 - k * 26]} c={INK} size={17} bold>{nom}</T>
+          <T at={[64 + k * 108, 234]} size={15}>{sens}</T>
+        </g>
+      ))}
+    </Frame>
+  ),
   eau: () => (
     <Frame w={640} h={240} label="Analogie hydraulique : pompe, tuyau étroit, débit">
       <T at={[150, 26]} c={INK} bold>Circuit d'eau</T>

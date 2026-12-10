@@ -4,7 +4,7 @@
  */
 export type Ecran =
   /** Une notion : quelques paragraphes courts, avec un schéma ou une formule à côté. */
-  | { k: "notion"; titre: string; texte: string[]; schema?: string; legende?: string; formule?: string; sous?: string }
+  | { k: "notion"; titre: string; texte: string[]; schema?: string; legende?: string; formule?: string; sous?: string; rappel?: boolean }
   /** Une erreur classique, mise en avant. */
   | { k: "piege"; titre: string; texte: string[]; schema?: string; legende?: string }
   /** Une question à choix : on avance quand on a trouvé. Chaque mauvaise réponse compte une erreur. */
@@ -21,7 +21,7 @@ export type Ecran =
   /** Le fil rouge : l'étape de la radio que l'on construit dans cette leçon. */
   | { k: "radio"; titre: string; texte: string[]; schema?: string; legende?: string }
   /** Le bilan de la leçon, ce qu'il faut retenir. */
-  | { k: "bilan"; points: string[] };
+  | { k: "bilan"; points: string[]; suite?: string };
 
 export interface Lecon {
   /** Repère de la leçon : la section puis une lettre, par exemple « 2F ». */
@@ -32,6 +32,8 @@ export interface Lecon {
   minutes: number;
   /** Ce que la leçon apprend, en une phrase. */
   goal: string;
+  /** Leçon « Pour aller plus loin » : conseillée, mais pas exigée pour valider la section. */
+  plus?: boolean;
   ecrans: Ecran[];
 }
 
@@ -44,6 +46,10 @@ export const exemple = (titre: string, enonce: string, etapes: string[], o: { sc
 export const labo = (titre: string, labo: string, consigne: string, o: { but?: string; texte?: string[] } = {}): Ecran => ({ k: "labo", titre, labo, consigne, ...o });
 export const radio = (titre: string, texte: string[], o: { schema?: string; legende?: string } = {}): Ecran => ({ k: "radio", titre, texte, ...o });
 export const bilan = (...points: string[]): Ecran => ({ k: "bilan", points });
+/** Ouverture d'une leçon : ce que l'on sait déjà, avant d'ajouter une idée. */
+export const rappel = (texte: string[], o: { schema?: string; legende?: string } = {}): Ecran => ({ k: "notion", titre: "D'où l'on vient", texte, rappel: true, ...o });
+/** Bilan qui annonce la leçon suivante : « suite » dit la question qu'elle traite. */
+export const fin = (suite: string, ...points: string[]): Ecran => ({ k: "bilan", points, suite });
 
 /** Lit une valeur tapée : « 4,7k », « 4.7 k », « 4k7 », « 0,33 », « 2e-3 », « 470µ ». */
 export function parseValeur(s: string): number | null {

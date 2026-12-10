@@ -6,7 +6,7 @@ import type { RangState } from "./rang";
 import { CONCEPTIONS } from "@/engine/conceptions";
 import { COURS } from "@/content/cours";
 import { LEGACY_FICHES, OLD_FICHE_SECTION, OLD_TO_SECTION, SECTION_V44 } from "@/content/niveau-1/cours";
-import { LECONS_1_V42, LECONS_1_V43 } from "@/content/lecons/niveau-1";
+import { LECONS_1_V42, LECONS_1_V43, LECONS_1_V52 } from "@/content/lecons/niveau-1";
 import { PARCOURS, nodeDone, type NodeKind, type PathNode } from "./parcours";
 
 export type Goal = "decouverte" | "bricolage" | "reconversion" | "pro";
@@ -153,7 +153,7 @@ const SECTION_V47: Record<number, number> = { 1: 1, 2: 5, 3: 3, 4: 8, 5: 7, 6: 1
 const SECTION_V50: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 6, 5: 8, 6: 5, 7: 4, 8: 7, 9: 10 };
 
 /** Version actuelle du cours du niveau 1. */
-export const COURS_V = 47;
+export const COURS_V = 48;
 
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
@@ -242,7 +242,8 @@ export function migrate(raw: unknown): Progress {
     });
     // Repères v4.43 : on les passe aussitôt dans le rangement v4.44.
     const v44 = new Map(LECONS_1_V43);
-    p.read = COURS[1].fiches.map((f, j) => (f.ref && [...lues].some((o) => v44.get(o) === f.ref) ? j : -1)).filter((j) => j >= 0);
+    // Positions dans l'ordre de lecture de la v4.52 : la reprise v4.53, plus bas, les fait suivre.
+    p.read = LECONS_1_V52.map(([ref], j) => ([...lues].some((o) => v44.get(o) === ref) ? j : -1)).filter((j) => j >= 0);
     p.lecons = Object.fromEntries(Object.entries(stars).map(([k, v]) => [v44.get(k) ?? k, v]));
     // Les erreurs et rappels des anciennes leçons ne correspondent plus à rien.
     const vieux = (k: string) => /^lecon:1\./.test(k);
@@ -255,7 +256,7 @@ export function migrate(raw: unknown): Progress {
   if (r.coursV === 43) {
     const v44 = new Map(LECONS_1_V43);
     const lues = new Set(p.read.map((i) => LECONS_1_V43[i]?.[1]).filter(Boolean));
-    p.read = COURS[1].fiches.map((f, j) => (f.ref && lues.has(f.ref) ? j : -1)).filter((j) => j >= 0);
+    p.read = LECONS_1_V52.map(([ref], j) => (lues.has(ref) ? j : -1)).filter((j) => j >= 0);
     p.lecons = Object.fromEntries(Object.entries(r.lecons ?? {}).map(([k, v]) => [v44.get(k) ?? k, v]));
     const cle = (k: string) => k.replace(/^lecon:([^#]+)/, (m, ref: string) => `lecon:${v44.get(ref) ?? ref}`);
     if (p.erreurs) p.erreurs = Object.fromEntries(Object.entries(p.erreurs).map(([k, v]) => [cle(k), v]));
@@ -292,6 +293,25 @@ export function migrate(raw: unknown): Progress {
     const c4 = p.courses?.[4];
     if (c4) p.courses = { ...p.courses, 4: { read: [], quiz: {}, passed: [...new Set((c4.passed ?? []).map((k) => SECTION_V50[k] ?? k))].sort((a, b) => a - b) } };
     if (p.bosses) p.bosses = Object.fromEntries(Object.entries(p.bosses).map(([k, v]) => [/^4\.\d+$/.test(k) ? `4.${SECTION_V50[Number(k.slice(2))] ?? k.slice(2)}` : k, v]));
+    p.coursV = COURS_V;
+  }
+  // v4.53 : les sections 1 et 2 du niveau 1 sont réécrites pour un débutant complet (20 leçons au lieu de 11).
+  // Chaque nouvelle leçon hérite de la lecture et des étoiles de l'ancienne dont elle reprend le sujet ;
+  // une section entièrement lue reste acquise. Les erreurs et rappels des leçons réécrites ne correspondent plus à rien.
+  if ((r.coursV ?? 0) < 48) {
+    const old = new Set(p.read);
+    const lues = new Set<string>();
+    LECONS_1_V52.forEach(([, vers], i) => { if (old.has(i)) for (const v of vers) lues.add(v); });
+    const done = [1, 2].filter((sec) => LECONS_1_V52.every(([ref], i) => Number(ref.slice(0, -1)) !== sec || old.has(i)));
+    if (done.length) p.acquis = [...new Set([...(p.acquis ?? []), ...done])].sort((a, b) => a - b);
+    p.read = COURS[1].fiches.map((f, j) => (f.ref && lues.has(f.ref) ? j : -1)).filter((j) => j >= 0);
+    const vers = new Map(LECONS_1_V52);
+    const stars: Record<string, number> = {};
+    for (const [k, v] of Object.entries(p.lecons ?? {})) for (const n of vers.get(k) ?? [k]) stars[n] = Math.max(stars[n] ?? 0, v);
+    p.lecons = stars;
+    const vieux = (k: string) => /^lecon:[12][A-I]#/.test(k);
+    if (p.erreurs) p.erreurs = Object.fromEntries(Object.entries(p.erreurs).filter(([k]) => !vieux(k)));
+    if (p.revision?.boxes) p.revision = { ...p.revision, boxes: Object.fromEntries(Object.entries(p.revision.boxes).filter(([k]) => !vieux(k))) };
     p.coursV = COURS_V;
   }
   if (!p.lecons || typeof p.lecons !== "object") p.lecons = {};

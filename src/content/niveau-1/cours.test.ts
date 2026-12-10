@@ -63,7 +63,27 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     // Une progression déjà à jour n'est pas retouchée, et un nouveau profil doit tout lire.
     expect(migrate({ ...EMPTY_PROGRESS, read: [0, 1, 2, 3] }).acquis).toBeUndefined();
     expect(chapterDone({ ...EMPTY_PROGRESS, read: [0], quizPassed: [1] }, 1, 1)).toBe(false);
-    expect(chapterDone({ ...EMPTY_PROGRESS, read: [0, 1], quizPassed: [1] }, 1, 1)).toBe(true);
+    expect(chapterDone({ ...EMPTY_PROGRESS, read: [0, 1], quizPassed: [1] }, 1, 1)).toBe(false);
+    expect(chapterDone({ ...EMPTY_PROGRESS, read: [0, 1, 2, 3, 4, 5], quizPassed: [1] }, 1, 1)).toBe(true);
+  });
+
+  it("v4.53 : les sections 1 et 2 réécrites reprennent la lecture et les étoiles des anciennes leçons", () => {
+    // v4.52 : positions 0 et 1 = section 1 entière ; 2 = ancienne 2A (tension, courant, puissance) ; 11 = 3A.
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 47, read: [0, 1, 2, 11], quizPassed: [1], lecons: { "1A": 3, "1B": 2, "2A": 1, "3A": 3, "2.1A": 2 },
+      erreurs: { "lecon:2A#3": { n: 1 } as never, "lecon:3A#2": { n: 1 } as never, "lecon:2.1A#1": { n: 1 } as never },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    // La section 1 était finie : elle le reste, même avec quatre leçons de plus.
+    expect(p.acquis).toEqual([1]);
+    expect(chapterDone(p, 1, 1)).toBe(true);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1B", "1C", "1D", "1E", "1F", "2D", "3A"]);
+    expect(p.lecons).toEqual({ "1A": 3, "1E": 3, "1F": 2, "1B": 1, "1C": 1, "1D": 1, "2D": 1, "3A": 3, "2.1A": 2 });
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:2.1A#1", "lecon:3A#2"]);
+    // Les deux leçons « Pour aller plus loin » ne sont pas exigées pour valider la section 2.
+    const sec2 = FICHES.map((f, i) => [f, i] as const).filter(([f]) => f.chapitre === 2);
+    expect(sec2.filter(([f]) => f.plus).map(([f]) => f.ref)).toEqual(["2M", "2N"]);
+    expect(chapterDone({ ...EMPTY_PROGRESS, read: sec2.filter(([f]) => !f.plus).map(([, i]) => i), quizPassed: [2] }, 1, 2)).toBe(true);
   });
 
   it("v4.42 : une progression sur les anciennes leçons est reprise sur les nouvelles", () => {
@@ -73,8 +93,9 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     expect(p.acquis).toContain(1);
     expect(p.acquis).not.toContain(2);
     // La zener (6D en v4.43) est devenue 6E en v4.44.
-    expect(p.lecons).toEqual({ "1A": 2, "1B": 3, "6E": 3 });
-    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1B", "6E"]);
+    // v4.53 : l'ancienne 1A est reprise par 1A et 1E, l'ancienne 1B par 1F.
+    expect(p.lecons).toEqual({ "1A": 2, "1E": 2, "1F": 3, "6E": 3 });
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1E", "1F", "6E"]);
     expect(Object.keys(p.erreurs ?? {})).toEqual(["defi:x"]);
   });
 
@@ -86,7 +107,7 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
       bosses: { "1.9": { date: "2026-12-09", best: 60, lives: 2, wins: 1 }, "2.3": { date: "2026-12-09", best: 60, lives: 2, wins: 1 } },
     });
     expect(p.coursV).toBe(COURS_V);
-    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "3A", "4E", "7A"]);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1E", "3A", "4E", "7A"]);
     expect(p.lecons).toEqual({ "3A": 3, "4E": 2, "6A": 1 });
     expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["defi:x", "lecon:3A#2"]);
     expect(Object.keys(p.revision?.boxes ?? {})).toEqual(["lecon:10B#1"]);

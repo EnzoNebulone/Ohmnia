@@ -20,7 +20,7 @@ export const MISSIONS_RADIO: Record<string, FilRouge> = {
   "deux-lampes": { title: "L'éclairage de l'établi", client: "Radio-club · installation", radio: "Deux charges sur la même source, chacune à pleine tension : le parallèle." },
   "sch-deux-voyants": { title: "Deux voyants indépendants", client: "Ta radio · façade", radio: "Marche et accord : si un voyant grille, l'autre doit rester allumé. Chaque branche a son chemin." },
   "sch-reference": { title: "La tension de référence", client: "Ta radio · préampli", radio: "Le préampli veut une tension plus basse que la pile : un pont diviseur, sans vider la pile." },
-  "diviseur-charge": { title: "Le diviseur sous charge", client: "Ta radio · préampli", radio: "Le préampli charge le pont et fait chuter sa tension : il faut en tenir compte, avec Thévenin." },
+  "diviseur-charge": { title: "Le diviseur sous charge", client: "Ta radio · préampli", radio: "Le préampli charge le pont et fait chuter sa tension : il faut en tenir compte, avec la règle du dix." },
   "piles-parallele": { title: "Écouter toute la nuit", client: "Ta radio · alimentation", radio: "Même tension, deux fois plus d'autonomie : les piles en parallèle." },
   "resistance-puissance": { title: "La charge de test", client: "Radio-club · banc d'essai", radio: "Pour tester l'alimentation de la radio, une résistance qui dissipe sans brûler : la puissance compte autant que la valeur." },
   "pont-mesure": { title: "La référence contrôlée", client: "Épreuve du module · Volume, voyant, alarme", radio: "Le diviseur du préampli, mesuré au voltmètre et à l'ampèremètre : tu prouves qu'il fait ce que tu as calculé." },

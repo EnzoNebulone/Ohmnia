@@ -1,0 +1,99 @@
+/**
+ * Le lexique du cours : chaque mot technique, sa définition courte et la leçon qui l'introduit.
+ * Règle du cours : un mot n'apparaît dans aucune leçon avant celle qui l'explique (voir lexique.test.ts).
+ * « ref: null » = mot réservé à une leçon qui n'est pas encore réécrite : interdit d'ici là.
+ */
+import type { Lecon } from "./types";
+
+export interface Terme {
+  mot: string;
+  def: string;
+  niveau: number;
+  /** Repère de la leçon qui introduit le mot. */
+  ref: string | null;
+  /** Ce qui trahit l'emploi du mot dans un texte. Absent : le mot n'est pas contrôlé (trop courant). */
+  motif?: RegExp;
+}
+
+/** Motif sur des mots entiers, lettres accentuées comprises (\\b ne les connaît pas). */
+const re = (src: string, souple = true) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${src})(?![\\p{L}\\p{N}])`, souple ? "iu" : "u");
+const t = (ref: string | null, mot: string, def: string, motif?: RegExp): Terme => ({ mot, def, niveau: 1, ref, motif });
+
+export const LEXIQUE: Terme[] = [
+  t("1B", "charge électrique", "Grain d'électricité contenu dans la matière. Ce sont les charges qui circulent dans un fil.", re("charges? électriques?")),
+  t("1B", "électron", "Charge libre de se déplacer dans un métal.", re("électrons?")),
+  t("1B", "conducteur", "Matériau qui laisse circuler les charges : les métaux.", re("conducteurs?")),
+  t("1B", "isolant", "Matériau qui bloque les charges : plastique, verre, air sec.", re("isolants?")),
+  t("1B", "pile", "Source qui met les charges en mouvement. Elle a deux bornes, + et −.", re("piles?")),
+  t("1B", "borne", "Chacune des deux sorties d'une pile ou d'une pièce.", re("bornes?")),
+  t("1B", "circuit", "Boucle de conducteurs qui part d'une borne de la pile et revient à l'autre. Fermé : ça circule. Ouvert : tout s'arrête.", re("circuits?")),
+  t("1B", "énergie", "Ce qui permet d'éclairer, de chauffer, de faire du son. C'est ce que l'appareil reçoit de la pile.", re("énergies?")),
+  t("1C", "tension", "Poussée exercée sur les charges entre deux points. Notée U, en volts.", re("tensions?")),
+  t("1C", "volt (V)", "Unité de la tension.", re("volts?")),
+  t("1C", "voltmètre", "Appareil qui mesure une tension. Il se pose sur les deux points, sans rien débrancher.", re("voltmètres?")),
+  t("1C", "secteur", "La prise de la maison : 230 V, dangereux.", re("secteur")),
+  t("1D", "courant", "Débit des charges : la quantité qui passe chaque seconde. Noté I, en ampères.", re("courants?")),
+  t("1D", "ampère (A)", "Unité du courant.", re("ampères?")),
+  t("1D", "ampèremètre", "Appareil qui mesure un courant. Il s'insère dans la boucle.", re("ampèremètres?")),
+  t("1E", "préfixe", "Lettre collée à l'unité : µ (millionième), m (millième), k (mille), M (million).", re("préfixes?")),
+  t("1E", "ordre de grandeur", "Taille approximative d'une valeur, estimée avant le calcul pour repérer les erreurs.", re("ordres? de grandeur")),
+  t("1F", "schéma", "Dessin codé d'un montage : il montre quels points sont reliés.", re("schémas?")),
+  t("1F", "nœud", "Ensemble de points reliés par des fils : un seul point électrique.", re("nœuds?")),
+  t("1F", "masse", "Point de référence des tensions, le plus souvent la borne − de la pile.", re("masses?")),
+  t("1F", "court-circuit", "Chemin direct du + au −, sans appareil : le courant devient énorme.", re("courts?-circuits?")),
+  t("1F", "plaque d'essai", "Planche à trous pour monter un circuit sans souder. Un nœud = une rangée.", re("plaques? d'essai")),
+  t("2A", "résistance", "Freinage opposé au courant, et pièce qui le produit. Notée R, en ohms.", re("résistances?")),
+  t("2A", "ohm (Ω)", "Unité de la résistance.", re("ohms?|Ω", false)),
+  t("2A", "loi d'Ohm", "I = U / R, ou U = R × I, ou R = U / I.", re("loi d'Ohm")),
+  t("2B", "linéaire", "Se dit d'une pièce dont le courant double quand la tension double : son graphique est une droite.", re("linéaires?")),
+  t("2C", "valeur normalisée", "Valeur de la liste officielle des résistances. La série E12 en compte douze par décade.", re("normalisées?|E12")),
+  t("2C", "tolérance", "Écart garanti entre la vraie valeur d'une pièce et sa valeur marquée (±5 %, ±1 %).", re("tolérances?")),
+  t("2D", "puissance", "Énergie échangée chaque seconde. P = U × I, en watts.", re("puissances?")),
+  t("2D", "watt (W)", "Unité de la puissance.", re("watts?")),
+  t("2D", "mAh", "Milliampère-heure : la réserve d'une pile. Autonomie = réserve / courant.", re("mAh", false)),
+  t("2E", "effet Joule", "Transformation en chaleur de la puissance reçue par une résistance.", re("effet Joule")),
+  t("2E", "puissance admissible", "Puissance qu'une résistance peut évacuer sans s'abîmer (souvent 1/4 W).", re("puissances? admissibles?")),
+  t("2E", "alimentation", "Boîtier branché sur le secteur qui remplace la pile.", re("alimentations?")),
+  t("2F", "en série", "À la file sur un seul chemin : même courant, les résistances s'ajoutent.", re("en série")),
+  t("2F", "résistance équivalente", "Résistance unique qui se comporte comme tout un groupe de résistances.", re("équivalentes?")),
+  t("2G", "en parallèle", "Entre les deux mêmes nœuds : même tension, les courants s'ajoutent.", re("en parallèle")),
+  t("2H", "loi des nœuds", "En un nœud, les courants qui arrivent égalent ceux qui repartent.", re("loi des nœuds")),
+  t("2H", "loi des mailles", "Sur un tour de circuit, la somme des tensions des pièces égale celle de la pile.", re("mailles?")),
+  t("2I", "pont diviseur", "Deux résistances en série : Vs = Ve × R2 / (R1 + R2).", re("ponts? diviseurs?")),
+  t("2J", "potentiomètre", "Résistance à curseur : un pont diviseur réglable.", re("potentiomètres?")),
+  t("2J", "curseur", "Contact mobile du potentiomètre.", re("curseurs?")),
+  t("2J", "charge", "Ce que l'on branche sur une sortie et qui lui prend du courant."),
+  t("2J", "à vide", "Sans rien de branché sur la sortie.", re("à vide")),
+  t("2K", "résistance interne", "Petite résistance cachée dans une pile : U = E − r × I.", re("résistances? internes?")),
+  t("2M", "source de courant", "Source qui impose un courant ; sa tension s'adapte.", re("sources? de courant")),
+  t("2M", "compliance", "Tension maximale que peut fournir une source de courant.", re("compliance")),
+  t("2N", "théorème de Thévenin", "Tout montage de piles et de résistances, vu de deux bornes, vaut une source Eth et une résistance Rth en série.", re("Thévenin|Rth|Eth", false)),
+  // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
+  ...(["transistor", "diode", "LED", "condensateur", "bobine", "décibel", "impédance", "fréquence", "résonance", "préampli", "ampli", "polarisation",
+    "conductance", "siemens", "signal", "signaux", "antenne", "filtre", "alternatif", "sinus", "logarithmique", "tampon", "Norton", "gain", "phase", "porteuse", "modulation"] as const)
+    .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`, m !== "LED"))),
+];
+
+/** Rang de lecture d'une leçon dans son niveau : section, puis lettre. */
+export const rangLecon = (ref: string, section: number) => section * 100 + ref.charCodeAt(ref.length - 1);
+const rangRef = (ref: string) => rangLecon(ref, Number(ref.slice(0, -1)));
+
+/** Tout le texte qu'un joueur lit dans une leçon, hors annonce de la leçon suivante. */
+export function texteLecon(l: Lecon): string {
+  const out: string[] = [l.title, l.goal];
+  for (const e of l.ecrans) {
+    for (const [k, v] of Object.entries(e)) {
+      if (k === "k" || k === "schema" || k === "labo" || k === "but" || k === "suite") continue;
+      if (typeof v === "string") out.push(v);
+      else if (Array.isArray(v)) out.push(...v.filter((x): x is string => typeof x === "string"));
+    }
+  }
+  return out.join("\n");
+}
+
+/** Les mots déjà expliqués quand on lit cette leçon, du plus récent au plus ancien. */
+export function lexiqueJusqua(niveau: number, l: Lecon): Terme[] {
+  const r = rangLecon(l.ref, l.section);
+  return LEXIQUE.filter((x) => x.ref && x.def && (x.niveau < niveau || (x.niveau === niveau && rangRef(x.ref) <= r)))
+    .sort((a, b) => b.niveau - a.niveau || rangRef(b.ref!) - rangRef(a.ref!));
+}

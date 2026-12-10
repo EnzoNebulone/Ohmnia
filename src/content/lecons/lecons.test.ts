@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LECONS_1, LECONS_1_V42, LECONS_1_V43 } from "./niveau-1";
+import { LECONS_1, LECONS_1_V42, LECONS_1_V43, LECONS_1_V52 } from "./niveau-1";
 import { RADIO_MODULES } from "./niveau-1/radio";
 import { AMPLI_MODULES, CHAPITRES_2, LECONS_2 } from "./niveau-2";
 import { CHAPITRES_3, LECONS_3, NOMADE_MODULES } from "./niveau-3";
@@ -52,11 +52,13 @@ describe("leçons interactives du niveau 1", () => {
     expect(LECONS_1_V42).toHaveLength(44);
     // v4.42 → v4.43 → v4.44 : chaque repère d'avant a un et un seul successeur, et réciproquement.
     const v44 = new Map(LECONS_1_V43);
-    expect(LECONS_1_V43).toHaveLength(LECONS_1.length);
-    expect(new Set(LECONS_1_V43.map(([, n]) => n))).toEqual(refs);
-    for (const o of LECONS_1_V42) for (const v of o.vers) expect(refs, o.ref).toContain(v44.get(v));
-    // Chaque leçon reprend au moins une leçon de la v4.2.
-    expect(new Set(LECONS_1_V42.flatMap((o) => o.vers).map((v) => v44.get(v)))).toEqual(refs);
+    const v52 = new Set(LECONS_1_V52.map(([o]) => o));
+    expect(LECONS_1_V43).toHaveLength(LECONS_1_V52.length);
+    expect(new Set(LECONS_1_V43.map(([, n]) => n))).toEqual(v52);
+    for (const o of LECONS_1_V42) for (const v of o.vers) expect(v52, o.ref).toContain(v44.get(v));
+    expect(new Set(LECONS_1_V42.flatMap((o) => o.vers).map((v) => v44.get(v)))).toEqual(v52);
+    // v4.53 : chaque leçon d'aujourd'hui reprend au moins une leçon de la v4.52, et rien ne pointe dans le vide.
+    expect(new Set(LECONS_1_V52.flatMap(([, n]) => n))).toEqual(refs);
   });
 
   it("aucune mention d'un livre ni de ses exercices dans les leçons", () => {

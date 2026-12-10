@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Ecran, type Lecon, etoiles, juste, parseValeur } from "@/content/lecons/types";
 import { Rich, Stars } from "../niveau1/ui";
 import { Schema } from "../schemas";
 import { LABS } from "./labs/index";
 import { useProgress } from "../ProgressProvider";
 import type { NouvelleErreur } from "@/lib/carnet";
+import { lexiqueJusqua } from "@/content/lecons/lexique";
 
 const KIND: Record<Ecran["k"], string> = {
   notion: "Notion",
@@ -63,6 +64,7 @@ export function Player({ lecon, onClose, onFinish, next, libre, href }: {
   const [idx, setIdx] = useState(0);
   const [solved, setSolved] = useState<Set<number>>(() => new Set());
   const [erreurs, setErreurs] = useState(0);
+  const [lex, setLex] = useState(false);
   const [fini, setFini] = useState<Resultat | null>(null);
   const total = lecon.ecrans.length;
   const e = lecon.ecrans[idx];
@@ -109,6 +111,8 @@ export function Player({ lecon, onClose, onFinish, next, libre, href }: {
   }, []);
   useEffect(() => { top.current?.scrollTo({ top: 0 }); top.current?.focus({ preventScroll: true }); }, [idx]);
 
+  const mots = useMemo(() => lexiqueJusqua(lecon.ref.includes(".") ? Number(lecon.ref[0]) : 1, lecon), [lecon]);
+
   return (
     <div className="lp" role="dialog" aria-modal="true" aria-label={`Leçon ${lecon.ref} · ${lecon.title}`}>
       <header className="lp-top">
@@ -120,8 +124,20 @@ export function Player({ lecon, onClose, onFinish, next, libre, href }: {
           ))}
         </div>
         <span className="lp-err" title="Erreurs dans cette leçon">{erreurs === 0 ? "sans faute" : `${erreurs} erreur${erreurs > 1 ? "s" : ""}`}</span>
+        {mots.length > 0 && <button className="lp-lex-btn" onClick={() => setLex(!lex)} aria-expanded={lex}>Lexique</button>}
         <button className="lp-x" onClick={onClose} aria-label="Fermer la leçon">✕</button>
       </header>
+
+      {lex && (
+        <aside className="lp-lex" aria-label="Lexique des mots déjà vus">
+          <header><b>Lexique</b><span>{mots.length} mots déjà expliqués</span><button onClick={() => setLex(false)} aria-label="Fermer le lexique">✕</button></header>
+          <dl>
+            {mots.map((m) => (
+              <div key={m.mot}><dt>{m.mot}<small>leçon {m.ref}</small></dt><dd>{m.def}</dd></div>
+            ))}
+          </dl>
+        </aside>
+      )}
 
       <div className="lp-body" ref={top} tabIndex={-1}>
         {fini ? (
@@ -172,7 +188,7 @@ function Paras({ texte }: { texte: string[] }) {
 }
 
 function Screen({ e, solved, onSolved, onError }: { e: Ecran; solved: boolean; onSolved: () => void; onError: () => void }) {
-  const chip = <p className={`lp-chip k-${e.k}`}>{KIND[e.k]}</p>;
+  const chip = <p className={`lp-chip k-${e.k}`}>{e.k === "notion" && e.rappel ? "On reprend" : KIND[e.k]}</p>;
   switch (e.k) {
     case "notion":
     case "piege":
@@ -247,6 +263,7 @@ function Screen({ e, solved, onSolved, onError }: { e: Ecran; solved: boolean; o
             {chip}
             <h2>Ce qu&apos;il faut retenir</h2>
             <ul className="lp-bilan">{e.points.map((t, k) => <li key={k}><Rich text={t} /></li>)}</ul>
+            {e.suite && <p className="lp-suite"><b>La suite</b> <Rich text={e.suite} /></p>}
           </div>
         </section>
       );
