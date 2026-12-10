@@ -3,13 +3,13 @@
  * Questions, schémas et montages inédits.
  */
 import { bjtPins, measureSignal } from "@/engine/schema";
-import { midHole, type Part } from "@/engine/breadboard";
+import { fetHoles, type Part } from "@/engine/breadboard";
 import type { MontageCtx } from "../niveau-1/montages";
 import type { BossContent } from "./types";
 import { XP, alive, allClosed, chk, fV, fW, fmA, fr, groundOf, litLeds, mA, mc, measured, near, nets, noDead, pointVolt, tail } from "./kit";
 
 /** Source, grille et drain d'un FET de la breadboard. */
-const sgd = (p: Part) => ({ s: p.a, g: midHole(p), d: p.b });
+const sgd = (p: Part) => fetHoles(p);
 const fetsOf = (c: MontageCtx, t: Part["fet"]) => alive(c, "transistor").filter((p) => p.fet === t);
 /** Une résistance d'au moins `min` ohms entre deux nœuds. */
 const resBetween = (c: MontageCtx, x: string, y: string, min = 0) => {

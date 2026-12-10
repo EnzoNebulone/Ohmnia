@@ -4,7 +4,7 @@
  */
 import type { Ctx } from "@/engine/conceptions";
 import { aopPins } from "@/engine/schema";
-import { midHole, opPins, type Part } from "@/engine/breadboard";
+import { fetHoles, midHole, opPins, type Part } from "@/engine/breadboard";
 import type { MontageCtx } from "../niveau-1/montages";
 import type { BossContent } from "./types";
 import { XP, alive, chk, fV, fmA, fr, groundOf, litLeds, mA, mc, measured, near, nets, noDead, pointVolt, tail, withLoad } from "./kit";
@@ -60,7 +60,7 @@ const resBetween = (c: MontageCtx, x: string, y: string, lo = 0, hi = Infinity) 
 };
 const vTo0 = (c: MontageCtx, node: string) => { const n = nets(c.board); return c.log.filter((m) => m.mode === "V" && m.power && n(m.red) === n(node) && n(m.black) === n("T-")).map((m) => m.value); };
 const anyIn = (c: MontageCtx, node: string, lo: number, hi: number) => vTo0(c, node).some((v) => v >= lo && v <= hi);
-const sgd = (p: Part) => ({ s: p.a, g: midHole(p), d: p.b });
+const sgd = (p: Part) => fetHoles(p);
 const TRAY = (resistors: number[], extra: Partial<{ leds: ("rouge" | "vert" | "jaune")[]; caps: number[]; diodes: boolean; transistors: ("npn" | "nmos")[] }> = {}) => ({ resistors, leds: [], opamps: ["lm358" as const], ...extra });
 
 export const BOSS_4: BossContent[] = [

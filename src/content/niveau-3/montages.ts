@@ -3,7 +3,7 @@
  * Le FET (TO-92, face plate vers soi) occupe trois trous voisins : source, grille, drain.
  */
 import type { Board, HoleId, Part } from "@/engine/breadboard";
-import { midHole, simulate, stripOf } from "@/engine/breadboard";
+import { fetHoles, simulate, stripOf } from "@/engine/breadboard";
 import type { Measure, Montage, MontageCtx } from "../niveau-1/montages";
 import { MONTAGES_NOMADE } from "./fil-rouge";
 
@@ -17,7 +17,7 @@ function nets(board: Board): (h: HoleId | string) => string {
 const alive = (c: MontageCtx, k: Part["kind"]) => c.board.parts.filter((p) => p.kind === k && !p.dead);
 const fets = (c: MontageCtx, t?: Part["fet"]) => alive(c, "transistor").filter((p) => p.fet && (!t || p.fet === t));
 const idMA = (c: MontageCtx, p: Part) => Math.abs(c.sim.parts[p.id]?.current ?? 0) * 1000;
-const pins = (p: Part) => ({ s: p.a, g: midHole(p), d: p.b });
+const pins = (p: Part) => fetHoles(p);
 const litLeds = (c: MontageCtx) => alive(c, "led").filter((p) => c.sim.parts[p.id]?.lit);
 const ledMA = (c: MontageCtx, p: Part) => (c.sim.parts[p.id]?.current ?? 0) * 1000;
 const noDead = (c: MontageCtx) => !c.board.parts.some((p) => p.dead);

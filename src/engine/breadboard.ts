@@ -100,6 +100,8 @@ export interface Part {
   model?: BjtModel;
   /** FET en boîtier TO-92, face plate vers soi : a = source, trou du milieu = grille, b = drain. */
   fet?: "nmos" | "pmos" | "njfet";
+  /** MOSFET de puissance (TO-220), avec son propre brochage : voir FET_PINS. */
+  fetModel?: FetModel;
   /** AOP en boîtier DIP-8 à cheval sur la tranchée : a = broche 1 (rangée e), b = broche 8 (rangée f, même colonne). */
   op?: Q8;
   /**
@@ -165,7 +167,22 @@ export const relayCoilV = (p: Part, volts: Record<string, number>) => { const q 
 const relayNext = (p: Part, v: number, was: boolean) => !p.dead && Math.abs(v) >= (was ? RELAY_DROP_OUT : RELAY_PULL_IN) * (p.rating ?? 9);
 
 /** Ce qu'on peut piquer en boîtier TO-92. */
-export type Q3 = "npn" | "pnp" | "nmos" | "pmos" | "njfet" | BjtModel;
+export type Q3 = "npn" | "pnp" | "nmos" | "pmos" | "njfet" | BjtModel | FetModel;
+/** MOSFET de puissance du bac de la radio nomade (TO-220, niveau logique). */
+export type FetModel = "irlz44n";
+export const isFetModel = (t: string): t is FetModel => t === "irlz44n";
+/**
+ * Les trois trous d'un FET, rangés par rôle. TO-92 (2N7000, BS250, J113), face plate vers soi : S-G-D.
+ * IRLZ44N (TO-220), face marquée vers soi : G-D-S.
+ */
+export const FET_PINS: Record<"to92" | FetModel, string> = { to92: "sgd", irlz44n: "gds" };
+export function fetHoles(p: Pick<Part, "a" | "b" | "fetModel">): { s: HoleId; g: HoleId; d: HoleId } {
+  const order = FET_PINS[p.fetModel ?? "to92"];
+  const at = [p.a, midHole(p), p.b];
+  return { s: at[order.indexOf("s")], g: at[order.indexOf("g")], d: at[order.indexOf("d")] };
+}
+/** Le modèle électrique du MOSFET de puissance : seuil bas (niveau logique), forte pente, 2 W sans radiateur. */
+export const FET_MODELS: Record<FetModel, { vth: number; k: number; idMax: number; pMax: number }> = { irlz44n: { vth: 1.5, k: 20, idMax: 20, pMax: 2 } };
 /** Transistors bipolaires du bac de l'ampli : petits signaux (TO-92) et puissance (TO-126). */
 export type BjtModel = "bc547" | "bc557" | "bd139" | "bd140";
 export const isBjtModel = (t: string): t is BjtModel => t === "bc547" || t === "bc557" || t === "bd139" || t === "bd140";
@@ -187,7 +204,7 @@ export function bjtHoles(p: Pick<Part, "a" | "b" | "bjt" | "model">): { e: HoleI
 }
 export const isFetQ = (t: string): t is "nmos" | "pmos" | "njfet" => t === "nmos" || t === "pmos" || t === "njfet";
 /** Références réalistes de chaque petit transistor. */
-export const Q3_REF: Record<Q3, string> = { npn: "2N3904", pnp: "2N3906", nmos: "2N7000", pmos: "BS250", njfet: "J113", bc547: "BC547", bc557: "BC557", bd139: "BD139", bd140: "BD140" };
+export const Q3_REF: Record<Q3, string> = { npn: "2N3904", pnp: "2N3906", nmos: "2N7000", pmos: "BS250", njfet: "J113", bc547: "BC547", bc557: "BC557", bd139: "BD139", bd140: "BD140", irlz44n: "IRLZ44N" };
 
 /** Le trou du milieu d'un transistor : sa base. */
 export function midHole(p: Pick<Part, "a" | "b">): HoleId {
@@ -266,8 +283,9 @@ export function netlist(board: Board, opts: { withSource?: boolean; /** Contacts
     else if (p.kind === "inductor") comps.push({ kind: "inductor", id: p.id, a, b, henries: p.henries ?? 0.01, ohms: bobineOhms(p.henries ?? 0.01) });
     else if (p.kind === "diode") comps.push({ kind: "diode", id: p.id, anode: a, cathode: b, vf: p.schottky ? 0.3 : 0.7, rs: p.zener ? 2 : p.schottky ? 0.3 : 0.5, imax: 30, ...(p.zener ? { zener: p.zener } : {}) });
     else if (p.kind === "transistor" && p.fet) {
-      // Petits MOSFET TO-92 : 200 mA et 0,4 W au plus.
-      if (!p.dead) comps.push({ kind: "fet", id: p.id, type: p.fet, s: a, g: stripOf(midHole(p)), d: b, ...(p.fet === "njfet" ? {} : { idMax: 0.2, pMax: 0.4 }) });
+      // Petits MOSFET TO-92 : 200 mA et 0,4 W au plus. L'IRLZ44N tient 20 A, mais 2 W sans radiateur.
+      const h = fetHoles(p);
+      if (!p.dead) comps.push({ kind: "fet", id: p.id, type: p.fet, s: stripOf(h.s), g: stripOf(h.g), d: stripOf(h.d), ...(p.fetModel ? FET_MODELS[p.fetModel] : p.fet === "njfet" ? {} : { idMax: 0.2, pMax: 0.4 }) });
     }
     else if (p.kind === "opamp") {
       if (p.dead) continue;

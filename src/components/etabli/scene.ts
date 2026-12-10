@@ -5,12 +5,13 @@
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { BJT_PINS, isBjtModel, COLS, ROWS, RAILS, Q3_REF, Q8_INFO, allHoles, canPlaceOpamp, dipHoles, relayPins, holesOfStrip, isFetQ, parseHole, stripOf, type BoardState, type HoleId, type Part, type Q3, type Q8 } from "@/engine/breadboard";
+import { BJT_PINS, FET_PINS, isBjtModel, isFetModel, COLS, ROWS, RAILS, Q3_REF, Q8_INFO, allHoles, canPlaceOpamp, dipHoles, relayPins, holesOfStrip, isFetQ, parseHole, stripOf, type BoardState, type HoleId, type Part, type Q3, type Q8 } from "@/engine/breadboard";
 
-const Q3_TAG: Record<Q3, string> = { npn: "NPN", pnp: "PNP", nmos: "MOS N", pmos: "MOS P", njfet: "JFET", bc547: "BC547", bc557: "BC557", bd139: "BD139", bd140: "BD140" };
+const Q3_TAG: Record<Q3, string> = { npn: "NPN", pnp: "PNP", nmos: "MOS N", pmos: "MOS P", njfet: "JFET", bc547: "BC547", bc557: "BC557", bd139: "BD139", bd140: "BD140", irlz44n: "IRLZ44N" };
 const Q3_NAME: Record<Q3, string> = {
   npn: "Transistor NPN", pnp: "Transistor PNP", nmos: "MOSFET canal N", pmos: "MOSFET canal P", njfet: "JFET canal N",
   bc547: "Transistor NPN petits signaux", bc557: "Transistor PNP petits signaux", bd139: "Transistor NPN de puissance", bd140: "Transistor PNP de puissance",
+  irlz44n: "MOSFET N de puissance",
 };
 /** Le nom des pattes, dans l'ordre premier clic, milieu, second clic. */
 const PIN_WORD: Record<string, string> = { e: "émetteur", b: "base", c: "collecteur" };
@@ -1055,7 +1056,7 @@ export class EtabliScene {
     const dir = b.clone().sub(a).normalize();
     for (const q of [a, mid, b]) g.add(this.leg(q, q.clone().lerp(mid, 0.55).setY(y)));
     const dead = !!p.dead;
-    if (p.model === "bd139" || p.model === "bd140") { this.powerMesh(g, p, a, b, mid, dead); return; }
+    if (p.model === "bd139" || p.model === "bd140" || p.fetModel) { this.powerMesh(g, p, a, b, mid, dead); return; }
     const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: dead ? 0x2a1d14 : 0x151517, roughness: 0.5, side: THREE.DoubleSide }));
     const face = new THREE.Mesh(new THREE.PlaneGeometry(2 * r, h), new THREE.MeshStandardMaterial({ color: dead ? 0x3a2a1a : 0x222226, roughness: 0.6, side: THREE.DoubleSide }));
     // Demi-cylindre : la face plate regarde vers l'avant de la table (+z), le dos arrondi vers l'arrière.
@@ -1082,7 +1083,7 @@ export class EtabliScene {
     }
   }
 
-  /** Transistor de puissance TO-126 (BD139 / BD140) : plaquette plate avec sa semelle percée, face marquée vers l'avant. */
+  /** Transistor de puissance TO-126 (BD139 / BD140) ou MOSFET TO-220 (IRLZ44N) : plaquette plate avec sa semelle percée, face marquée vers l'avant. */
   private powerMesh(g: THREE.Group, p: Part, a: THREE.Vector3, b: THREE.Vector3, mid: THREE.Vector3, dead: boolean) {
     const y = 1.0, h = 2.2, w = 2.4, d = 0.5;
     const dir = b.clone().sub(a).normalize();
@@ -1098,8 +1099,8 @@ export class EtabliScene {
     hole.position.copy(tab.position).add(new THREE.Vector3(0, 0, d * 0.31));
     body.castShadow = true;
     g.add(body, tab, hole);
-    g.add(this.label(Q3_REF[p.model!], mid.x, mid.z + 1.3, 1.8, "#9a9aa0"));
-    const [l1, l2, l3] = BJT_PINS[p.model!].toUpperCase().split("");
+    g.add(this.label(Q3_REF[p.fetModel ?? p.model!], mid.x, mid.z + 1.3, 1.8, "#9a9aa0"));
+    const [l1, l2, l3] = (p.fetModel ? FET_PINS[p.fetModel] : BJT_PINS[p.model!]).toUpperCase().split("");
     g.add(this.label(l1, a.x, a.z + 0.9, 0.7, "#f2f2f2"), this.label(l2, mid.x, mid.z + 0.9, 0.7, "#f2f2f2"), this.label(l3, b.x, b.z + 0.9, 0.7, "#f2f2f2"));
     if (dead && !this.deadSeen.has(p.id)) {
       this.deadSeen.add(p.id);
@@ -1799,7 +1800,9 @@ export class EtabliScene {
       const tag = this.label(Q3_TAG[t], x, 16.4 + dz, 2.2, "#f2f2f2");
       tag.position.y = y0 + 0.02;
       this.trayGroup.add(tag);
-      this.trayGroup.add(this.tool(g, `tool:transistor:${t}`, isFetQ(t)
+      this.trayGroup.add(this.tool(g, `tool:transistor:${t}`, isFetModel(t)
+        ? `${Q3_NAME[t]} ${Q3_REF[t]}, face marquée vers toi : grille, drain, source de gauche à droite. Clique la grille, puis la source. Il tient des ampères, mais pas plus de 2 W sans radiateur.`
+        : isFetQ(t)
         ? `${Q3_NAME[t]} (${Q3_REF[t]}), face plate vers toi : source, grille, drain de gauche à droite. Clique la source, puis le drain.`
         : isBjtModel(t)
           ? (() => { const o = BJT_PINS[t].split("").map((x) => PIN_WORD[x]); return `${Q3_NAME[t]} ${Q3_REF[t]}, ${t.startsWith("bd") ? "face marquée" : "face plate"} vers toi : ${o.join(", ")} de gauche à droite. Clique ${o[0] === "émetteur" ? "l'émetteur" : "le " + o[0]}, puis ${o[2] === "émetteur" ? "l'émetteur" : "le " + o[2]}.`; })()

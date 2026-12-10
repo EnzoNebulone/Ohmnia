@@ -1,5 +1,5 @@
 /**
- * La collection de composants : une carte par composant des niveaux 1 et 2, débloquée la première fois
+ * La collection de composants : une carte par composant des niveaux 1 à 3, débloquée la première fois
  * qu'on le pose dans un schéma ou sur l'établi (ou qu'on réussit une mission qui l'utilise).
  */
 import type { SKind } from "@/engine/schema";
@@ -23,7 +23,7 @@ export interface CarteComposant {
   /** Sens de branchement, brochage, repère. */
   sens: string;
   piege: string;
-  /** À quoi il sert dans ta radio AM (niveau 1) ou dans ton ampli (niveau 2). */
+  /** À quoi il sert dans ta radio AM (niveau 1), ton ampli (niveau 2) ou ta radio nomade (niveau 3). */
   radio: string;
 }
 
@@ -58,6 +58,11 @@ export const COMPOSANTS: CarteComposant[] = [
   { id: "bd139", sym: "npn", level: 2, nom: "Transistor de puissance BD139", section: 7, rarete: "epique", role: "Un NPN taillé pour le courant : il pousse l'ampère dans le haut-parleur.", valeurs: "80 V, 1,5 A ; 1,25 W à l'air libre, plus de 10 W sur un radiateur. Gain de 40 à 250.", sens: "Boîtier TO-126, face imprimée vers toi : émetteur, collecteur, base. La semelle métallique est reliée au collecteur.", piege: "Deux BD vissés sur le même radiateur sans isolant mettent leurs collecteurs en court-circuit.", radio: "La moitié haute du push-pull et le ballast du régulateur 12 V." },
   { id: "bd140", sym: "pnp", level: 2, nom: "Transistor de puissance BD140", section: 7, rarete: "epique", role: "Le complément PNP du BD139 : il tire le haut-parleur vers le bas.", valeurs: "−80 V, −1,5 A, même boîtier et mêmes limites que le BD139.", sens: "TO-126, face imprimée vers toi : émetteur, collecteur, base. Son émetteur rejoint celui du BD139 au point milieu.", piege: "Sans les deux diodes entre les bases, la paire BD139/BD140 laisse un trou au passage par zéro : le son grésille.", radio: "La moitié basse du push-pull." },
   { id: "hp8", sym: "ecouteur", level: 2, nom: "Haut-parleur 8 Ω", section: 7, rarete: "rare", role: "Une bobine mobile collée à une membrane : le courant audio fait vibrer l'air de toute la pièce.", valeurs: "4 ou 8 Ω, de 0,5 à quelques watts. Il demande des centaines de milliampères.", sens: "Les bornes + et − ne servent qu'à mettre deux haut-parleurs en phase.", piege: "Du continu dans la bobine la chauffe et décentre la membrane : on le relie par un gros condensateur.", radio: "La sortie : enfin la radio sonne dans la pièce." },
+  // ——— Niveau 3 · la radio nomade ———
+  { id: "2n7000", sym: "nmos", level: 3, nom: "MOSFET N 2N7000", section: 1, rarete: "rare", role: "Un interrupteur commandé en tension : la grille ne prend aucun courant, quelques volts suffisent à ouvrir le canal.", valeurs: "60 V, 200 mA, 0,4 W. Seuil de 0,8 à 3 V ; RDS(on) de quelques ohms.", sens: "TO-92, face plate vers toi : source, grille, drain de gauche à droite.", piege: "Une grille en l'air garde sa charge : sans résistance de tirage, le MOSFET peut rester allumé après qu'on a lâché la commande.", radio: "Les commandes de la radio nomade : bouton marche, sélecteur de source, porte de veille." },
+  { id: "j113", sym: "njfet", level: 3, nom: "JFET N J113", section: 2, rarete: "rare", role: "Un canal qui conduit tout seul, grille à la source, et qu'une grille négative pince peu à peu.", valeurs: "IDSS de 2 à 20 mA selon l'exemplaire (environ 5 mA ici), pincement de −0,5 à −3 V.", sens: "TO-92, face plate vers toi : source, grille, drain. Drain et source sont presque interchangeables.", piege: "Deux J113 du même sachet n'ont pas le même IDSS : on mesure, ou on règle par une résistance de source.", radio: "L'antenne active, le voyant à courant constant et le préampli d'antenne." },
+  { id: "bs250", sym: "pmos", level: 3, nom: "MOSFET P BS250", section: 7, rarete: "rare", role: "Le jumeau P du 2N7000 : source au +, il conduit quand sa grille descend sous la source.", valeurs: "−45 V, −250 mA, 0,8 W. Seuil de −1 à −3,5 V.", sens: "TO-92, face plate vers toi : source, grille, drain. La source va au + de la batterie.", piege: "Monté comme un N (source à la masse), il ne s'ouvre jamais ; et sa diode interne conduit si on l'insère à l'envers.", radio: "L'interrupteur général côté + et la protection contre la batterie inversée." },
+  { id: "irlz44n", sym: "nmos", level: 3, nom: "MOSFET de puissance IRLZ44N", section: 6, rarete: "epique", role: "Un MOSFET N « niveau logique » taillé pour le courant : 5 V sur la grille suffisent à le rendre franchement passant.", valeurs: "55 V, 47 A sur radiateur ; RDS(on) d'environ 25 mΩ à VGS = 5 V. Sans radiateur, 2 W au plus.", sens: "TO-220, face marquée vers toi : grille, drain, source de gauche à droite. La semelle est reliée au drain.", piege: "À moitié ouvert (grille trop basse), il dissipe V × I et chauffe vite : en commutation, il doit être bloqué ou franchement passant.", radio: "L'éclairage du cadran en MLI et le moteur de l'accord." },
 ];
 
 /** Composants de l'éditeur de schéma qui comptent pour la collection. */
@@ -72,18 +77,25 @@ export const estHautParleur = (ohms?: number) => ohms !== undefined && ohms <= 1
  * Les cartes d'une pièce posée dans un schéma. Un NPN compte comme BC547 ; si la mission annonce
  * un BD139 (ou un BD140) dans sa palette, il donne aussi la carte du transistor de puissance.
  */
-export function cartesSchema(kind: string, opts: { ohms?: number; npnRef?: string; pnpRef?: string } = {}): string[] {
+export function cartesSchema(kind: string, opts: { ohms?: number; npnRef?: string; pnpRef?: string; puissance?: boolean } = {}): string[] {
+  // Un MOSFET N qui commande une lampe, un moteur ou une bobine annonce le MOSFET de puissance.
+  if (kind === "nmos") return ["2n7000", ...(opts.puissance ? ["irlz44n"] : [])];
+  if (kind === "pmos") return ["bs250"];
+  if (kind === "njfet") return ["j113"];
   if (kind === "npn") return ["bc547", ...(/BD139/.test(opts.npnRef ?? "") ? ["bd139"] : [])];
   if (kind === "pnp") return ["bc557", ...(/BD140/.test(opts.pnpRef ?? "") ? ["bd140"] : [])];
   if (kind === "ecouteur" && estHautParleur(opts.ohms)) return ["hp8"];
   return [kind];
 }
 
+/** Une palette de mission qui fait commuter une charge de puissance (lampe, moteur, bobine). */
+export const paletteDePuissance = (pal: object) => ["lampe", "moteur", "bobine"].some((k) => !!(pal as Record<string, unknown>)[k]);
+
 /** Composant de la collection d'une pièce de l'établi 3D. */
-export function carteEtabli(p: { kind: string; role?: string; zener?: number; schottky?: boolean; ohms?: number; bjt?: string; model?: string; fet?: string }): string | null {
+export function carteEtabli(p: { kind: string; role?: string; zener?: number; schottky?: boolean; ohms?: number; bjt?: string; model?: string; fet?: string; fetModel?: string }): string | null {
   switch (p.kind) {
     case "resistor": return p.role === "inter" || p.role === "inverseur" || p.role === "lampe" || p.role === "moteur" ? p.role : p.role === "pot" ? "pot" : p.role === "ctn" ? "ctn" : p.role === "ldr" ? "ldr" : p.role === "fusible" ? "fusible" : p.role === "buzzer" ? "buzzer" : p.role === "ecouteur" ? (estHautParleur(p.ohms) ? "hp8" : "ecouteur") : "resistance";
-    case "transistor": return p.fet ? null : p.model === "bd139" || p.model === "bd140" ? p.model : p.bjt === "pnp" ? "bc557" : p.bjt === "npn" ? "bc547" : null;
+    case "transistor": return p.fetModel ? p.fetModel : p.fet === "nmos" ? "2n7000" : p.fet === "pmos" ? "bs250" : p.fet === "njfet" ? "j113" : p.model === "bd139" || p.model === "bd140" ? p.model : p.bjt === "pnp" ? "bc557" : p.bjt === "npn" ? "bc547" : null;
     case "led": return "led";
     case "capacitor": return "condensateur";
     case "inductor": return "bobine";
