@@ -177,3 +177,73 @@ export const LECONS_1_V52: [string, string[]][] = [
   ["10A", ["10A"]],
   ["10B", ["10B"]],
 ];
+
+/** v4.54 : la section 3 (la façade) est réécrite à son tour, 7 leçons au lieu de 3. Même principe, dans l'ordre de lecture de la v4.53. */
+export const LECONS_1_V53: [string, string[]][] = [
+  ["1A", ["1A"]],
+  ["1B", ["1B"]],
+  ["1C", ["1C"]],
+  ["1D", ["1D"]],
+  ["1E", ["1E"]],
+  ["1F", ["1F"]],
+  ["2A", ["2A"]],
+  ["2B", ["2B"]],
+  ["2C", ["2C"]],
+  ["2D", ["2D"]],
+  ["2E", ["2E"]],
+  ["2F", ["2F"]],
+  ["2G", ["2G"]],
+  ["2H", ["2H"]],
+  ["2I", ["2I"]],
+  ["2J", ["2J"]],
+  ["2K", ["2K"]],
+  ["2L", ["2L"]],
+  ["2M", ["2M"]],
+  ["2N", ["2N"]],
+  ["3A", ["3A", "3B", "3C"]],
+  ["3B", ["3D", "3E", "3F"]],
+  ["3C", ["3G"]],
+  ["4A", ["4A"]],
+  ["4B", ["4B"]],
+  ["4C", ["4C"]],
+  ["4D", ["4D"]],
+  ["4E", ["4E"]],
+  ["5A", ["5A"]],
+  ["5B", ["5B"]],
+  ["5C", ["5C"]],
+  ["5D", ["5D"]],
+  ["5E", ["5E"]],
+  ["5F", ["5F"]],
+  ["6A", ["6A"]],
+  ["6B", ["6B"]],
+  ["6C", ["6C"]],
+  ["6D", ["6D"]],
+  ["6E", ["6E"]],
+  ["6F", ["6F"]],
+  ["7A", ["7A"]],
+  ["7B", ["7B"]],
+  ["7C", ["7C"]],
+  ["8A", ["8A"]],
+  ["8B", ["8B"]],
+  ["8C", ["8C"]],
+  ["8D", ["8D"]],
+  ["8E", ["8E"]],
+  ["8F", ["8F"]],
+  ["8G", ["8G"]],
+  ["8H", ["8H"]],
+  ["9A", ["9A"]],
+  ["9B", ["9B"]],
+  ["9C", ["9C"]],
+  ["10A", ["10A"]],
+  ["10B", ["10B"]],
+];
+
+/**
+ * Les réécritures « débutant complet » du niveau 1, de la plus ancienne à la plus récente.
+ * v = version du cours (COURS_V) à partir de laquelle la reprise est faite ; ordre = l'ordre de lecture d'avant.
+ * Pour réécrire une section : ajouter ici la liste des leçons d'avant, et monter COURS_V.
+ */
+export const REPRISES_1: { v: number; sections: number[]; ordre: [string, string[]][] }[] = [
+  { v: 48, sections: [1, 2], ordre: LECONS_1_V52 },
+  { v: 49, sections: [3], ordre: LECONS_1_V53 },
+];

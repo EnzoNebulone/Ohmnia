@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.54.0 (2026-12-10)
+
+- **Niveau 1, section 3 réécrite pour un débutant complet** : les 3 leçons de la façade deviennent 7, une idée neuve chacune. Les interrupteurs, la logique des contacts, le relais, la LED et sa résistance, potentiomètres et ajustables, les connecteurs, les marquages.
+- **Plus rien en avance** : les marquages de condensateurs, les relais statiques, la diode de roue libre et les décibels attendent leur section. Le labo des marquages a un mode « résistances seules ».
+- **Lexique** : 18 mots de plus (inverseur, poussoir, table de vérité, relais, LED, tension de seuil, ajustable, connecteur, polarité, CMS…). Le test « aucun mot avant sa leçon » couvre maintenant les sections 1 à 3.
+- **Boss « Le Commutateur »** : cinq questions qui portaient sur des notions hors de la section (varicap, variomètre, Variac, relais statique, contacts argentés) sont remplacées par des questions sur la façade.
+- **Progression gardée**, comme pour les sections 1 et 2. Les reprises successives sont maintenant décrites dans une seule liste (`REPRISES_1`).
+
 ## 4.53.0 (2026-12-10)
 
 - **Le niveau 1 repart de zéro, sections 1 et 2** : les 11 premières leçons deviennent 20, avec une seule idée neuve par leçon et dans l'ordre où elle sert. Section 1 : le projet, la boucle fermée, la tension, le courant, les préfixes d'unités, la lecture d'un schéma. Section 2 : la résistance et la loi d'Ohm, la loi d'Ohm dans les trois sens, les vraies résistances, la puissance, la chaleur, la série, le parallèle, les nœuds et les mailles, le pont diviseur, le volume, la pile fatiguée, le projet de testeur.

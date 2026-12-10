@@ -77,9 +77,9 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     // La section 1 était finie : elle le reste, même avec quatre leçons de plus.
     expect(p.acquis).toEqual([1]);
     expect(chapterDone(p, 1, 1)).toBe(true);
-    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1B", "1C", "1D", "1E", "1F", "2D", "3A"]);
-    expect(p.lecons).toEqual({ "1A": 3, "1E": 3, "1F": 2, "1B": 1, "1C": 1, "1D": 1, "2D": 1, "3A": 3, "2.1A": 2 });
-    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:2.1A#1", "lecon:3A#2"]);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1B", "1C", "1D", "1E", "1F", "2D", "3A", "3B", "3C"]);
+    expect(p.lecons).toEqual({ "1A": 3, "1E": 3, "1F": 2, "1B": 1, "1C": 1, "1D": 1, "2D": 1, "3A": 3, "3B": 3, "3C": 3, "2.1A": 2 });
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:2.1A#1"]);
     // Les deux leçons « Pour aller plus loin » ne sont pas exigées pour valider la section 2.
     const sec2 = FICHES.map((f, i) => [f, i] as const).filter(([f]) => f.chapitre === 2);
     expect(sec2.filter(([f]) => f.plus).map(([f]) => f.ref)).toEqual(["2M", "2N"]);
@@ -107,9 +107,9 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
       bosses: { "1.9": { date: "2026-12-09", best: 60, lives: 2, wins: 1 }, "2.3": { date: "2026-12-09", best: 60, lives: 2, wins: 1 } },
     });
     expect(p.coursV).toBe(COURS_V);
-    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1E", "3A", "4E", "7A"]);
-    expect(p.lecons).toEqual({ "3A": 3, "4E": 2, "6A": 1 });
-    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["defi:x", "lecon:3A#2"]);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1E", "3A", "3B", "3C", "4E", "7A"]);
+    expect(p.lecons).toEqual({ "3A": 3, "3B": 3, "3C": 3, "4E": 2, "6A": 1 });
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["defi:x"]);
     expect(Object.keys(p.revision?.boxes ?? {})).toEqual(["lecon:10B#1"]);
     expect(p.acquis).toEqual([1, 3]);
     expect(p.quizPassed).toEqual([3, 4]);
