@@ -486,7 +486,6 @@ export const ITEMS: Item[] = [
   it("coupe", "carre-long", "Carré long frangé", 120, "rare", { style: "carre-long" }),
   it("coupe", "catogan", "Catogan", 150, "rare", { style: "catogan" }),
   it("coupe", "asymetrique", "Carré asymétrique", 150, "rare", { style: "asymetrique" }),
-  it("coupe", "boucles-longues", "Boucles longues", 240, "epique", { style: "boucles-longues" }),
   it("coupe", "longue-lisse", "Longue lisse", 140, "rare", { style: "longue-lisse" }),
   it("visage", "barbe-guidon", "Barbe et guidon", 260, "epique", { style: "barbe-guidon" }),
   it("visage", "hirsute-moustache", "Barbe hirsute et moustache", 200, "epique", { style: "hirsute-moustache" }),

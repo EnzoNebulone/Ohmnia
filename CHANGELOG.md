@@ -2,7 +2,7 @@
 
 ## 4.38.0 (2026-12-10)
 
-- **Plus aucune coupe ni barbe de fantaisie : tout est en mèches.** 52 coupes (dont 26 nouvelles : courte classique, mèche rebelle, coupe au bol, sauvage, carrés frangé, plongeant, bombé, bouclé, ondulé, asymétrique, à frange épaisse, long frangé, frange droite, ondulée sur le côté, mi-longues volumineuse et ondulée, courte ondulée, longue dégradée, longue à frange, coiffée en arrière, rétro tressée, années 80, crinière, catogan, boucles longues, longue lisse) et 16 barbes, toutes à la couleur choisie.
+- **Plus aucune coupe ni barbe de fantaisie : tout est en mèches.** 51 coupes (dont 25 nouvelles : courte classique, mèche rebelle, coupe au bol, sauvage, carrés frangé, plongeant, bombé, bouclé, ondulé, asymétrique, à frange épaisse, long frangé, frange droite, ondulée sur le côté, mi-longues volumineuse et ondulée, courte ondulée, longue dégradée, longue à frange, coiffée en arrière, rétro tressée, années 80, crinière, catogan, longue lisse) et 16 barbes, toutes à la couleur choisie.
 - Les anciennes coupes de fantaisie deviennent de vraies coiffures du même esprit (chignon, chignon tressé, bouclée, tresses plaquées, en pointes, chignon et nattes, banane rétro, macarons afro, longue effilée) ; les barbes sculptées deviennent des barbes en mèches (bouc, barbe courte, collier, mousquetaire, moustache fine, guidon, barbe hirsute, pointue, taillée), plus « Barbe et guidon » et « Barbe hirsute et moustache ». Les achats déjà faits sont conservés.
 - Textures des mèches en 512 px et modèles trop lourds écartés : chaque coiffure reste un petit fichier chargé à la demande.
 - Crédits : packs CC0 et CC-BY de la communauté MakeHuman, auteurs cités dans `public/models/CREDITS.md`.

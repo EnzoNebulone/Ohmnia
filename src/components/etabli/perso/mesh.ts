@@ -108,7 +108,7 @@ export const MECHES: Record<string, string> = {
   "longue-frange": "elvs_katherine_hair", arriere: "elvs_keylth_hair", retro: "elvs_lara_hair", "mi-ondulee": "elvs_short_daisy_hair",
   "annees-80": "elvs_that_80s_babe_hair", "carre-ondule": "elvs_wavy_bob", "frange-epaisse": "elvs_witchy_lil_bob",
   criniere: "culturalibre_hair_17", "carre-long": "culturalibre_hair_18", catogan: "grinsegold_wig_bow_tie",
-  asymetrique: "o4saken_chinesebob01", "boucles-longues": "punkduck_alpha7_curly2",
+  asymetrique: "o4saken_chinesebob01",
   "longue-lisse": "punkduck_alpha7_long",
 };
 /** Les barbes et moustaches en mèches (pack Viking CC0), par style de visage. */
