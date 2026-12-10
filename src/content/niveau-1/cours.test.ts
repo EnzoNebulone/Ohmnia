@@ -179,12 +179,28 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
       erreurs: { "lecon:9B#3": { n: 1 } as never, "lecon:10A#2": { n: 1 } as never },
     });
     expect(p.coursV).toBe(COURS_V);
-    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["10A", "9D", "9E", "9F", "9G"]);
-    expect(p.lecons).toEqual({ "9D": 3, "9E": 2, "9F": 2, "9G": 2, "10A": 1 });
-    expect(Object.keys(p.erreurs ?? {})).toEqual(["lecon:10A#2"]);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["10A", "10B", "10C", "9D", "9E", "9F", "9G"]);
+    // v4.61 : la section 10 est réécrite à son tour, l'ancienne 10A est reprise par 10A, 10B et 10C.
+    expect(p.lecons).toEqual({ "9D": 3, "9E": 2, "9F": 2, "9G": 2, "10A": 1, "10B": 1, "10C": 1 });
+    expect(Object.keys(p.erreurs ?? {})).toEqual([]);
     const q = migrate({ ...EMPTY_PROGRESS, coursV: 54, read: [81, 82, 83], quizPassed: [9] });
     expect(q.acquis).toEqual([9]);
     expect(chapterDone(q, 1, 9)).toBe(true);
+  });
+
+  it("v4.61 : la section 10 réécrite reprend la lecture et les étoiles des anciennes leçons", () => {
+    // v4.60 : positions 88 et 89 = anciennes 10A et 10B.
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 55, read: [87, 89], lecons: { "9G": 1, "10B": 3 },
+      erreurs: { "lecon:10B#3": { n: 1 } as never, "lecon:9G#2": { n: 1 } as never },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["10D", "10E", "10F", "9G"]);
+    expect(p.lecons).toEqual({ "9G": 1, "10D": 3, "10E": 3, "10F": 3 });
+    expect(Object.keys(p.erreurs ?? {})).toEqual(["lecon:9G#2"]);
+    const q = migrate({ ...EMPTY_PROGRESS, coursV: 55, read: [88, 89], quizPassed: [10] });
+    expect(q.acquis).toEqual([10]);
+    expect(chapterDone(q, 1, 10)).toBe(true);
   });
 
   it("v4.42 : une progression sur les anciennes leçons est reprise sur les nouvelles", () => {
@@ -211,7 +227,8 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1E", "3A", "3B", "3C", "4K", "7A", "7B", "7C"]);
     expect(p.lecons).toEqual({ "3A": 3, "3B": 3, "3C": 3, "4K": 2, "6A": 1 });
     expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["defi:x"]);
-    expect(Object.keys(p.revision?.boxes ?? {})).toEqual(["lecon:10B#1"]);
+    // v4.61 : la section 10 est réécrite, la fiche de révision de l'ancienne leçon part avec elle.
+    expect(Object.keys(p.revision?.boxes ?? {})).toEqual([]);
     expect(p.acquis).toEqual([1, 3]);
     expect(p.quizPassed).toEqual([3, 4]);
     // Le boss 2.3 de l'ancien niveau 2 suit, lui, la refonte du niveau 2 (v4.45) : section 5.

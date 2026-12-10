@@ -1,5 +1,5 @@
 /** Mesure : le multimètre (leçon 4K, section 4), puis section 10 · la sonde ×10 et le dépannage. */
-import { type Lecon, bilan, calcul, exemple, fin, labo, notion, piege, qcm, radio, rappel } from "../types";
+import { type Lecon, calcul, exemple, fin, labo, notion, piege, qcm, radio, rappel } from "../types";
 
 const TAU = 2 * Math.PI;
 
@@ -108,86 +108,365 @@ export const MESURE: Lecon[] = [
   {
     ref: "10A",
     section: 10,
-    title: "La sonde ×10 et l'oscilloscope",
-    minutes: 12,
-    goal: "Comprendre ce que l'oscilloscope ajoute au circuit, pourquoi la sonde ×10 réduit cette charge, et comment la compenser.",
+    title: "Ce que l'oscilloscope ajoute au circuit",
+    minutes: 8,
+    goal: "Savoir ce que l'entrée d'un oscilloscope branche sur le circuit mesuré, et pourquoi cela peut fausser la mesure.",
     ecrans: [
-      notion("L'entrée de l'oscilloscope", [
-        "L'entrée d'un oscilloscope se modélise par **1 MΩ en parallèle avec quelques dizaines de pF**. Le modèle du club annonce **15 pF** ; son câble en ajoute **65 pF** : **80 pF** au total.",
-        "À 1 MHz, 80 pF ne présentent que 2 kΩ : brancher une sonde ×1 sur le circuit d'accord de ta radio, c'est comme lui ajouter un gros condensateur. La station saute.",
+      rappel([
+        "Un **multimètre** a une résistance d'entrée qui charge le circuit mesuré (leçon 4K).",
+        "Quelques picofarads ajoutés au circuit d'accord suffisent à déplacer la station (leçon 9F).",
+      ]),
+      radio("La station disparaît quand on la regarde", [
+        "Ta radio reçoit Radio Labo. Pour admirer la porteuse, tu poses la pointe de l'oscilloscope sur le circuit d'accord.",
+        "Le son s'arrête net. Tu retires la pointe : il revient.",
+        "L'oscilloscope n'est pas un simple spectateur. Il faut savoir ce qu'il branche sur ton montage.",
       ], { schema: "oscillo-ecran" }),
-      calcul("Réactance de 80 pF à 1 MHz ?", 1 / (TAU * 1e6 * 80e-12), "Ω",
-        "Xc = 1/(2πfC).",
-        ["Xc = 1 / (6,28 × 10⁶ × 8 × 10⁻¹¹) ≈ **1,99 kΩ**."], { tol: 0.02 }),
-      notion("La sonde ×10", [
-        "Une sonde ×10 place une résistance de **9 MΩ** dans sa pointe. Avec le 1 MΩ de l'oscilloscope, elle forme un diviseur par 10 : on perd un facteur 10 de sensibilité.",
-        "En échange, le circuit voit **10 MΩ**… et surtout une capacité **beaucoup plus faible** : le petit condensateur de la pointe est **en série** avec la capacité de l'entrée.",
+      notion("Une image : le thermomètre froid", [
+        "Plonge un gros thermomètre froid dans une petite tasse de thé : il refroidit le thé, et lit une température trop basse.",
+        "Tout instrument prélève quelque chose sur ce qu'il mesure. Un bon instrument prélève peu.",
       ]),
-      notion("La compensation", [
-        "Pour que le diviseur par 10 soit le même à toutes les fréquences, il faut que les deux étages aient la **même constante de temps** : Rp·Cp = Rs·Cs, avec Rs·Cs ceux de l'entrée et du câble.",
-        "Un petit condensateur **réglable** permet d'y arriver. On le règle sur le signal carré de calibration de l'oscilloscope : fronts arrondis, sous-compensé ; pointes, surcompensé ; carré net, c'est bon.",
+      notion("L'entrée de l'oscilloscope", [
+        "Vue du circuit, l'entrée d'un oscilloscope se comporte comme une **résistance de 1 MΩ** vers la masse, avec **en parallèle un petit condensateur**.",
+        "L'oscilloscope du club annonce **15 pF**. Son câble, long d'un mètre, en ajoute **65 pF**. Total : **80 pF**.",
+        "En continu et aux basses fréquences, seul le 1 MΩ compte, et il gêne peu. Aux fréquences élevées, c'est le condensateur qui domine.",
       ]),
-      calcul("Entrée et câble font 1 MΩ ∥ 80 pF ; la pointe a 9 MΩ. Quelle capacité Cp compense la sonde ?", 80e-12 / 9, "F",
-        "Rp·Cp = Rs·Cs.",
-        ["Cp = 1 MΩ × 80 pF / 9 MΩ.", "Cp ≈ **8,9 pF**."], { tol: 0.03 }),
-      labo("Compense la sonde", "sonde", "Règle le condensateur de la pointe pour que le carré de 1 kHz soit **parfaitement net**.", { but: "compense" }),
-      calcul("Vue du circuit mesuré, quelle capacité présente la sonde compensée (8,9 pF en série avec 80 pF) ?", 1 / (1 / 8.9e-12 + 1 / 80e-12), "F",
-        "Deux condensateurs en série.",
-        ["1/C = 1/8,9 + 1/80.", "C ≈ **8 pF** : dix fois moins qu'en ×1."], { tol: 0.03 }),
-      piege("Le fil de masse de la sonde", [
-        "La pince de masse de la sonde est un fil de 15 cm, donc une petite bobine. Sur des fronts rapides, elle fait « sonner » l'image : des oscillations qui n'existent pas dans le circuit.",
-        "Pour les mesures rapides, on remplace la pince par le petit ressort de masse fourni avec la sonde, relié au plus près du point mesuré.",
+      exemple("Ce que pèsent 80 pF", "Réactance de 80 pF pour un son de 1 kHz.", [
+        "Xc = 1 / (6,28 × f × C) = 1 / (6,28 × 1 000 × 0,000 000 000 08).",
+        "Xc ≈ **2 MΩ**. Pour un son, l'entrée de l'oscilloscope est presque invisible.",
       ]),
-      bilan(
-        "Entrée oscilloscope : **1 MΩ ∥ ~80 pF** avec le câble.",
-        "Sonde ×10 : **10 MΩ** et environ **8 pF** vus du circuit, au prix d'un facteur 10.",
-        "Compensation : **Rp·Cp = Rs·Cs**, réglée sur le carré de calibration.",
-        "Masse **courte** pour les signaux rapides.",
+      calcul("Quelle est la réactance de ces 80 pF à 1 MHz, la fréquence de Radio Labo ?", 1 / (TAU * 1e6 * 80e-12), "Ω",
+        "Xc = 1 / (6,28 × f × C).",
+        ["6,28 × 1 000 000 × 0,000 000 000 08 ≈ 0,000 502.", "Xc = 1 / 0,000 502 ≈ **2 kΩ**."], { tol: 0.02 }),
+      notion("Pourquoi la station a disparu", [
+        "Sur le circuit d'accord, 80 pF de plus s'ajoutent aux 106 pF du réglage : la résonance tombe de 1 MHz à environ 750 kHz.",
+        "La radio n'est plus accordée sur Radio Labo. L'oscilloscope a fait exactement ce que faisait ta main, en trois fois pire.",
+      ]),
+      qcm("Sur quel point de la radio l'entrée de l'oscilloscope dérange-t-elle le moins ?", [
+        "Le circuit d'accord",
+        "La sortie de l'alimentation 9 V",
+        "La sortie du détecteur, à forte résistance",
+        "Tous de la même façon",
+      ], 1, "L'alimentation fournit du continu et a une résistance interne très faible : 1 MΩ et 80 pF n'y changent rien."),
+      piege("Mesurer sans le savoir autre chose", [
+        "Quand une mesure dérange le circuit, l'écran montre le circuit **dérangé**, pas le circuit normal.",
+        "Réflexe : si brancher l'instrument change ce que fait le montage, la mesure n'est pas fiable.",
+      ]),
+      radio("Il faut une meilleure pointe", [
+        "Pour regarder le circuit d'accord sans le dérégler, il faut diviser par dix ce que l'oscilloscope lui ajoute. Un accessoire le fait.",
+      ]),
+      fin("Cet accessoire est livré avec chaque oscilloscope : la sonde ×10.",
+        "Entrée d'un oscilloscope : **1 MΩ** avec **80 pF** en parallèle, câble compris.",
+        "Aux fréquences élevées, ces 80 pF pèsent lourd : 2 kΩ à 1 MHz.",
+        "Si brancher l'instrument change le comportement du montage, la mesure est fausse.",
       ),
     ],
   },
   {
     ref: "10B",
     section: 10,
-    title: "Dépanner la radio : cas d'atelier",
-    minutes: 16,
-    goal: "Réinvestir tout le niveau sur de vraies pannes de la radio : alimentation, préampli, filtrage, accord et détection, une mesure à la fois.",
+    title: "La sonde ×10",
+    minutes: 8,
+    goal: "Comprendre comment une sonde ×10 allège la charge de l'oscilloscope, et savoir lire l'écran avec elle.",
     ecrans: [
-      notion("La méthode du club", [
-        "**1. Observer** : qu'est-ce qui marche, qu'est-ce qui ne marche pas ? **2. Mesurer** les alimentations d'abord. **3. Suivre le signal** de module en module, de l'antenne au haut-parleur, jusqu'à l'étage où il disparaît.",
-        "**4. Formuler une hypothèse** et la tester par une seule mesure. Changer trois composants au hasard n'est pas une méthode.",
+      rappel([
+        "L'entrée de l'oscilloscope ajoute 1 MΩ et 80 pF au circuit mesuré (leçon 10A).",
+        "Deux condensateurs **en série** donnent une capacité plus petite que le plus petit des deux : produit divisé par somme (leçon 5F).",
       ]),
-      qcm("La radio est muette. Le voyant de marche est éteint. Que mesures-tu en premier ?", [
-        "La sortie du détecteur", "La tension de la pile, en charge", "La valeur du condensateur d'accord", "Le haut-parleur",
-      ], 1, "Pas de voyant : on commence par l'alimentation, sous charge (une pile usée paraît bonne à vide)."),
-      exemple("Cas 1 : le préampli muet", "Pile neuve, voyant allumé, mais aucun son. Le point milieu du pont de polarisation du préampli (6,8 kΩ en haut, 3,3 kΩ en bas, sur 9 V) devrait être à 2,94 V. Le multimètre lit 9 V.", [
-        "9 V au point milieu : rien ne « descend » dans la résistance du haut, donc **aucun courant** ne traverse le pont.",
-        "Deux suspects : la résistance du bas **coupée** (ou mal soudée), ou le condensateur de découplage… qui ne peut pas expliquer 9 V à lui seul.",
-        "Mesure de contrôle : hors tension, l'ohmmètre sur la 3,3 kΩ, une patte levée. Il affiche « OL » : la résistance est coupée. On la remplace.",
+      radio("Regarder sans toucher", [
+        "On ne peut pas supprimer les 80 pF du câble. Mais on peut les cacher au circuit, derrière une pièce placée tout au bout, dans la pointe.",
       ]),
-      calcul("Cas 2 : sur secteur, la radio ronfle. À l'oscilloscope, le réservoir montre 2 V d'ondulation crête à crête pour 50 mA, en pont sur le 50 Hz. Quelle capacité reste-t-il vraiment ?", 0.05 / (100 * 2), "F",
-        "ΔU ≈ I / (100 × C), donc C ≈ I / (100 × ΔU).",
-        ["C ≈ 0,05 / (100 × 2) = **250 µF**.", "Le condensateur est marqué 2 200 µF : il a perdu l'essentiel de sa capacité (un électrolytique asséché). On le remplace, et l'ondulation retombe vers 0,2 V."], { tol: 0.03 }),
-      calcul("Cas 3 : le cadran est décalé. Le bouton pointe sur 1 000 kHz, mais on reçoit la station de 1 100 kHz. Avec 240 µH, quelle capacité totale a vraiment le circuit d'accord ?", 1 / ((TAU * 1.1e6) ** 2 * 240e-6), "F",
-        "C = 1 / ((2πf)² × L), avec la fréquence réellement reçue.",
-        ["(2π × 1,1 × 10⁶)² ≈ 4,78 × 10¹³.", "C ≈ 1 / (4,78 × 10¹³ × 240 × 10⁻⁶) ≈ **87 pF**, au lieu des 106 pF prévus : il manque environ 19 pF. Un ajustable de quelques dizaines de pF en parallèle remet le cadran juste."], { tol: 0.03 }),
-      exemple("Cas 4 : le voyant qui faiblit", "Sur pile, le voyant de marche baisse d'intensité à chaque coup de basse, alors que la pile est neuve.", [
-        "Pile neuve : sa résistance interne est faible. On mesure donc la tension **au rail de la radio**, pas aux bornes de la pile : elle plonge de 1,5 V sur les basses.",
-        "La chute vient d'ailleurs : un **contact** de coupleur de pile oxydé, qui ajoute quelques ohms en série. Avec 200 mA de pointe, 5 Ω font 1 V.",
-        "On nettoie ou on change le coupleur : la mesure au rail ne bouge plus que de quelques centièmes de volt.",
+      notion("Le mot exact : la sonde ×10", [
+        "Une **sonde** est le câble muni d'une pointe qui relie l'oscilloscope au point à mesurer.",
+        "La **sonde ×10** contient dans sa pointe une résistance de **9 MΩ**, avec un tout petit condensateur en parallèle.",
+        "Avec le 1 MΩ de l'oscilloscope, ces 9 MΩ forment un **pont diviseur par 10** : l'oscilloscope ne reçoit qu'un dixième du signal.",
       ]),
-      qcm("Cas 5 : le son est étouffé, les aigus ont disparu, mais la station est bien reçue. Quel module suspectes-tu ?", [
-        "L'accord", "Le RC du détecteur : constante de temps trop longue", "La pile", "L'interrupteur de marche",
-      ], 1, "Station bien reçue = accord correct. Aigus perdus après détection : τ trop grand (Cd trop gros ou Rd trop grande)."),
+      notion("Ce que voit le circuit", [
+        "**Côté résistance** : 9 MΩ + 1 MΩ = **10 MΩ**. Dix fois mieux.",
+        "**Côté capacité** : le petit condensateur de la pointe, environ 9 pF, est **en série** avec les 80 pF du câble et de l'entrée. L'ensemble fait environ **8 pF**.",
+        "Le circuit est dérangé dix fois moins.",
+      ]),
+      exemple("Capacité vue par le circuit", "Pointe de 8,9 pF en série avec 80 pF.", [
+        "Produit : 8,9 × 80 = 712.",
+        "Somme : 8,9 + 80 = 88,9.",
+        "712 / 88,9 ≈ **8 pF**.",
+      ]),
+      calcul("Une autre sonde a une pointe de 12 pF, en série avec 108 pF de câble et d'entrée. Capacité vue par le circuit, en picofarads ?", 12 * 108 / 120, "pF",
+        "Produit divisé par somme.",
+        ["12 × 108 = 1 296.", "12 + 108 = 120.", "1 296 / 120 = **10,8 pF**."], { tol: 0.02 }),
+      notion("Le prix : dix fois moins de signal", [
+        "L'oscilloscope ne reçoit qu'un dixième de la tension. Il faut multiplier par 10 ce qu'on lit, ou régler l'oscilloscope sur « sonde ×10 » pour qu'il le fasse lui-même.",
+        "Pour les très petits signaux, la sonde ×10 en laisse trop peu : on repasse en ×1, en acceptant de charger davantage.",
+      ]),
+      calcul("Avec une sonde ×10, l'oscilloscope (réglé sur ×1) affiche 0,35 V de crête. Quelle est la vraie tension au point mesuré ?", 3.5, "V",
+        "La sonde divise par 10.",
+        ["0,35 × 10 = **3,5 V**."]),
+      qcm("Tu veux regarder le circuit d'accord de la radio. Quelle sonde choisis-tu ?", [
+        "×1 : elle garde tout le signal",
+        "×10 : elle n'ajoute que 8 pF environ",
+        "Aucune importance",
+        "Un simple fil",
+      ], 1, "Sur le circuit d'accord, chaque picofarad compte : la ×10 en ajoute dix fois moins."),
+      radio("Radio Labo reste là", [
+        "Avec la sonde ×10, la résonance ne glisse plus que de 1 MHz à environ 965 kHz : la station faiblit un peu, mais on voit enfin sa porteuse modulée.",
+      ]),
+      fin("Une sonde ×10 mal réglée déforme tout ce qu'elle montre. Un tournevis suffit à la régler.",
+        "**Sonde ×10** : 9 MΩ dans la pointe, pont diviseur par 10 avec l'oscilloscope.",
+        "Le circuit voit **10 MΩ** et environ **8 pF**, au lieu de 1 MΩ et 80 pF.",
+        "On lit dix fois moins : multiplier par 10, ou régler l'oscilloscope sur ×10.",
+      ),
+    ],
+  },
+  {
+    ref: "10C",
+    section: 10,
+    title: "Régler sa sonde",
+    minutes: 8,
+    goal: "Régler une sonde ×10 sur le signal carré de l'oscilloscope, et éviter les fausses oscillations dues au fil de masse.",
+    ecrans: [
+      rappel([
+        "La sonde ×10 forme un pont diviseur par 10 : 9 MΩ dans la pointe, 1 MΩ dans l'oscilloscope (leçon 10B).",
+        "Un condensateur a une réactance qui change avec la fréquence (leçon 8A).",
+      ]),
+      radio("Un carré qui n'est pas carré", [
+        "Tu regardes un signal carré parfait avec ta sonde ×10. À l'écran, ses coins sont arrondis. Avec la sonde du voisin, ils portent de petites pointes.",
+        "Le signal est le même. Ce sont les sondes qui ne sont pas réglées.",
+      ]),
+      notion("Deux diviseurs dans la même sonde", [
+        "Aux basses fréquences, ce sont les **résistances** qui divisent : 9 MΩ et 1 MΩ, donc par 10.",
+        "Aux fréquences élevées, ce sont les **condensateurs** qui divisent : celui de la pointe et les 80 pF du câble.",
+        "Si les deux diviseurs ne donnent pas le même rapport, les parties lentes et rapides d'un signal ne sont pas divisées pareil : le signal est déformé.",
+      ]),
+      notion("Le mot exact : la compensation", [
+        "Les deux diviseurs sont d'accord quand la pointe et l'entrée ont la **même constante de temps** : R × C de la pointe = R × C de l'entrée.",
+        "Régler la sonde pour obtenir cette égalité s'appelle la **compensation**. On tourne, avec un petit tournevis, un condensateur réglable logé dans la sonde.",
+      ], { formule: "R pointe × C pointe = R entrée × C entrée" }),
+      exemple("La bonne capacité de pointe", "Pointe de 9 MΩ ; entrée et câble : 1 MΩ et 80 pF.", [
+        "Côté entrée : 1 MΩ × 80 pF.",
+        "Côté pointe : 9 MΩ × C. La résistance est 9 fois plus grande, il faut donc une capacité 9 fois plus petite.",
+        "C = 80 / 9 ≈ **8,9 pF**.",
+      ]),
+      calcul("Pointe de 9 MΩ ; entrée et câble : 1 MΩ et 108 pF. Quelle capacité de pointe, en picofarads, compense la sonde ?", 12, "pF",
+        "Neuf fois plus de résistance : neuf fois moins de capacité.",
+        ["108 / 9 = **12 pF**."]),
+      notion("Le réglage, en pratique", [
+        "Chaque oscilloscope fournit sur sa façade un petit **signal carré de réglage**. On y accroche la sonde.",
+        "**Coins arrondis** : pas assez de capacité dans la pointe. **Pointes aux coins** : trop. **Carré net** : la sonde est compensée.",
+        "On refait ce réglage chaque fois qu'on change la sonde d'oscilloscope.",
+      ]),
+      labo("Compense la sonde", "sonde", "Règle le condensateur de la pointe pour que le carré de 1 kHz soit **parfaitement net**.", {
+        but: "compense",
+        texte: ["Arrondi : augmente la capacité. Pointes : diminue-la.", "Le bon réglage est celui du calcul précédent."],
+      }),
+      piege("Le fil de masse trop long", [
+        "La pince de masse de la sonde pend au bout d'un fil de 15 cm. Ce fil est une petite bobine.",
+        "Sur des signaux rapides, elle résonne avec la capacité de la pointe : l'écran montre des oscillations qui n'existent pas dans le montage.",
+        "Pour les mesures rapides, on remplace la pince par le petit ressort de masse fourni, posé au plus près du point mesuré.",
+      ]),
+      qcm("Le carré de réglage apparaît avec des coins arrondis. Que fais-tu ?", [
+        "J'augmente la capacité de la pointe",
+        "Je diminue la capacité de la pointe",
+        "Je change d'oscilloscope",
+        "Je raccourcis le câble",
+      ], 0, "Coins arrondis : les parties rapides sont trop divisées. Il manque de la capacité dans la pointe."),
+      radio("Des instruments fiables", [
+        "Multimètre, oscilloscope, sonde compensée : tu sais maintenant ce que chacun ajoute à ta radio, et comment lui faire confiance.",
+      ]),
+      fin("Avec de bons instruments, il reste à apprendre la méthode pour trouver une panne.",
+        "**Compensation** : R × C de la pointe = R × C de l'entrée.",
+        "Réglage sur le carré de l'oscilloscope : arrondi = pas assez, pointes = trop.",
+        "Fil de masse **court** pour les signaux rapides.",
+      ),
+    ],
+  },
+  {
+    ref: "10D",
+    section: 10,
+    title: "La méthode du dépanneur",
+    minutes: 8,
+    goal: "Chercher une panne avec méthode : observer, vérifier l'alimentation, suivre le signal, tester une hypothèse à la fois.",
+    ecrans: [
+      rappel([
+        "Le signal traverse la radio étage par étage : antenne, accord, détecteur, filtre, liaison, volume, amplificateur (leçon 9G).",
+        "L'**alimentation** fournit le 9 V à tous les étages (section 6).",
+      ]),
+      radio("Une radio muette sur l'établi", [
+        "Un membre du club apporte sa radio : « Elle ne marche plus. » Dedans, une centaine de pièces.",
+        "Les tester une par une prendrait la journée. Les dépanneurs s'y prennent autrement.",
+      ]),
+      notion("Une image : le tuyau d'arrosage", [
+        "L'eau n'arrive pas au bout du tuyau d'arrosage. Tu ne découpes pas le tuyau en morceaux.",
+        "Tu vérifies d'abord que le robinet est ouvert. Puis tu suis le tuyau depuis le robinet jusqu'à l'endroit où l'eau s'arrête : le pli est là.",
+      ]),
+      notion("Les quatre temps", [
+        "**1. Observer.** Qu'est-ce qui marche, qu'est-ce qui ne marche pas ? Le voyant ? Un souffle ? Une odeur de chaud ?",
+        "**2. L'alimentation d'abord.** Sans le 9 V, rien ne fonctionne : c'est le robinet.",
+        "**3. Suivre le signal.** D'étage en étage, de l'antenne au haut-parleur, jusqu'à l'endroit où il disparaît.",
+        "**4. Une hypothèse, une mesure.** On imagine une cause, on la vérifie par une seule mesure. On ne change jamais trois pièces au hasard.",
+      ]),
+      qcm("La radio est muette et son voyant de marche est éteint. Que mesures-tu en premier ?", [
+        "La sortie du détecteur",
+        "La tension d'alimentation, radio allumée",
+        "La valeur du condensateur d'accord",
+        "Le haut-parleur",
+      ], 1, "Voyant éteint : on commence par le robinet. Et on mesure radio allumée, car une pile usée paraît bonne à vide."),
+      exemple("Suivre le signal", "Voyant allumé, 9 V présents, aucun son. À l'oscilloscope : porteuse modulée sur le circuit d'accord, son à la sortie du détecteur, rien après le condensateur de liaison.", [
+        "Le signal existe jusqu'à la sortie du détecteur : antenne, accord et détecteur sont bons.",
+        "Il a disparu après la liaison : la panne est entre ces deux points.",
+        "Une seule pièce s'y trouve : le condensateur de liaison, coupé ou mal soudé.",
+      ]),
+      qcm("Le son est présent à l'entrée de l'amplificateur, absent au haut-parleur. Où est la panne ?", [
+        "Dans le circuit d'accord",
+        "Dans le détecteur",
+        "Dans l'amplificateur ou entre lui et le haut-parleur",
+        "Dans l'antenne",
+      ], 2, "Le signal entre dans l'amplificateur et n'en sort pas : tout ce qui précède est hors de cause."),
+      notion("Couper la recherche en deux", [
+        "Quand la chaîne est longue, on ne part pas forcément du début : on mesure **au milieu**.",
+        "Signal présent au milieu : la panne est dans la seconde moitié. Absent : dans la première. Chaque mesure élimine la moitié des suspects.",
+      ]),
+      calcul("Une chaîne compte 8 étages. En coupant la recherche en deux à chaque mesure, combien de mesures suffisent pour isoler l'étage en panne ?", 3, "",
+        "8, puis 4, puis 2, puis 1.",
+        ["Première mesure : il reste 4 suspects. Deuxième : 2. Troisième : 1.", "**3 mesures** suffisent."]),
+      piege("Remplacer au hasard", [
+        "Changer des pièces « pour voir » coûte du temps, abîme le circuit à force de soudures, et peut ajouter une seconde panne à la première.",
+        "Une pièce se remplace quand une mesure l'a désignée.",
+      ]),
+      radio("La radio du club", [
+        "Sur la radio muette : voyant allumé, 9 V corrects, signal perdu après la liaison. Une soudure refaite, et elle repart. Trois mesures ont suffi.",
+      ]),
+      fin("Mettons la méthode à l'épreuve sur de vraies pannes, en commençant par l'alimentation.",
+        "**Observer**, puis **l'alimentation d'abord**.",
+        "**Suivre le signal** jusqu'à l'étage où il disparaît ; couper la recherche en deux.",
+        "**Une hypothèse, une mesure** : on ne remplace jamais au hasard.",
+      ),
+    ],
+  },
+  {
+    ref: "10E",
+    section: 10,
+    title: "Cas d'atelier : les pannes d'alimentation",
+    minutes: 9,
+    goal: "Reconnaître et chiffrer deux pannes d'alimentation de la radio : le ronflement et la tension qui s'effondre.",
+    ecrans: [
+      rappel([
+        "Après un pont de diodes, l'**ondulation** vaut I × t / C, avec t = 10 ms (leçon 6G).",
+        "Une résistance placée en série fait chuter la tension : U = R × I (leçon 2A).",
+      ]),
+      radio("Deux radios malades", [
+        "Sur l'établi du club, deux radios. La première ronfle quand elle est branchée sur le secteur. La seconde, sur pile, a un voyant qui faiblit à chaque note grave.",
+        "Dans les deux cas, on applique la méthode : l'alimentation d'abord.",
+      ]),
+      notion("Cas 1 : le ronflement", [
+        "**Observer** : un bourdonnement grave et constant, même sans station. Il disparaît quand la radio fonctionne sur pile.",
+        "**Hypothèse** : l'alimentation secteur laisse passer trop d'ondulation.",
+        "**Mesure** : l'oscilloscope sur le condensateur réservoir montre **2 V** d'ondulation de crête à crête, pour 50 mA consommés. On en attendait dix fois moins.",
+      ]),
+      exemple("Ce que l'ondulation devrait être", "Réservoir marqué 2 200 µF, 50 mA consommés.", [
+        "Ondulation = I × t / C = 0,05 × 0,01 / 0,002 2.",
+        "Ondulation ≈ **0,23 V**.",
+        "On mesure 2 V : le condensateur ne fait plus son travail.",
+      ]),
+      calcul("L'ondulation mesurée est de 2 V pour 50 mA. Quelle capacité reste-t-il vraiment au réservoir ?", 0.05 * 0.01 / 2, "F",
+        "C = I × t / ondulation, avec t = 10 ms.",
+        ["0,05 × 0,01 = 0,000 5.", "0,000 5 / 2 = 0,000 25 F, soit **250 µF** au lieu de 2 200 µF."], { tol: 0.03 }),
+      notion("Le verdict", [
+        "Un condensateur électrolytique vieillit : son liquide intérieur sèche, et sa capacité s'effondre. C'est la panne la plus courante des vieux appareils.",
+        "On le remplace par un neuf de même capacité et de tension maximale au moins égale. L'ondulation retombe vers 0,2 V et le ronflement disparaît.",
+      ]),
+      notion("Cas 2 : le voyant qui faiblit", [
+        "**Observer** : sur pile neuve, le voyant baisse à chaque note grave, quand l'amplificateur demande beaucoup de courant.",
+        "**Mesure 1** : aux bornes de la pile, la tension ne bouge presque pas. La pile est bonne.",
+        "**Mesure 2** : sur la carte de la radio, la tension plonge de **1 V** à chaque note grave. Quelque chose, entre la pile et la carte, fait chuter la tension.",
+      ]),
+      exemple("Trouver l'intrus", "La tension chute de 1 V quand l'amplificateur tire 200 mA.", [
+        "Une chute de tension proportionnelle au courant : c'est une résistance en série.",
+        "R = U / I = 1 / 0,2 = **5 Ω**.",
+        "Entre la pile et la carte, il n'y a que le connecteur de pile et l'interrupteur. Le connecteur est oxydé : c'est un faux contact.",
+      ]),
+      calcul("Sur une autre radio, la tension chute de 0,6 V quand le courant passe de 0 à 150 mA. Quelle résistance parasite se cache en série ?", 4, "Ω",
+        "R = U / I.",
+        ["0,6 / 0,15 = **4 Ω**."]),
+      qcm("Où mesures-tu la tension d'alimentation pour trouver une chute en ligne ?", [
+        "Aux bornes de la pile seulement",
+        "Aux bornes de la pile, puis sur la carte : la différence désigne ce qui est entre les deux",
+        "Sur le haut-parleur",
+        "Sur l'antenne",
+      ], 1, "Deux mesures encadrent la zone en panne : pile bonne, carte mauvaise, donc le défaut est sur le trajet."),
+      radio("Deux réparations", [
+        "Un condensateur réservoir neuf pour la première radio, un connecteur de pile nettoyé pour la seconde. Deux pannes, deux mesures chiffrées.",
+      ]),
+      fin("Quand l'alimentation est bonne, on suit le signal.",
+        "Ronflement sur secteur : mesurer l'**ondulation**. C = I × t / ondulation donne la capacité réelle du réservoir.",
+        "Tension qui s'effondre sous charge : chercher une **résistance en série** (contact oxydé). R = chute / courant.",
+        "Mesurer **au plus près** du circuit, pas seulement à la source.",
+      ),
+    ],
+  },
+  {
+    ref: "10F",
+    section: 10,
+    title: "Cas d'atelier : les pannes de signal",
+    minutes: 10,
+    goal: "Localiser et chiffrer trois pannes sur le trajet du signal : un étage muet, un cadran décalé, un son étouffé.",
+    ecrans: [
+      rappel([
+        "Un **pont diviseur** à vide : sortie = entrée × R du bas / (R du haut + R du bas) (leçon 2I).",
+        "Accord : **C = 1 / ((6,28 × f0)² × L)** (leçon 9D). Détecteur : τ = R × C entre la période de la porteuse et celle du son (leçon 6K).",
+      ]),
+      radio("Trois radios de plus", [
+        "L'alimentation est bonne sur les trois. Il faut suivre le signal.",
+      ]),
+      notion("Cas 3 : le préampli muet", [
+        "**Observer** : voyant allumé, 9 V présents, aucun son. Le signal entre dans le préampli et n'en ressort pas.",
+        "Le préampli a besoin d'une tension de repos, fixée par un pont diviseur : 6,8 kΩ en haut, 3,3 kΩ en bas, sur le 9 V.",
+        "**Mesure** : au point milieu du pont, le multimètre lit **9 V**.",
+      ]),
+      exemple("Faire parler la mesure", "Le point milieu du pont devrait être à quelle tension ? Et que signifie 9 V ?", [
+        "Valeur normale : 9 × 3,3 / (6,8 + 3,3) ≈ **2,9 V**.",
+        "9 V au point milieu : aucune tension n'est perdue dans la résistance du haut. Donc **aucun courant** ne traverse le pont.",
+        "Le chemin vers la masse est interrompu : la résistance du bas est coupée, ou mal soudée.",
+        "Contrôle, radio éteinte : l'ohmmètre sur la 3,3 kΩ affiche « circuit ouvert ». On la remplace.",
+      ]),
+      calcul("Un autre pont : 10 kΩ en haut, 4,7 kΩ en bas, sur 9 V. Quelle tension normale au point milieu ?", 9 * 4.7 / 14.7, "V",
+        "9 × R du bas / (R du haut + R du bas).",
+        ["4,7 / 14,7 ≈ 0,32.", "9 × 0,32 ≈ **2,9 V**."], { tol: 0.03 }),
+      qcm("Sur ce même pont, tu mesures 0 V au point milieu. Quelle panne est la plus probable ?", [
+        "La résistance du bas est coupée",
+        "La résistance du haut est coupée, ou le point milieu est en court-circuit avec la masse",
+        "Le pont est en bon état",
+        "La pile est trop forte",
+      ], 1, "0 V : la tension n'arrive plus par le haut, ou elle est écrasée vers la masse. C'est le cas inverse du précédent."),
+      notion("Cas 4 : le cadran décalé", [
+        "**Observer** : le bouton pointe sur 1 000 kHz, mais on entend la station de 1 100 kHz. Toutes les stations sont décalées dans le même sens.",
+        "**Hypothèse** : il manque de la capacité dans le circuit d'accord.",
+        "La fréquence réellement reçue permet de calculer la capacité réellement présente.",
+      ]),
+      calcul("La radio reçoit 1 100 kHz avec sa self de 240 µH. Quelle capacité, en picofarads, a vraiment le circuit d'accord ?", 1e12 / ((TAU * 1.1e6) ** 2 * 240e-6), "pF",
+        "C = 1 / ((6,28 × f0)² × L).",
+        ["6,28 × 1 100 000 ≈ 6 910 000 ; au carré ≈ 47 700 000 000 000.", "Fois 0,000 24 ≈ 11 500 000 000.", "C ≈ **87 pF**, au lieu des 106 pF prévus : il en manque 19."], { tol: 0.03 }),
+      notion("La réparation", [
+        "On ajoute en parallèle sur le condensateur variable un petit condensateur **ajustable** de quelques dizaines de picofarads.",
+        "On le règle, couvercle fermé, jusqu'à ce que Radio Labo tombe exactement sur le repère 1 000 kHz.",
+      ]),
+      notion("Cas 5 : le son étouffé", [
+        "**Observer** : la station est bien reçue, mais les aigus ont disparu. Les voix semblent parler derrière une porte.",
+        "Station bien reçue : l'accord est bon. Le son est abîmé après : on regarde le détecteur.",
+        "**Mesure** : quelqu'un a remplacé le condensateur du détecteur par un 100 nF. Avec 22 kΩ, τ = 2,2 ms.",
+      ]),
+      qcm("τ = 2,2 ms, alors que le son le plus aigu a une période de 0,22 ms. Que se passe-t-il ?", [
+        "Le détecteur suit encore la porteuse",
+        "Le détecteur est trop lent : il ne suit plus les variations rapides de l'enveloppe",
+        "Le détecteur ne laisse plus passer le continu",
+        "Rien de gênant",
+      ], 1, "La constante de temps doit rester bien plus courte que la période du son le plus aigu. Ici elle est dix fois trop longue."),
       radio("Niveau 1 terminé : ta radio est prête", [
-        "Tu sais désormais **pourquoi** chaque composant de ta radio a sa valeur, et comment trouver celui qui flanche.",
-        "Bats le boss de la section, puis assemble la radio complète pour la certification. Le niveau 2 t'attend avec les transistors.",
+        "Tu sais maintenant **pourquoi** chaque pièce de ta radio a sa valeur, et comment trouver celle qui flanche.",
+        "Bats le boss de la section, puis assemble la radio complète pour la certification. Le niveau 2 t'attend : il ouvre l'amplificateur.",
       ], { schema: "radio-plan" }),
-      bilan(
-        "Méthode : **observer, alimentation d'abord, suivre le signal, une hypothèse à la fois**.",
-        "Une tension anormale **localise** la panne : 9 V au point milieu = aucun courant dans le pont.",
-        "Une mesure **chiffre** le défaut : ondulation → capacité réelle ; fréquence reçue → capacité d'accord réelle.",
-        "Mesure **au plus près** du circuit : contacts et connecteurs font aussi partie du montage.",
+      fin("Le niveau 2 ouvre la boîte de l'amplificateur et présente la pièce qui lui donne sa force.",
+        "Une tension anormale **localise** la panne : 9 V au milieu d'un pont = plus de courant vers la masse.",
+        "Une mesure **chiffre** le défaut : la fréquence reçue donne la capacité réelle du circuit d'accord.",
+        "Un symptôme désigne un étage : station bien reçue mais son étouffé = détecteur trop lent.",
       ),
     ],
   },

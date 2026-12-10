@@ -188,6 +188,9 @@ export const LEXIQUE: Terme[] = [
   t("9D", "prise", "Fil soudé à quelques spires d'une bobine, pour s'y brancher sans trop la charger."),
   t("9E", "haute impédance", "Se dit d'un écouteur ou d'une entrée qui prélève très peu de courant.", re("hautes? impédances?")),
   t("9F", "blindage", "Boîte métallique reliée à la masse, qui protège un circuit de ce qui l'entoure.", re("blind[\\p{L}]*")),
+  t("10B", "sonde ×10", "Câble à pointe qui divise le signal par 10 et dérange dix fois moins le circuit mesuré.", re("sondes?")),
+  t("10C", "compensation", "Réglage d'une sonde ×10 : R × C de la pointe = R × C de l'entrée.", re("compens[\\p{L}]*")),
+  t("10D", "dépannage", "Recherche méthodique d'une panne : observer, alimentation d'abord, suivre le signal, une hypothèse à la fois."),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["transistor", "polarisation",
     "conductance", "siemens", "logarithmique", "tampon", "Norton"] as const)
