@@ -191,8 +191,12 @@ export const AUTO_BADGES: AutoBadge[] = [
   // Versus.
   { id: "vs-1", cat: "versus", name: "Premier duel", description: "Gagner un match de versus", prog: (p) => n(p.versus?.gagnes ?? 0, 1) },
   { id: "vs-10", cat: "versus", name: "Duelliste", description: "Gagner 10 matchs de versus", prog: (p) => n(p.versus?.gagnes ?? 0, 10) },
-  { id: "vs-expert", cat: "versus", name: "Plus rapide que Marc", description: "Battre l'expert en versus", prog: (p) => n(p.versus?.parBot.expert?.gagnes ?? 0, 1) },
-  { id: "vs-tous", cat: "versus", name: "Tout l'atelier y est passé", description: "Battre chacun des trois adversaires", prog: (p) => n(["apprenti", "technicien", "expert"].filter((b) => (p.versus?.parBot[b]?.gagnes ?? 0) > 0).length, 3) },
+  // Le rang classé (v4.39) ; les ids des anciens badges contre Marc et contre les trois bots sont gardés.
+  { id: "vs-expert", cat: "versus", name: "Médaille d'or", description: "Atteindre le palier Or en versus", prog: (p) => n(p.versus?.rang?.best ?? 0, 900) },
+  { id: "vs-tous", cat: "versus", name: "Diamant brut", description: "Atteindre le palier Diamant en versus", prog: (p) => n(p.versus?.rang?.best ?? 0, 1500) },
+  { id: "vs-argent", cat: "versus", name: "Sorti du cuivre", description: "Atteindre le palier Argent en versus", prog: (p) => n(p.versus?.rang?.best ?? 0, 600) },
+  { id: "vs-legende", cat: "versus", name: "Légende de l'atelier", description: "Atteindre le rang Légende en versus", prog: (p) => n(p.versus?.rang?.best ?? 0, 1800) },
+  { id: "vs-serie", cat: "versus", name: "Sur une lancée", description: "Gagner 5 matchs de versus d'affilée", prog: (p) => n(p.versus?.rang?.serie ?? 0, 5) },
   { id: "cr-1000", cat: "versus", name: "Bourse pleine", description: "Avoir 1 000 crédits en poche", prog: (p) => n(p.credits?.solde ?? 0, 1000) },
   { id: "bq-1", cat: "versus", name: "Premier achat", description: "Acheter un article en boutique", prog: (p) => n(p.avatar?.owned.length ?? 0, 1) },
   { id: "bq-look", cat: "versus", name: "Tenue complète", description: "Porter une coupe, un vêtement, un couvre-chef et des lunettes achetés", prog: (p) => n(["coupe", "haut", "tete", "yeux"].filter((s) => { const id = (p.avatar?.look as Record<string, string> | undefined)?.[s]; return !!id && !!p.avatar?.owned.includes(id); }).length, 4) },

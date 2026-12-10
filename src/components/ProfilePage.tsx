@@ -1,5 +1,7 @@
 "use client";
 
+import { RangCarte } from "./versus/Rang";
+import { rangState } from "@/lib/rang";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -133,6 +135,9 @@ function ProfileView() {
                   <div><dt>Badges</dt><dd>{progress.badges.length}/{allBadges(progress).length}</dd></div>
                   <div><dt>Certifications</dt><dd>{Object.keys(progress.certificates).length}/{LEVELS.length}</dd></div>
                 </dl>
+                <Link href="/versus" className="prang" title="Lancer un match de versus">
+                  <RangCarte points={rangState(progress).points} best={rangState(progress).best} serie={rangState(progress).serie} />
+                </Link>
               </div>
             </>
           )}

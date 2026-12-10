@@ -1,5 +1,7 @@
 "use client";
 
+import { RangEmblem } from "./versus/Rang";
+import { monRang } from "@/lib/rang";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
@@ -59,15 +61,6 @@ function IcoCarnet() {
       <path className="ic-cross" d="M42 26l14 14M56 26 42 40" />
       <path className="ic-check" d="M42 60l6 7 12-14" />
       <path className="ic-line" d="M66 33h14M68 61h12" />
-    </svg>
-  );
-}
-function IcoVersus() {
-  return (
-    <svg viewBox="0 0 120 90" aria-hidden="true">
-      <circle className="ic-sheet" cx="28" cy="46" r="20" />
-      <circle className="ic-sheet" cx="92" cy="46" r="20" />
-      <path className="ic-star" d="M66 6 48 46h14l-8 38 26-46H66z" />
     </svg>
   );
 }
@@ -388,6 +381,7 @@ export function Accueil() {
   const rev = revisionFaite(progress);
   const err = nbOuvertes(progress);
   const vs = progress.versus;
+  const rg = monRang(progress);
   const cartes = nbCartes(progress);
   const cours = COURS[level];
   const lus = courseOf(progress, level).read.length;
@@ -408,7 +402,7 @@ export function Accueil() {
     { href: "/challenges", kicker: "Cahiers des charges", title: "Challenges", stat: <>{ch.stars}<em>/{ch.total} ★</em></>, line: "Un vrai client, un schéma, puis le câblage en bac libre.", icon: <IcoChallenge /> },
   ];
   const versus: TileProps[] = [
-    { href: "/versus", kicker: "Lucas, Inès, Marc", title: "Contre un bot", stat: <>{vs?.gagnes ?? 0}<em>/{vs?.joues ?? 0} gagnés</em></>, line: "Le premier qui finit gagne des crédits.", icon: <IcoVersus /> },
+    { href: "/versus", kicker: `Rang ${rg.nom}`, title: "Contre un bot", stat: <>{rg.points.toLocaleString("fr-FR")}<em> pts · {vs?.gagnes ?? 0}/{vs?.joues ?? 0} gagnés</em></>, line: "Un adversaire à ton rang, trouvé en quelques secondes.", icon: <RangEmblem rang={rg} size={44} /> },
     { href: "#joueur", kicker: "À venir", title: "Contre un joueur", stat: <em>en préparation</em>, line: "Affronte un autre électricien en direct.", icon: <IcoJoueur />, soon: true },
   ];
   const quotidien: TileProps[] = [
@@ -429,7 +423,7 @@ export function Accueil() {
         <section className="acc-hero">
           <span className="acc-logo"><OhmLogo size={64} /></span>
           <div>
-            <p className="kicker">{loaded ? `${t.name} · niveau ${level}${days ? ` · série de ${days} jour${days > 1 ? "s" : ""}` : ""}` : "\u00a0"}</p>
+            <p className="kicker">{loaded ? `${t.name} · niveau ${level} · rang ${rg.nom}${days ? ` · série de ${days} jour${days > 1 ? "s" : ""}` : ""}` : "\u00a0"}</p>
             <TitreLigne>{name ? `Bonjour ${name}, on branche quoi ?` : "Bienvenue dans Ohmnia"}</TitreLigne>
           </div>
         </section>

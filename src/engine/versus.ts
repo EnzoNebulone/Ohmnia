@@ -3,8 +3,12 @@
  * Chaque sujet est un cahier des charges du même format que les challenges (correction par le comportement),
  * construit avec les seuls composants que le joueur a dans sa collection, et livré avec un corrigé :
  * c'est ce corrigé que le bot câble, pièce par pièce. Un sujet n'est retenu que si son corrigé passe la correction.
+ * v4.39 : la difficulté d (0 à 1, liée au rang classé) règle la taille du sujet, l'exigence du cahier des charges,
+ * les familles tirées, et la vitesse du bot. Le bot n'est plus choisi : il est généré (nom, tenue, poste, rang).
  */
-import type { Look, Setup } from "@/content/boutique";
+import { itemsOf, SLOTS_PERSO, SLOTS_POSTE, type Item, type Look, type Rarete, type Setup } from "@/content/boutique";
+import FORMES_JSON from "@/components/etabli/perso/formes.json";
+import { difficulte, rangOf } from "@/lib/rang";
 import { boardRig, gradeChallenge, type Challenge, type Env, type OutKey } from "./challenge";
 import { LEDS, type LedColor } from "./leds";
 import { Plaque } from "./plaque";
@@ -65,8 +69,9 @@ export interface Sujet {
   bonus: number;
 }
 
-export type Famille = "feux" | "guirlande" | "alarme";
-export const FAMILLES: Record<Famille, string> = { feux: "Signalisation", guirlande: "Guirlande économe", alarme: "Alarme de chaleur" };
+export type Famille = "feux" | "guirlande" | "pupitre" | "alarme";
+export const FAMILLES: Record<Famille, string> = { feux: "Signalisation", guirlande: "Guirlande économe", pupitre: "Pupitre de régie", alarme: "Alarme de chaleur" };
+type Gen = Omit<Sujet, "seed" | "tray" | "bonus">;
 
 const PILES: Env[] = [{ hot: false, dark: false, volts: 9.6 }, { hot: false, dark: false, volts: 7.5 }];
 const NEUVE: Env[] = [{ hot: false, dark: false }];
@@ -109,25 +114,30 @@ function budget(board: Board, envs: Env[], margin: number) {
   return Math.ceil((max * margin) / 5) * 5;
 }
 
-function feux(r: Rand, u: Set<string>): Omit<Sujet, "seed" | "tray" | "bonus"> | null {
-  const k = 3 + Math.floor(r() * 3);
+/** Plages de courant : larges quand la pile varie (il faut tenir les deux), étroites à pile neuve. */
+const RANGES_PILES: [number, number][] = [[6, 14], [8, 16], [10, 20], [5, 12], [7, 15]];
+const RANGES_SERRES: [number, number][] = [[8, 12], [10, 14], [12, 16], [6, 10], [9, 13], [14, 18]];
+const sizeOf = (b: Board) => ({ parts: b.parts.filter((x) => x.kind !== "wire").length, wires: b.parts.filter((x) => x.kind === "wire").length });
+
+function feux(r: Rand, u: Set<string>, d: number): Gen | null {
+  const k = Math.min(8, 3 + Math.floor(d * 4 + r() * 2));
   const colors = Array.from({ length: k }, () => pick(r, ["rouge", "jaune", "vert", "blanc"] as LedColor[]));
-  const range = pick(r, [[6, 14], [8, 16], [10, 20], [5, 12]] as [number, number][]);
-  const piles = r() < 0.5;
+  const piles = r() < 0.3 + 0.5 * d;
+  const range = pick(r, piles || r() > d ? RANGES_PILES : RANGES_SERRES);
   const envs = piles ? PILES : NEUVE;
   const volts = envs.map((e) => e.volts ?? 9);
-  const fuse = u.has("fusible") && r() < 0.6;
-  const buzzer = u.has("buzzer") && r() < 0.5;
+  const fuse = u.has("fusible") && (d > 0.4 || r() < 0.5);
+  const buzzer = u.has("buzzer") && r() < 0.3 + 0.5 * d;
   const p = alim(new Plaque("b"), fuse);
   for (const [i, c] of colors.entries()) {
     const ohms = resistorFor([c], range, volts);
     if (!ohms) return null;
-    const col = 4 + i * 4;
+    const col = 3 + i * 4;
     p.r(ohms, "B+", `L${col}`).led(c, `L${col}`, `L${col + 1}`).wire(`L${col + 1}`, "B-", "#222");
   }
-  if (buzzer) p.add({ kind: "resistor", role: "buzzer" }, "B+", "L30").wire("L30", "B-", "#222");
+  if (buzzer) p.add({ kind: "resistor", role: "buzzer" }, "B+", "L37").wire("L37", "B-", "#222");
   const solution = p.board();
-  const maxMA = budget(solution, envs, 1.25);
+  const maxMA = budget(solution, envs, 1.25 - 0.15 * d);
   const client = pick(r, CLIENTS);
   const list = [...new Set(colors)].map((c) => plural(colors.filter((x) => x === c).length, c)).join(", ");
   const challenge: Challenge = {
@@ -144,32 +154,40 @@ function feux(r: Rand, u: Set<string>): Omit<Sujet, "seed" | "tray" | "bonus"> |
     outputs: outputsOf(colors, buzzer),
     envs, want: () => Object.fromEntries(outputsOf(colors, buzzer).map((o) => [o.key, true])),
     led: range, maxMA, fuse, independent: [...new Set(colors)].map((c) => `led:${c}` as OutKey), needs: fuse ? { fusible: 1 } : undefined,
-    size: { parts: solution.parts.filter((x) => x.kind !== "wire").length, wires: solution.parts.filter((x) => x.kind === "wire").length },
+    size: sizeOf(solution),
     tips: ["Une branche par LED : une résistance depuis le rail +, la LED, puis le rail −.", "Calcule R = (U − seuil) / I, et vérifie la plage avec chaque pile."],
     xpPerStar: 0,
   };
   return { famille: "feux", challenge, solution };
 }
 
-function guirlande(r: Rand, u: Set<string>): Omit<Sujet, "seed" | "tray" | "bonus"> | null {
+function guirlande(r: Rand, u: Set<string>, d: number): Gen | null {
   const pal = (["rouge", "jaune", "vert"] as LedColor[]).sort(() => r() - 0.5).slice(0, 2 + Math.floor(r() * 2));
+  // Plus haut dans le classement : des LED par trois, et parfois deux bandeaux de la même couleur.
+  const n = d > 0.5 && r() < 0.35 + 0.4 * d ? 3 : 2;
+  const twice = d > 0.6 && r() < d ? pal[0] : null;
   const range: [number, number] = [5, 20];
-  const fuse = u.has("fusible") && r() < 0.5;
+  const fuse = u.has("fusible") && (d > 0.5 || r() < 0.5);
   const p = alim(new Plaque("b"), fuse);
   const colors: LedColor[] = [];
-  for (const [i, c] of pal.entries()) {
-    const ohms = resistorFor([c, c], range, [9.6, 7.5]);
+  let col = 3;
+  for (const c of twice ? [...pal, twice] : pal) {
+    // Trois LED en série ne tiennent pas toujours la pile usée : on retombe alors sur deux.
+    let m = n, ohms = resistorFor(Array.from({ length: m }, () => c), range, [9.6, 7.5]);
+    if (!ohms && m === 3) { m = 2; ohms = resistorFor([c, c], range, [9.6, 7.5]); }
     if (!ohms) return null;
-    const col = 4 + i * 5;
-    p.r(ohms, "B+", `L${col}`).led(c, `L${col}`, `L${col + 1}`).led(c, `L${col + 1}`, `L${col + 2}`).wire(`L${col + 2}`, "B-", "#222");
-    colors.push(c, c);
+    p.r(ohms, "B+", `L${col}`);
+    for (let k = 0; k < m; k++) p.led(c, `L${col + k}`, `L${col + k + 1}`);
+    p.wire(`L${col + m}`, "B-", "#222");
+    colors.push(...Array.from({ length: m }, () => c));
+    col += m + 2;
   }
   const star = resistorFor(["blanc"], range, [9.6, 7.5]);
-  if (!star) return null;
-  p.r(star, "B+", "L22").led("blanc", "L22", "L23").wire("L23", "B-", "#222");
+  if (!star || col + 1 > 39) return null;
+  p.r(star, "B+", `L${col}`).led("blanc", `L${col}`, `L${col + 1}`).wire(`L${col + 1}`, "B-", "#222");
   colors.push("blanc");
   const solution = p.board();
-  const maxMA = budget(solution, PILES, 1.12);
+  const maxMA = budget(solution, PILES, 1.12 - 0.06 * d);
   const client = pick(r, CLIENTS);
   const list = [...new Set(colors)].map((c) => plural(colors.filter((x) => x === c).length, c)).join(", ");
   const challenge: Challenge = {
@@ -185,16 +203,83 @@ function guirlande(r: Rand, u: Set<string>): Omit<Sujet, "seed" | "tray" | "bonu
     outputs: outputsOf(colors, false),
     envs: PILES, want: () => Object.fromEntries(outputsOf(colors, false).map((o) => [o.key, true])),
     led: range, maxMA, fuse, needs: fuse ? { fusible: 1 } : undefined,
-    size: { parts: solution.parts.filter((x) => x.kind !== "wire").length, wires: solution.parts.filter((x) => x.kind === "wire").length },
-    tips: ["Deux LED de même couleur en série partagent un seul courant.", "Calcule R avec la somme des seuils, et vérifie les deux piles."],
+    size: sizeOf(solution),
+    tips: ["Des LED de même couleur en série partagent un seul courant.", "Calcule R avec la somme des seuils, et vérifie les deux piles."],
     xpPerStar: 0,
   };
   return { famille: "guirlande", challenge, solution };
 }
 
+/**
+ * Le pupitre de régie (rangs moyens et hauts) : des voyants indépendants, chacun sur sa branche, et des bandeaux
+ * de LED en série, sur la même pile, avec un budget serré. Les couleurs des voyants et des bandeaux sont distinctes.
+ */
+function pupitre(r: Rand, u: Set<string>, d: number): Gen | null {
+  const all = (["rouge", "jaune", "vert", "blanc"] as LedColor[]).sort(() => r() - 0.5);
+  const nv = 1 + Math.floor(r() * 2);
+  const voyants = all.slice(0, nv);
+  const bandeaux = all.slice(nv, nv + 1 + Math.floor(r() * 2)).filter((c) => c !== "blanc");
+  if (!bandeaux.length) return null;
+  const piles = r() < 0.4 + 0.5 * d;
+  const envs = piles ? PILES : NEUVE;
+  const volts = envs.map((e) => e.volts ?? 9);
+  const range = pick(r, piles ? RANGES_PILES : RANGES_SERRES);
+  const band: [number, number] = [5, 20];
+  const fuse = u.has("fusible");
+  const buzzer = u.has("buzzer") && r() < 0.5;
+  const p = alim(new Plaque("b"), fuse);
+  const colors: LedColor[] = [];
+  let col = 3;
+  for (const c of voyants) {
+    const count = 1 + Math.floor(r() * (1 + d * 2));
+    const ohms = resistorFor([c], range, volts);
+    if (!ohms) return null;
+    for (let k = 0; k < count; k++) {
+      p.r(ohms, "B+", `L${col}`).led(c, `L${col}`, `L${col + 1}`).wire(`L${col + 1}`, "B-", "#222");
+      colors.push(c);
+      col += 3;
+    }
+  }
+  for (const c of bandeaux) {
+    const chain: LedColor[] = [c, c];
+    const ohms = resistorFor(chain, band, volts);
+    if (!ohms) return null;
+    p.r(ohms, "B+", `L${col}`).led(c, `L${col}`, `L${col + 1}`).led(c, `L${col + 1}`, `L${col + 2}`).wire(`L${col + 2}`, "B-", "#222");
+    colors.push(c, c);
+    col += 4;
+  }
+  if (buzzer) { p.add({ kind: "resistor", role: "buzzer" }, "B+", `L${col}`).wire(`L${col}`, "B-", "#222"); col += 2; }
+  if (col > 40) return null;
+  const solution = p.board();
+  const maxMA = budget(solution, envs, 1.14 - 0.06 * d);
+  const client = pick(r, CLIENTS);
+  const count = (cs: LedColor[]) => cs.map((c) => plural(colors.filter((x) => x === c).length, c)).join(", ");
+  const challenge: Challenge = {
+    id: "vs", level: 1, title: "Le pupitre de régie", client,
+    pitch: "Des voyants qui ne dépendent de personne, des bandeaux qui économisent.",
+    story: `${client} veut un pupitre sur pile : des voyants (${count(voyants)}), chacun indépendant, et des bandeaux lumineux (${count(bandeaux)}) montés en série pour tenir le budget${buzzer ? ", plus un buzzer d'appel" : ""}.`,
+    specs: [
+      `Voyants : ${count(voyants)}. Chacun a sa propre branche : en retirer un n'éteint pas les autres.`,
+      `Voyants : entre ${range[0]} et ${range[1]} mA chacun${piles ? `, avec la pile neuve (${fV(9.6)}) comme avec la pile usée (${fV(7.5)})` : ""}.`,
+      `Bandeaux : ${count(bandeaux)}, par deux en série, entre 5 et 20 mA.`,
+      ...(buzzer ? ["Le buzzer sonne."] : []),
+      ...(fuse ? ["Tout le courant de la pile passe par un fusible."] : []),
+      `La pile ne fournit jamais plus de ${maxMA} mA.`,
+    ],
+    outputs: outputsOf(colors, buzzer),
+    envs, want: () => Object.fromEntries(outputsOf(colors, buzzer).map((o) => [o.key, true])),
+    led: band, ledBy: Object.fromEntries(voyants.map((c) => [c, range])), maxMA, fuse,
+    independent: voyants.map((c) => `led:${c}` as OutKey), needs: fuse ? { fusible: 1 } : undefined,
+    size: sizeOf(solution),
+    tips: ["Voyants : une résistance et une LED par branche.", "Bandeaux : deux LED en série sur une seule résistance, calculée avec la somme des seuils."],
+    xpPerStar: 0,
+  };
+  return { famille: "pupitre", challenge, solution };
+}
+
 /** L'alarme de chaleur : thermistance, relais et diodes, sans transistor (le modèle du challenge du local radio). */
-function alarme(r: Rand): Omit<Sujet, "seed" | "tray" | "bonus"> | null {
-  const reds = 2 + Math.floor(r() * 2);
+function alarme(r: Rand, d: number): Gen | null {
+  const reds = Math.min(4, 2 + Math.floor(r() * 2 + d * 1.5));
   const p = alim(new Plaque("b"), true).relay(20, 9)
     .add({ kind: "resistor", role: "ctn", ohms: 100 }, "B+", "H20").wire("L20", "B-", "#222")
     .add({ kind: "diode" }, "L20", "H20")
@@ -206,7 +291,7 @@ function alarme(r: Rand): Omit<Sujet, "seed" | "tray" | "bonus"> | null {
   for (let i = 0; i < reds; i++) { const c = 8 + i * 3; p.r(560, "B+", `L${c}`).led("rouge", `L${c}`, i < 2 ? "L26" : "L27"); }
   p.add({ kind: "resistor", role: "buzzer" }, "B+", "L27");
   const solution = p.board();
-  const maxMA = budget(solution, FROID_CHAUD, 1.25);
+  const maxMA = budget(solution, FROID_CHAUD, 1.25 - 0.12 * d);
   const client = pick(r, CLIENTS);
   const challenge: Challenge = {
     id: "vs", level: 1, title: "L'alarme de chaleur", client,
@@ -224,51 +309,143 @@ function alarme(r: Rand): Omit<Sujet, "seed" | "tray" | "bonus"> | null {
     envs: FROID_CHAUD,
     want: (e) => ({ "led:jaune": true, "led:vert": !e.hot, "led:rouge": e.hot, buzzer: e.hot }),
     led: [5, 20], maxMA, fuse: true, flyback: true, needs: { relais: 1, ctn: 1 },
-    size: { parts: solution.parts.filter((x) => x.kind !== "wire").length, wires: solution.parts.filter((x) => x.kind === "wire").length },
+    size: sizeOf(solution),
     tips: ["Une CTN de 100 Ω en série avec la bobine : le relais ne colle qu'à chaud.", "Le contact du relais donne la masse au gyrophare et au buzzer ; une diode tire le vert vers ce retour."],
     xpPerStar: 0,
   };
   return { famille: "alarme", challenge, solution };
 }
 
-/** Les familles jouables avec les cartes du joueur. */
-export function famillesOf(u: Set<string>): Famille[] {
-  if (!canPlay(u)) return [];
-  const out: Famille[] = ["feux", "guirlande"];
-  if (["ctn", "relais", "diode", "buzzer", "fusible"].every((k) => u.has(k))) out.push("alarme");
-  return out;
+/** Les familles jouables avec les cartes du joueur, et leur poids selon la difficulté. */
+export function famillesOf(u: Set<string>, d = 0): Famille[] {
+  return Object.keys(poidsOf(u, d)) as Famille[];
+}
+function poidsOf(u: Set<string>, d: number): Partial<Record<Famille, number>> {
+  if (!canPlay(u)) return {};
+  const w: Partial<Record<Famille, number>> = { feux: 1.1 - 0.7 * Math.min(1, d), guirlande: 0.6 };
+  if (d >= 0.3) w.pupitre = 0.3 + Math.min(1, d);
+  if (["ctn", "relais", "diode", "buzzer", "fusible"].every((k) => u.has(k))) w.alarme = 0.2 + Math.min(1, d);
+  return w;
+}
+const BONUS: Record<Famille, number> = { feux: 1, guirlande: 1.2, pupitre: 1.4, alarme: 1.6 };
+
+/** La signature d'un sujet : deux sujets de même signature demandent exactement le même montage. */
+export function signature(s: Pick<Sujet, "famille" | "challenge">): string {
+  const txt = `${s.famille}|${s.challenge.specs.join("|")}`;
+  let h = 5381;
+  for (let i = 0; i < txt.length; i++) h = (Math.imul(h, 33) ^ txt.charCodeAt(i)) >>> 0;
+  return `${s.famille[0]}${h.toString(36)}`;
 }
 
-/** Tire un sujet. Seul un sujet dont le corrigé passe toute la correction est retenu. */
-export function genererSujet(unlocked: Set<string>, seed: number, famille?: Famille): Sujet | null {
-  const fams = famillesOf(unlocked);
+export interface SujetOpts {
+  famille?: Famille;
+  /** La difficulté, de 0 (Cuivre) à 1 (Légende). */
+  diff?: number;
+  /** Signatures à éviter (sujets déjà joués). */
+  avoid?: Iterable<string>;
+}
+
+/** Tire un sujet. Seul un sujet dont le corrigé passe toute la correction est retenu, et jamais un sujet déjà vu si on peut l'éviter. */
+export function genererSujet(unlocked: Set<string>, seed: number, opts: SujetOpts | Famille = {}): Sujet | null {
+  const o: SujetOpts = typeof opts === "string" ? { famille: opts } : opts;
+  const d = Math.min(1, Math.max(0, o.diff ?? 0));
+  const poids = poidsOf(unlocked, d);
+  const fams = Object.keys(poids) as Famille[];
   if (!fams.length) return null;
+  const avoid = new Set(o.avoid ?? []);
   const r = rngOf(seed);
-  for (let k = 0; k < 40; k++) {
-    const f = famille && fams.includes(famille) ? famille : pick(r, fams);
-    const s = f === "feux" ? feux(r, unlocked) : f === "guirlande" ? guirlande(r, unlocked) : alarme(r);
+  const total = fams.reduce((s, f) => s + poids[f]!, 0);
+  const tirer = (): Famille => {
+    if (o.famille && fams.includes(o.famille)) return o.famille;
+    let x = r() * total;
+    for (const f of fams) { x -= poids[f]!; if (x < 0) return f; }
+    return fams[0];
+  };
+  let repli: Sujet | null = null;
+  for (let k = 0; k < 80; k++) {
+    const f = tirer();
+    const s = f === "feux" ? feux(r, unlocked, d) : f === "guirlande" ? guirlande(r, unlocked, d) : f === "pupitre" ? pupitre(r, unlocked, d) : alarme(r, d);
     if (!s) continue;
     const checks = gradeChallenge(s.challenge, boardRig(s.solution));
     if (checks.some((c) => !c.ok)) continue;
-    return { ...s, seed, tray: trayOf(unlocked), bonus: f === "alarme" ? 1.6 : f === "guirlande" ? 1.2 : 1 };
+    const sujet = { ...s, seed, tray: trayOf(unlocked), bonus: Math.round(BONUS[f] * (1 + d) * 100) / 100 };
+    if (!avoid.has(signature(sujet))) return sujet;
+    repli ??= sujet;
   }
-  return null;
+  return repli;
 }
 
 // ——— Le bot ———
 
-export type BotId = "apprenti" | "technicien" | "expert";
 /** Les bots s'habillent dans le catalogue de la boutique. */
 export type { Look, Setup };
-export interface Bot { id: BotId; nom: string; titre: string; desc: string; /** Secondes par pièce, en moyenne. */ perPart: number; mistake: number; prime: number; look: Partial<Look>; setup: Setup; /** Son palmarès, exposé sur le mur derrière lui : niveaux certifiés, badges, étoiles. */ palmares: { certs: number; badges: number; etoiles: number } }
-/** L'apparence d'un personnage (à personnaliser plus tard). */
+export interface Bot {
+  id: string; nom: string;
+  /** Son rang affiché (« Or II »). */
+  titre: string;
+  /** Ses points de classement. */
+  points: number;
+  /** Secondes par pièce, en moyenne. */ perPart: number; mistake: number; prime: number; look: Partial<Look>; setup: Setup;
+  /** Son palmarès, exposé sur le mur derrière lui : niveaux certifiés, part des badges et des étoiles (0 à 1). */
+  palmares: { certs: number; badges: number; etoiles: number };
+}
 
-export const BOTS: Bot[] = [
-  { id: "apprenti", nom: "Lucas", titre: "Apprenti", desc: "Prend son temps et se trompe parfois de résistance.", perPart: 15, mistake: 0.14, prime: 60, look: { peau: "peau-3", cheveux: "cheveux-brun", coupe: "coupe-boucles", haut: "haut-sweat-vert", tete: "tete-aucun", yeux: "yeux-aucun", visage: "visage-aucun", cou: "cou-aucun", pantalon: "pantalon-cargo-kaki", ceinture: "ceinture-toile-jaune", chaussures: "chaussures-basket-blanche", expression: "expression-grand", marque: "marque-rousseur", dos: "dos-sac-noir", poitrine: "poitrine-stylos" }, setup: { plaque: "plaque-blanche", tapis: "tapis-vert", table: "table-clair" }, palmares: { certs: 1, badges: 14, etoiles: 160 } },
-  { id: "technicien", nom: "Inès", titre: "Technicienne", desc: "Méthodique, rarement prise en défaut.", perPart: 9.5, mistake: 0.07, prime: 120, look: { forme: { silhouette: -0.85, "taille-fine": -0.3, levres: 0.3, "yeux-taille": 0.2, taille: -0.4 }, peau: "peau-5", cheveux: "cheveux-noir", coupe: "coupe-chignon", haut: "haut-blouse", tete: "tete-aucun", yeux: "yeux-protection", visage: "visage-aucun", cou: "cou-aucun", pantalon: "pantalon-chino-beige", ceinture: "ceinture-marron", chaussures: "chaussures-securite", regard: "regard-vert", expression: "expression-concentre", mains: "mains-nitrile", poignet: "poignet-antistatique", poitrine: "poitrine-porte-badge", oreilles: "oreilles-clou-or" }, setup: { plaque: "plaque-noire", tapis: "tapis-gris", table: "table-metal" }, palmares: { certs: 2, badges: 38, etoiles: 470 } },
-  { id: "expert", nom: "Marc", titre: "Expert", desc: "Câble sans regarder. Il faut être rapide et juste.", perPart: 6, mistake: 0.03, prime: 220, look: { forme: { silhouette: 0.7, corpulence: 0.35, machoire: 0.5, "nez-taille": 0.4, taille: 0.5 }, peau: "peau-2", cheveux: "cheveux-gris", coupe: "coupe-courte", haut: "haut-tshirt-noir", tete: "tete-casquette-jaune", yeux: "yeux-aucun", visage: "visage-barbe", cou: "cou-aucun", pantalon: "pantalon-travail-noir", ceinture: "ceinture-porte-outils", chaussures: "chaussures-montante", expression: "expression-coin", mains: "mains-travail", poignet: "poignet-montre", poitrine: "poitrine-habilitation", oreilles: "oreilles-crayon" }, setup: { plaque: "plaque-jaune", tapis: "tapis-chantier", table: "table-laque" }, palmares: { certs: 4, badges: 70, etoiles: 980 } },
+const PRENOMS = [
+  "Lucas", "Inès", "Marc", "Léa", "Hugo", "Chloé", "Nadia", "Yanis", "Camille", "Théo", "Sarah", "Malik", "Jade", "Bastien", "Lina", "Romain",
+  "Zoé", "Karim", "Elsa", "Mathis", "Aïcha", "Victor", "Manon", "Samuel", "Nora", "Tom", "Leïla", "Julien", "Alice", "Rayan", "Clara", "Antoine",
+  "Maëlle", "Idriss", "Pauline", "Gabin", "Salomé", "Kenzo", "Louise", "Adrien", "Yasmine", "Noé", "Margaux", "Enzo", "Agathe", "Sofiane", "Lison", "Jules",
 ];
-export const botOf = (id: string) => BOTS.find((b) => b.id === id) ?? BOTS[0];
+const SURNOMS = ["Volt", "Ampère", "Diode", "Ohm", "Watt", "Farad", "Henry", "Tesla", "Joule", "Hertz", "Shunt", "Zener", "Relais", "Bornier", "Fusible", "Coulomb"];
+const FORME_IDS: string[] = [...(FORMES_JSON as { formes: { id: string }[] }).formes.map((f) => f.id), "taille"];
+
+/** Le poids d'un article selon sa rareté : plus le bot est haut classé, plus il porte du rare. */
+function poidsRarete(x: Rarete, d: number) {
+  return x === "commun" ? 1 : x === "rare" ? 0.25 + 0.6 * d : x === "epique" ? 0.06 + 0.5 * d : 0.01 + 0.35 * d * d;
+}
+function tirerArticle(r: Rand, xs: Item[], d: number): Item {
+  const w = xs.map((x) => poidsRarete(x.rarete, d));
+  let t = r() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < xs.length; i++) { t -= w[i]; if (t < 0) return xs[i]; }
+  return xs[xs.length - 1];
+}
+/** Les accessoires restent souvent vides, et l'effet est réservé aux hauts rangs. */
+const VIDE: Partial<Record<string, number>> = { tete: 0.55, yeux: 0.55, oreilles: 0.6, cou: 0.65, poitrine: 0.55, poignet: 0.5, dos: 0.65, mains: 0.6, marque: 0.6, visage: 0.45, aura: 0.97 };
+
+/** Une tenue et une silhouette tirées au hasard dans le catalogue. */
+export function lookAuHasard(r: Rand, d: number): Partial<Look> {
+  const look: Partial<Look> = {};
+  for (const { slot } of SLOTS_PERSO) {
+    const xs = itemsOf(slot);
+    const vide = xs.find((x) => x.id.endsWith("-aucun"));
+    const pVide = slot === "aura" ? 1 - 0.35 * d * d : VIDE[slot] ?? 0;
+    look[slot] = (vide && r() < pVide ? vide : tirerArticle(r, xs.filter((x) => x !== vide), d)).id;
+  }
+  const forme: Record<string, number> = {};
+  for (const id of FORME_IDS) forme[id] = Math.round((r() * 2 - 1) * (id === "silhouette" ? 90 : 50)) / 100;
+  look.forme = forme;
+  return look;
+}
+
+/** Un adversaire généré : un nom, une tenue, un poste, un rang proche du tien, et la vitesse qui va avec. */
+export function genererBot(seed: number, points: number): Bot {
+  const r = rngOf(seed ^ 0x5bd1e995);
+  const pts = Math.max(0, Math.round(points + (r() - 0.45) * 90));
+  const d = difficulte(pts);
+  const dc = Math.min(1, d);
+  const rang = rangOf(pts);
+  const prenom = pick(r, PRENOMS);
+  const nom = r() < 0.35 + 0.4 * dc ? `${prenom} « ${pick(r, SURNOMS)} »` : prenom;
+  const jitter = 0.92 + r() * 0.16;
+  const perPart = Math.round((16 - 11 * dc - 4 * Math.max(0, d - 1)) * jitter * 10) / 10;
+  const mistake = Math.round((0.16 - 0.14 * dc) * 1000) / 1000;
+  const setup = Object.fromEntries(SLOTS_POSTE.map(({ slot }) => [slot, tirerArticle(r, itemsOf(slot), dc).id])) as unknown as Setup;
+  return {
+    id: `bot-${seed}`, nom, titre: rang.nom, points: pts, perPart, mistake,
+    prime: Math.round((50 + 200 * d) / 5) * 5,
+    look: lookAuHasard(r, dc), setup,
+    palmares: { certs: Math.round(dc * 4 + r()), badges: Math.min(1, 0.15 + 0.8 * dc * (0.9 + r() * 0.2)), etoiles: Math.min(1, 0.1 + 0.85 * dc * (0.9 + r() * 0.2)) },
+  };
+}
 
 /** Une étape du bot : à l'instant t (secondes), il pose ou retire une pièce, ou il fait autre chose. */
 export type Step =

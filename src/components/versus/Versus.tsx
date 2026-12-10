@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Portrait } from "../boutique/Portrait";
-import { ITEM } from "@/content/boutique";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { MontageView, type MontageVersus } from "../etabli/Etabli";
@@ -14,95 +13,119 @@ import { etoilesMax } from "@/lib/mur";
 import type { Montage } from "@/content/niveau-1/montages";
 import { boardChecks } from "@/content/challenges";
 import { simulate } from "@/engine/breadboard";
-import { BOTS, FAMILLES, botBoard, botOf, botPlan, canPlay, genererSujet, primeOf, VS_MIN, type Bot, type Step, type Sujet } from "@/engine/versus";
-import { crediter, fmtCr, noterMatch, solde } from "@/lib/credits";
+import { FAMILLES, botBoard, botPlan, canPlay, genererBot, genererSujet, primeOf, signature, VS_MIN, type Bot, type Step } from "@/engine/versus";
+import { crediter, fmtCr } from "@/lib/credits";
 import { addXpTo, dayKey } from "@/lib/progress";
 import { carteNom } from "@/lib/collection";
+import { monLook } from "@/lib/boutique";
+import { conclure, difficulte, engager, enjeuOf, rangOf, rangState, solderAbandon, type Bilan } from "@/lib/rang";
+import { RangEmblem } from "./Rang";
 
-type Phase = "ready" | "count" | "race" | "won" | "lost" | "review";
+type Phase = "search" | "found" | "count" | "race" | "won" | "lost" | "review";
 export const VS_XP_WIN = 40;
+const SANDBOX_CARTES = ["pile", "resistance", "led", "diode", "fusible", "buzzer", "ctn", "relais"];
 
 const fmtClock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const pts = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)} pts`;
 
-/** Le hall du versus : choisir son adversaire, voir sa bourse et son palmarès. */
-export function VersusLobby() {
-  const { progress, loaded } = useProgress();
-  const [match, setMatch] = useState<{ bot: Bot; seed: number } | null>(null);
+/**
+ * Le versus contre un bot : on arrive directement sur la recherche d'adversaire.
+ * Pas de choix de bot : il est généré à ton rang, avec sa tenue, son poste et sa vitesse.
+ */
+export function VersusArene() {
+  const { progress, loaded, update, toast } = useProgress();
+  const [match, setMatch] = useState<{ seed: number; points: number; serie: number; vus: string[] } | null>(null);
   const unlocked = useMemo(() => new Set(Object.keys(progress.composants ?? {})), [progress.composants]);
-  const ok = canPlay(unlocked) || !!progress.sandbox;
-  const v = progress.versus;
+  const jeu = useMemo(() => (progress.sandbox ? new Set([...unlocked, ...SANDBOX_CARTES]) : unlocked), [unlocked, progress.sandbox]);
+  const ok = canPlay(jeu);
+  const progRef = useRef(progress);
+  progRef.current = progress;
 
-  if (match) return <VersusMatch key={match.seed} bot={match.bot} seed={match.seed} unlocked={progress.sandbox ? new Set([...unlocked, "pile", "resistance", "led", "diode", "fusible", "buzzer", "ctn", "relais"]) : unlocked} onExit={() => setMatch(null)} onAgain={() => setMatch({ bot: match.bot, seed: Date.now() })} />;
+  const lancer = useCallback(() => {
+    const r = rangState(progRef.current);
+    setMatch({ seed: Date.now(), points: r.points, serie: r.serie, vus: r.vus ?? [] });
+  }, []);
 
-  return (
-    <section className="vs-lobby">
-      <header className="pick-head">
-        <p className="kicker">Mode versus · établi 3D</p>
-        <h1>Versus</h1>
-        <p className="muted">
-          Un sujet tiré au hasard est posé sur la table, avec seulement les composants de ta collection. En face, ton adversaire câble le même sujet sur son établi.
-          Le premier dont le montage passe toute la fiche de contrôle gagne la prime.
-        </p>
-      </header>
-      <dl className="dash-kpis">
-        <div><dt>Ta bourse</dt><dd className="vs-cr">{fmtCr(solde(progress))}</dd></div>
-        <div><dt>Matchs</dt><dd>{v?.joues ?? 0}</dd></div>
-        <div><dt>Victoires</dt><dd>{v?.gagnes ?? 0}</dd></div>
-        <div><dt>Composants en jeu</dt><dd>{unlocked.size}</dd></div>
-      </dl>
-      {loaded && !ok ? (
+  // À l'arrivée : un match laissé en plan (page fermée en pleine course) est soldé, puis la recherche démarre.
+  const started = useRef(false);
+  useEffect(() => {
+    if (!loaded || started.current) return;
+    started.current = true;
+    const ab = solderAbandon(progRef.current);
+    if (ab) { update((p) => solderAbandon(p)?.p ?? p); toast(`Match abandonné : ${pts(-ab.perte)}`); }
+    if (ok) lancer();
+  }, [loaded, ok, lancer, update, toast]);
+
+  if (loaded && !ok) {
+    return (
+      <main className="band"><div className="wrap">
         <div className="carnet-empty" style={{ marginTop: 18 }}>
           <b>Il te faut d&apos;abord des cartes.</b>
           <p className="muted">Le versus se joue avec tes composants : débloque au moins {VS_MIN.map(carteNom).join(" et ")} en les posant dans une mission ou sur l&apos;établi.</p>
-          <Link className="btn pri" href="/collection">Voir ma collection</Link>
+          <div className="seg"><Link className="btn pri" href="/collection">Voir ma collection</Link><Link className="btn" href="/">Accueil</Link></div>
         </div>
-      ) : (
-        <>
-          <h2 className="vs-h2">Choisis ton adversaire</h2>
-          <ul className="vs-bots">
-            {BOTS.map((b) => {
-              const r = v?.parBot[b.id];
-              return (
-                <li key={b.id}>
-                  <button className="vs-bot" onClick={() => setMatch({ bot: b, seed: Date.now() })}>
-                    <Portrait look={b.look} className="vs-face" />
-                    <span className="vs-bot-txt">
-                      <small>{b.titre}</small>
-                      <b>{b.nom}</b>
-                      <span className="muted small">{b.desc}</span>
-                      <span className="muted small">Son poste : plaque {ITEM[b.setup.plaque]?.nom.toLowerCase()}, tapis {ITEM[b.setup.tapis]?.nom.toLowerCase()}.</span>
-                      <span className="vs-meta">Prime de base <b>{fmtCr(b.prime)}</b>{r ? ` · ${r.gagnes}/${r.joues} gagnés${r.best ? ` · record ${fmtClock(r.best)}` : ""}` : ""}</span>
-                    </span>
-                    <span className="vs-go">Défier →</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="muted small">Les sujets : {Object.values(FAMILLES).join(", ")}. L&apos;alarme de chaleur n&apos;arrive qu&apos;avec la thermistance, le relais, la diode, le buzzer et le fusible dans ta collection ; elle rapporte plus.</p>
-          {(progress.credits?.journal.length ?? 0) > 0 && (
-            <details className="carnet-done">
-              <summary>Dernières opérations</summary>
-              <ul>{progress.credits!.journal.slice(0, 12).map((j, i) => <li key={i}><b className={j.n >= 0 ? "vs-plus" : "vs-minus"}>{j.n >= 0 ? "+" : ""}{fmtCr(j.n)}</b> <span className="muted small">{j.raison}</span></li>)}</ul>
-            </details>
-          )}
-        </>
-      )}
-    </section>
+      </div></main>
+    );
+  }
+  if (!match) return <div className="vs-arena"><Recherche points={rangState(progress).points} name={progress.profile?.name} /></div>;
+  return <VersusMatch key={match.seed} {...match} unlocked={jeu} onAgain={lancer} />;
+}
+
+/** L'écran de recherche : ton emblème au centre, des ondes, une trace d'oscilloscope et des adversaires qui défilent. */
+function Recherche({ points, name, found }: { points: number; name?: string; found?: Bot | null }) {
+  const r = rangOf(points);
+  const [t, setT] = useState(0);
+  const [k, setK] = useState(0);
+  useEffect(() => {
+    const t0 = performance.now();
+    const i = setInterval(() => { setT((performance.now() - t0) / 1000); setK((x) => x + 1); }, 110);
+    return () => clearInterval(i);
+  }, []);
+  const lo = rangOf(Math.max(0, points - 45)).nom, hi = rangOf(points + 45).nom;
+  const leurre = useMemo(() => Array.from({ length: 12 }, (_, i) => genererBot(i * 977 + (points | 0), points)), [points]);
+  const cur = leurre[k % leurre.length];
+  return (
+    <div className={`vs-search${found ? " found" : ""}`} role="status" aria-live="polite" style={{ ["--rc" as string]: r.palier.color }}>
+      <div className="vs-radar" aria-hidden="true">
+        <span className="ring a" /><span className="ring b" /><span className="ring c" />
+        <svg className="vs-scope" viewBox="0 0 400 80" preserveAspectRatio="none">
+          <path d="M0 40 Q25 5 50 40 T100 40 T150 40 T200 40 T250 40 T300 40 T350 40 T400 40" />
+        </svg>
+        <span className="vs-sweep" />
+      </div>
+      <div className="vs-search-me">
+        <RangEmblem rang={r} size={120} />
+        <b>{name ?? "Toi"}</b>
+        <small>{r.nom} · {r.points.toLocaleString("fr-FR")} pts</small>
+      </div>
+      <div className="vs-search-txt">
+        <p className="kicker">{found ? "Adversaire trouvé" : "Recherche d'un adversaire"}</p>
+        <p className="vs-search-name">{found ? found.nom : <span className="flick">{cur.nom} · {cur.titre}</span>}</p>
+        <p className="muted small">{found ? found.titre : `Fourchette ${lo === hi ? lo : `${lo} – ${hi}`} · ${fmtClock(t)}`}</p>
+      </div>
+    </div>
   );
 }
 
-/** Le match, en plein écran : le sujet, le décompte, puis la course contre le bot. */
-function VersusMatch({ bot, seed, unlocked, onExit, onAgain }: { bot: Bot; seed: number; unlocked: Set<string>; onExit: () => void; onAgain: () => void }) {
-  const { update, toast } = useProgress();
-  const sujet = useMemo(() => genererSujet(unlocked, seed), [unlocked, seed]);
+/** Le match, en plein écran : recherche, adversaire trouvé, décompte, puis la course contre le bot. */
+function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: number; points: number; serie: number; vus: string[]; unlocked: Set<string>; onAgain: () => void }) {
+  const { progress, update, toast } = useProgress();
+  const bot = useMemo(() => genererBot(seed, points), [seed, points]);
+  const diff = Math.min(1, difficulte(points));
+  const sujet = useMemo(() => genererSujet(unlocked, seed, { diff, avoid: vus }), [unlocked, seed, diff, vus]);
   const plan = useMemo<Step[]>(() => (sujet ? botPlan(sujet, bot, seed) : []), [sujet, bot, seed]);
-  const [phase, setPhase] = useState<Phase>("ready");
+  const enjeu = enjeuOf(points, serie);
+  const moi = rangOf(points), lui = rangOf(bot.points);
+  const [phase, setPhase] = useState<Phase>("search");
   const [count, setCount] = useState(3);
   const [elapsed, setElapsed] = useState(0);
   const start = useRef(0);
-  const [result, setResult] = useState<{ secs: number; prime: number } | null>(null);
+  const [result, setResult] = useState<{ secs: number; prime: number; bilan: Bilan } | null>(null);
   const prime = sujet ? primeOf(sujet, bot) : 0;
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const progRef = useRef(progress);
+  progRef.current = progress;
 
   // Plein écran et défilement bloqué pendant le match.
   useEffect(() => {
@@ -110,6 +133,28 @@ function VersusMatch({ bot, seed, unlocked, onExit, onAgain }: { bot: Bot; seed:
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = prev; };
   }, []);
+
+  // La recherche : courte, le temps que l'établi se charge derrière.
+  useEffect(() => {
+    if (phase !== "search") return;
+    const t = setTimeout(() => setPhase("found"), 1500 + (seed % 1300));
+    return () => clearTimeout(t);
+  }, [phase, seed]);
+
+  const go = useCallback(() => {
+    if (!sujet) return;
+    update((p) => engager(p, signature(sujet)));
+    setCount(3);
+    setPhase("count");
+  }, [sujet, update]);
+
+  // Entrée pour lancer le match.
+  useEffect(() => {
+    if (phase !== "found") return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Enter") go(); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [phase, go]);
 
   useEffect(() => {
     if (phase !== "count") return;
@@ -124,17 +169,27 @@ function VersusMatch({ bot, seed, unlocked, onExit, onAgain }: { bot: Bot; seed:
     return () => clearInterval(t);
   }, [phase]);
 
-  const bb = botBoard(plan, phase === "ready" || phase === "count" ? 0 : elapsed);
+  // Quitter en pleine course (← ou navigation) : c'est une défaite.
+  useEffect(() => () => {
+    if (phaseRef.current === "race" || phaseRef.current === "count") update((p) => conclure(p, false).p);
+  }, [update]);
+
+  const bb = botBoard(plan, phase === "race" || phase === "won" || phase === "lost" || phase === "review" ? elapsed : 0);
   const finish = useCallback((won: boolean) => {
     const secs = Math.round((performance.now() - start.current) / 1000);
     const today = dayKey();
+    // Le bilan s'affiche tout de suite, d'après la progression actuelle ; la mise à jour suit le même calcul.
+    const bilan = conclure(progRef.current, won).bilan;
     update((p) => {
-      let q = noterMatch(p, bot.id, won, secs);
-      if (won) q = addXpTo(crediter(q, prime, `Versus gagné contre ${bot.nom} (${sujet ? FAMILLES[sujet.famille] : ""})`, today), VS_XP_WIN, "versus");
+      let q = conclure(p, won).p;
+      if (won) {
+        q = { ...q, versus: { ...q.versus!, best: Math.min(q.versus?.best ?? Infinity, secs) } };
+        q = addXpTo(crediter(q, prime, `Versus gagné contre ${bot.nom} (${sujet ? FAMILLES[sujet.famille] : ""})`, today), VS_XP_WIN, "versus");
+      }
       return q;
     });
     if (won) toast(`+${fmtCr(prime)} · +${VS_XP_WIN} XP`);
-    setResult({ secs, prime: won ? prime : 0 });
+    setResult({ secs, prime: won ? prime : 0, bilan });
     setPhase(won ? "won" : "lost");
   }, [update, toast, bot, prime, sujet]);
 
@@ -156,7 +211,7 @@ function VersusMatch({ bot, seed, unlocked, onExit, onAgain }: { bot: Bot; seed:
   }), [sujet, seed]);
 
   if (!sujet || !montage) {
-    return <section className="locked-screen"><h2>Aucun sujet possible</h2><p className="muted">Débloque plus de composants dans ta collection.</p><button className="btn pri" onClick={onExit}>Retour</button></section>;
+    return <div className="vs-arena"><section className="locked-screen"><h2>Aucun sujet possible</h2><p className="muted">Débloque plus de composants dans ta collection.</p><Link className="btn pri" href="/">Accueil</Link></section></div>;
   }
 
   const total = sujet.solution.parts.length;
@@ -164,53 +219,82 @@ function VersusMatch({ bot, seed, unlocked, onExit, onAgain }: { bot: Bot; seed:
   const versus: MontageVersus = { opp, over: phase === "won" || phase === "lost" || phase === "review" };
   const hud = (
     <div className="vs-hud" role="status">
-      <span className="vs-side me"><b>Toi</b></span>
+      <span className="vs-side me"><RangEmblem rang={moi} size={30} /><b>Toi</b></span>
       <span className="vs-clock">⏱ {fmtClock(phase === "race" ? elapsed : result?.secs ?? 0)}</span>
       <span className="vs-side them">
+        <RangEmblem rang={lui} size={30} />
         <b>{bot.nom}</b>
         <span className="vs-bar"><i style={{ width: `${(botDone / total) * 100}%` }} /></span>
         <small>{bb.done ? "a fini" : bb.power ? "vérifie sa fiche" : `${botDone}/${total} pièces`}</small>
       </span>
-      <span className="vs-prime">Prime {fmtCr(prime)}</span>
+      <span className="vs-prime"><span className="vs-plus">{pts(enjeu.gain)}</span> / <span className="vs-minus">{pts(-enjeu.perte)}</span></span>
     </div>
   );
+  const myName = progress.profile?.name ?? "Toi";
 
   return (
     <div className="vs-arena">
-      <MontageView m={montage} versus={versus} boss={{ hud, exit: "/versus", onIncident: () => {}, onDone: () => { if (phase === "race") finish(true); } }} />
-      {phase === "ready" && (
-        <div className="vs-overlay">
-          <div className="vs-card">
-            <p className="kicker">Sujet tiré au hasard · {FAMILLES[sujet.famille]}</p>
-            <h2>{sujet.challenge.title}</h2>
-            <p className="muted">{sujet.challenge.client}</p>
-            <p>{sujet.challenge.story}</p>
-            <ul className="vs-specs">{sujet.challenge.specs.map((s, i) => <li key={i}>{s}</li>)}</ul>
-            <p className="muted small">Environ {sujet.challenge.size.parts} pièces et {sujet.challenge.size.wires} fils. La fiche de contrôle sur la table vérifie tout en direct ; tamponne-la dès qu&apos;elle est toute verte.</p>
-            <div className="vs-vs">
-              <span>Toi</span><b>VS</b><span>{bot.nom} · {bot.titre}</span>
+      <MontageView m={montage} versus={versus} boss={{ hud, exit: "/", onIncident: () => {}, onDone: () => { if (phase === "race") finish(true); } }} />
+      {(phase === "search" || phase === "found") && (
+        <div className={`vs-mm${phase === "found" ? " found" : ""}`}>
+          {phase === "search" ? (
+            <>
+              <Recherche points={points} name={myName} />
+              <Link className="btn vs-mm-cancel" href="/">Annuler</Link>
+            </>
+          ) : (
+            <div className="vs-found">
+              <div className="vs-duel">
+                <div className="vs-fighter me">
+                  <Portrait look={monLook(progress)} className="vs-face big" />
+                  <RangEmblem rang={moi} size={64} />
+                  <b>{myName}</b>
+                  <small>{moi.nom} · {moi.points.toLocaleString("fr-FR")} pts</small>
+                </div>
+                <b className="vs-vs-big">VS</b>
+                <div className="vs-fighter them">
+                  <Portrait look={bot.look} className="vs-face big" />
+                  <RangEmblem rang={lui} size={64} />
+                  <b>{bot.nom}</b>
+                  <small>{lui.nom} · {lui.points.toLocaleString("fr-FR")} pts</small>
+                </div>
+              </div>
+              <div className="vs-card vs-brief">
+                <p className="kicker">Sujet · {FAMILLES[sujet.famille]} · {sujet.challenge.size.parts} pièces, {sujet.challenge.size.wires} fils</p>
+                <h2>{sujet.challenge.title}</h2>
+                <p className="muted">{sujet.challenge.story}</p>
+                <ul className="vs-specs">{sujet.challenge.specs.map((s, i) => <li key={i}>{s}</li>)}</ul>
+                <div className="vs-stakes">
+                  <span><small>Victoire</small><b className="vs-plus">{pts(enjeu.gain)}</b>{enjeu.gain > moi.palier.gain && <em>bonus de série</em>}</span>
+                  <span><small>Défaite ou abandon</small><b className="vs-minus">{pts(-enjeu.perte)}</b></span>
+                  <span><small>Prime</small><b>{fmtCr(prime)}</b><em>+{VS_XP_WIN} XP</em></span>
+                </div>
+                <div className="seg center">
+                  <button className="btn pri big" onClick={go} autoFocus>Prêt · lancer le match</button>
+                  <Link className="btn big" href="/">Quitter</Link>
+                </div>
+                <p className="muted small">La fiche de contrôle sur la table vérifie tout en direct ; tamponne-la dès qu&apos;elle est toute verte. Quitter une fois le match lancé compte comme une défaite.</p>
+              </div>
             </div>
-            <div className="seg center">
-              <button className="btn pri big" onClick={() => { setCount(3); setPhase("count"); }}>Prêt · lancer le match</button>
-              <button className="btn big" onClick={onExit}>Changer d&apos;adversaire</button>
-            </div>
-            <p className="muted small">Prime si tu gagnes : <b className="vs-plus">{fmtCr(prime)}</b> et {VS_XP_WIN} XP.</p>
-          </div>
+          )}
         </div>
       )}
       {phase === "review" && <button className="btn pri vs-reopen" onClick={() => setPhase("lost")}>Bilan du match</button>}
       {phase === "count" && <div className="vs-overlay clear"><div className="vs-count">{count || "Go !"}</div></div>}
-      {(phase === "won" || phase === "lost") && (
+      {(phase === "won" || phase === "lost") && result && (
         <div className="vs-overlay">
           <div className={`vs-card end ${phase}`}>
             <p className="kicker">{phase === "won" ? "Victoire" : "Défaite"}</p>
             <h2>{phase === "won" ? `Tu as battu ${bot.nom} !` : `${bot.nom} a terminé avant toi`}</h2>
-            <p className="vs-big">{phase === "won" ? `+${fmtCr(result?.prime ?? 0)}` : fmtClock(result?.secs ?? 0)}</p>
-            <p className="muted">{phase === "won" ? `Montage validé en ${fmtClock(result?.secs ?? 0)}. +${VS_XP_WIN} XP.` : `Son montage passait toute la fiche. Il avait posé ${total} pièces.`}</p>
+            <BilanRang bilan={result.bilan} />
+            <p className="muted">
+              {phase === "won" ? `Montage validé en ${fmtClock(result.secs)}. +${fmtCr(result.prime)} · +${VS_XP_WIN} XP.` : `Son montage passait toute la fiche, en ${fmtClock(result.secs)}. Il avait posé ${total} pièces.`}
+              {result.bilan.serie >= 2 ? ` Série de ${result.bilan.serie} victoires.` : ""}
+            </p>
             <div className="seg center">
-              <button className="btn pri big" onClick={onAgain}>Nouveau sujet contre {bot.nom}</button>
-              <button className="btn big" onClick={onExit}>Changer d&apos;adversaire</button>
+              <button className="btn pri big" onClick={onAgain}>Match suivant</button>
               {phase === "lost" && <button className="btn big" onClick={() => setPhase("review")}>Regarder sa plaque</button>}
+              <Link className="btn big" href="/">Accueil</Link>
             </div>
           </div>
         </div>
@@ -219,14 +303,42 @@ function VersusMatch({ bot, seed, unlocked, onExit, onAgain }: { bot: Bot; seed:
   );
 }
 
-/** Le mur d'un bot : ses certificats, ses badges (les premiers de la liste) et ses étoiles. */
+/** Le rang après le match : l'emblème, les points gagnés ou perdus, la barre qui se remplit ou se vide, la promotion. */
+function BilanRang({ bilan }: { bilan: Bilan }) {
+  const a = rangOf(bilan.avant), b = rangOf(bilan.apres);
+  const legende = b.palier.id === "legende";
+  const from = bilan.monte ? 0 : bilan.descend ? 100 : (legende ? 1 : a.ratio) * 100;
+  const to = (legende ? 1 : b.ratio) * 100;
+  const [w, setW] = useState(from);
+  useEffect(() => { const t = setTimeout(() => setW(to), 350); return () => clearTimeout(t); }, [to]);
+  return (
+    <div className={`vs-bilan${bilan.monte ? " up" : bilan.descend ? " down" : ""}`} style={{ ["--rc" as string]: b.palier.color }}>
+      {bilan.monte && <p className="vs-promo">Promotion · {b.palier.id !== a.palier.id ? `palier ${b.palier.nom}` : b.nom}</p>}
+      {bilan.descend && <p className="vs-demo">Rétrogradé en {b.nom}</p>}
+      <div className="vs-bilan-row">
+        <RangEmblem rang={b} size={92} className={bilan.monte ? "pop" : ""} />
+        <div>
+          <b className={`vs-big ${bilan.delta >= 0 ? "vs-plus" : "vs-minus"}`}>{pts(bilan.delta)}</b>
+          <span className="vs-bilan-name">{b.nom} · {b.points.toLocaleString("fr-FR")} pts</span>
+          <div className="rang-bar big" aria-hidden="true"><i style={{ width: `${w}%` }} /></div>
+          <small className="muted">{legende ? "Tu es en Légende." : `${b.manque} pts avant ${b.suivant}`}</small>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Le mur d'un bot : ses certificats, ses badges, ses étoiles, et son rang. */
 function palmaresOf(bot: Bot): Trophees {
   const { certs, badges, etoiles } = bot.palmares;
+  const all = allBadges(EMPTY_PROGRESS);
+  const max = etoilesMax();
   return {
     nom: bot.nom,
-    etoiles,
-    etoilesMax: etoilesMax(),
+    etoiles: Math.round(etoiles * max),
+    etoilesMax: max,
+    rang: rangOf(bot.points),
     certs: LEVELS.map((l, i) => ({ n: i + 1, nom: l.cert, date: i < certs ? `2026-1${Math.min(2, i + 1)}-0${i + 2}` : undefined })),
-    badges: allBadges(EMPTY_PROGRESS).map((b, i) => ({ nom: b.name, ok: i < badges })),
+    badges: all.map((b, i) => ({ nom: b.name, ok: i < Math.round(badges * all.length) })),
   };
 }
