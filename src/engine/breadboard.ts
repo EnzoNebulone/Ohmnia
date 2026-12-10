@@ -91,8 +91,13 @@ export interface Part {
   henries?: number;
   /** LED grillée, condensateur éclaté : ne conduit plus. */
   dead?: boolean;
-  /** Transistor en boîtier TO-92, face plate vers soi : a = émetteur, trou du milieu = base, b = collecteur. */
+  /**
+   * Transistor bipolaire, trois trous voisins : a = premier clic, trou du milieu, b = second clic.
+   * Sans `model`, brochage E-B-C (2N3904 / 2N3906 : a = émetteur, b = collecteur). Avec `model`, brochage de BJT_PINS.
+   */
   bjt?: "npn" | "pnp";
+  /** Référence réelle du transistor bipolaire : son brochage et sa tenue en courant. */
+  model?: BjtModel;
   /** FET en boîtier TO-92, face plate vers soi : a = source, trou du milieu = grille, b = drain. */
   fet?: "nmos" | "pmos" | "njfet";
   /** AOP en boîtier DIP-8 à cheval sur la tranchée : a = broche 1 (rangée e), b = broche 8 (rangée f, même colonne). */
@@ -154,10 +159,29 @@ export const relayCoilV = (p: Part, volts: Record<string, number>) => { const q 
 const relayNext = (p: Part, v: number, was: boolean) => !p.dead && Math.abs(v) >= (was ? RELAY_DROP_OUT : RELAY_PULL_IN) * (p.rating ?? 9);
 
 /** Ce qu'on peut piquer en boîtier TO-92. */
-export type Q3 = "npn" | "pnp" | "nmos" | "pmos" | "njfet";
+export type Q3 = "npn" | "pnp" | "nmos" | "pmos" | "njfet" | BjtModel;
+/** Transistors bipolaires du bac de l'ampli : petits signaux (TO-92) et puissance (TO-126). */
+export type BjtModel = "bc547" | "bc557" | "bd139" | "bd140";
+export const isBjtModel = (t: string): t is BjtModel => t === "bc547" || t === "bc557" || t === "bd139" || t === "bd140";
+/**
+ * Brochage, dans l'ordre premier clic, milieu, second clic (e = émetteur, b = base, c = collecteur).
+ * BC547 / BC557, face plate vers soi : C-B-E. BD139 / BD140, face marquée vers soi : E-C-B.
+ */
+export const BJT_PINS: Record<"npn" | "pnp" | BjtModel, string> = { npn: "ebc", pnp: "ebc", bc547: "cbe", bc557: "cbe", bd139: "ecb", bd140: "ecb" };
+export const BJT_TYPE: Record<BjtModel, "npn" | "pnp"> = { bc547: "npn", bc557: "pnp", bd139: "npn", bd140: "pnp" };
+/** Tenue des transistors de puissance (TO-126 sans radiateur) et des petits signaux. */
+export const BJT_LIMITS: Record<BjtModel, { icMax: number; pMax: number }> = {
+  bc547: { icMax: 0.1, pMax: 0.5 }, bc557: { icMax: 0.1, pMax: 0.5 }, bd139: { icMax: 1.5, pMax: 1.25 }, bd140: { icMax: 1.5, pMax: 1.25 },
+};
+/** Les trois trous d'un transistor bipolaire, rangés par rôle. */
+export function bjtHoles(p: Pick<Part, "a" | "b" | "bjt" | "model">): { e: HoleId; b: HoleId; c: HoleId } {
+  const order = BJT_PINS[p.model ?? p.bjt ?? "npn"];
+  const at = [p.a, midHole(p), p.b];
+  return { e: at[order.indexOf("e")], b: at[order.indexOf("b")], c: at[order.indexOf("c")] };
+}
 export const isFetQ = (t: string): t is "nmos" | "pmos" | "njfet" => t === "nmos" || t === "pmos" || t === "njfet";
 /** Références réalistes de chaque petit transistor. */
-export const Q3_REF: Record<Q3, string> = { npn: "2N3904", pnp: "2N3906", nmos: "2N7000", pmos: "BS250", njfet: "J113" };
+export const Q3_REF: Record<Q3, string> = { npn: "2N3904", pnp: "2N3906", nmos: "2N7000", pmos: "BS250", njfet: "J113", bc547: "BC547", bc557: "BC557", bd139: "BD139", bd140: "BD140" };
 
 /** Le trou du milieu d'un transistor : sa base. */
 export function midHole(p: Pick<Part, "a" | "b">): HoleId {
@@ -182,7 +206,14 @@ export interface Board {
   lux?: number;
 }
 
-export interface Generator { wave: Wave; /** Résistance interne (50 Ω pour un GBF, presque rien pour un transformateur). */ ohms: number; label: string }
+export interface Generator {
+  wave: Wave; /** Résistance interne (50 Ω pour un GBF, presque rien pour un transformateur). */ ohms: number; label: string;
+  /**
+   * Entrée de signal : le générateur se branche entre ce trou et le rail −, et la pile de 9 V reste sur les rails.
+   * Sans `at`, le générateur remplace la pile.
+   */
+  at?: HoleId;
+}
 
 /** Un électrolytique : polarisé, 25 V au plus. */
 export const electro = (f: number) => f >= 1e-6;
@@ -195,9 +226,10 @@ export function netlist(board: Board, opts: { withSource?: boolean; /** Contacts
   const comps: Component[] = [];
   const withSource = opts.withSource ?? board.power;
   if (withSource && board.supply) {
-    comps.push(board.gen
+    comps.push(board.gen && !board.gen.at
       ? { kind: "source", id: "pile", plus: "T+", minus: "T-", volts: 0, internalOhms: board.gen.ohms, wave: board.gen.wave }
       : { kind: "source", id: "pile", plus: "T+", minus: "T-", volts: board.volts, internalOhms: 1.5 });
+    if (board.gen?.at) comps.push({ kind: "source", id: "gen", plus: stripOf(board.gen.at), minus: "T-", volts: 0, internalOhms: board.gen.ohms, wave: board.gen.wave });
   }
   for (const p of board.parts) {
     const a = stripOf(p.a);
@@ -236,7 +268,12 @@ export function netlist(board: Board, opts: { withSource?: boolean; /** Contacts
       if (!p.dead) comps.push({ kind: "resistor", id: p.id, a: stripOf(q.c1), b: stripOf(q.c2), ohms: relayCoilOhms(p.rating ?? 9), maxWatts: Infinity });
       if (opts.relays?.[p.id]) comps.push({ kind: "resistor", id: `${p.id}:k`, a: stripOf(q.com), b: stripOf(q.no), ohms: 0.05, maxWatts: Infinity });
     }
-    else if (p.kind === "transistor") { if (!p.dead) comps.push({ kind: "bjt", id: p.id, type: p.bjt ?? "npn", e: a, b: stripOf(midHole(p)), c: b }); }
+    else if (p.kind === "transistor") {
+      if (!p.dead) {
+        const q = bjtHoles(p);
+        comps.push({ kind: "bjt", id: p.id, type: p.bjt ?? "npn", e: stripOf(q.e), b: stripOf(q.b), c: stripOf(q.c), ...(p.model ? BJT_LIMITS[p.model] : {}) });
+      }
+    }
     else if (!p.dead) comps.push({ kind: "led", id: p.id, anode: a, cathode: b, color: p.color ?? "rouge" });
   }
   return comps;

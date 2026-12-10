@@ -5,10 +5,15 @@
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { COLS, ROWS, RAILS, Q3_REF, Q8_INFO, allHoles, canPlaceOpamp, dipHoles, relayPins, holesOfStrip, isFetQ, parseHole, stripOf, type BoardState, type HoleId, type Part, type Q3, type Q8 } from "@/engine/breadboard";
+import { BJT_PINS, isBjtModel, COLS, ROWS, RAILS, Q3_REF, Q8_INFO, allHoles, canPlaceOpamp, dipHoles, relayPins, holesOfStrip, isFetQ, parseHole, stripOf, type BoardState, type HoleId, type Part, type Q3, type Q8 } from "@/engine/breadboard";
 
-const Q3_TAG: Record<Q3, string> = { npn: "NPN", pnp: "PNP", nmos: "MOS N", pmos: "MOS P", njfet: "JFET" };
-const Q3_NAME: Record<Q3, string> = { npn: "Transistor NPN", pnp: "Transistor PNP", nmos: "MOSFET canal N", pmos: "MOSFET canal P", njfet: "JFET canal N" };
+const Q3_TAG: Record<Q3, string> = { npn: "NPN", pnp: "PNP", nmos: "MOS N", pmos: "MOS P", njfet: "JFET", bc547: "BC547", bc557: "BC557", bd139: "BD139", bd140: "BD140" };
+const Q3_NAME: Record<Q3, string> = {
+  npn: "Transistor NPN", pnp: "Transistor PNP", nmos: "MOSFET canal N", pmos: "MOSFET canal P", njfet: "JFET canal N",
+  bc547: "Transistor NPN petits signaux", bc557: "Transistor PNP petits signaux", bd139: "Transistor NPN de puissance", bd140: "Transistor PNP de puissance",
+};
+/** Le nom des pattes, dans l'ordre premier clic, milieu, second clic. */
+const PIN_WORD: Record<string, string> = { e: "émetteur", b: "base", c: "collecteur" };
 import { colorBands, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
 import { formatFarads, formatHenries } from "@/engine/schema";
@@ -77,6 +82,8 @@ export interface SceneInput {
   tray: { resistors: number[]; leds: LedColor[]; caps?: number[]; inductors?: number[]; zeners?: number[]; /** Pièces spéciales : « pot:10000 », « ctn:10000 », « ldr », « fusible:0.1 », « buzzer », « ecouteur:32 », « schottky ». */ extras?: string[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; opamps?: Q8[] };
   /** Générateur à la place de la pile (son affichage), ou null pour la pile 9 V. */
   gen?: string | null;
+  /** Entrée de signal du générateur (la pile reste branchée) : le trou où arrive son câble. */
+  genAt?: HoleId | null;
   /** Oscilloscope sur la table : où sont la pointe et la pince de masse. */
   scope?: { tip: HoleId | null; gnd: HoleId | null } | null;
   /** Contenu de la fiche de contrôle posée sur la table. */
@@ -932,6 +939,21 @@ export class EtabliScene {
       if (on) g.add(this.label("♪ bip", mid.x, mid.z - 1.4, 1.2, "#ffc700"));
       return;
     }
+    if (p.role === "ecouteur" && (p.ohms ?? 32) <= 16) {
+      // Haut-parleur : saladier noir couché, membrane grise, aimant derrière ; il vibre quand un courant alternatif le traverse.
+      for (const q2 of [a, b]) g.add(this.leg(q2, q2.clone().lerp(mid, 0.5).setY(y)));
+      const cone = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 0.6, 0.9, 28, 1, true), std(0x1a1a1d, { side: THREE.DoubleSide }));
+      cone.position.copy(mid).setY(y + 1.6);
+      cone.rotation.x = Math.PI / 2;
+      const membrane = new THREE.Mesh(new THREE.CircleGeometry(1.45, 28), std(0x3a3a40));
+      membrane.position.copy(mid).setY(y + 1.6).add(new THREE.Vector3(0, 0, 0.46));
+      const magnet = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.6, 20), std(0x55555a, { metalness: 0.6 }));
+      magnet.position.copy(mid).setY(y + 1.6).add(new THREE.Vector3(0, 0, -0.7));
+      magnet.rotation.x = Math.PI / 2;
+      cone.castShadow = true;
+      g.add(cone, membrane, magnet, this.label(`HP ${formatOhms(p.ohms ?? 8)}`, mid.x, mid.z + 1.6, 1.1, "#9a9aa0"));
+      return;
+    }
     if (p.role === "ecouteur") {
       for (const q2 of [a, b]) g.add(this.leg(q2, q2.clone().lerp(mid, 0.5).setY(y)));
       const bud = new THREE.Mesh(new THREE.SphereGeometry(0.7, 20, 14), std(0x1c1c1f));
@@ -975,6 +997,7 @@ export class EtabliScene {
     const dir = b.clone().sub(a).normalize();
     for (const q of [a, mid, b]) g.add(this.leg(q, q.clone().lerp(mid, 0.55).setY(y)));
     const dead = !!p.dead;
+    if (p.model === "bd139" || p.model === "bd140") { this.powerMesh(g, p, a, b, mid, dead); return; }
     const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: dead ? 0x2a1d14 : 0x151517, roughness: 0.5, side: THREE.DoubleSide }));
     const face = new THREE.Mesh(new THREE.PlaneGeometry(2 * r, h), new THREE.MeshStandardMaterial({ color: dead ? 0x3a2a1a : 0x222226, roughness: 0.6, side: THREE.DoubleSide }));
     // Demi-cylindre : la face plate regarde vers l'avant de la table (+z), le dos arrondi vers l'arrière.
@@ -985,9 +1008,9 @@ export class EtabliScene {
     face.position.copy(mid).setY(y + h / 2);
     body.castShadow = true;
     g.add(body, face);
-    const name = Q3_REF[p.fet ?? p.bjt ?? "npn"].replace(/^2N/, "");
+    const name = Q3_REF[p.fet ?? p.model ?? p.bjt ?? "npn"].replace(/^2N/, "");
     g.add(this.label(name, mid.x, mid.z + 1.3, 1.8, "#9a9aa0"));
-    const [l1, l2, l3] = p.fet ? ["S", "G", "D"] : ["E", "B", "C"];
+    const [l1, l2, l3] = p.fet ? ["S", "G", "D"] : BJT_PINS[p.model ?? p.bjt ?? "npn"].toUpperCase().split("");
     g.add(this.label(l1, a.x, a.z + 0.9, 0.7, "#f2f2f2"), this.label(l2, mid.x, mid.z + 0.9, 0.7, "#f2f2f2"), this.label(l3, b.x, b.z + 0.9, 0.7, "#f2f2f2"));
     if (dead) {
       const soot = new THREE.Mesh(new THREE.CircleGeometry(1.4, 24), new THREE.MeshBasicMaterial({ color: 0x0a0806, transparent: true, opacity: 0.75, depthWrite: false }));
@@ -998,6 +1021,31 @@ export class EtabliScene {
         this.deadSeen.add(p.id);
         if (this.built) { this.fx.burst(mid.clone().setY(y + h), 0xff7a1a); this.fx.spark(mid.clone().setY(y + h)); }
       }
+    }
+  }
+
+  /** Transistor de puissance TO-126 (BD139 / BD140) : plaquette plate avec sa semelle percée, face marquée vers l'avant. */
+  private powerMesh(g: THREE.Group, p: Part, a: THREE.Vector3, b: THREE.Vector3, mid: THREE.Vector3, dead: boolean) {
+    const y = 1.0, h = 2.2, w = 2.4, d = 0.5;
+    const dir = b.clone().sub(a).normalize();
+    const ang = Math.atan2(dir.z, dir.x);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: dead ? 0x2a1d14 : 0x151517, roughness: 0.5 }));
+    body.rotation.y = -ang;
+    body.position.copy(mid).setY(y + h / 2);
+    const tab = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, 0.9, d * 0.6), new THREE.MeshStandardMaterial({ color: 0x9a9aa0, metalness: 0.6, roughness: 0.35 }));
+    tab.rotation.y = -ang;
+    tab.position.copy(mid).setY(y + h + 0.4).addScaledVector(new THREE.Vector3(-dir.z, 0, dir.x), 0.1);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.22, 16), new THREE.MeshBasicMaterial({ color: 0x0a0a0a }));
+    hole.rotation.y = -ang;
+    hole.position.copy(tab.position).add(new THREE.Vector3(0, 0, d * 0.31));
+    body.castShadow = true;
+    g.add(body, tab, hole);
+    g.add(this.label(Q3_REF[p.model!], mid.x, mid.z + 1.3, 1.8, "#9a9aa0"));
+    const [l1, l2, l3] = BJT_PINS[p.model!].toUpperCase().split("");
+    g.add(this.label(l1, a.x, a.z + 0.9, 0.7, "#f2f2f2"), this.label(l2, mid.x, mid.z + 0.9, 0.7, "#f2f2f2"), this.label(l3, b.x, b.z + 0.9, 0.7, "#f2f2f2"));
+    if (dead && !this.deadSeen.has(p.id)) {
+      this.deadSeen.add(p.id);
+      if (this.built) { this.fx.burst(mid.clone().setY(y + h), 0xff7a1a); this.fx.spark(mid.clone().setY(y + h)); }
     }
   }
 
@@ -1123,18 +1171,17 @@ export class EtabliScene {
   }
 
   /** Générateur à la place de la pile : façade avec son réglage. */
-  private setGen(label: string | null | undefined) {
-    const key = label ?? "";
+  private setGen(label: string | null | undefined, at?: HoleId | null) {
+    const key = `${label ?? ""}@${at ?? ""}`;
     if (key === this.genKey) return;
     this.genKey = key;
     const nine = this.scene.getObjectByName("label9v");
     const band = this.scene.getObjectByName("band9v");
-    const old = this.scene.getObjectByName("genpanel");
-    if (old) { old.parent?.remove(old); }
-    if (nine) nine.visible = !label;
-    if (band) band.visible = !label;
+    for (const name of ["genpanel", "genbox"]) { const old = this.scene.getObjectByName(name); if (old) old.parent?.remove(old); }
+    if (nine) nine.visible = !label || !!at;
+    if (band) band.visible = !label || !!at;
     const sw = this.tools.find((t) => t.userData.action === "power");
-    if (sw) sw.userData.label = label ? "Sortie du générateur : clique pour l'activer ou la couper" : "Interrupteur de la pile : clique pour mettre sous tension ou couper";
+    if (sw) sw.userData.label = label && !at ? "Sortie du générateur : clique pour l'activer ou la couper" : at ? "Interrupteur de la pile et du générateur : clique pour mettre sous tension ou couper" : "Interrupteur de la pile : clique pour mettre sous tension ou couper";
     if (!label) return;
     const cv = document.createElement("canvas");
     Object.assign(cv, { width: 256, height: 384 });
@@ -1156,8 +1203,27 @@ export class EtabliScene {
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 8.1), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
     panel.name = "genpanel";
     panel.rotation.x = -Math.PI / 2;
-    panel.position.set(0, 4.63, 0.3);
-    nine?.parent?.add(panel);
+    if (!at) {
+      panel.position.set(0, 4.63, 0.3);
+      nine?.parent?.add(panel);
+      return;
+    }
+    // Générateur à part, devant la pile : son câble jaune arrive sur le trou d'entrée, sa masse est reliée au rail −.
+    const box = new THREE.Group();
+    box.name = "genbox";
+    const dev = new THREE.Group();
+    dev.position.set(-26 - DX, FRONT_Y, 9.5);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(6, 4.6, 9), new THREE.MeshStandardMaterial({ color: 0x1d1d21, roughness: 0.5 }));
+    body.position.y = 2.3;
+    panel.position.set(0, 4.63, 0);
+    dev.add(body, panel);
+    box.add(dev);
+    this.scene.add(box);
+    const hp = holePos(at);
+    box.add(this.tube([new THREE.Vector3(dev.position.x + 3, FRONT_Y + 2.5, dev.position.z), new THREE.Vector3(hp.x, 3, hp.z), new THREE.Vector3(hp.x, 0.4, hp.z)], 0.12, 0xffc700, 0.5));
+    const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.2, 12), new THREE.MeshStandardMaterial({ color: 0xffc700 }));
+    plug.position.set(hp.x, 0.6, hp.z);
+    box.add(plug, this.label("ENTRÉE", hp.x, hp.z - 1.4, 1.6, "#FFC700"));
   }
 
   /** L'oscilloscope : boîtier incliné, écran vivant, sonde jaune et pince de masse. */
@@ -1639,7 +1705,9 @@ export class EtabliScene {
       this.trayGroup.add(tag);
       this.trayGroup.add(this.tool(g, `tool:transistor:${t}`, isFetQ(t)
         ? `${Q3_NAME[t]} (${Q3_REF[t]}), face plate vers toi : source, grille, drain de gauche à droite. Clique la source, puis le drain.`
-        : `Transistor ${t.toUpperCase()} (${Q3_REF[t]}), face plate vers toi : émetteur, base, collecteur de gauche à droite. Clique l'émetteur, puis le collecteur.`));
+        : isBjtModel(t)
+          ? (() => { const o = BJT_PINS[t].split("").map((x) => PIN_WORD[x]); return `${Q3_NAME[t]} ${Q3_REF[t]}, ${t.startsWith("bd") ? "face marquée" : "face plate"} vers toi : ${o.join(", ")} de gauche à droite. Clique ${o[0] === "émetteur" ? "l'émetteur" : "le " + o[0]}, puis ${o[2] === "émetteur" ? "l'émetteur" : "le " + o[2]}.`; })()
+          : `Transistor ${t.toUpperCase()} (${Q3_REF[t]}), face plate vers toi : émetteur, base, collecteur de gauche à droite. Clique l'émetteur, puis le collecteur.`));
     });
     // AOP en boîtier DIP-8, à la suite.
     (tray.opamps ?? []).forEach((t, i) => {
@@ -1674,7 +1742,7 @@ export class EtabliScene {
       else if (kind === "ldr") { const d = m(new THREE.CylinderGeometry(0.55, 0.55, 0.25, 20), 0xf0e8d8); d.position.y = 0.4; m(new THREE.BoxGeometry(0.7, 0.04, 0.08), 0xc65a1a).position.y = 0.54; tag = "LDR"; tip = "Photorésistance : environ 10 kΩ à la lumière de l'atelier, presque 1 MΩ dans le noir"; }
       else if (kind === "fusible") { const c = m(new THREE.CylinderGeometry(0.32, 0.32, 1.4, 14), 0xdfe8ee, { transparent: true, opacity: 0.4 }); c.rotation.z = Math.PI / 2; c.position.y = 0.4; tag = `F${amp(Number(value))}`; tip = `Fusible ${amp(Number(value))} : il fond si le courant dépasse son calibre`; }
       else if (kind === "buzzer") { m(new THREE.CylinderGeometry(0.75, 0.75, 0.8, 20), 0x121214).position.y = 0.4; tag = "BUZZ"; tip = "Buzzer actif : patte longue au +, il sonne dès 3 V"; }
-      else if (kind === "ecouteur") { m(new THREE.SphereGeometry(0.6, 16, 12), 0x1c1c1f).position.y = 0.6; tag = `HP${ohm(value)}`; tip = `Écouteur ${formatOhms(Number(value))}`; }
+      else if (kind === "ecouteur") { m(new THREE.SphereGeometry(0.6, 16, 12), 0x1c1c1f).position.y = 0.6; tag = `HP${ohm(value)}`; tip = `${Number(value) <= 16 ? "Haut-parleur" : "Écouteur"} ${formatOhms(Number(value))}`; }
       else if (kind === "relais") { m(new THREE.BoxGeometry(1.5, 1.2, 1.3), 0x1c1c20, { transparent: true, opacity: 0.8 }).position.y = 0.6; m(new THREE.CylinderGeometry(0.3, 0.3, 0.8, 12), 0xb8692a, { metalness: 0.5 }).position.set(-0.3, 0.6, 0); tag = `K${value}V`; tip = `Relais ${value} V : bobine à gauche, contact COM et NO à droite. Il colle à 70 % de sa tension nominale ; clique un trou de la rangée e`; }
       else if (kind === "schottky") { const c = m(new THREE.CapsuleGeometry(0.3, 0.9, 6, 12), 0x23262e); c.rotation.z = Math.PI / 2; c.position.y = 0.4; const r = m(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 14), 0xf2f2f2); r.rotation.z = Math.PI / 2; r.position.set(0.45, 0.4, 0); tag = "1N5819"; tip = "Diode Schottky 1N5819 : seuil 0,3 V ; clique l'anode, puis la cathode (bague claire)"; }
       const k = extra0 + i, x = rowX(k), dz = rowZ(k);
@@ -1826,7 +1894,7 @@ export class EtabliScene {
     this.rebuildProbes(input);
     if (input.scope !== undefined && input.scope !== null && !this.scopeGroup) this.buildScope();
     this.rebuildScopeProbes(input);
-    this.setGen(input.gen);
+    this.setGen(input.gen, input.genAt);
     this.built = true;
     this.select(input.tool);
     this.drawPreview();

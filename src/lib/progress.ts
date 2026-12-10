@@ -423,10 +423,10 @@ export const BADGES: Badge[] = [
   { id: "boss-niveau", name: "Maître du niveau", description: "Battre tous les boss d'un niveau" },
 ];
 
-/** Un niveau par chapitre de « The Art of Electronics » (3e éd.). */
+/** Les niveaux du parcours, chacun avec son certificat. */
 export const LEVELS = [
   { name: "Fondements", cert: "Fondements de l'électronique" },
-  { name: "Transistors bipolaires", cert: "Transistors bipolaires" },
+  { name: "L'ampli de la radio", cert: "Transistors bipolaires · l'ampli de la radio" },
   { name: "Transistors à effet de champ", cert: "Transistors à effet de champ" },
   { name: "Amplificateurs opérationnels", cert: "Amplificateurs opérationnels" },
   { name: "Circuits de précision", cert: "Circuits de précision" },

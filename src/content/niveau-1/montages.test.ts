@@ -10,6 +10,10 @@ const L = (id: string, a: string, b: string, color: Part["color"]): Part => ({ i
 const C = (id: string, a: string, b: string, farads: number): Part => ({ id, kind: "capacitor", a, b, farads });
 const D = (id: string, a: string, b: string): Part => ({ id, kind: "diode", a, b });
 const Q = (id: string, e: string, c: string, bjt: "npn" | "pnp" = "npn"): Part => ({ id, kind: "transistor", a: e, b: c, bjt });
+/** Transistor réel du bac de l'ampli : premier trou, second trou, dans l'ordre de son brochage (BC547 : C puis E ; BD139 : E puis B). */
+const QM = (id: string, first: string, second: string, model: NonNullable<Part["model"]>): Part => ({ id, kind: "transistor", a: first, b: second, bjt: model === "bc557" || model === "bd140" ? "pnp" : "npn", model });
+const POT = (id: string, a: string, b: string, ohms: number): Part => ({ id, kind: "resistor", role: "pot", ohms, ratio: 0.5, a, b });
+const FU = (id: string, a: string, b: string, rating: number): Part => ({ id, kind: "resistor", role: "fusible", rating, a, b });
 const F = (id: string, s: string, d: string, fet: "nmos" | "pmos" | "njfet"): Part => ({ id, kind: "transistor", a: s, b: d, fet });
 const U = (id: string, col: number, op: Part["op"] = "lm358"): Part => ({ id, kind: "opamp", a: `e${col}`, b: `f${col}`, op });
 const add = (...x: Part[]) => (ps: Part[]) => [...ps, ...x];
@@ -79,6 +83,22 @@ const SOLUTIONS: Record<string, Step[]> = {
     { parts: (ps) => [...del("in")(ps), W("in", "c11", "T+:13")] }, { m: ["V", "e12", "T-:20"] }],
   "b-m-miroir": [{ parts: add(Q("q1", "a10", "a12"), Q("q2", "a14", "a16"), W("bc", "b11", "b12"), W("bb", "c11", "b15"), W("e1", "c10", "T-:10"), W("e2", "b14", "T-:14"), R("rp", "T+:13", "c12", 820), W("w", "T+:17", "a17"), L("d", "b17", "c16", "rouge")), power: true }],
   "blanches-serie": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 220), L("d1", "c7", "c11", "blanc"), L("d2", "d11", "d15", "blanc"), W("w2", "e15", "T-:15")), power: true }],
+  // Niveau 2 · l'ampli de la radio.
+  "a-m-brochage": [{ parts: add(QM("q", "a10", "a12", "bc547"), W("e", "b12", "T-:13"), R("rb", "T+:15", "b11", 4700), W("w1", "T+:2", "a2"), R("rc", "b2", "b7", 470), L("d", "c7", "c10", "rouge")), power: true }],
+  "a-m-sourdine": [{ parts: add(QM("q", "a10", "a12", "bc557"), W("e", "b12", "T+:13"), R("pu", "c11", "c12", 10000), R("rb", "d11", "T-:11", 4700), R("rc", "b10", "b5", 470), L("d", "c5", "c2", "vert"), W("k", "d2", "T-:2")), power: true, m: ["V", "e12", "e10"] }],
+  "a-m-relais": [{ parts: add({ id: "k", kind: "relay", a: "e20", b: "f20", rating: 9 }, W("w1", "T+:19", "a20"), QM("q", "j20", "j22", "bc547"), W("e", "i22", "T-:23"), R("rb", "h21", "T+:21", 4700),
+    D("d", "g20", "c20"), W("w3", "T+:23", "a23"), R("rl", "g23", "g27", 1000), L("dl", "h27", "h29", "vert"), W("x", "i29", "T-:29")), power: true }],
+  "a-m-tampon": [{ parts: add(QM("q", "f6", "f8", "bc547"), W("c", "g6", "T+:5"), R("r1", "T+:7", "g7", 22000), R("r2", "h7", "T-:7", 22000), C("ci", "i7", "i3", 10e-6), POT("p", "j8", "j10", 10000), W("t", "i10", "T-:10")), scope: ["i9", "T-:20"], power: true, run: 0.12 }],
+  "a-m-preampli": [{ parts: add(QM("q", "f5", "f7", "bc547"), C("ci", "i6", "i3", 10e-6), R("r1", "T+:5", "g6", 47000), R("r2", "h6", "T-:7", 6800), R("rc", "T+:4", "g5", 4700), R("re", "g7", "T-:8", 470)), scope: ["h5", "T-:20"], power: true, run: 0.12 }],
+  "a-m-paire": [{ parts: add(QM("q1", "a10", "a12", "bc547"), QM("q2", "a14", "a16", "bc547"), W("bb", "b11", "b15"), R("r1", "T+:11", "c11", 10000), R("r2", "d11", "T-:11", 10000), W("ee", "b12", "b16"),
+    R("rt", "c16", "d19", 1000), W("wt", "e19", "T-:19"), R("rc1", "T+:8", "b8", 1000), L("d1", "c8", "c10", "rouge"), R("rc2", "T+:13", "b13", 1000), L("d2", "c13", "c14", "rouge")), power: true },
+    { parts: del("wt") }, { m: ["A", "e19", "T-:19"] }, { parts: add(W("wt", "e19", "T-:19")) }],
+  "a-m-sortie": [{ parts: add(QM("qn", "a20", "a22", "bd139"), QM("qp", "a26", "a28", "bd140"), W("ee", "b20", "b26"), FU("f", "T+:21", "b21", 0.5), W("cp", "b27", "T-:27"),
+    R("ra", "T+:23", "b22", 1000), D("d1", "c22", "c24"), D("d2", "d24", "c28"), R("rb", "d28", "T-:29", 1000), C("ci", "e24", "i3", 10e-6),
+    C("co", "c20", "g20", 470e-6), { id: "hp", kind: "resistor", role: "ecouteur", ohms: 8, a: "h20", b: "T-:19" }), scope: ["i20", "T-:20"], power: true, run: 0.12 }],
+  "a-m-boucle": [{ parts: add(QM("q", "a10", "a12", "bc547"), W("e", "b12", "T-:13"), R("rc", "T+:9", "b10", 4700), R("rf", "c10", "c11", 680000)), power: true, m: ["V", "d10", "T-:14"] }],
+  "a-m-regul": [{ parts: add(QM("q", "a20", "a22", "bd139"), FU("f", "T+:21", "b21", 0.5), R("rz", "T+:23", "b22", 470), { id: "z", kind: "diode", a: "T-:22", b: "c22", zener: 6.8 }, R("rl", "b20", "T-:19", 220)), scope: ["c20", "T-:20"], power: true, run: 0.2 }],
+  "a-m-panne": [{ parts: (ps) => [...del("q", "r2", "re")(ps), QM("q", "f5", "f7", "bc547"), R("r2", "h6", "T-:7", 6800), R("re", "g7", "T-:8", 470)], scope: ["h5", "T-:20"], power: true, run: 0.12 }],
   // Niveau 4 · AOP. LM358 en colonne 10 : sortie A = H10, entrée − = H11, entrée + = H12, V− = H13, V+ = L10.
   "o-m-suiveur": [{ parts: add(U("u", 10), W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13"), R("r1", "T+:14", "a12", 10000), R("r2", "b12", "T-:14", 10000), W("fb", "b10", "b11")), power: true, m: ["V", "c10", "T-:20"] }],
   "o-m-comparateur": [{ parts: add(U("u", 10), W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13"), R("r1", "T+:14", "a12", 10000), R("r2", "b12", "T-:15", 22000), R("s1", "T+:8", "a11", 10000), R("s2", "b11", "T-:8", 10000), R("rl", "a10", "a5", 470), L("d", "b5", "T-:4", "rouge")), power: true, m: ["V", "c10", "T-:20"] }],
