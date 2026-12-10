@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.48.0 (2026-12-10)
+
+- **Épreuves du niveau 3 autour de la radio nomade** : chaque section a son défi, ses missions de schéma et ses montages 3D, et une épreuve de module exigée avant le boss.
+- **Défis** : un défi par module (10 au lieu de 6), dont 4 familles nouvelles : antenne active, sélecteur de source, interrupteur général, marche et veille. Le défi éclair mélange les dix.
+- **6 nouvelles missions de schéma** : le préampli au repos, le sélecteur antenne / entrée auxiliaire (deux MOSFET et un inverseur), l'interrupteur général commandé (MOSFET P piloté par un petit MOSFET N), la veille à deux conditions (porte NAND CMOS), la radio qui ne s'allume plus (dépannage), et la certification « Assemble ta radio nomade » (protection contre la batterie inversée, interrupteur général, voyant à JFET).
+- **4 nouveaux montages 3D** : le préampli d'antenne au repos, l'interrupteur analogique, le relais du moteur d'accord, le courant de charge constant.
+- **Fil rouge** : les missions et montages existants du niveau 3 sont réécrits autour de la radio nomade.
+- **Parcours** : le niveau 3 suit le plan par module. La certification ouvre quand les dix boss sont battus (un boss = un module de la radio nomade installé).
+
 ## 4.47.0 (2026-12-10)
 
 - **Niveau 3 refait, fil rouge « la radio nomade »** : la radio quitte la prise et passe sur batterie 12 V, module par module, grâce aux transistors à effet de champ. Dix sections : démarrer avec les FET, antenne active (suiveur JFET), voyant de station (source de courant JFET), préampli d'antenne (source commune), sélecteur de source (interrupteur analogique, FET en résistance variable), éclairage du cadran (côté bas, MLI), interrupteur général (côté haut, protection contre l'inversion), marche/veille (CMOS), accord motorisé (pilotage de grille, pont en H) et chargeur (MOSFET linéaire, aire de sécurité, contrôle).

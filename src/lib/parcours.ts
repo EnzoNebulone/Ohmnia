@@ -177,8 +177,8 @@ const NIVEAU_1_ALL = niveau1();
 
 const certif = (level: number, title: string, nodes: PathNode[]): PathNode => ({
   id: level === 1 ? "certif" : `n${level}-certif`, level, kind: "certif", ref: `niveau${level}`, title,
-  goal: level === 1 ? "Assembler ta radio AM : elle doit capter la bonne station" : level === 2 ? "Assembler ton ampli : la radio doit sonner dans le haut-parleur" : "Toutes les étapes du niveau validées, sommets facultatifs",
-  href: level === 1 ? `/niveau/1/missions?m=${RADIO_FINALE}` : level === 2 ? `/niveau/2/missions?m=${AMPLI_FINALE}` : "/profil", after: nodes.filter((n) => !n.optional).map((n) => n.id), branch: "certif",
+  goal: level === 1 ? "Assembler ta radio AM : elle doit capter la bonne station" : level === 2 ? "Assembler ton ampli : la radio doit sonner dans le haut-parleur" : level === 3 ? "Assembler ta radio nomade : elle doit vivre sur sa batterie" : "Toutes les étapes du niveau validées, sommets facultatifs",
+  href: level === 1 ? `/niveau/1/missions?m=${RADIO_FINALE}` : level === 2 ? `/niveau/2/missions?m=${AMPLI_FINALE}` : level === 3 ? `/niveau/3/missions?m=${NOMADE_FINALE}` : "/profil", after: nodes.filter((n) => !n.optional).map((n) => n.id), branch: "certif",
 });
 
 const NIVEAU_1: PathNode[] = [...NIVEAU_1_ALL, certif(1, "Certification · Ta radio AM", NIVEAU_1_ALL)];
@@ -204,17 +204,25 @@ export const AMPLI_FINALE = "ampli-complet";
 const NIVEAU_2_ALL = niveauSections(2, SECTIONS_2, AMPLI_FINALE, ["certif"]);
 const NIVEAU_2: PathNode[] = [...NIVEAU_2_ALL, certif(2, "Certification · L'ampli de la radio", NIVEAU_2_ALL)];
 
-/** Niveau 3 · La radio nomade, à transistors à effet de champ (sections 1 à 10, une par module). */
-const C3 = (k: number) => CL(3, k);
-const DEFIS_3: Record<number, string[]> = { 1: ["f-mos"], 3: ["f-jfet"], 4: ["f-lin"], 6: ["f-com"], 9: ["f-puiss"], 10: ["f-soa"] };
-const NIVEAU_3_NODES: PathNode[] = [
-  ...Array.from({ length: 10 }, (_, i) => i + 1).flatMap((k) => [
-    cours(3, k, [k === 1 ? "n2-certif" : C3(k - 1)]),
-    ...(DEFIS_3[k] ?? []).map((id) => defi(id, [C3(k)])),
-  ]),
-  defi("f-eclair", ["defi-f-mos", "defi-f-jfet", "defi-f-com", "defi-f-puiss"]),
+/**
+ * Niveau 3 · La radio nomade (sections 1 à 10, une par module de la radio sur batterie), même rythme que les niveaux 1 et 2.
+ * Chaque boss installe un module ; l'assemblage de la radio nomade vaut certification.
+ */
+export const SECTIONS_3: Section1[] = [
+  { ch: 1, defis: ["f-mos"], missions: ["f-commande"], montages: ["f-m-inter", "f-m-pluie"], module: "f-m-pluie" },
+  { ch: 2, defis: ["f-antenne"], missions: ["f-suiveur", "f-apparie"], montages: ["f-m-suiveur"], module: "f-apparie" },
+  { ch: 3, defis: ["f-jfet"], missions: ["f-jfet-led", "f-jfet-regle"], montages: ["f-m-idss", "f-m-jfet-led"], module: "f-m-jfet-led" },
+  { ch: 4, defis: ["f-lin"], missions: ["n-repos", "f-ampli"], montages: ["n-m-repos"], module: "f-ampli" },
+  { ch: 5, defis: ["f-select"], missions: ["f-analog", "n-selecteur"], montages: ["n-m-selecteur"], module: "n-selecteur" },
+  { ch: 6, defis: ["f-com"], missions: ["f-lampe", "f-mli"], montages: ["f-m-bandeau"], module: "f-mli" },
+  { ch: 7, defis: ["f-general"], missions: ["f-high-side", "f-protection", "n-general"], montages: ["f-m-high"], module: "n-general" },
+  { ch: 8, defis: ["f-veille"], missions: ["f-cmos", "n-nand"], montages: ["f-m-cmos"], module: "n-nand" },
+  { ch: 9, defis: ["f-puiss"], missions: ["f-gache", "f-pont-h"], montages: ["n-m-accord"], module: "f-pont-h" },
+  { ch: 10, defis: ["f-soa", "f-eclair"], missions: ["n-panne", "f-puits"], montages: ["n-m-puits"], module: "f-puits" },
 ];
-const NIVEAU_3_ALL = withChapters(3, NIVEAU_3_NODES, practice(3));
+/** L'épreuve finale du niveau 3 : assembler la radio nomade. Elle vaut certification. */
+export const NOMADE_FINALE = "nomade-complete";
+const NIVEAU_3_ALL = niveauSections(3, SECTIONS_3, NOMADE_FINALE, ["n2-certif"]);
 const NIVEAU_3: PathNode[] = [...NIVEAU_3_ALL, certif(3, "Certification · La radio nomade", NIVEAU_3_ALL)];
 
 /** Niveau 4 · Amplificateurs opérationnels (chapitre 4 du livre, sections 4.1 à 4.9). */
@@ -300,7 +308,7 @@ export const nodeById = (id: string) => BY_ID.get(id);
 const REACHED = new WeakMap<Progress, Set<string>>();
 
 /** Les épreuves finales qui exigent tous les boss de leur niveau. */
-const FINALES = [{ level: 1, ref: RADIO_FINALE, sections: SECTIONS_1 }, { level: 2, ref: AMPLI_FINALE, sections: SECTIONS_2 }];
+const FINALES = [{ level: 1, ref: RADIO_FINALE, sections: SECTIONS_1 }, { level: 2, ref: AMPLI_FINALE, sections: SECTIONS_2 }, { level: 3, ref: NOMADE_FINALE, sections: SECTIONS_3 }];
 const finaleLocked = (p: Progress, n: PathNode) => FINALES.some((f) => f.level === n.level && f.ref === n.ref && f.sections.some((x) => !p.bosses?.[`${f.level}.${x.ch}`]));
 
 /**
@@ -349,7 +357,7 @@ export function blocker(p: Progress, n: PathNode, replay = true): PathNode | nul
   if (n.need && n.need.of.filter((id) => passed(p, BY_ID.get(id)!)).length < n.need.count) {
     return BY_ID.get(n.need.of.find((id) => !passed(p, BY_ID.get(id)!))!)!;
   }
-  // La radio (l'ampli) complète demande ses dix modules : chaque module s'installe en battant le boss de sa section.
+  // La radio (l'ampli, la radio nomade) complète demande ses dix modules : chaque module s'installe en battant le boss de sa section.
   const fin = FINALES.find((f) => f.level === n.level && f.ref === n.ref);
   if (fin) {
     const ch = fin.sections.find((s) => !p.bosses?.[`${fin.level}.${s.ch}`])?.ch;
