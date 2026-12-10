@@ -1,51 +1,107 @@
-/** Mesure : le multimètre (leçon 4E, section 4), puis section 10 · la sonde ×10 et le dépannage. */
-import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
+/** Mesure : le multimètre (leçon 4K, section 4), puis section 10 · la sonde ×10 et le dépannage. */
+import { type Lecon, bilan, calcul, exemple, fin, labo, notion, piege, qcm, radio, rappel } from "../types";
 
 const TAU = 2 * Math.PI;
 
 export const MESURE: Lecon[] = [
   {
-    ref: "4E",
+    ref: "4K",
     section: 4,
     title: "Le multimètre change ce qu'il mesure",
-    minutes: 13,
-    goal: "Savoir ce qu'un voltmètre et un ampèremètre ajoutent au circuit, estimer l'erreur qu'ils causent, et choisir le bon appareil.",
+    minutes: 12,
+    goal: "Comprendre ce qu'un voltmètre et un ampèremètre ajoutent au montage, estimer l'erreur, et fabriquer la jauge de pile de la radio.",
     ecrans: [
+      rappel([
+        "Le **voltmètre** se pose sur deux points, **en parallèle** (leçon 1C). L'**ampèremètre** s'insère dans la boucle, **en série** (leçon 1D).",
+        "Un pont diviseur sur lequel on branche une **charge** voit sa tension baisser. Règle du dix : la charge doit valoir au moins dix fois les résistances du pont (leçon 2J).",
+      ]),
+      radio("Une mesure qui ne tombe pas juste", [
+        "Sur le plan de la radio, un pont de deux résistances de 100 kΩ, alimenté en 10 V, doit donner **5 V** en son milieu.",
+        "Avec le vieux contrôleur à aiguille du club, tu lis **3,3 V**. Avec le multimètre numérique, **4,98 V**.",
+        "Le montage n'a pas changé entre les deux mesures. C'est l'appareil qui fait la différence.",
+      ]),
+      notion("Une image : le thermomètre dans le dé à coudre", [
+        "Plonge un gros thermomètre froid dans un dé à coudre d'eau chaude : il refroidit l'eau, et affiche une température trop basse.",
+        "Dans une baignoire, le même thermomètre ne change rien.",
+        "Mesurer, c'est toujours prélever un peu de ce que l'on mesure. Tout va bien tant que le prélèvement est petit devant le reste.",
+      ]),
+      notion("Le multimètre", [
+        "Le **multimètre** réunit trois appareils dans un boîtier : un voltmètre, un ampèremètre et un **ohmmètre**, qui mesure les résistances.",
+        "Un bouton choisit la fonction et le **calibre**, c'est-à-dire la plus grande valeur que l'appareil peut afficher dans cette position.",
+        "En alternatif, il affiche la **valeur efficace** (leçon 4E).",
+      ]),
       notion("Le voltmètre est une résistance", [
-        "Un voltmètre se branche **en parallèle**. Il n'est pas infini : un multimètre numérique présente typiquement **10 MΩ** ; un vieux contrôleur à aiguille, quelques dizaines de kΩ par volt de calibre.",
-        "Branché sur un point à forte impédance, il forme avec le circuit un **pont diviseur** et lit **moins** que la vraie tension.",
-        "Avec Thévenin, l'erreur se calcule en une ligne : le voltmètre lit Eth × Rv / (Rth + Rv).",
+        "Pour mesurer, un voltmètre laisse passer un tout petit courant. Vu du montage, il se comporte comme une résistance : sa **résistance d'entrée**.",
+        "Un multimètre numérique : environ **10 MΩ**. Un contrôleur à aiguille : souvent **100 kΩ** ou moins.",
+        "Posé sur une résistance du montage, le voltmètre se retrouve **en parallèle** avec elle. C'est exactement un pont diviseur chargé.",
       ], { schema: "voltmetre" }),
-      calcul("Un pont 470 kΩ / 470 kΩ sur 9 V. Un multimètre de 10 MΩ mesure le milieu. Que lit-il ?", 4.5 * 10e6 / (10e6 + 235e3), "V",
-        "Thévenin du pont : 4,5 V et 235 kΩ.",
-        ["Lecture = 4,5 × 10 / (10 + 0,235).", "≈ **4,40 V** au lieu de 4,5 V : 2,3 % d'erreur."], { tol: 0.01 }),
-      labo("Mesure 5 V à moins de 1 % près", "voltmetre", "Le pont est fait de deux **100 kΩ** sur 10 V. Choisis l'appareil qui lit le point milieu avec **moins de 1 %** d'erreur.", { but: "precis" }),
+      exemple("L'erreur du contrôleur à aiguille", "Pont de deux résistances de 100 kΩ sur 10 V. Le contrôleur à aiguille (100 kΩ) mesure la résistance du bas.", [
+        "Le contrôleur est en parallèle avec la résistance du bas : deux résistances égales de 100 kΩ en parallèle valent **50 kΩ** (leçon 2G).",
+        "Le pont est devenu 100 kΩ en haut, 50 kΩ en bas.",
+        "Tension au milieu : 10 × 50 / (100 + 50) = **3,33 V**.",
+        "L'appareil ne ment pas : il y a vraiment 3,33 V quand il est branché. Mais sans lui, il y a 5 V.",
+      ]),
+      calcul("Même pont (deux fois 100 kΩ sur 10 V), mesuré par un appareil de 400 kΩ de résistance d'entrée. Que lit-il ?", 10 * 80 / 180, "V",
+        "100 kΩ en parallèle avec 400 kΩ : produit divisé par somme. Puis le pont diviseur.",
+        ["Bas du pont : 100 × 400 / (100 + 400) = 80 kΩ.", "Lecture : 10 × 80 / (100 + 80) ≈ **4,44 V** au lieu de 5 V."], { tol: 0.02 }),
+      notion("La règle pour mesurer juste", [
+        "Plus la résistance d'entrée du voltmètre est grande devant celles du montage, plus l'erreur est petite.",
+        "Dix fois plus grande : quelques pour cent d'erreur. **Cent fois** plus grande : moins de 1 %.",
+        "Avec ses 10 MΩ, le multimètre numérique mesure sans souci des montages de quelques dizaines de kilo-ohms. Au-delà, on se méfie.",
+      ]),
+      labo("Mesure 5 V à moins de 1 % près", "voltmetre", "Le pont est fait de deux **100 kΩ** sur 10 V. Choisis l'appareil qui lit le point milieu avec **moins de 1 %** d'erreur.", {
+        but: "precis",
+        texte: ["Essaie les trois appareils et regarde l'erreur.", "Change ensuite les résistances du pont : le même appareil devient bon ou mauvais."],
+      }),
       notion("L'ampèremètre est une petite résistance", [
-        "Un ampèremètre se branche **en série**. Il mesure la chute de tension sur un petit **shunt** interne : il « vole » donc un peu de tension au circuit.",
-        "Sur un calibre de 200 mA, le shunt fait souvent autour de **1 Ω** ; sur un calibre µA, plusieurs centaines d'ohms. Dans un circuit sous 3 V, ça compte.",
-        "Erreur fatale : brancher un ampèremètre **en parallèle** sur une source. C'est un quasi court-circuit ; le fusible interne saute, au mieux.",
+        "L'ampèremètre, lui, est traversé par tout le courant. Il doit gêner le moins possible : sa résistance est **petite**, quelques ohms.",
+        "Petite, mais pas nulle. Insérée en série, elle s'ajoute aux résistances du montage et **réduit un peu le courant** que l'on voulait mesurer.",
+        "L'effet se voit surtout dans les montages à basse tension et à petites résistances.",
       ], { schema: "amperemetre" }),
-      calcul("Une LED et sa résistance de 100 Ω sous 3 V tirent normalement 10 mA. On insère un ampèremètre de 5 Ω. Que lit-il, environ ?", 1 / 105, "A",
-        "La LED garde environ 2 V : la résistance et l'ampèremètre se partagent le reste.",
-        ["Reste 3 − 2 = 1 V pour 100 + 5 Ω.", "I ≈ 1 / 105 ≈ **9,5 mA** : 5 % de moins que sans appareil."], { tol: 0.03 }),
+      exemple("L'erreur de l'ampèremètre", "Une LED rouge (seuil 1,8 V) et sa résistance de 100 Ω, sous 3 V. On insère un ampèremètre de 5 Ω.", [
+        "Sans appareil : il reste 3 − 1,8 = 1,2 V sur la résistance. I = 1,2 / 100 = **12 mA**.",
+        "Avec l'appareil : les mêmes 1,2 V se répartissent sur 100 + 5 = 105 Ω.",
+        "I = 1,2 / 105 ≈ **11,4 mA**. L'ampèremètre affiche 5 % de moins que le vrai courant.",
+      ]),
+      calcul("Une résistance de 20 Ω est branchée sur 2 V. On insère un ampèremètre de 5 Ω. Quel courant affiche-t-il ?", 2 / 25, "A",
+        "L'ampèremètre s'ajoute en série à la résistance.",
+        ["Résistance totale : 20 + 5 = 25 Ω.", "I = 2 / 25 = 0,08 A = **80 mA**, au lieu de 100 mA sans appareil."], { tol: 0.02 }),
+      piege("Jamais un ampèremètre en parallèle", [
+        "Un ampèremètre posé directement sur les bornes d'une pile, comme un voltmètre, est un fil de quelques ohms entre le + et le − : un **court-circuit**.",
+        "Au mieux, son fusible interne saute. Avant chaque mesure, on vérifie la position du bouton **et** celle des cordons.",
+      ]),
       radio("La jauge de pile de la façade", [
-        "Le club a récupéré un petit **indicateur à aiguille** pour la façade de la radio : il dévie à fond pour **200 µA**, et son cadre a une résistance de **500 Ω**.",
-        "On veut en faire une **jauge de pile** : aiguille en bout de course pour 10 V, de quoi lire la pile de 9 V au premier coup d'œil.",
+        "Le club a récupéré un petit **indicateur à aiguille** pour la façade : son aiguille va en bout de course pour **200 µA**, et il a une résistance de **500 Ω**.",
+        "Seul, il ne supporte que 0,1 V. Avec une résistance en série bien choisie, il devient un voltmètre : la **jauge de pile** de la radio.",
       ]),
-      calcul("Quelle résistance mettre en série avec l'indicateur pour qu'il dévie à fond sous 10 V ?", 10 / 200e-6 - 500, "Ω",
-        "À pleine échelle, 200 µA traversent l'ensemble : la résistance totale vaut 10 V / 200 µA.",
-        ["Total : 10 / 0,0002 = 50 kΩ.", "Série : 50 kΩ − 500 Ω = **49,5 kΩ** (47 kΩ + 2,7 kΩ, par exemple)."], { tol: 0.03 }),
-      qcm("Branchée en permanence, combien la jauge coûte-t-elle à la pile de 9 V ?", ["Environ 180 µA, négligeable devant les 25 mA de la radio", "25 mA, autant que la radio", "Rien du tout", "Environ 2 mA"], 0,
-        "9 V / 50 kΩ = 180 µA : moins de 1 % de la consommation de la radio. On peut quand même la brancher derrière l'interrupteur de marche."),
-      piege("Ohmmètre hors tension", [
-        "Un ohmmètre envoie son propre petit courant dans le composant. Toute autre tension présente fausse la mesure, voire abîme l'appareil.",
-        "On coupe l'alimentation, on décharge les gros condensateurs, et on lève idéalement une patte du composant : sinon on mesure aussi ce qui est branché en parallèle.",
+      exemple("Transformer l'indicateur en voltmètre", "On veut l'aiguille en bout de course pour 10 V. Quelle résistance mettre en série ?", [
+        "En bout de course, **200 µA** traversent l'ensemble, sous **10 V**.",
+        "Loi d'Ohm : résistance totale = 10 / 0,0002 = **50 kΩ**.",
+        "L'indicateur en fait déjà 500 Ω. Il manque 50 000 − 500 = **49,5 kΩ**.",
+        "Sous 9 V, l'aiguille s'arrêtera aux neuf dixièmes du cadran : pile neuve.",
       ]),
-      bilan(
-        "**Voltmètre** en parallèle, résistance finie : il lit Eth·Rv/(Rth + Rv).",
-        "**Ampèremètre** en série, petit shunt : il vole un peu de tension. Jamais en parallèle sur une source.",
-        "Indicateur à aiguille : une **résistance série** en fait un voltmètre (jauge de pile : 49,5 kΩ pour 10 V).",
-        "Ohmmètre : **hors tension**, composant isolé si possible.",
+      calcul("Même indicateur (200 µA, 500 Ω). Quelle résistance en série pour que l'aiguille soit en bout de course à 15 V ?", 15 / 200e-6 - 500, "Ω",
+        "Résistance totale = tension / courant, puis retire les 500 Ω de l'indicateur.",
+        ["Total : 15 / 0,0002 = 75 kΩ.", "Série : 75 000 − 500 = **74,5 kΩ**."], { tol: 0.03 }),
+      qcm("Branchée en permanence, que coûte la jauge (50 kΩ au total) à la pile de 9 V ?", [
+        "Environ 180 µA, négligeable devant les 25 mA de la radio",
+        "25 mA, autant que la radio",
+        "Rien du tout",
+        "Environ 2 A",
+      ], 0, "9 V / 50 kΩ = 180 µA : moins de 1 % de ce que consomme la radio."),
+      piege("L'ohmmètre, toujours hors tension", [
+        "Pour mesurer une résistance, l'ohmmètre y envoie son propre petit courant. Toute autre tension présente fausse la mesure et peut abîmer l'appareil.",
+        "On coupe donc l'alimentation avant de mesurer. Et l'on débranche une patte de la résistance : sinon on mesure aussi tout ce qui est en parallèle avec elle.",
+      ]),
+      radio("Module « Jauge de pile »", [
+        "La façade reçoit sa jauge : l'indicateur à aiguille et sa résistance de 49,5 kΩ, branchés derrière l'interrupteur de marche.",
+        "Tu sais désormais regarder un signal, le mesurer, et te méfier de l'appareil qui mesure.",
+      ]),
+      fin("La section 5 présente une pièce nouvelle, qui garde la tension en mémoire et réagit différemment selon la fréquence.",
+        "**Voltmètre** : en parallèle, grande résistance d'entrée (10 MΩ en numérique). Il charge le montage comme un pont chargé.",
+        "Pour moins de 1 % d'erreur : résistance d'entrée **cent fois** plus grande que celles du montage.",
+        "**Ampèremètre** : en série, petite résistance qui réduit un peu le courant. Jamais en parallèle sur une source.",
+        "Une résistance en série transforme un indicateur à aiguille en voltmètre. **Ohmmètre** : toujours hors tension.",
       ),
     ],
   },
