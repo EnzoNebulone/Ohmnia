@@ -128,13 +128,30 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
       erreurs: { "lecon:6B#3": { n: 1 } as never, "lecon:7A#2": { n: 1 } as never },
     });
     expect(p.coursV).toBe(COURS_V);
-    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["6B", "6C", "6D", "6H", "6L", "7A"]);
-    expect(p.lecons).toEqual({ "6B": 3, "6C": 3, "6D": 3, "6H": 2, "6L": 2, "7A": 1 });
-    expect(Object.keys(p.erreurs ?? {})).toEqual(["lecon:7A#2"]);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["6B", "6C", "6D", "6H", "6L", "7A", "7B", "7C"]);
+    // v4.58 : la section 7 est réécrite à son tour, l'ancienne 7A est reprise par 7A, 7B et 7C.
+    expect(p.lecons).toEqual({ "6B": 3, "6C": 3, "6D": 3, "6H": 2, "6L": 2, "7A": 1, "7B": 1, "7C": 1 });
+    expect(Object.keys(p.erreurs ?? {})).toEqual([]);
     const q = migrate({ ...EMPTY_PROGRESS, coursV: 51, read: [51, 52, 53, 54, 55, 56], quizPassed: [6] });
     expect(q.acquis).toEqual([6]);
     expect(chapterDone(q, 1, 6)).toBe(true);
     expect(FICHES.filter((f) => f.chapitre === 6 && f.plus).map((f) => f.ref)).toEqual(["6L"]);
+  });
+
+  it("v4.58 : la section 7 réécrite reprend la lecture et les étoiles des anciennes leçons", () => {
+    // v4.57 : positions 63 à 65 = anciennes 7A à 7C ; 66 = 8A.
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 52, read: [64, 65, 66], lecons: { "7B": 3, "7C": 2, "8A": 1 },
+      erreurs: { "lecon:7B#3": { n: 1 } as never, "lecon:8A#2": { n: 1 } as never },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["7D", "7E", "7F", "7G", "7H", "8A"]);
+    expect(p.lecons).toEqual({ "7F": 3, "7G": 3, "7D": 2, "7E": 2, "7H": 2, "8A": 1 });
+    expect(Object.keys(p.erreurs ?? {})).toEqual(["lecon:8A#2"]);
+    const q = migrate({ ...EMPTY_PROGRESS, coursV: 52, read: [63, 64, 65], quizPassed: [7] });
+    expect(q.acquis).toEqual([7]);
+    expect(chapterDone(q, 1, 7)).toBe(true);
+    expect(FICHES.filter((f) => f.chapitre === 7 && f.plus).map((f) => f.ref)).toEqual(["7H"]);
   });
 
   it("v4.42 : une progression sur les anciennes leçons est reprise sur les nouvelles", () => {
@@ -158,7 +175,7 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
       bosses: { "1.9": { date: "2026-12-09", best: 60, lives: 2, wins: 1 }, "2.3": { date: "2026-12-09", best: 60, lives: 2, wins: 1 } },
     });
     expect(p.coursV).toBe(COURS_V);
-    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1E", "3A", "3B", "3C", "4K", "7A"]);
+    expect(p.read.map((i) => FICHES[i].ref).sort()).toEqual(["1A", "1E", "3A", "3B", "3C", "4K", "7A", "7B", "7C"]);
     expect(p.lecons).toEqual({ "3A": 3, "3B": 3, "3C": 3, "4K": 2, "6A": 1 });
     expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["defi:x"]);
     expect(Object.keys(p.revision?.boxes ?? {})).toEqual(["lecon:10B#1"]);

@@ -155,8 +155,17 @@ export const LEXIQUE: Terme[] = [
   t("6J", "limiteur", "Deux diodes tête-bêche et une résistance : la tension est retenue vers ±0,7 V.", re("limiteurs?")),
   t("6K", "enveloppe", "Contour qui relie les crêtes d'un signal. Dans une station, c'est elle qui porte le son."),
   t("6K", "détecteur", "Diode, condensateur et résistance qui suivent l'enveloppe d'un signal.", re("détecteurs?")),
+  t("7A", "bobine", "Fil enroulé en spires. Son courant ne peut pas changer d'un coup. On dit aussi une self.", re("bobin[\\p{L}]*|selfs?")),
+  t("7A", "champ magnétique", "Zone d'influence d'un aimant ou d'une bobine parcourue par un courant.", re("champs? magnétiques?")),
+  t("7B", "inductance", "Taille d'une bobine : à quel point elle s'oppose aux changements de courant. Notée L, en henrys.", re("inductances?")),
+  t("7B", "henry", "Unité d'inductance, notée H. En pratique : microhenrys (µH) et millihenrys (mH).", re("henrys?|microhenrys?|millihenrys?|[µm]H")),
+  t("7C", "constante de temps d'une bobine", "τ = L / R : durée au bout de laquelle le courant atteint 63 % de sa valeur finale."),
+  t("7D", "surtension", "Tension très élevée qui apparaît quand on coupe d'un coup le courant d'une bobine.", re("surtensions?")),
+  t("7E", "diode de roue libre", "Diode en parallèle sur une bobine, cathode vers le + : elle laisse le courant s'éteindre à la coupure.", re("roues? libres?")),
+  t("7F", "ferrite", "Céramique noire magnétique : glissée dans une bobine, elle multiplie son inductance.", re("ferrites?")),
+  t("7H", "alimentation à découpage", "Alimentation qui hache la tension et la lisse avec une bobine : très peu de pertes.", re("découpages?")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
-  ...(["transistor", "bobine", "impédance", "résonance", "polarisation",
+  ...(["transistor", "impédance", "résonance", "polarisation",
     "conductance", "siemens", "filtre", "logarithmique", "tampon", "Norton", "porteuse", "modulation"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
 ];

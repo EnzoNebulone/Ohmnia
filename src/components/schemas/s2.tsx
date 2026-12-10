@@ -200,7 +200,7 @@ export const S2 = {
       <R a={[80, 50]} b={[160, 50]} label="R" />
       <L a={[200, 80]} b={[200, 160]} label="L" labelSide={-1} />
       <Axes x={260} y={20} w={320} h={190} xl="t" yl="i" />
-      <Plot x={260} y={20} w={300} h={190} from={0} to={5} min={0} max={1.08} f={(t) => 1 - Math.exp(-t)} c={BLUE} />
+      <Plot x={260} y={20} w={300} h={190} from={0} to={5} min={0} max={1.08} f={(t) => 1 - Math.exp(-t)} c={INK} />
       <T at={[420, 245]} c={ACC} bold>τ = L / R</T>
     </Frame>
   ),
