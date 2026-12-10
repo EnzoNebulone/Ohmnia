@@ -31,4 +31,17 @@ describe("récompenses", () => {
     expect(titleOf(650).ratio).toBeCloseTo(0.5);
     expect(statsOf(EMPTY_PROGRESS).length).toBe(6);
   });
+  it("le niveau 2 a son fil rouge (l'ampli), ses badges de section et ses statistiques", () => {
+    const boss2 = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`2.${i + 1}`, { date: "2026-12-10", best: 300, lives: 2, wins: 1 }]));
+    const p = { ...EMPTY_PROGRESS, bosses: boss2, montages: { "a-m-sortie": 2 }, composants: { bd139: "2026-12-10", bd140: "2026-12-10" } };
+    const got = newAutoBadges(p);
+    expect(got).toEqual(expect.arrayContaining(["ampli-1", "ampli-5", "ampli-hp", "collec-puissance"]));
+    expect(got).not.toContain("ampli-10");
+    expect(got).not.toContain("radio-1");
+    expect(AUTO_BADGES.filter((b) => b.id.startsWith("section-2-")).length).toBe(10);
+    const s2 = statsOf(p, 2);
+    expect(s2.find((g) => g.title === "Boss")!.rows[0].value).toBe("5/10");
+    expect(statsOf(p, 1).find((g) => g.title === "Boss")!.rows[0].value).toBe("0/10");
+    for (const g of s2) for (const r of g.rows) expect(r.value, r.label).not.toMatch(/NaN|undefined/);
+  });
 });

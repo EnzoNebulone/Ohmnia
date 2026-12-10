@@ -1,5 +1,5 @@
 /**
- * La collection de composants : une carte par composant du niveau 1, débloquée la première fois
+ * La collection de composants : une carte par composant des niveaux 1 et 2, débloquée la première fois
  * qu'on le pose dans un schéma ou sur l'établi (ou qu'on réussit une mission qui l'utilise).
  */
 import type { SKind } from "@/engine/schema";
@@ -8,9 +8,14 @@ export type Rarete = "commun" | "rare" | "epique" | "legendaire";
 export const RARETES: Record<Rarete, string> = { commun: "Commun", rare: "Rare", epique: "Épique", legendaire: "Légendaire" };
 
 export interface CarteComposant {
-  id: SKind;
+  /** Le composant du schéma (niveau 1), ou un modèle précis (bc547, bd139, hp8…). */
+  id: string;
+  /** Symbole dessiné sur la carte, s'il diffère de l'id. */
+  sym?: SKind;
+  /** Niveau où il entre en scène (1 par défaut). */
+  level?: number;
   nom: string;
-  /** Section du niveau 1 où il entre en scène. */
+  /** Section de son niveau où il entre en scène. */
   section: number;
   rarete: Rarete;
   role: string;
@@ -18,7 +23,7 @@ export interface CarteComposant {
   /** Sens de branchement, brochage, repère. */
   sens: string;
   piege: string;
-  /** À quoi il sert dans ta radio AM. */
+  /** À quoi il sert dans ta radio AM (niveau 1) ou dans ton ampli (niveau 2). */
   radio: string;
 }
 
@@ -47,15 +52,38 @@ export const COMPOSANTS: CarteComposant[] = [
   { id: "ecouteur", nom: "Écouteur", section: 8, rarete: "rare", role: "Il transforme le courant audio en son.", valeurs: "32 Ω (casque courant) ou 2 kΩ (écouteur cristal à haute impédance).", sens: "Aucun sens pour le son.", piege: "Un écouteur de 32 Ω écrase la sortie d'un détecteur de radio à galène : il faut une haute impédance.", radio: "Écouter la station." },
   { id: "fusible", nom: "Fusible", section: 10, rarete: "rare", role: "Il fond et coupe le circuit quand le courant dépasse son calibre.", valeurs: "100 mA, 500 mA, 1 A… rapide (F) ou temporisé (T).", sens: "Toujours côté +, au plus près de la source.", piege: "Un fusible trop gros ne protège rien ; trop petit, il fond en marche normale.", radio: "La protection du module d'alimentation." },
   { id: "buzzer", nom: "Buzzer", section: 9, rarete: "commun", role: "Un sonneur actif : sous tension, il sonne tout seul.", valeurs: "3 à 12 V, quelques dizaines de mA.", sens: "Polarisé : patte longue ou repère + côté +.", piege: "Un buzzer passif, lui, ne sonne pas en continu : il lui faut un signal.", radio: "L'alarme de la valise et l'alarme de surchauffe." },
+  // ——— Niveau 2 · l'ampli de la radio ———
+  { id: "bc547", sym: "npn", level: 2, nom: "Transistor NPN BC547", section: 1, rarete: "rare", role: "Un petit courant de base pilote un courant de collecteur environ 200 fois plus grand : c'est un robinet commandé.", valeurs: "45 V, 100 mA, 0,5 W. Gain de 110 à 800 selon le suffixe A, B ou C.", sens: "Méplat face à toi, pattes en bas : collecteur, base, émetteur de gauche à droite.", piege: "Le 2N3904 a l'ordre inverse (émetteur à gauche) : un transistor échangé sans relire le brochage ne conduit pas.", radio: "Le préampli, le tampon d'entrée, la paire différentielle et la sourdine." },
+  { id: "bc557", sym: "pnp", level: 2, nom: "Transistor PNP BC557", section: 2, rarete: "rare", role: "Le jumeau inversé du BC547 : il conduit quand sa base descend 0,65 V sous son émetteur.", valeurs: "−45 V, −100 mA, 0,5 W. Même brochage que le BC547.", sens: "Émetteur côté +, la flèche du symbole rentre vers la base.", piege: "Monté comme un NPN (émetteur à la masse), il reste bloqué ou fait passer le courant à l'envers.", radio: "La coupure côté + de la sourdine et le miroir de courant." },
+  { id: "bd139", sym: "npn", level: 2, nom: "Transistor de puissance BD139", section: 7, rarete: "epique", role: "Un NPN taillé pour le courant : il pousse l'ampère dans le haut-parleur.", valeurs: "80 V, 1,5 A ; 1,25 W à l'air libre, plus de 10 W sur un radiateur. Gain de 40 à 250.", sens: "Boîtier TO-126, face imprimée vers toi : émetteur, collecteur, base. La semelle métallique est reliée au collecteur.", piege: "Deux BD vissés sur le même radiateur sans isolant mettent leurs collecteurs en court-circuit.", radio: "La moitié haute du push-pull et le ballast du régulateur 12 V." },
+  { id: "bd140", sym: "pnp", level: 2, nom: "Transistor de puissance BD140", section: 7, rarete: "epique", role: "Le complément PNP du BD139 : il tire le haut-parleur vers le bas.", valeurs: "−80 V, −1,5 A, même boîtier et mêmes limites que le BD139.", sens: "TO-126, face imprimée vers toi : émetteur, collecteur, base. Son émetteur rejoint celui du BD139 au point milieu.", piege: "Sans les deux diodes entre les bases, la paire BD139/BD140 laisse un trou au passage par zéro : le son grésille.", radio: "La moitié basse du push-pull." },
+  { id: "hp8", sym: "ecouteur", level: 2, nom: "Haut-parleur 8 Ω", section: 7, rarete: "rare", role: "Une bobine mobile collée à une membrane : le courant audio fait vibrer l'air de toute la pièce.", valeurs: "4 ou 8 Ω, de 0,5 à quelques watts. Il demande des centaines de milliampères.", sens: "Les bornes + et − ne servent qu'à mettre deux haut-parleurs en phase.", piege: "Du continu dans la bobine la chauffe et décentre la membrane : on le relie par un gros condensateur.", radio: "La sortie : enfin la radio sonne dans la pièce." },
 ];
 
 /** Composants de l'éditeur de schéma qui comptent pour la collection. */
 export const COLLECTION_IDS = new Set<string>(COMPOSANTS.map((c) => c.id));
+export const carteLevel = (c: CarteComposant) => c.level ?? 1;
+export const cartesDuNiveau = (level: number) => COMPOSANTS.filter((c) => carteLevel(c) === level);
+
+/** Le haut-parleur est un écouteur de 16 Ω au plus. */
+export const estHautParleur = (ohms?: number) => ohms !== undefined && ohms <= 16;
+
+/**
+ * Les cartes d'une pièce posée dans un schéma. Un NPN compte comme BC547 ; si la mission annonce
+ * un BD139 (ou un BD140) dans sa palette, il donne aussi la carte du transistor de puissance.
+ */
+export function cartesSchema(kind: string, opts: { ohms?: number; npnRef?: string; pnpRef?: string } = {}): string[] {
+  if (kind === "npn") return ["bc547", ...(/BD139/.test(opts.npnRef ?? "") ? ["bd139"] : [])];
+  if (kind === "pnp") return ["bc557", ...(/BD140/.test(opts.pnpRef ?? "") ? ["bd140"] : [])];
+  if (kind === "ecouteur" && estHautParleur(opts.ohms)) return ["hp8"];
+  return [kind];
+}
 
 /** Composant de la collection d'une pièce de l'établi 3D. */
-export function carteEtabli(p: { kind: string; role?: string; zener?: number; schottky?: boolean }): SKind | null {
+export function carteEtabli(p: { kind: string; role?: string; zener?: number; schottky?: boolean; ohms?: number; bjt?: string; model?: string; fet?: string }): string | null {
   switch (p.kind) {
-    case "resistor": return p.role === "pot" ? "pot" : p.role === "ctn" ? "ctn" : p.role === "ldr" ? "ldr" : p.role === "fusible" ? "fusible" : p.role === "buzzer" ? "buzzer" : p.role === "ecouteur" ? "ecouteur" : "resistance";
+    case "resistor": return p.role === "pot" ? "pot" : p.role === "ctn" ? "ctn" : p.role === "ldr" ? "ldr" : p.role === "fusible" ? "fusible" : p.role === "buzzer" ? "buzzer" : p.role === "ecouteur" ? (estHautParleur(p.ohms) ? "hp8" : "ecouteur") : "resistance";
+    case "transistor": return p.fet ? null : p.model === "bd139" || p.model === "bd140" ? p.model : p.bjt === "pnp" ? "bc557" : p.bjt === "npn" ? "bc547" : null;
     case "led": return "led";
     case "capacitor": return "condensateur";
     case "inductor": return "bobine";
