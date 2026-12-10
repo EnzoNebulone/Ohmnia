@@ -1653,17 +1653,25 @@ export class EtabliScene {
     this.trayKey = key;
     this.tools = this.tools.filter((t) => !this.trayGroup.children.includes(t));
     this.clear(this.trayGroup);
-    const deep = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0) + (tray.extras?.length ?? 0) > 10 ? 4 : 0;
+    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0) + (tray.extras?.length ?? 0);
+    // Un grand bac (challenges, versus) : la 1re rangée suit les bobines de fil, les suivantes prennent toute la largeur,
+    // avec un pas fixe pour que chaque étiquette reste lisible ; les résistances reculent d'autant.
+    const PAS = 2.6, first = items <= 7 ? items : 7, wide = 12;
+    const rows = items <= 10 ? (items > 7 ? 2 : 1) : 1 + Math.ceil((items - first) / wide);
+    const deep = (rows - 1) * 4;
     const base = new THREE.Mesh(new THREE.BoxGeometry(34, 0.8, 11 + deep), new THREE.MeshStandardMaterial({ color: 0x2c2c31, roughness: 0.8 }));
     base.position.set(0, FRONT_Y + 0.4, 17.5 + deep / 2);
     base.receiveShadow = true;
     this.trayGroup.add(base);
     const y0 = FRONT_Y + 0.8;
-    const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0) + (tray.extras?.length ?? 0);
-    // Un grand bac (challenges) : les pièces se rangent sur deux rangées, les résistances reculent d'autant.
-    const two = items > 10, perRow = two ? Math.ceil(items / 2) : items, back = two ? 4 : 0;
-    const rowX = (i: number) => (items <= 5 ? 4 + i * 2.4 : -2 + (i % perRow) * Math.min(2.4, 18 / perRow));
-    const rowZ = (i: number) => (two && i >= perRow ? 4 : 0);
+    const back = deep;
+    const small = items <= 10;
+    const perSmall = items > 7 ? Math.ceil(items / 2) : items;
+    const rowX = (i: number) => {
+      if (small) return items <= 5 ? 4 + i * 2.4 : -2 + (i % perSmall) * Math.min(2.4, 18 / perSmall);
+      return i < first ? -2 + i * PAS : -15.5 + ((i - first) % wide) * PAS;
+    };
+    const rowZ = (i: number) => (small ? (items > 7 && i >= perSmall ? 4 : 0) : i < first ? 0 : 4 * (1 + Math.floor((i - first) / wide)));
     // Bobines de fil.
     WIRE_COLORS.forEach(([c, name], i) => {
       const g = new THREE.Group();
