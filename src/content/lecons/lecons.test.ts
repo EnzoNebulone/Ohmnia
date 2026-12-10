@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LECONS_1, LECONS_1_V42, LECONS_1_V43 } from "./niveau-1";
 import { RADIO_MODULES } from "./niveau-1/radio";
+import { AMPLI_MODULES, CHAPITRES_2, LECONS_2 } from "./niveau-2";
 import { etoiles, juste, parseValeur } from "./types";
 import { SCHEMA_IDS } from "@/components/schemas";
 import { LABS } from "@/components/lecons/labs";
@@ -72,5 +73,52 @@ describe("leçons interactives du niveau 1", () => {
     expect(juste(1.03, 1)).toBe(false);
     expect(juste(1.015, 1)).toBe(true);
     expect([etoiles(0), etoiles(2), etoiles(5)]).toEqual([3, 2, 1]);
+  });
+});
+
+describe("leçons interactives du niveau 2 · l'ampli", () => {
+  it("couvrent les 10 sections, dans l'ordre, avec un module de l'ampli chacune", () => {
+    const secs = LECONS_2.map((l) => l.section);
+    expect(secs).toEqual([...secs].sort((a, b) => a - b));
+    expect(new Set(secs)).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+    expect(AMPLI_MODULES.map((m) => m.section)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(CHAPITRES_2).toHaveLength(10);
+    const refs = LECONS_2.map((l) => l.ref);
+    expect(new Set(refs).size).toBe(refs.length);
+    for (const l of LECONS_2) expect(l.ref.startsWith(`2.${l.section}`), l.ref).toBe(true);
+    // Aucun repère commun avec le niveau 1 (les étoiles sont rangées par repère).
+    for (const r of refs) expect(LECONS_1.some((l) => l.ref === r), r).toBe(false);
+  });
+
+  it("chaque leçon a des exercices, six écrans au moins, et finit par un bilan", () => {
+    for (const l of LECONS_2) {
+      expect(l.ecrans.at(-1)?.k, l.ref).toBe("bilan");
+      expect(l.ecrans.length, l.ref).toBeGreaterThanOrEqual(6);
+      expect(l.ecrans.filter((e) => e.k === "qcm" || e.k === "calcul" || e.k === "labo" || e.k === "exemple").length, l.ref).toBeGreaterThanOrEqual(2);
+      expect(l.goal.length, l.ref).toBeGreaterThan(20);
+    }
+  });
+
+  it("schémas et mini-labos existent, réponses cohérentes", () => {
+    for (const l of LECONS_2) {
+      for (const e of l.ecrans) {
+        const at = `${l.ref} · ${"titre" in e ? e.titre : "question" in e ? e.question : e.k}`;
+        if ("schema" in e && e.schema) expect(SCHEMA_IDS, at).toContain(e.schema);
+        if (e.k === "labo") expect(LABS[e.labo], at).toBeDefined();
+        if (e.k === "qcm") {
+          expect(e.answer, at).toBeGreaterThanOrEqual(0);
+          expect(e.answer, at).toBeLessThan(e.options.length);
+          expect(new Set(e.options).size, at).toBe(e.options.length);
+        }
+        if (e.k === "calcul") {
+          expect(Number.isFinite(e.reponse), at).toBe(true);
+          expect(e.solution.length, at).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it("aucune mention d'un livre ni de ses exercices", () => {
+    expect(JSON.stringify(LECONS_2)).not.toMatch(/du livre|exercice \d|Art of Electronics|Horowitz|Hill/i);
   });
 });

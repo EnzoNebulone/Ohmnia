@@ -1,5 +1,5 @@
 /**
- * Les boss du niveau 2 · Transistors bipolaires (sections 2.1 à 2.6).
+ * Les boss du niveau 2 · l'ampli à transistors (sections 2, 4, 5, 7, 8 et 9 ; les sections 1, 3, 6 et 10 sont dans niveau-2-ampli.ts).
  * Questions, schémas et montages inédits.
  */
 import { bjtPins, measureSignal, simulate } from "@/engine/schema";
@@ -11,9 +11,9 @@ import { XP, alive, allClosed, chk, fV, fmA, fr, groundOf, litLeds, mA, mc, meas
 const pins = (p: { a: string; b: string }) => ({ e: p.a, b: midHole(p), c: p.b });
 
 export const BOSS_2: BossContent[] = [
-  // ——— 2.1 Introduction ———
+  // ——— Section 2 · L'interrupteur (identifiants d'avant la v4.45 gardés) ———
   {
-    level: 2, chapter: 1, name: "Le Commutateur", pitch: "Bloqué ou saturé, jamais entre les deux. Et il commute du côté du +, là où les débutants se trompent.",
+    level: 2, chapter: 2, name: "Le Commutateur", pitch: "Bloqué ou saturé, jamais entre les deux. Et il commute du côté du +, là où les débutants se trompent.",
     quiz: [
       { question: "Un NPN de β = 100 doit saturer avec IC = 50 mA. Quel courant de base viser, avec la règle de prudence ?", options: ["≈ 5 mA (IB ≈ IC / 10)", "0,5 mA", "50 mA", "0,05 mA"], answer: 0, explain: "IC/β = 0,5 mA suffit tout juste ; on force la saturation avec IB ≈ IC/10 = 5 mA, quel que soit le β réel." },
       { question: "Un NPN saturé : quelle tension entre collecteur et émetteur ?", options: ["≈ 0,1 à 0,2 V", "≈ 0,6 V", "La moitié de l'alimentation", "L'alimentation entière"], answer: 0, explain: "Saturé, le transistor se comporte presque comme un interrupteur fermé : VCE(sat) de 0,1 à 0,2 V." },
@@ -28,7 +28,7 @@ export const BOSS_2: BossContent[] = [
       { question: "Dans un NPN, IE vaut :", options: ["IC + IB", "IC − IB", "IB", "IC × β"], answer: 0, explain: "Tout ce qui entre (collecteur et base) sort par l'émetteur." },
     ],
     mission: {
-      id: "boss-2-1-m", level: 2, title: "L'interrupteur côté plus", client: "Le Commutateur", difficulty: "difficile", chapitre: 1,
+      id: "boss-2-1-m", level: 2, title: "L'interrupteur côté plus", client: "Le Commutateur", difficulty: "difficile", chapitre: 2,
       brief: (v) => `La LED rouge doit rester reliée à la masse : c'est son côté + qu'on commute, avec un transistor PNP. Un bouton qui ne supporte que ${fr(v.p!.ib, 1)} mA commande le tout, sur la pile de ${v.volts} V.`,
       specs: (v) => ["Bouton fermé : LED allumée. Ouvert : éteinte.", `LED entre ${v.min} et ${v.max} mA.`, `Le bouton ne porte pas plus de ${fr(v.p!.ib, 1)} mA.`, "Le PNP est saturé quand la LED est allumée (il ne chauffe pas)."],
       palette: { led: ["rouge"], inter: 1, pnp: 1, resistances: 2 }, need: { "led:rouge": 1, inter: 1, pnp: 1 }, minR: 2,
@@ -47,7 +47,7 @@ export const BOSS_2: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-2-1-e", level: 2, difficulty: "difficile", chapitre: 1,
+      id: "boss-2-1-e", level: 2, difficulty: "difficile", chapitre: 2,
       title: "Le PNP côté plus", client: "Le Commutateur",
       brief: "Sur la breadboard, un PNP alimente une LED rouge par le côté + : émetteur au rail +, la LED et sa résistance du collecteur vers le −, une résistance tire la base vers le −. LED entre 10 et 20 mA, courant de base sous 1 mA, et prouve au voltmètre que le PNP est saturé.",
       tips: [],
@@ -70,9 +70,9 @@ export const BOSS_2: BossContent[] = [
       xpPerStar: 100,
     },
   },
-  // ——— 2.2 Quelques circuits de base ———
+  // ——— Section 4 · Sources de courant ———
   {
-    level: 2, chapter: 2, name: "La Source", pitch: "Elle impose son courant, quelle que soit la charge. Change la résistance, elle ne bronche pas.",
+    level: 2, chapter: 4, name: "La Source", pitch: "Elle impose son courant, quelle que soit la charge. Change la résistance, elle ne bronche pas.",
     quiz: [
       { question: "Suiveur d'émetteur : base à 5 V. Tension d'émetteur ?", options: ["≈ 4,4 V", "5 V", "5,6 V", "0,6 V"], answer: 0, explain: "VE = VB − VBE ≈ 5 − 0,6 = 4,4 V." },
       { question: "Un suiveur de β = 100 charge 1 kΩ dans l'émetteur. Impédance vue depuis la base ?", options: ["≈ 100 kΩ", "1 kΩ", "10 Ω", "≈ 10 kΩ"], answer: 0, explain: "Rin ≈ β × RE = 100 × 1 kΩ." },
@@ -87,7 +87,7 @@ export const BOSS_2: BossContent[] = [
       { question: "Le gain d'un suiveur chargé par 100 Ω avec re = 2,5 Ω vaut :", options: ["≈ 0,976", "1 exactement", "0,5", "40"], answer: 0, explain: "G = RE / (RE + re) = 100 / 102,5 ≈ 0,976." },
     ],
     mission: {
-      id: "boss-2-2-m", level: 2, title: "La source PNP qui ignore la charge", client: "La Source", difficulty: "difficile", chapitre: 2,
+      id: "boss-2-2-m", level: 2, title: "La source PNP qui ignore la charge", client: "La Source", difficulty: "difficile", chapitre: 4,
       brief: (v) => `Le module de ${v.load} Ω est relié à la masse : un PNP doit lui fournir ${fmA(v.p!.i)}, et ce courant ne doit pas bouger si on divise le module par deux ou si on l'augmente de 30 %. Pile de ${v.volts} V.`,
       specs: (v) => [`Courant du module : ${fmA(v.p!.i)} à 8 % près.`, `Module à ${v.load! / 2} Ω ou à ${Math.round(v.load! * 1.3)} Ω : le courant varie de moins de 5 %.`, "Une zener fixe la base du PNP par rapport au + ; RE fixe le courant."],
       palette: { charge: true, pnp: 1, zener: 1, resistances: 3 }, need: { charge: 1, pnp: 1, zener: 1 }, minR: 2, logics: [() => ({})],
@@ -105,7 +105,7 @@ export const BOSS_2: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-2-2-e", level: 2, difficulty: "difficile", chapitre: 2,
+      id: "boss-2-2-e", level: 2, difficulty: "difficile", chapitre: 4,
       title: "Trois LED sur une source de courant", client: "La Source",
       brief: "Trois LED (rouge, jaune, verte) en série dans le collecteur d'un NPN monté en source de courant, sans résistance en série avec elles. La base est tenue par deux diodes en série vers le −, l'émetteur passe par une résistance. Courant de 8 à 12 mA.",
       tips: [],
@@ -129,9 +129,9 @@ export const BOSS_2: BossContent[] = [
       xpPerStar: 100,
     },
   },
-  // ——— 2.3 Ebers et Moll ———
+  // ——— Section 5 · L'étage de gain ———
   {
-    level: 2, chapter: 3, name: "L'Exponentielle", pitch: "Soixante millivolts par décade, vingt-cinq millivolts sur IC : elle a ses lois, et elle les applique.",
+    level: 2, chapter: 5, name: "L'Exponentielle", pitch: "Soixante millivolts par décade, vingt-cinq millivolts sur IC : elle a ses lois, et elle les applique.",
     quiz: [
       { question: "D'après Ebers et Moll, multiplier IC par 10 augmente VBE de :", options: ["≈ 60 mV", "≈ 0,6 V", "≈ 6 mV", "Rien"], answer: 0, explain: "VBE = VT ln(IC/IS) : × 10 donne VT × ln 10 ≈ 25,9 × 2,3 ≈ 60 mV." },
       { question: "La résistance intrinsèque d'émetteur re à IC = 1 mA vaut :", options: ["≈ 25 Ω", "≈ 2,5 Ω", "≈ 250 Ω", "≈ 1 kΩ"], answer: 0, explain: "re = VT / IC ≈ 25 mV / 1 mA = 25 Ω." },
@@ -146,7 +146,7 @@ export const BOSS_2: BossContent[] = [
       { question: "Pourquoi un fort gain à RE découplée déforme-t-il les grands signaux ?", options: ["re change avec IC pendant l'alternance", "Le condensateur sature", "Le β change", "La pile baisse"], answer: 0, explain: "Le gain RC/re suit le courant instantané : il est plus fort sur une alternance que sur l'autre." },
     ],
     mission: {
-      id: "boss-2-3-m", level: 2, title: "Le gain par le courant de repos", client: "L'Exponentielle", difficulty: "difficile", chapitre: 3,
+      id: "boss-2-3-m", level: 2, title: "Le gain par le courant de repos", client: "L'Exponentielle", difficulty: "difficile", chapitre: 5,
       brief: (v) => `Un signal minuscule (${fr(v.p!.vin * 1000, 0)} mV crête) doit être amplifié ${v.p!.gain} fois par un seul NPN en émetteur commun, sur la pile de ${v.volts} V. RE est découplée par un condensateur : c'est le courant de repos qui fixe le gain.`,
       specs: (v) => [`Gain mesuré : ${v.p!.gain} à 25 % près. G ≈ RC / re = RC × IC / 25 mV.`, "Un condensateur en parallèle sur la résistance d'émetteur.", "Pont de base raide, condensateur de liaison à l'entrée.", "Oscilloscope : pointe sur le collecteur, pince à la masse."],
       palette: { secteur: (v) => ({ label: `Capteur ${fr(v.p!.vin * 1000, 0)} mV crête, 1 kHz`, wave: { shape: "sine", peak: v.p!.vin, freq: 1000 } }), piles: 1, npn: 1, resistances: 4, condensateur: 2, oscillo: 1 },
@@ -169,7 +169,7 @@ export const BOSS_2: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-2-3-e", level: 2, difficulty: "difficile", chapitre: 3,
+      id: "boss-2-3-e", level: 2, difficulty: "difficile", chapitre: 5,
       title: "Soixante millivolts par décade", client: "L'Exponentielle",
       brief: "Monte un NPN en diode (base reliée au collecteur, émetteur au −), alimenté par une résistance depuis le +. Mesure VBE, puis change la résistance pour un courant dix fois plus grand ou plus petit, et mesure de nouveau : l'écart doit tomber entre 50 et 75 mV.",
       tips: [],
@@ -191,9 +191,9 @@ export const BOSS_2: BossContent[] = [
       xpPerStar: 100,
     },
   },
-  // ——— 2.4 Blocs d'amplification ———
+  // ——— Section 7 · Deux transistors qui se partagent le travail ———
   {
-    level: 2, chapter: 4, name: "Le Tandem", pitch: "Deux transistors qui travaillent ensemble : l'un commande, l'autre encaisse. Un courant de plume pour une lampe entière.",
+    level: 2, chapter: 7, name: "Le Tandem", pitch: "Deux transistors qui travaillent ensemble : l'un commande, l'autre encaisse. Un courant de plume pour une lampe entière.",
     quiz: [
       { question: "Un Darlington de deux transistors de β = 100 a un gain en courant d'environ :", options: ["10 000", "200", "100", "1 000 000"], answer: 0, explain: "Les gains se multiplient : β1 × β2 ≈ 10⁴." },
       { question: "Un Darlington saturé a un VCE(sat) d'au moins :", options: ["≈ 0,7 V", "≈ 0,1 V", "0 V", "≈ 2 V"], answer: 0, explain: "Le transistor de sortie ne peut pas descendre sous VBE + VCE(sat) du premier : ≈ 0,7 V, donc il chauffe plus." },
@@ -208,7 +208,7 @@ export const BOSS_2: BossContent[] = [
       { question: "Pour égaliser deux sorties d'un miroir alimentant des LED de couleurs différentes :", options: ["Rien de spécial : chaque sortie impose son courant", "Il faut une résistance par LED", "Il faut le même Vf", "C'est impossible"], answer: 0, explain: "Le collecteur d'un miroir est une source de courant : le Vf de la LED ne change presque rien." },
     ],
     mission: {
-      id: "boss-2-4-m", level: 2, title: "Le pilote en deux étages", client: "Le Tandem", difficulty: "difficile", chapitre: 4,
+      id: "boss-2-4-m", level: 2, title: "Le pilote en deux étages", client: "Le Tandem", difficulty: "difficile", chapitre: 7,
       brief: (v) => `Une lampe de ${v.volts} V · 2 W, reliée à la masse, doit être commutée côté + par un PNP. Le bouton de commande ne supporte que ${fr(v.p!.ib, 1)} mA : un NPN amplifie d'abord ce courant et tire la base du PNP.`,
       specs: (v) => ["Bouton fermé : lampe allumée. Ouvert : éteinte.", `Le bouton porte ${fr(v.p!.ib, 1)} mA au plus.`, "Le PNP de sortie est saturé : il ne chauffe pas.", "Une résistance limite le courant de base du PNP."],
       palette: { lampe: 1, inter: 1, npn: 1, pnp: 1, resistances: 3 }, need: { lampe: 1, inter: 1, npn: 1, pnp: 1 }, minR: 2,
@@ -227,7 +227,7 @@ export const BOSS_2: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-2-4-e", level: 2, difficulty: "difficile", chapitre: 4,
+      id: "boss-2-4-e", level: 2, difficulty: "difficile", chapitre: 7,
       title: "Le miroir à deux sorties", client: "Le Tandem",
       brief: "Trois NPN : le premier, monté en diode, reçoit un courant de référence par une seule résistance ; les deux autres le recopient. Une LED rouge et une LED verte, sans résistance, chacune dans un collecteur de sortie. Les deux courants : 8 à 14 mA, égaux à 10 % près.",
       tips: [],
@@ -251,9 +251,9 @@ export const BOSS_2: BossContent[] = [
       xpPerStar: 100,
     },
   },
-  // ——— 2.5 Contre-réaction négative ———
+  // ——— Section 8 · La contre-réaction ———
   {
-    level: 2, chapter: 5, name: "Le Stabilisateur", pitch: "Il se moque du β : quoi qu'on mette comme transistor, son point de repos ne bouge pas.",
+    level: 2, chapter: 8, name: "Le Stabilisateur", pitch: "Il se moque du β : quoi qu'on mette comme transistor, son point de repos ne bouge pas.",
     quiz: [
       { question: "Avec une contre-réaction de taux B et un gain en boucle ouverte A très grand, le gain vaut :", options: ["≈ 1 / B", "A", "A × B", "B"], answer: 0, explain: "G = A / (1 + AB) → 1/B quand AB ≫ 1 : le gain ne dépend plus de A." },
       { question: "A = 1 000, B = 0,1. Gain en boucle fermée exact ?", options: ["≈ 9,9", "10", "100", "1 000"], answer: 0, explain: "1 000 / (1 + 100) ≈ 9,90." },
@@ -268,7 +268,7 @@ export const BOSS_2: BossContent[] = [
       { question: "Étage à RE = 1 kΩ, VB = 2,6 V, RC = 3,3 kΩ, 12 V. VC au repos ?", options: ["≈ 5,4 V", "≈ 8,7 V", "≈ 2 V", "12 V"], answer: 0, explain: "IE = (2,6 − 0,6) / 1 000 = 2 mA ; VC = 12 − 3,3 × 2 = 5,4 V." },
     ],
     mission: {
-      id: "boss-2-5-m", level: 2, title: "Un point de repos qui ignore le β", client: "Le Stabilisateur", difficulty: "difficile", chapitre: 5,
+      id: "boss-2-5-m", level: 2, title: "Un point de repos qui ignore le β", client: "Le Stabilisateur", difficulty: "difficile", chapitre: 8,
       brief: (v) => `Polarise un NPN pour que son collecteur se tienne à ${fV(v.p!.vc, 1)} sur la pile de ${v.volts} V, avec un courant de collecteur entre ${v.p!.imin} et ${v.p!.imax} mA. Le Stabilisateur va changer le transistor : β = 100 puis β = 300. Le collecteur ne doit pas bouger de plus de 8 %.`,
       specs: (v) => [`VC = ${fV(v.p!.vc, 1)} à 8 % près, pour β = 100 et pour β = 300.`, `IC entre ${v.p!.imin} et ${v.p!.imax} mA.`, "Quatre résistances au plus. Pense contre-réaction : résistance d'émetteur, pont raide, ou collecteur-base."],
       palette: { npn: 1, resistances: 4 }, need: { npn: 1 }, minR: 2, logics: [() => ({})],
@@ -290,7 +290,7 @@ export const BOSS_2: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-2-5-e", level: 2, difficulty: "difficile", chapitre: 5,
+      id: "boss-2-5-e", level: 2, difficulty: "difficile", chapitre: 8,
       title: "La base qui écoute le collecteur", client: "Le Stabilisateur",
       brief: "Polarise un NPN par contre-réaction collecteur-base : une résistance du + au collecteur, une seule résistance du collecteur à la base, émetteur au −. Rien d'autre sur la base. Mesure VCE : il doit tomber entre 3,5 et 5,5 V.",
       tips: [],
@@ -313,9 +313,9 @@ export const BOSS_2: BossContent[] = [
       xpPerStar: 100,
     },
   },
-  // ——— 2.6 Circuits typiques ———
+  // ——— Section 9 · L'alimentation régulée ———
   {
-    level: 2, chapter: 6, name: "Le Régulateur", pitch: "Une tension qui ne bouge pas, et un court-circuit qui ne casse rien. Ou alors c'est lui qui gagne.",
+    level: 2, chapter: 9, name: "Le Régulateur", pitch: "Une tension qui ne bouge pas, et un court-circuit qui ne casse rien. Ou alors c'est lui qui gagne.",
     quiz: [
       { question: "Régulateur zener + ballast NPN : zener 6,2 V. Tension de sortie ?", options: ["≈ 5,6 V", "6,2 V", "6,8 V", "≈ 0,6 V"], answer: 0, explain: "La sortie est l'émetteur : Vz − VBE ≈ 6,2 − 0,6 = 5,6 V." },
       { question: "Limiteur de courant à transistor : Rsense = 12 Ω. Courant maximal ?", options: ["≈ 50 mA", "≈ 12 mA", "≈ 500 mA", "≈ 5 mA"], answer: 0, explain: "Le transistor limiteur conduit quand Rsense × I ≈ 0,6 V : I ≈ 0,6 / 12 = 50 mA." },
@@ -330,7 +330,7 @@ export const BOSS_2: BossContent[] = [
       { question: "Une LED de collecteur dans un astable sert à :", options: ["Montrer l'état du transistor (allumée = saturé)", "Fixer la fréquence", "Protéger la base", "Rien"], answer: 0, explain: "Le collecteur passe de 0,1 V (saturé, LED allumée) à presque +V (bloqué, éteinte)." },
     ],
     mission: {
-      id: "boss-2-6-m", level: 2, title: "Le régulateur qui survit au court-circuit", client: "Le Régulateur", difficulty: "difficile", chapitre: 6,
+      id: "boss-2-6-m", level: 2, title: "Le régulateur qui survit au court-circuit", client: "Le Régulateur", difficulty: "difficile", chapitre: 9,
       brief: (v) => `Fabrique une alimentation de ${fV(v.p!.vout, 1)} pour un module de ${v.load} Ω, à partir de la pile de ${v.volts} V : zener, ballast NPN, et un second NPN qui limite le courant à ${v.p!.ilim} mA si la sortie est court-circuitée.`,
       specs: (v) => [`Sortie sur le module : ${fV(v.p!.vout, 1)} à 6 % près.`, `Module remplacé par 1 Ω (court-circuit) : courant de sortie de ${v.p!.ilim} mA au plus, et au moins ${Math.round(v.p!.ilim / 2)} mA.`, "Le limiteur : sa base au début de Rsense, son émetteur à la fin, son collecteur sur la base du ballast."],
       palette: { charge: true, npn: 2, zener: 1, resistances: 3 }, need: { charge: 1, npn: 2, zener: 1 }, minR: 2, logics: [() => ({})],
@@ -349,7 +349,7 @@ export const BOSS_2: BossContent[] = [
       xpPerStar: XP.difficile,
     },
     montage: {
-      id: "boss-2-6-e", level: 2, difficulty: "difficile", chapitre: 6,
+      id: "boss-2-6-e", level: 2, difficulty: "difficile", chapitre: 9,
       title: "La LED sans résistance", client: "Le Régulateur",
       brief: "Une LED rouge branchée directement du rail + au collecteur d'un NPN, sans aucune résistance en série. La base reçoit beaucoup trop de courant par 1 kΩ : sans protection, la LED grille. Ajoute une résistance de mesure sous l'émetteur et un second NPN qui vole le courant de base quand elle dépasse 0,6 V. La LED doit tenir entre 15 et 25 mA, et tu mesures la tension aux bornes de la résistance de mesure.",
       tips: [],

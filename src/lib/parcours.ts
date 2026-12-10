@@ -181,21 +181,14 @@ const certif = (level: number, title: string, nodes: PathNode[]): PathNode => ({
 
 const NIVEAU_1: PathNode[] = [...NIVEAU_1_ALL, certif(1, "Certification · Ta radio AM", NIVEAU_1_ALL)];
 
-/** Niveau 2 · Transistors bipolaires (chapitre 2 du livre, sections 2.1 à 2.6). */
+/** Niveau 2 · L'ampli à transistors (sections 1 à 10, une par module de l'ampli). */
 const C2 = (k: number) => CL(2, k);
+const DEFIS_2: Record<number, string[]> = { 2: ["b-inter"], 3: ["b-suiveur"], 4: ["b-source"], 5: ["b-em", "b-ec"], 8: ["b-cr"] };
 const NIVEAU_2_NODES: PathNode[] = [
-  cours(2, 1, ["certif"]),
-  defi("b-inter", [C2(1)]),
-  cours(2, 2, [C2(1)]),
-  defi("b-suiveur", [C2(2)]),
-  defi("b-source", [C2(2)]),
-  cours(2, 3, [C2(2)]),
-  defi("b-em", [C2(3)]),
-  defi("b-ec", [C2(3)]),
-  cours(2, 4, [C2(3)]),
-  cours(2, 5, [C2(4)]),
-  defi("b-cr", [C2(5)]),
-  cours(2, 6, [C2(5)]),
+  ...Array.from({ length: 10 }, (_, i) => i + 1).flatMap((k) => [
+    cours(2, k, [k === 1 ? "certif" : C2(k - 1)]),
+    ...(DEFIS_2[k] ?? []).map((id) => defi(id, [C2(k)])),
+  ]),
   defi("b-eclair", ["defi-b-inter", "defi-b-suiveur", "defi-b-ec", "defi-b-cr"]),
 ];
 const NIVEAU_2_ALL = withChapters(2, NIVEAU_2_NODES, practice(2));

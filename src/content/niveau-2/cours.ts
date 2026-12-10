@@ -1,17 +1,16 @@
-/** Niveau 2 · Transistors bipolaires (chapitre 2 de « The Art of Electronics »). Textes originaux. */
-import type { Fiche, QuizQuestion } from "../niveau-1/cours";
-import { S21, S22 } from "./s21-22";
-import { S23, S24, S25, S26 } from "./s23-26";
-import { QUIZ_BJT } from "./quiz";
+/** Niveau 2 · l'ampli à transistors : les fiches sont les leçons interactives. */
+import type { Fiche } from "../niveau-1/cours";
+import { CHAPITRES_2, LECONS_2 } from "../lecons/niveau-2";
+export { QUIZ_2 } from "./quiz";
+export { CHAPITRES_2 };
 
-export const CHAPITRES_2 = [
-  "Introduction",
-  "Quelques circuits de base",
-  "Le modèle d'Ebers et Moll appliqué aux circuits",
-  "Quelques blocs d'amplification",
-  "Contre-réaction négative",
-  "Quelques circuits typiques",
-];
-
-export const FICHES_2: Fiche[] = [...S21, ...S22, ...S23, ...S24, ...S25, ...S26];
-export const QUIZ_2: QuizQuestion[] = QUIZ_BJT;
+export const FICHES_2: Fiche[] = LECONS_2.map((l) => ({
+  chapitre: l.section,
+  title: l.title,
+  minutes: l.minutes,
+  goal: l.goal,
+  blocs: [],
+  retenir: l.ecrans.flatMap((e) => (e.k === "bilan" ? e.points : [])),
+  ref: l.ref,
+  ecrans: l.ecrans,
+}));

@@ -1,0 +1,130 @@
+/** Section 9 · L'alimentation régulée : un 12 V propre pour l'ampli. */
+import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
+
+export const ALIMENTATION_2: Lecon[] = [
+  {
+    ref: "2.9A",
+    section: 9,
+    title: "La zener seule ne suffit pas",
+    minutes: 11,
+    goal: "Voir pourquoi une zener seule ne peut pas alimenter l'ampli, en chiffrant sa résistance série et sa dissipation.",
+    ecrans: [
+      radio("Le module d'alimentation", [
+        "L'ampli doit recevoir **12 V propres**, quel que soit le volume. Le club dispose d'un adaptateur secteur qui donne entre **16 et 19 V**, avec de l'ondulation.",
+        "Le régulateur doit fournir jusqu'à **0,4 A** quand l'ampli pousse, et presque rien en silence.",
+      ]),
+      notion("Rappel : le régulateur à zener", [
+        "Une résistance série et une zener : la zener garde sa tension tant qu'un courant minimal la traverse (quelques mA).",
+        "La résistance doit laisser passer le courant de la charge **plus** ce minimum, même quand l'entrée est au plus bas.",
+        "Quand la charge ne prend rien, **tout** ce courant passe dans la zener.",
+      ]),
+      calcul("Entrée minimale 16 V, zener de 12 V, charge maxi 0,4 A, 10 mA minimum dans la zener. Quelle résistance série ?", 4 / 0.41, "Ω",
+        "R = (Vmin − VZ) / (Icharge + Iz min).",
+        ["R = (16 − 12) / 0,41.", "R ≈ **9,8 Ω**."], { tol: 0.03 }),
+      calcul("Entrée à 19 V et ampli silencieux : quelle puissance dissipe la zener ? (R = 9,8 Ω)", 12 * 7 / 9.8, "W",
+        "Tout le courant de R passe dans la zener : I = (19 − 12) / 9,8.",
+        ["I ≈ 0,71 A.", "P = 12 × 0,71 ≈ **8,6 W** dans une zener : impossible pour un petit boîtier."], { tol: 0.03 }),
+      qcm("Pourquoi la zener chauffe-t-elle le plus quand l'ampli est silencieux ?", ["Parce que tout le courant prévu pour la charge passe alors par elle", "Parce que l'ondulation monte", "Parce que la zener est en inverse", "Elle ne chauffe pas en silence"], 0,
+        "La résistance débite le même courant ; si la charge ne le prend pas, la zener l'absorbe."),
+      bilan(
+        "Zener seule : R dimensionnée pour la charge maximale à l'entrée minimale.",
+        "En silence, la zener absorbe tout : **8,6 W** ici, inacceptable.",
+        "Il faut que la zener ne fournisse plus que la **référence**, pas le courant.",
+      ),
+    ],
+  },
+  {
+    ref: "2.9B",
+    section: 9,
+    title: "Le ballast : un suiveur au service de la zener",
+    minutes: 12,
+    goal: "Concevoir un régulateur zener + transistor ballast, et calculer sa résistance série et la dissipation du transistor.",
+    ecrans: [
+      notion("La zener commande, le transistor fournit", [
+        "La zener ne sert plus qu'à fixer la **base** d'un suiveur : le transistor **ballast**. Sa sortie se tient à VZ − 0,65 V.",
+        "La charge est alimentée par le collecteur. La zener ne fournit plus que le **courant de base**, β fois plus petit.",
+        "Pour obtenir 12,0 V pile, on met une diode en série avec une zener de 12 V : la base est à 12,65 V, la sortie à 12 V.",
+      ], { schema: "bjt-regul" }),
+      calcul("Ballast Darlington de β = 1 000, charge maxi 0,4 A. Quel courant de base ?", 0.0004, "A",
+        "IB = I / β.",
+        ["IB = 0,4 / 1 000.", "IB = **0,4 mA**."]),
+      calcul("Entrée minimale 16 V, base à 12,65 V, courant de base 0,4 mA + 5 mA pour la zener. Quelle résistance série ?", 3.35 / 0.0054, "Ω",
+        "R = (Vmin − VB) / (IB + Iz).",
+        ["R = (16 − 12,65) / 0,0054.", "R ≈ **620 Ω**."], { tol: 0.03 }),
+      labo("Le régulateur à ballast", "regulateur", "Fais varier l'entrée et la charge. Regarde la sortie, le courant de la zener et la chaleur du ballast.", { but: "regule", texte: ["Trouve les conditions où le ballast chauffe le plus, sortie toujours régulée."] }),
+      calcul("Entrée à 19 V, sortie 12 V, charge 0,4 A. Quelle puissance dissipe le ballast ?", 7 * 0.4, "W",
+        "Le ballast porte (Ve − Vs) sous le courant de charge.",
+        ["P = (19 − 12) × 0,4.", "P = **2,8 W** : radiateur obligatoire."]),
+      bilan(
+        "Zener + **ballast** : la zener donne la référence, le transistor le courant.",
+        "R série = (Vmin − VB) / (IB + Iz), environ **620 Ω** ici.",
+        "Le ballast dissipe **(Ve − Vs) × I** : jusqu'à 2,8 W.",
+      ),
+    ],
+  },
+  {
+    ref: "2.9C",
+    section: 9,
+    title: "Ondulation et bruit",
+    minutes: 11,
+    goal: "Réduire l'ondulation qui atteint la sortie du régulateur en filtrant la référence.",
+    ecrans: [
+      notion("D'où vient le ronflement", [
+        "L'adaptateur fournit une tension redressée qui **ondule** à 100 Hz. La zener ne la supprime pas totalement : sa propre résistance interne laisse passer une petite fraction.",
+        "Et le ballast, en suiveur, recopie fidèlement sa base : **toute ondulation sur la référence passe en sortie**.",
+      ]),
+      notion("Filtrer la référence", [
+        "Comme la zener ne fournit que quelques milliampères, on peut **filtrer sa tension** facilement : un condensateur en parallèle sur la zener, ou une cellule R-C avant la base.",
+        "Le condensateur doit être petit devant la résistance série à 100 Hz.",
+      ]),
+      calcul("R série = 620 Ω, condensateur de 100 µF sur la référence. Quelle est la réactance du condensateur à 100 Hz ?", 1 / (2 * Math.PI * 100 * 100e-6), "Ω",
+        "X = 1 / (2π f C).",
+        ["X = 1 / (2π × 100 × 0,0001).", "X ≈ **15,9 Ω**."], { tol: 0.03 }),
+      calcul("Dans quel rapport l'ondulation est-elle réduite (X / R, en pour cent) ?", 100 * 15.9 / 620, "%",
+        "C'est un diviseur : environ X / R.",
+        ["15,9 / 620 ≈ 0,026.", "Il ne reste que **2,6 %** de l'ondulation, soit −32 dB."], { tol: 0.04 }),
+      piege("Le condensateur qui retarde le démarrage", [
+        "Un gros condensateur sur la référence met quelques dixièmes de seconde à se charger : la sortie monte **lentement** à la mise sous tension.",
+        "Pour l'ampli, c'est plutôt un avantage : moins de « ploc ». Pour un circuit logique, ce serait un défaut à surveiller.",
+      ]),
+      qcm("L'ampli ronfle à 100 Hz, plus fort quand le volume est haut. Première vérification ?", ["Le condensateur de filtrage de la référence et l'ondulation à l'entrée du régulateur", "La valeur de Rf", "Le relais anti-ploc", "Le brochage du BC547 du tampon"], 0,
+        "Un ronflement à 100 Hz vient presque toujours de l'alimentation redressée."),
+      bilan(
+        "Le ballast recopie sa base : l'ondulation de la référence passe en sortie.",
+        "Filtrer la **référence** est facile : 100 µF face à 620 Ω laissent environ **2,6 %**.",
+        "100 Hz qui ronfle = regarder l'alimentation d'abord.",
+      ),
+    ],
+  },
+  {
+    ref: "2.9D",
+    section: 9,
+    title: "Survivre au court-circuit",
+    minutes: 12,
+    goal: "Ajouter une limitation de courant au régulateur avec une résistance de mesure et un petit transistor.",
+    ecrans: [
+      notion("Le transistor qui vole le courant de base", [
+        "Une petite résistance de mesure **Rs** est placée en série avec la sortie. Le courant de charge y crée une tension Rs × I.",
+        "Un petit NPN a sa jonction base-émetteur aux bornes de Rs. Quand Rs × I atteint **0,65 V**, il conduit et **détourne** le courant de base du ballast : le courant de sortie ne peut plus monter.",
+      ], { schema: "bjt-limite", formule: "Ilimite ≈ 0,65 V / Rs" }),
+      calcul("On veut limiter à 0,6 A environ. Quelle résistance Rs ?", 0.65 / 0.6, "Ω",
+        "Rs = 0,65 / Ilimite.",
+        ["Rs = 0,65 / 0,6.", "Rs ≈ **1,1 Ω** ; avec 1 Ω, la limite est à 0,65 A."], { tol: 0.03 }),
+      calcul("Sortie en court-circuit, entrée à 19 V, courant limité à 0,65 A. Combien dissipe le ballast ?", 19 * 0.65, "W",
+        "Le ballast porte presque toute l'entrée, sous le courant limité.",
+        ["P ≈ 19 × 0,65.", "P ≈ **12,4 W** : la limitation sauve le transistor un moment, pas indéfiniment."], { tol: 0.03 }),
+      exemple("Que faire de ces 12 W ?", "La limitation simple protège contre un court-circuit bref, pas permanent.", [
+        "Un **fusible** ou un **fusible réarmable** coupe si le court-circuit dure.",
+        "Un radiateur assez grand pour tenir le temps que le fusible réagisse.",
+        "Les régulateurs intégrés font mieux : leur limitation **baisse** le courant quand la sortie s'effondre, et ils se coupent s'ils chauffent trop.",
+      ]),
+      qcm("Pourquoi la limite vaut-elle environ 0,65 V / Rs ?", ["C'est la tension où la jonction du transistor de protection commence à conduire", "C'est la tension de la zener", "C'est la chute du ballast", "C'est la tension du haut-parleur"], 0,
+        "Tant que Rs × I < 0,65 V, le transistor de protection reste bloqué et ne fait rien."),
+      bilan(
+        "Limitation : **Rs** + un petit NPN qui détourne la base du ballast.",
+        "**Ilimite ≈ 0,65 / Rs** : 1 Ω → 0,65 A.",
+        "En court-circuit, le ballast dissipe beaucoup : fusible et radiateur complètent la protection.",
+      ),
+    ],
+  },
+];

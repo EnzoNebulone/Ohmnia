@@ -6,6 +6,7 @@ import { LabBobine, LabDecoupage, LabTransfo, LabWheeler } from "./s15";
 import { LabDiode, LabEcreteur, LabRedresseur, LabRoueLibre } from "./s16";
 import { LabAM, LabFiltreRC, LabLC, LabPhaseur, LabPoste } from "./s17";
 import { LabLED, LabMarquage, LabPortiere, LabSonde, LabVaEtVient } from "./s19";
+import { LabBoucle, LabDiff, LabEmetteurCommun, LabInter, LabPushPull, LabRegimes, LabRegulateur, LabSourceCourant, LabSuiveur } from "./n2";
 import { LabAssoc, LabDiviseur, LabOhm, LabSource, LabThevenin, LabTesteurPile, LabVoltmetre, LabZener } from "./s12";
 
 /** Les mini-labos des leçons, par identifiant. */
@@ -43,4 +44,14 @@ export const LABS: Record<string, ComponentType<LabProps>> = {
   led: LabLED,
   marquage: LabMarquage,
   sonde: LabSonde,
+  // Niveau 2 · l'ampli à transistors
+  "bjt-regimes": LabRegimes,
+  "bjt-inter": LabInter,
+  "bjt-suiveur": LabSuiveur,
+  "bjt-source": LabSourceCourant,
+  "bjt-ec": LabEmetteurCommun,
+  "bjt-diff": LabDiff,
+  pushpull: LabPushPull,
+  "contre-reaction": LabBoucle,
+  regulateur: LabRegulateur,
 };

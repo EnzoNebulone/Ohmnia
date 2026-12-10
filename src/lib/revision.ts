@@ -4,6 +4,7 @@
  * puis de nouvelles questions des leçons faites et des défis joués.
  */
 import { LECONS_1 } from "@/content/lecons/niveau-1";
+import { LECONS_2 } from "@/content/lecons/niveau-2";
 import type { Ecran } from "@/content/lecons/types";
 import { DEFIS, tplIdsOf } from "@/engine/defi";
 import { addXpTo, dayKey, parseDay, type Progress } from "./progress";
@@ -38,7 +39,7 @@ export function addDays(day: string, n: number): string {
 export function questionsVues(p: Progress): Item[] {
   const out: Item[] = [];
   const faites = new Set(Object.keys(p.lecons ?? {}));
-  for (const l of LECONS_1) {
+  for (const l of [...LECONS_1, ...LECONS_2]) {
     if (!faites.has(l.ref)) continue;
     l.ecrans.forEach((e, i) => {
       if (e.k !== "qcm" && e.k !== "calcul") return;

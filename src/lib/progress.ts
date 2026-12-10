@@ -142,8 +142,12 @@ export function quizPassed(p: Progress, level: number, ch: number): boolean {
   return old.length > 0 && old.every(([q, i]) => c.quiz[i] === q.answer);
 }
 
+/** v4.45, niveau 2 : ancien chapitre → nouvelle section, pour les quiz réussis et pour les boss battus. */
+const QUIZ_V45: Record<number, number> = { 1: 1, 2: 2, 3: 5, 4: 7, 5: 8, 6: 9 };
+const BOSS_V45: Record<number, number> = { 1: 2, 2: 4, 3: 5, 4: 7, 5: 8, 6: 9 };
+
 /** Version actuelle du cours du niveau 1. */
-export const COURS_V = 44;
+export const COURS_V = 45;
 
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
@@ -259,6 +263,14 @@ export function migrate(raw: unknown): Progress {
     if (p.acquis) p.acquis = [...new Set(p.acquis.map(sec))].sort((a, b) => a - b);
     if (p.quizPassed) p.quizPassed = [...new Set(p.quizPassed.map(sec))].sort((a, b) => a - b);
     if (p.bosses) p.bosses = Object.fromEntries(Object.entries(p.bosses).map(([k, v]) => [/^1\.\d+$/.test(k) ? `1.${sec(Number(k.slice(2)))}` : k, v]));
+  }
+  // v4.45 : le niveau 2 passe de 6 chapitres à 10 sections (une par module de l'ampli), avec des leçons nouvelles.
+  // Les quiz réussis et les boss battus suivent leur nouvelle section ; les anciennes fiches lues ne comptent plus.
+  if ((r.coursV ?? 0) < 45) {
+    const c2 = p.courses?.[2];
+    if (c2) p.courses = { ...p.courses, 2: { read: [], quiz: {}, passed: [...new Set((c2.passed ?? []).map((k) => QUIZ_V45[k] ?? k))].sort((a, b) => a - b) } };
+    if (p.bosses) p.bosses = Object.fromEntries(Object.entries(p.bosses).map(([k, v]) => [/^2\.\d+$/.test(k) ? `2.${BOSS_V45[Number(k.slice(2))] ?? k.slice(2)}` : k, v]));
+    p.coursV = COURS_V;
   }
   if (!p.lecons || typeof p.lecons !== "object") p.lecons = {};
   if (p.profile && (typeof p.profile.name !== "string" || !p.profile.name.trim())) p.profile = null;
@@ -491,9 +503,9 @@ export function skills(p: Progress): Skill[] {
     { name: "LED et résistance de limitation", level: 1, value: pct(0.2 * read("1.2.7") + 0.3 * quiz(2) + 0.5 * allStars), detail: "Section 1.2, quiz, missions" },
     { name: "Montages série et parallèle", level: 1, value: pct((stars("deux-lampes") + stars("sch-deux-voyants") + stars("sch-guirlande")) / 3), detail: "Missions deux lampes, deux voyants, guirlande" },
     { name: "Lecture et conception de schémas", level: 1, value: pct(allStars), detail: `${level1.length} missions de conception` },
-    { name: "Transistor en commutation", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && (["2.1", "b-inter"].includes(n.ref) || n.ref.includes("inter") || n.ref.includes("relais")))), detail: "Section 2.1, défi Interrupteur, missions de commutation" },
-    { name: "Amplificateurs à transistors", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && ["2.2", "2.3", "2.4", "b-suiveur", "b-ec", "b-em"].includes(n.ref))), detail: "Sections 2.2 à 2.4, défis" },
-    { name: "Contre-réaction et circuits complets", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && ["2.5", "2.6", "b-cr"].includes(n.ref))), detail: "Sections 2.5 et 2.6" },
+    { name: "Transistor en commutation", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && (["2.2", "b-inter"].includes(n.ref) || n.ref.includes("inter") || n.ref.includes("relais")))), detail: "Section 2 (sourdine et anti-ploc), défi Interrupteur, missions de commutation" },
+    { name: "Amplificateurs à transistors", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && ["2.1", "2.3", "2.4", "2.5", "2.6", "b-suiveur", "b-source", "b-ec", "b-em"].includes(n.ref))), detail: "Sections 1 et 3 à 6 : suiveur, sources, gain, différentiel" },
+    { name: "Contre-réaction et circuits complets", level: 2, value: pct(nodeShare(p, (n) => n.level === 2 && ["2.7", "2.8", "2.9", "2.10", "b-cr"].includes(n.ref))), detail: "Sections 7 à 10 : push-pull, contre-réaction, alimentation, contrôle" },
     { name: "MOSFET en commutation", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.1", "3.4", "f-mos", "f-com"].includes(n.ref) || ["f-commande", "f-lampe", "f-high-side", "f-cmos", "f-mli", "f-gache"].includes(n.ref) || n.ref.startsWith("f-m-inter") || n.ref === "f-m-high" || n.ref === "f-m-cmos"))), detail: "Sections 3.1 et 3.4, défis, missions de commutation" },
     { name: "JFET et circuits linéaires à FET", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.2", "3.3", "f-jfet", "f-lin"].includes(n.ref) || n.ref.includes("jfet") || n.ref.includes("suiveur") || ["f-ampli", "f-apparie", "f-m-idss"].includes(n.ref)))), detail: "Sections 3.2 et 3.3, sources de courant, suiveurs, préampli" },
     { name: "MOSFET de puissance", level: 3, value: pct(nodeShare(p, (n) => n.level === 3 && (["3.5", "3.6", "f-puiss", "f-soa"].includes(n.ref) || ["f-pont-h", "f-protection", "f-puits", "f-m-bandeau"].includes(n.ref)))), detail: "Sections 3.5 et 3.6, pont en H, protection, puits de courant" },

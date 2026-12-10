@@ -1,5 +1,5 @@
 /** Schémas des leçons interactives du niveau 1 (v4.2). */
-import { ACC, Axes, Bat, BG, BLUE, C, D, Dot, Frame, Gnd, INK, L, M, MUT, OK, Op, Plot, Pot, R, RED, Sw, T, W } from "./parts";
+import { ACC, Axes, Bat, BG, C, D, Dot, Frame, Gnd, INK, L, M, MUT, OK, Op, Plot, Pot, R, RED, Sw, T, W } from "./parts";
 
 const Box = ({ x, y, w, h, title, sub, c = INK }: { x: number; y: number; w: number; h: number; title: string; sub?: string; c?: string }) => (
   <g>
@@ -24,7 +24,7 @@ export const S6 = {
       <path d="M30 30 V90 M14 30 L30 48 L46 30" stroke={INK} strokeWidth={2.2} fill="none" />
       <T at={[30, 112]} size={11}>antenne</T>
       <Arrow a={[46, 70]} b={[66, 70]} />
-      <Box x={68} y={40} w={96} h={60} title="Accord LC" sub="sections 7 · 8" c={BLUE} />
+      <Box x={68} y={40} w={96} h={60} title="Accord LC" sub="sections 7 · 8" c={OK} />
       <Arrow a={[164, 70]} b={[184, 70]} />
       <Box x={186} y={40} w={96} h={60} title="Détecteur" sub="diode · section 6" c={ACC} />
       <Arrow a={[282, 70]} b={[302, 70]} />

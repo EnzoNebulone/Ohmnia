@@ -1,0 +1,137 @@
+/** Section 4 · Sources et miroirs de courant : polariser sans dériver. */
+import { type Lecon, bilan, calcul, exemple, labo, notion, piege, qcm, radio } from "../types";
+
+export const SOURCES_2: Lecon[] = [
+  {
+    ref: "2.4A",
+    section: 4,
+    title: "Une source de courant à un transistor",
+    minutes: 11,
+    goal: "Imposer un courant fixe dans une charge avec un transistor, une tension de base fixe et une résistance d'émetteur.",
+    ecrans: [
+      notion("Le principe", [
+        "Fixe la **tension de base** (pont, zener ou diodes). L'émetteur se place 0,65 V plus bas, et la résistance d'émetteur RE fixe le courant : IE = (VB − 0,65) / RE.",
+        "La charge, placée dans le **collecteur**, reçoit presque ce même courant, **quelle que soit sa résistance** : le transistor ajuste sa tension VCE pour cela.",
+      ], { schema: "bjt-source", formule: "I ≈ (VB − 0,65) / RE" }),
+      calcul("Base à 2,65 V, RE = 200 Ω. Quel courant dans la charge ?", 0.01, "A",
+        "VE = VB − 0,65.",
+        ["VE = 2 V.", "I = 2 / 200 = **10 mA**."]),
+      calcul("Même montage. Quelle RE pour 4 mA ?", 500, "Ω",
+        "RE = VE / I.",
+        ["RE = 2 / 0,004.", "RE = **500 Ω** (on monte 510 Ω)."], { tol: 0.03 }),
+      labo("La source de courant", "bjt-source", "Augmente la résistance de charge et regarde le courant tenir, jusqu'à ce que le transistor n'ait plus de marge.", { but: "compliance", texte: ["Trouve la plus grande charge pour laquelle le courant reste à son réglage."] }),
+      qcm("La charge passe de 100 Ω à 300 Ω, dans la plage permise. Le courant…", ["Est divisé par 3", "Reste le même", "Est multiplié par 3", "S'annule"], 1,
+        "C'est tout l'intérêt : le transistor absorbe la différence en tension."),
+      bilan(
+        "**I ≈ (VB − 0,65) / RE**, indépendant de la charge.",
+        "La charge va dans le **collecteur**.",
+        "Le transistor règle sa tension VCE pour tenir le courant.",
+      ),
+    ],
+  },
+  {
+    ref: "2.4B",
+    section: 4,
+    title: "Compliance et petits défauts",
+    minutes: 11,
+    goal: "Calculer la plage de travail d'une source de courant et estimer sa dérive avec la température.",
+    ecrans: [
+      notion("La compliance", [
+        "Le transistor ne tient le courant que s'il reste en régime actif : il lui faut au moins **0,2 V** entre collecteur et émetteur.",
+        "La tension disponible pour la charge, la **compliance**, vaut donc **Valim − VE − 0,2 V**. Au-delà, il sature et le courant chute.",
+      ], { formule: "compliance ≈ Valim − VE − 0,2 V" }),
+      calcul("Sur 12 V, avec VE = 2 V, quelle est la compliance ?", 9.8, "V",
+        "Retire VE et la marge de 0,2 V.",
+        ["Compliance = 12 − 2 − 0,2.", "Compliance = **9,8 V**."]),
+      calcul("Pour 10 mA, quelle est alors la plus grande charge acceptable ?", 980, "Ω",
+        "R = compliance / I.",
+        ["R = 9,8 / 0,01.", "R = **980 Ω**."]),
+      notion("La température s'en mêle", [
+        "VBE baisse d'environ **2 mV par degré**. À tension de base fixe, VE monte d'autant, et le courant avec.",
+        "La dérive relative vaut donc ΔVBE / VE. D'où la règle : **VE d'au moins 1 V**, et mieux encore quelques volts.",
+        "Autre défaut : le courant augmente un peu avec VCE (l'**effet Early**). La source n'est pas parfaite, mais elle reste bien meilleure qu'une résistance.",
+      ]),
+      calcul("VE = 1 V. De combien de pour cent le courant dérive-t-il pour 30 °C de plus ?", 6, "%",
+        "ΔVBE = 30 × 2 mV = 60 mV ; dérive = ΔVBE / VE.",
+        ["ΔVBE = 60 mV.", "Dérive = 0,06 / 1 = **6 %**."], { tol: 0.03 }),
+      qcm("Comment réduire cette dérive sans changer le courant ?", ["Diminuer VE", "Augmenter VE (et RE dans la même proportion)", "Supprimer RE", "Prendre un transistor de β plus grand"], 1,
+        "À 3 V au lieu de 1 V, les mêmes 60 mV ne font plus que 2 %."),
+      bilan(
+        "**Compliance ≈ Valim − VE − 0,2 V**.",
+        "VBE baisse de 2 mV/°C : dérive = ΔVBE / VE, d'où **VE ≥ 1 V**.",
+        "L'effet Early fait légèrement monter le courant avec VCE.",
+      ),
+    ],
+  },
+  {
+    ref: "2.4C",
+    section: 4,
+    title: "Le miroir de courant",
+    minutes: 12,
+    goal: "Recopier un courant avec deux transistors appariés, et connaître les conditions pour que la copie soit fidèle.",
+    ecrans: [
+      notion("Deux jumeaux, une seule tension", [
+        "Un premier transistor est monté **en diode** : collecteur relié à la base. Une résistance lui impose un courant, le **courant de programmation**.",
+        "Sa tension VBE est appliquée à un second transistor identique. Même VBE, même transistor : **même courant**. Le second recopie le premier dans sa charge.",
+      ], { schema: "bjt-miroir", formule: "Icopie ≈ Iprog = (Valim − 0,65) / Rprog" }),
+      calcul("Sur 12 V, quelle Rprog pour un courant de 1 mA ?", 11350, "Ω",
+        "La résistance voit Valim moins une jonction.",
+        ["Rprog = (12 − 0,65) / 0,001.", "Rprog ≈ **11,35 kΩ** (11 kΩ ou 11,5 kΩ selon la précision voulue)."], { tol: 0.03 }),
+      notion("Ce qui fait une bonne copie", [
+        "Les deux transistors doivent être **vraiment identiques** et à la **même température** : on prend une paire dans un même boîtier (double transistor).",
+        "Une petite **résistance d'émetteur** sous chacun (quelques centaines de millivolts) gomme les écarts de VBE.",
+        "L'effet Early fait varier la copie avec la tension du collecteur de sortie : quelques pour cent sur une grande plage.",
+      ]),
+      exemple("Un degré d'écart", "Deux transistors séparés, l'un 1 °C plus chaud que l'autre, à VBE égales.", [
+        "Le plus chaud a besoin de 2 mV de moins pour le même courant. À VBE égales, il conduit donc plus.",
+        "Le courant est multiplié par e^(ΔV / 25 mV) = e^(2 / 25) ≈ **1,08**.",
+        "Un seul degré d'écart : **8 %** d'erreur. D'où le boîtier commun, ou les résistances d'émetteur.",
+      ]),
+      qcm("Le miroir de ton ampli copie mal : 1 mA programmé, 1,3 mA en sortie. Le suspect le plus probable ?", ["Rprog trop grande", "Les deux transistors ne sont pas à la même température", "La charge est trop faible", "La source d'alimentation est trop stable"], 1,
+        "Quelques degrés d'écart suffisent à fausser fortement la copie."),
+      piege("Un miroir n'aime pas l'intensité nulle", [
+        "Si la charge du transistor de sortie s'ouvre, celui-ci sature : il continue de prendre son courant de base, et la copie n'a plus de sens.",
+        "Un miroir n'impose son courant que si la sortie reste dans sa **compliance**, comme toute source.",
+      ]),
+      bilan(
+        "Transistor monté en diode + jumeau : **Icopie ≈ Iprog**.",
+        "Fidélité : paire appariée, même température, petites résistances d'émetteur.",
+        "1 °C d'écart sans précaution : environ **8 %** d'erreur.",
+      ),
+    ],
+  },
+  {
+    ref: "2.4D",
+    section: 4,
+    title: "Projet : le voyant qui ne faiblit pas",
+    minutes: 11,
+    goal: "Alimenter le voyant de l'ampli à courant constant pour qu'il garde son éclat quand la pile s'use.",
+    ecrans: [
+      radio("La version portable de l'ampli", [
+        "Le club veut une version de l'ampli **sur pile 9 V**. Son voyant « sous tension » doit briller pareil avec une pile neuve (9 V) ou fatiguée (6 V).",
+        "Avec une simple résistance, le courant de la LED suit la pile. Avec une **source de courant**, il ne bouge plus.",
+      ]),
+      calcul("LED rouge (2 V), 10 mA à 9 V : quelle résistance série ?", 700, "Ω",
+        "La résistance voit la pile moins la LED.",
+        ["R = (9 − 2) / 0,01.", "R = **700 Ω** (680 Ω en pratique)."], { tol: 0.03 }),
+      calcul("Avec ces 700 Ω, quel courant reste-t-il quand la pile tombe à 6 V ?", 4 / 700, "A",
+        "Même formule, avec 6 V.",
+        ["I = (6 − 2) / 700.", "I ≈ **5,7 mA** : presque moitié moins de lumière."], { tol: 0.03 }),
+      exemple("La source de courant du voyant", "Deux diodes en série fixent la base, un NPN et une résistance d'émetteur fixent le courant.", [
+        "Deux diodes (alimentées par une résistance depuis la pile) : VB ≈ 1,3 V.",
+        "VE = 1,3 − 0,65 = 0,65 V. Pour 10 mA : RE = 0,65 / 0,01 = 65 Ω → **68 Ω** (9,6 mA).",
+        "Bonus : la tension des diodes et VBE baissent ensemble avec la température, leurs dérives se compensent en partie.",
+      ]),
+      calcul("Quelle tension de pile minimale faut-il pour tenir le courant ? (LED 2 V, VE 0,65 V, marge 0,2 V)", 2.85, "V",
+        "Additionne ce qu'il faut sous la LED, la LED et la marge du transistor.",
+        ["Vmin = 2 + 0,2 + 0,65.", "Vmin = **2,85 V** : la pile à 6 V est très loin de cette limite."]),
+      qcm("Pourquoi deux diodes plutôt qu'un pont de résistances sur la base ?", ["Parce que leur tension ne suit presque pas la pile, et compense la dérive de VBE", "Parce qu'elles éclairent", "Pour augmenter le courant", "Parce que c'est moins cher"], 0,
+        "Un pont diviserait la pile : la tension de base, et donc le courant, baisseraient avec elle."),
+      bilan(
+        "Résistance seule : le courant suit la pile (10 mA → 5,7 mA).",
+        "Source de courant : **2 diodes + NPN + 68 Ω** donnent ≈ 10 mA de 9 V à 3 V.",
+        "Le module « voyant » de l'ampli est prêt, et la source de courant resservira pour polariser les étages.",
+      ),
+    ],
+  },
+];
