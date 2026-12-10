@@ -212,9 +212,15 @@ export const LEXIQUE: Terme[] = [
   t2("2.2F", "IC max", "Le plus grand courant de collecteur qu'un transistor supporte (100 mA pour un BC547).", re("IC max", false)),
   t2("2.2G", "résistance de rappel", "Résistance qui ramène une base à un niveau sûr quand plus rien ne la commande.", re("résistances? de rappel")),
   t2("2.2H", "NPN intermédiaire", "Petit NPN placé entre une commande basse tension et la base d'un PNP relié au +."),
+  t2("2.3A", "tampon", "Montage qui recopie une tension sans fatiguer la source, et la fournit à la charge avec le courant qu'il faut.", re("tampons?")),
+  t2("2.3B", "suiveur d'émetteur", "Transistor dont la sortie, prise sur l'émetteur, recopie la base 0,65 V plus bas. Gain en tension : 1.", re("suiveurs?")),
+  t2("2.3E", "résistance de sortie", "Résistance interne que présente un montage à sa charge. Pour un suiveur : Rsource / β."),
+  t2("2.3F", "point de repos", "Les tensions et les courants d'un montage quand il ne reçoit aucun signal.", re("points? de repos")),
+  t2("2.3F", "polariser, polarisation", "Régler le point de repos d'un transistor avec des résistances.", re("polarisations?|polariser|polarise")),
+  t2("2.3G", "pont de base", "Pont diviseur qui fixe la tension de base. Son courant vaut dix fois le courant de base.", re("ponts? de base")),
+  t2("2.3I", "écrêter", "Raboter le sommet ou le creux d'un signal, quand le montage arrive au bout de sa course.", re("écrêt[\\p{L}]*")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
-  ...(["polarisation",
-    "conductance", "siemens", "logarithmique", "tampon", "Norton"] as const)
+  ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
 ];
 

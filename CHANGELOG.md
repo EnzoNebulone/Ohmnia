@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.64.0 (2026-12-10)
+
+- **Niveau 2, section 3 réécrite pour un débutant complet** : les 4 leçons du suiveur deviennent 9, une idée neuve chacune. Une source trop faible, l'émetteur suit la base, ce que gagne le suiveur (du courant), ce que voit la source, ce que voit la charge, le point de repos, le pont de base, faire entrer et sortir le signal, puis les limites du suiveur.
+- **Le fil du module** : la section part du son qui disparaît entre la radio et le bouton de volume (17,5 % du signal), et construit le tampon pièce par pièce jusqu'au schéma complet. Le calcul dit honnêtement ce que coûte le pont de base (54 kΩ d'entrée, 53 % du signal).
+- **Plus simple** : formules en β (et non β + 1) et en 6,28, parallèle écrit en toutes lettres, la petite résistance propre au transistor renvoyée à la section 5.
+- **Labo et schéma** : le labo du suiveur sert quatre fois (recopier, gagner du courant, centrer le signal, écrêter) ; nouveau schéma du tampon complet.
+- **Lexique** : 7 mots de plus (tampon, suiveur, résistance de sortie, point de repos, polariser, pont de base, écrêter).
+- **Progression gardée** : lecture, étoiles et section acquise sont reprises sur les nouvelles leçons.
+
 ## 4.63.0 (2026-12-10)
 
 - **Niveau 2, section 2 réécrite pour un débutant complet** : les 4 leçons du transistor en interrupteur deviennent 9, une idée neuve chacune. Un interrupteur que l'on commande, saturer franchement, calculer la résistance de base, commander une bobine sans casser le transistor, un relais qui lâche plus vite, la lampe froide et la LED, couper le fil du +, quand la commande est trop basse, puis le projet du relais anti-ploc.

@@ -128,7 +128,7 @@ export function LabSuiveur({ but, onGoal }: LabProps) {
   const clipHaut = ve + amp > 11.8;
   const [vus, setVus] = useState(false);
   useEffect(() => { if (rl === 220 && clipBas) setVus(true); }, [rl, clipBas]);
-  useGoal(but === "suit" ? ie >= 0.005 && ib < 50e-6 : but === "ecrete" ? vus : false, onGoal);
+  useGoal(but === "suit" ? ie >= 0.005 && ib < 50e-6 : but === "ecrete" ? vus : but === "recopie" ? Math.abs(ve - 5) < 0.03 : but === "centre" ? amp >= 1.99 && !clipBas && !clipHaut : false, onGoal);
   const out = (t: number) => {
     const s = amp * Math.sin(2 * Math.PI * t);
     return Math.max(-basNeg, Math.min(11.8 - ve, s));

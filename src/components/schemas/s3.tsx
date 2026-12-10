@@ -41,15 +41,36 @@ export const S3 = {
       <T at={[470, 160]} c={INK} size={13}>IB = IC / 10</T>
     </Frame>
   ),
+  "bjt-suiveur-pont": () => (
+    <Frame w={600} h={290} label="Le tampon de la radio : suiveur, pont de base et condensateurs de liaison">
+      <W p={[[200, 30], [340, 30]]} /><T at={[270, 22]} c={INK}>+12 V</T>
+      <R a={[200, 30]} b={[200, 130]} label="R1 100 kΩ" labelSide={1} />
+      <W p={[[200, 130], [200, 150]]} /><Dot at={[200, 150]} />
+      <R a={[200, 150]} b={[200, 250]} label="R2 130 kΩ" labelSide={1} />
+      <Gnd at={[200, 250]} />
+      <W p={[[340, 30], [340, 110]]} />
+      <Q at={[328, 150]} />
+      <W p={[[200, 150], [298, 150]]} />
+      <W p={[[340, 190], [340, 200]]} /><Dot at={[340, 200]} />
+      <R a={[340, 200]} b={[340, 250]} label="RE 6,2 kΩ" labelSide={-1} />
+      <Gnd at={[340, 250]} />
+      <C a={[60, 150]} b={[200, 150]} label="100 nF" />
+      <T at={[40, 154]} c={INK}>radio</T>
+      <C a={[340, 200]} b={[520, 200]} label="1 µF" />
+      <T at={[556, 204]} c={ACC} bold>volume</T>
+      <T at={[250, 140]} c={ACC} size={12}>6,85 V</T>
+      <T at={[380, 190]} c={ACC} size={12}>6,2 V</T>
+    </Frame>
+  ),
   "bjt-suiveur": () => (
-    <Frame w={560} h={260} label="Suiveur d'émetteur : la sortie recopie l'entrée, 0,65 V plus bas">
-      <W p={[[300, 30], [300, 110]]} /><T at={[300, 22]} c={INK}>+VCC</T>
+    <Frame w={560} h={280} label="Suiveur d'émetteur : la sortie recopie l'entrée, 0,65 V plus bas">
+      <W p={[[300, 30], [300, 110]]} /><T at={[300, 22]} c={INK}>+12 V</T>
       <Q at={[288, 150]} />
       <W p={[[300, 190], [300, 200]]} /><Dot at={[300, 200]} />
-      <R a={[300, 200]} b={[300, 240]} label="RE" labelSide={1} />
-      <W p={[[300, 200], [400, 200]]} /><T at={[430, 204]} c={ACC} bold>Vs = Ve − 0,65</T>
-      <W p={[[150, 150], [258, 150]]} /><T at={[130, 154]} c={INK}>Ve</T>
-      <Plot x={40} y={40} w={140} h={60} from={0} to={2} min={-1.4} max={1.4} f={(t) => Math.sin(TAU * t)} c={OK} />
+      <R a={[300, 200]} b={[300, 250]} label="RE" labelSide={1} /><Gnd at={[300, 250]} />
+      <W p={[[300, 200], [400, 200]]} /><T at={[450, 204]} c={ACC} bold>VE = VB − 0,65</T>
+      <W p={[[150, 150], [258, 150]]} /><T at={[110, 154]} c={INK}>entrée VB</T>
+      <Plot x={40} y={40} w={140} h={60} from={0} to={2} min={-1.4} max={1.4} f={(t) => Math.sin(TAU * t)} c={INK} />
       <Plot x={400} y={60} w={140} h={60} from={0} to={2} min={-1.4} max={1.4} f={(t) => Math.sin(TAU * t) - 0.4} c={ACC} />
     </Frame>
   ),
