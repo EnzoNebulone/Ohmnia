@@ -2,6 +2,7 @@
  * Profil et progression de l'apprenant. Stockés dans le navigateur pour l'instant ;
  * l'interface ProgressStore permettra de brancher une base de données.
  */
+import type { RangState } from "./rang";
 import { CONCEPTIONS } from "@/engine/conceptions";
 import { COURS } from "@/content/cours";
 import { LEGACY_FICHES, OLD_FICHE_SECTION, OLD_TO_SECTION } from "@/content/niveau-1/cours";
@@ -82,7 +83,15 @@ export interface Progress {
   /** v4.14 : la monnaie (crédits) : solde et dernières opérations. */
   credits?: { solde: number; journal: { date: string; n: number; raison: string }[] };
   /** v4.14 : mode versus. Matchs joués et gagnés par adversaire, meilleur temps de victoire (s). */
-  versus?: { joues: number; gagnes: number; parBot: Record<string, { joues: number; gagnes: number; best?: number }> };
+  versus?: {
+    joues: number; gagnes: number;
+    /** Avant v4.40 (trois bots fixes) ; gardé pour les badges déjà gagnés. */
+    parBot: Record<string, { joues: number; gagnes: number; best?: number }>;
+    /** v4.40 : le rang classé (points, série, sujets déjà vus, match en cours). */
+    rang?: RangState;
+    /** Meilleur temps de victoire, en secondes. */
+    best?: number;
+  };
   /** Personnalisation : articles achetés, apparence du personnage et du poste dans la simu 3D. */
   avatar?: { owned: string[]; look: Partial<import("@/content/boutique").Look>; setup: Partial<import("@/content/boutique").Setup> };
   revision?: { boxes: Record<string, { b: number; due: string }>; jours: Record<string, { ok: number; n: number }> };

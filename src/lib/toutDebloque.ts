@@ -64,6 +64,7 @@ export function toutDebloque(base: Progress, today: string): Progress {
   p.xp = Math.max(p.xp, 60_000);
   p.stats = { ...p.stats, ledsBurnt: Math.max(p.stats.ledsBurnt, 42), missionAttempts: Math.max(p.stats.missionAttempts, 640), defiRuns: Math.max(p.stats.defiRuns, 380), defiCorrect: Math.max(p.stats.defiCorrect, 3400) };
   p.versus = { joues: 60, gagnes: 45, parBot: {}, ...p.versus };
+  p.versus.rang ??= { points: 1240, best: 1310, serie: 2 };
   const days: string[] = [];
   const d0 = new Date(`${today}T12:00:00`);
   for (let i = 59; i >= 0; i--) days.push(new Date(d0.getTime() - i * 86_400_000).toISOString().slice(0, 10));

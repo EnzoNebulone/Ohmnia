@@ -3,7 +3,6 @@ import { ITEMS, ITEM, LOOK_DEFAUT, SETUP_DEFAUT, lookOf, setupOf, SLOTS_PERSO, S
 import { acheter, equiper, monLook, monSetup, possede, refusAchat } from "./boutique";
 import { EMPTY_PROGRESS } from "./progress";
 import { crediter, solde } from "./credits";
-import { BOTS } from "@/engine/versus";
 
 describe("boutique", () => {
   it("catalogue : ids uniques, défauts gratuits, chaque emplacement garni", () => {
@@ -45,12 +44,6 @@ describe("boutique", () => {
     for (const { slot } of SLOTS_POSTE) {
       const x = ITEMS.filter((i) => i.slot === slot).at(-1)!;
       expect(monSetup(equiper(p, x.id))[slot], x.id).toBe(x.id);
-    }
-  });
-  it("les bots s'habillent dans le catalogue", () => {
-    for (const b of BOTS) {
-      for (const [slot, id] of Object.entries(b.look)) if (slot !== "forme") expect(ITEM[id as string]?.slot, `${b.id} ${id}`).toBe(slot);
-      for (const [slot, id] of Object.entries(b.setup)) expect(ITEM[id]?.slot, `${b.id} ${id}`).toBe(slot);
     }
   });
 });

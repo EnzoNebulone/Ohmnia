@@ -48,6 +48,8 @@ export interface Challenge {
   want: (e: Env) => Partial<Record<OutKey, boolean>>;
   /** Courant de chaque LED allumée, en mA. */
   led: [number, number];
+  /** Plage propre à une couleur de LED (remplace `led` pour cette couleur). */
+  ledBy?: Partial<Record<LedColor, [number, number]>>;
   /** Courant maximal tiré sur la pile, en mA, dans toutes les situations. */
   maxMA?: number;
   /** Tout le courant passe par un fusible (le retirer coupe tout). */
@@ -152,8 +154,10 @@ export function gradeChallenge(ch: Challenge, rig: Rig): CCheck[] {
 
   // Les LED : courant dans la plage, dans toutes les situations.
   const lit = obs.flatMap((x) => x.o.leds.filter((l) => l.lit).map((l) => ({ ...l, e: x.e })));
-  const bad = lit.find((l) => l.mA < ch.led[0] || l.mA > ch.led[1]);
-  out.push({ ok: works && !bad, hard: false, text: bad ? `${rig.name(bad.id)} (${where(bad.e)}) : ${fmA(bad.mA)}, hors de la plage ${ch.led[0]} à ${ch.led[1]} mA.` : `Chaque LED allumée reçoit entre ${ch.led[0]} et ${ch.led[1]} mA.` });
+  const plage = (c: LedColor) => ch.ledBy?.[c] ?? ch.led;
+  const bad = lit.find((l) => l.mA < plage(l.color)[0] || l.mA > plage(l.color)[1]);
+  const okTxt = ch.ledBy ? "Chaque LED allumée reçoit le courant demandé pour sa couleur." : `Chaque LED allumée reçoit entre ${ch.led[0]} et ${ch.led[1]} mA.`;
+  out.push({ ok: works && !bad, hard: false, text: bad ? `${rig.name(bad.id)} (${where(bad.e)}) : ${fmA(bad.mA)}, hors de la plage ${plage(bad.color)[0]} à ${plage(bad.color)[1]} mA.` : okTxt });
 
   if (ch.independent?.length) {
     let dep: string | null = null;

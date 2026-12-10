@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.40.0 (2026-12-10)
+
+- **Versus refondu, rang classé** : plus de choix de bot ni de page dédiée. La tuile « Contre un bot » de l'accueil ouvre directement une recherche d'adversaire animée (ondes hexagonales, trace d'oscilloscope, adversaires qui défilent), puis l'écran « Adversaire trouvé » : les deux personnages face à face, leurs rangs, le sujet et l'enjeu en points. Entrée lance le match.
+- **Bots générés** : nom, surnom, tenue, silhouette et poste tirés au hasard dans le catalogue de la boutique ; plus le rang est haut, plus les articles sont rares. Le bot est classé près de toi.
+- **Rang** : 7 paliers (Cuivre, Bronze, Argent, Or, Platine, Diamant, Légende), 3 divisions de 100 pts chacun. Une victoire rapporte de 34 pts (Cuivre) à 22 pts (Légende), une défaite coûte de 8 à 42 pts. Bonus de série à partir de 3 victoires d'affilée. Quitter un match lancé, ou fermer la page, compte comme une défaite. Promotion et rétrogradation affichées en fin de match.
+- **Difficulté liée au rang** : le bot va plus vite et se trompe moins ; les sujets grossissent (jusqu'à 8 voyants, guirlandes de 3 LED, alarme à 4 LED rouges), les plages de courant et le budget se resserrent, et une nouvelle famille arrive à partir de l'Argent : le **pupitre de régie** (voyants indépendants avec leur propre plage, et bandeaux en série). Un sujet déjà joué parmi les 40 derniers n'est jamais retiré.
+- Le rang s'affiche sur l'accueil (tuile et bandeau), sur le profil et sur le mur des certificats de l'établi 3D (le tien et celui du bot).
+- Badges versus : « Médaille d'or » (palier Or) et « Diamant brut » (palier Diamant) remplacent « Plus rapide que Marc » et « Tout l'atelier y est passé » (déjà gagnés : conservés), et trois nouveaux : Argent, Légende, 5 victoires d'affilée.
+
 ## 4.39.0 (2026-12-10)
 
 - **Plus aucune coupe ni barbe de fantaisie : tout est en mèches.** 51 coupes (dont 25 nouvelles : courte classique, mèche rebelle, coupe au bol, sauvage, carrés frangé, plongeant, bombé, bouclé, ondulé, asymétrique, à frange épaisse, long frangé, frange droite, ondulée sur le côté, mi-longues volumineuse et ondulée, courte ondulée, longue dégradée, longue à frange, coiffée en arrière, rétro tressée, années 80, crinière, catogan, longue lisse) et 16 barbes, toutes à la couleur choisie.
