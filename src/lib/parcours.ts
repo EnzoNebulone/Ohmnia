@@ -140,45 +140,12 @@ function niveauSections(level: number, sections: Section1[], finale: string, fir
 }
 const niveau1 = () => niveauSections(1, SECTIONS_1, RADIO_FINALE, []);
 
-/**
- * Les missions et montages rattachés à une section (champ `chapitre`) s'insèrent d'eux-mêmes
- * juste après les étapes de cette section.
- */
-function withChapters(level: number, nodes: PathNode[], extra: { node: PathNode; ch: number }[]): PathNode[] {
-  const out = [...nodes];
-  for (const { node, ch } of extra) {
-    if (out.some((n) => n.id === node.id)) continue;
-    let at = out.findIndex((n) => n.id === CL(level, ch));
-    while (at + 1 < out.length && out[at + 1].kind !== "cours" && !out[at + 1].optional) at++;
-    out.splice(at + 1, 0, node);
-  }
-  return out;
-}
-const tierOpts = (d: Difficulte, s: Opts, m: Opts): Opts => (d === "moyen" ? s : d === "difficile" ? m : {});
-
-/** Les missions et montages d'un niveau, placés après leur section, avec les paliers qui s'ouvrent peu à peu. */
-function practice(level: number, tiers?: { moyenS: Opts; sommetS: Opts; moyenM: Opts; sommetM: Opts }) {
-  const ms = CONCEPTIONS.filter((m) => (m.level ?? 1) === level && m.chapitre);
-  const mo = MONTAGES.filter((m) => (m.level ?? 1) === level && m.chapitre);
-  const need = (ids: string[], k: number): Opts => (ids.length ? { need: { count: Math.min(k, ids.length), of: ids } } : {});
-  const t = tiers ?? {
-    moyenS: need(S(...ms.filter((m) => m.difficulty === "facile").map((m) => m.id)), 2),
-    sommetS: need(S(...ms.filter((m) => m.difficulty === "moyen").map((m) => m.id)), 2),
-    moyenM: need(MT(...mo.filter((m) => m.difficulty === "facile").map((m) => m.id)), 1),
-    sommetM: need(MT(...mo.filter((m) => m.difficulty === "moyen").map((m) => m.id)), 2),
-  };
-  return [
-    ...ms.map((m) => ({ ch: m.chapitre!, node: schema(m.id, [CL(level, m.chapitre!)], tierOpts(m.difficulty, t.moyenS, t.sommetS)) })),
-    ...mo.map((m) => ({ ch: m.chapitre!, node: montage(m.id, [CL(level, m.chapitre!)], tierOpts(m.difficulty, t.moyenM, t.sommetM)) })),
-  ];
-}
-
 const NIVEAU_1_ALL = niveau1();
 
 const certif = (level: number, title: string, nodes: PathNode[]): PathNode => ({
   id: level === 1 ? "certif" : `n${level}-certif`, level, kind: "certif", ref: `niveau${level}`, title,
-  goal: level === 1 ? "Assembler ta radio AM : elle doit capter la bonne station" : level === 2 ? "Assembler ton ampli : la radio doit sonner dans le haut-parleur" : level === 3 ? "Assembler ta radio nomade : elle doit vivre sur sa batterie" : "Toutes les étapes du niveau validées, sommets facultatifs",
-  href: level === 1 ? `/niveau/1/missions?m=${RADIO_FINALE}` : level === 2 ? `/niveau/2/missions?m=${AMPLI_FINALE}` : level === 3 ? `/niveau/3/missions?m=${NOMADE_FINALE}` : "/profil", after: nodes.filter((n) => !n.optional).map((n) => n.id), branch: "certif",
+  goal: level === 1 ? "Assembler ta radio AM : elle doit capter la bonne station" : level === 2 ? "Assembler ton ampli : la radio doit sonner dans le haut-parleur" : level === 3 ? "Assembler ta radio nomade : elle doit vivre sur sa batterie" : level === 4 ? "Assembler ton studio : la voix doit arriver propre au casque" : "Toutes les étapes du niveau validées, sommets facultatifs",
+  href: level === 1 ? `/niveau/1/missions?m=${RADIO_FINALE}` : level === 2 ? `/niveau/2/missions?m=${AMPLI_FINALE}` : level === 3 ? `/niveau/3/missions?m=${NOMADE_FINALE}` : level === 4 ? `/niveau/4/missions?m=${STUDIO_FINALE}` : "/profil", after: nodes.filter((n) => !n.optional).map((n) => n.id), branch: "certif",
 });
 
 const NIVEAU_1: PathNode[] = [...NIVEAU_1_ALL, certif(1, "Certification · Ta radio AM", NIVEAU_1_ALL)];
@@ -225,17 +192,25 @@ export const NOMADE_FINALE = "nomade-complete";
 const NIVEAU_3_ALL = niveauSections(3, SECTIONS_3, NOMADE_FINALE, ["n2-certif"]);
 const NIVEAU_3: PathNode[] = [...NIVEAU_3_ALL, certif(3, "Certification · La radio nomade", NIVEAU_3_ALL)];
 
-/** Niveau 4 · Le studio de la radio, à amplificateurs opérationnels (sections 1 à 10, une par module). */
-const C4 = (k: number) => CL(4, k);
-const DEFIS_4: Record<number, string[]> = { 2: ["o-gain"], 3: ["o-montage"], 5: ["o-unique"], 6: ["o-reel"], 8: ["o-precis"], 9: ["o-typique"], 10: ["o-stab"] };
-const NIVEAU_4_NODES: PathNode[] = [
-  ...Array.from({ length: 10 }, (_, i) => i + 1).flatMap((k) => [
-    cours(4, k, [k === 1 ? "n3-certif" : C4(k - 1)]),
-    ...(DEFIS_4[k] ?? []).map((id) => defi(id, [C4(k)])),
-  ]),
-  defi("o-eclair", ["defi-o-gain", "defi-o-montage", "defi-o-reel", "defi-o-unique", "defi-o-typique"]),
+/**
+ * Niveau 4 · Le studio de la radio (sections 1 à 10, une par module du studio), même rythme que les niveaux 1 à 3.
+ * Chaque boss installe un module ; l'assemblage du studio vaut certification.
+ */
+export const SECTIONS_4: Section1[] = [
+  { ch: 1, defis: ["o-antenne"], missions: ["a-suiveur", "a-comparateur"], montages: ["o-m-suiveur", "o-m-comparateur"], module: "o-m-comparateur" },
+  { ch: 2, defis: ["o-gain"], missions: ["a-inverseur", "a-noninv", "st-micro"], montages: ["o-m-noninv"], module: "st-micro" },
+  { ch: 3, defis: ["o-montage"], missions: ["a-cna", "st-mixage"], montages: ["st-m-mixage"], module: "st-mixage" },
+  { ch: 4, defis: ["o-ligne"], missions: ["a-difference", "st-ligne"], montages: ["st-m-ligne"], module: "st-ligne" },
+  { ch: 5, defis: ["o-unique"], missions: ["a-unique", "a-rail", "a-alim-labo"], montages: ["o-m-inverseur", "o-m-alim"], module: "a-unique" },
+  { ch: 6, defis: ["o-reel"], missions: ["a-sature", "a-source-courant", "a-slew", "a-booster"], montages: ["o-m-source", "o-m-dynamique"], module: "a-booster" },
+  { ch: 7, defis: ["o-tonalite"], missions: ["a-filtre", "st-grondement"], montages: ["st-m-tonalite"], module: "st-grondement" },
+  { ch: 8, defis: ["o-precis"], missions: ["a-redresseur"], montages: ["st-m-vumetre"], module: "a-redresseur" },
+  { ch: 9, defis: ["o-typique"], missions: ["a-integrateur", "a-schmitt", "a-oscillateur"], montages: ["o-m-oscillateur", "o-m-triangle"], module: "a-oscillateur" },
+  { ch: 10, defis: ["o-stab", "o-eclair"], missions: ["st-panne", "a-bande"], montages: ["o-m-tl071"], module: "a-bande" },
 ];
-const NIVEAU_4_ALL = withChapters(4, NIVEAU_4_NODES, practice(4));
+/** L'épreuve finale du niveau 4 : assembler le studio. Elle vaut certification. */
+export const STUDIO_FINALE = "studio-complet";
+const NIVEAU_4_ALL = niveauSections(4, SECTIONS_4, STUDIO_FINALE, ["n3-certif"]);
 const NIVEAU_4: PathNode[] = [...NIVEAU_4_ALL, certif(4, "Certification · Le studio de la radio", NIVEAU_4_ALL)];
 
 /** Le fil complet, tous niveaux à la suite : un niveau s'ouvre quand le précédent est certifié. */
@@ -297,7 +272,7 @@ export const nodeById = (id: string) => BY_ID.get(id);
 const REACHED = new WeakMap<Progress, Set<string>>();
 
 /** Les épreuves finales qui exigent tous les boss de leur niveau. */
-const FINALES = [{ level: 1, ref: RADIO_FINALE, sections: SECTIONS_1 }, { level: 2, ref: AMPLI_FINALE, sections: SECTIONS_2 }, { level: 3, ref: NOMADE_FINALE, sections: SECTIONS_3 }];
+const FINALES = [{ level: 1, ref: RADIO_FINALE, sections: SECTIONS_1 }, { level: 2, ref: AMPLI_FINALE, sections: SECTIONS_2 }, { level: 3, ref: NOMADE_FINALE, sections: SECTIONS_3 }, { level: 4, ref: STUDIO_FINALE, sections: SECTIONS_4 }];
 const finaleLocked = (p: Progress, n: PathNode) => FINALES.some((f) => f.level === n.level && f.ref === n.ref && f.sections.some((x) => !p.bosses?.[`${f.level}.${x.ch}`]));
 
 /**

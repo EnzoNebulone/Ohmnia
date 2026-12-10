@@ -6,7 +6,7 @@ import { criteria } from "./progress";
 import { FICHES, QUIZ } from "@/content/niveau-1";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { CONCEPTIONS } from "@/engine/conceptions";
-import { openNodes, unlockedBy, nodeById, isOpen, SECTIONS_2, SECTIONS_3 } from "./parcours";
+import { openNodes, unlockedBy, nodeById, isOpen, SECTIONS_2, SECTIONS_3, SECTIONS_4 } from "./parcours";
 
 const everything = {
   ...EMPTY_PROGRESS,
@@ -202,15 +202,25 @@ describe("niveau 3", () => {
     expect(access(n3done, "cours", "4.2").open).toBe(false);
     const n4 = levelNodes(4);
     expect(n4.filter((n) => n.kind === "cours").map((n) => n.ref)).toEqual(Array.from({ length: 10 }, (_, i) => `4.${i + 1}`));
-    expect(n4.filter((n) => n.kind === "mission").length).toBe(19);
-    expect(n4.filter((n) => n.kind === "montage").length).toBe(10);
+    // Une épreuve de module par section ; le studio complet ferme le niveau et vaut certification.
+    expect(SECTIONS_4.map((s) => s.ch)).toEqual(Array.from({ length: 10 }, (_, i) => i + 1));
+    for (const s of SECTIONS_4) expect(n4.find((n) => n.ref === s.module)?.module, s.module).toBe(true);
+    for (const s of SECTIONS_4) expect(s.defis.length, `section ${s.ch}`).toBeGreaterThan(0);
+    expect(n4.find((n) => n.id === "n4-certif")!.href).toContain("studio-complet");
+    const refs = new Set(n4.map((n) => n.ref));
+    for (const m of [...CONCEPTIONS.filter((x) => x.level === 4), ...MONTAGES.filter((x) => x.level === 4)]) expect(refs.has(m.id), m.id).toBe(true);
+    for (const d of ["facile", "moyen", "difficile"]) expect(n4.filter((n) => n.difficulty === d).length).toBeGreaterThanOrEqual(3);
     const all = {
       ...n3done,
       courses: { ...n3done.courses, 4: { read: c4.fiches.map((_, i) => i), quiz: {}, passed: c4.chapitres.map((_, k) => k + 1) } },
       missions: { ...n3done.missions, ...Object.fromEntries(CONCEPTIONS.filter((m) => m.level === 4).map((m) => [m.id, 2])) },
       montages: { ...n3done.montages, ...Object.fromEntries(MONTAGES.filter((m) => m.level === 4).map((m) => [m.id, 1])) },
-      defiRecords: { ...n3done.defiRecords, ...Object.fromEntries(["o-gain", "o-montage", "o-reel", "o-precis", "o-unique", "o-typique", "o-stab", "o-eclair"].map((d) => [d, 9])) },
+      defiRecords: { ...n3done.defiRecords, ...Object.fromEntries(SECTIONS_4.flatMap((s) => s.defis).map((d) => [d, 9])) },
+      bosses: { ...n3done.bosses, ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`4.${i + 1}`, { date: "2026-12-10", best: 3, lives: 3, wins: 1 }])) },
     };
+    // Sans les dix boss, le studio complet reste fermé : chaque boss installe un module.
+    const sansBoss = { ...all, bosses: n3done.bosses, missions: Object.fromEntries(Object.entries(all.missions).filter(([k]) => k !== "studio-complet")) };
+    expect(isOpen(sansBoss, nodeById("mission-studio-complet")!)).toBe(false);
     expect(currentIndex(all)).toBe(PARCOURS.length - 1);
     expect(criteria(all, 4).every((x) => x.ok)).toBe(true);
   });

@@ -6,6 +6,7 @@
 import { MISSIONS_RADIO, RETIRES } from "@/content/niveau-1/fil-rouge";
 import { MISSIONS_AMPLI } from "@/content/niveau-2/fil-rouge";
 import { MISSIONS_NOMADE } from "@/content/niveau-3/fil-rouge";
+import { MISSIONS_STUDIO } from "@/content/niveau-4/fil-rouge";
 import { LEDS, type LedColor } from "./leds";
 import { labels, nodesOf, simulate, simulateTime, type SKind, type SPart, type Sheet, type SimOpts, type SimState, type TimeSim } from "./schema";
 import type { OpModel, Wave } from "./circuit";
@@ -14,6 +15,7 @@ import { AMPLI_CONCEPTIONS } from "./conceptions-ampli";
 import { BJT_CONCEPTIONS } from "./conceptions-bjt";
 import { FET_CONCEPTIONS } from "./conceptions-fet";
 import { NOMADE_CONCEPTIONS } from "./conceptions-nomade";
+import { STUDIO_CONCEPTIONS } from "./conceptions-studio";
 import { AOP_CONCEPTIONS } from "./conceptions-aop";
 
 export type Difficulte = "facile" | "moyen" | "difficile";
@@ -618,13 +620,14 @@ const BASE: ConceptionMission[] = [
 const radio = (m: ConceptionMission): ConceptionMission => {
   if ((m.level ?? 1) === 1) return MISSIONS_RADIO[m.id] ? { ...m, ...MISSIONS_RADIO[m.id] } : m;
   if (m.level === 3) return MISSIONS_NOMADE[m.id] ? { ...m, ...MISSIONS_NOMADE[m.id] } : m;
+  if (m.level === 4) return MISSIONS_STUDIO[m.id] ? { ...m, ...MISSIONS_STUDIO[m.id] } : m;
   const a = m.level === 2 ? MISSIONS_AMPLI[m.id] : undefined;
   if (!a) return m;
   const { npnRef, pnpRef, ...fil } = a;
   return { ...m, ...fil, palette: { ...m.palette, ...(npnRef ? { npnRef } : {}), ...(pnpRef ? { pnpRef } : {}) } };
 };
 /** Toutes les missions, y compris celles retirées du jeu (gardées pour les tests de non-régression du moteur). */
-export const ALL_CONCEPTIONS: ConceptionMission[] = [...BASE, ...AVANCEES, ...BJT_CONCEPTIONS, ...AMPLI_CONCEPTIONS, ...FET_CONCEPTIONS, ...NOMADE_CONCEPTIONS, ...AOP_CONCEPTIONS].map(radio);
+export const ALL_CONCEPTIONS: ConceptionMission[] = [...BASE, ...AVANCEES, ...BJT_CONCEPTIONS, ...AMPLI_CONCEPTIONS, ...FET_CONCEPTIONS, ...NOMADE_CONCEPTIONS, ...AOP_CONCEPTIONS, ...STUDIO_CONCEPTIONS].map(radio);
 export const CONCEPTIONS: ConceptionMission[] = ALL_CONCEPTIONS.filter((m) => !RETIRES.missions.includes(m.id));
 
 /** Les missions d'une difficulté, dans l'ordre. */

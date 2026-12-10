@@ -5,23 +5,112 @@
 import { choice, fr, numq, type DefiDef, type Tpl } from "./defi";
 import { formatOhms as om } from "./e12";
 
-export type AopKind = "o-gain" | "o-montage" | "o-reel" | "o-unique" | "o-precis" | "o-typique" | "o-stab";
+export type AopKind = "o-antenne" | "o-gain" | "o-montage" | "o-ligne" | "o-unique" | "o-reel" | "o-tonalite" | "o-precis" | "o-typique" | "o-stab";
+
+const TOUS: AopKind[] = ["o-antenne", "o-gain", "o-montage", "o-ligne", "o-unique", "o-reel", "o-tonalite", "o-precis", "o-typique", "o-stab"];
 
 export const DEFIS_AOP: DefiDef[] = [
-  { id: "o-gain", level: 4, title: "Règles d'or et gain", pitch: "Inverseur, non-inverseur, suiveur, saturation : prévoir la sortie d'un coup d'œil.", kinds: ["o-gain"], mode: "serie" },
-  { id: "o-montage", level: 4, title: "Le buffet de montages", pitch: "Sommateur, différence, intégrateur, Schmitt, transimpédance : chaque montage a sa formule.", kinds: ["o-montage"], mode: "serie" },
-  { id: "o-reel", level: 4, title: "L'AOP réel", pitch: "Rails, décalage, produit gain-bande, vitesse de balayage : les limites qui font échouer un montage.", kinds: ["o-reel"], mode: "serie" },
-  { id: "o-precis", level: 4, title: "Montages de précision", pitch: "Super-diode, source de courant, ampli d'instrumentation, comparateurs : le bon détail au bon endroit.", kinds: ["o-precis"], mode: "serie" },
-  { id: "o-unique", level: 4, title: "Une seule pile", pitch: "Polarisation à mi-tension, liaisons, rail à rail : faire tenir le signal entre 0 et V.", kinds: ["o-unique"], mode: "serie" },
-  { id: "o-typique", level: 4, title: "Alim, oscillateur, filtres", pitch: "Calculer une alimentation stabilisée, un oscillateur à relaxation et un filtre actif.", kinds: ["o-typique"], mode: "serie" },
-  { id: "o-stab", level: 4, title: "Stabilité", pitch: "Marge de phase, pôle dominant, charge capacitive : pourquoi un montage oscille et comment le calmer.", kinds: ["o-stab"], mode: "serie" },
-  { id: "o-eclair", level: 4, title: "AOP éclair", pitch: "Tout le niveau mélangé, 60 secondes chrono. C'est le défi qui compte pour la certification du niveau 4.", kinds: ["o-gain", "o-montage", "o-reel", "o-precis", "o-unique", "o-typique", "o-stab"], mode: "chrono" },
+  { id: "o-antenne", level: 4, title: "Le voyant « À l'antenne »", pitch: "Module 1 : règles d'or, comparateur, seuil, hystérésis. Le voyant du studio s'allume au bon moment, sans trembler.", kinds: ["o-antenne"], mode: "serie" },
+  { id: "o-gain", level: 4, title: "Le préampli micro", pitch: "Module 2 : inverseur, non-inverseur, suiveur, saturation. Prévoir la sortie du préampli d'un coup d'œil.", kinds: ["o-gain"], mode: "serie" },
+  { id: "o-montage", level: 4, title: "Le mélangeur", pitch: "Module 3 : sommateur, poids des voies, différence, intégrateur, transimpédance. Chaque montage a sa formule.", kinds: ["o-montage"], mode: "serie" },
+  { id: "o-ligne", level: 4, title: "La ligne symétrique", pitch: "Module 4 : ampli de différence, mode commun, appariement des résistances, ampli d'instrumentation.", kinds: ["o-ligne"], mode: "serie" },
+  { id: "o-unique", level: 4, title: "Le studio sur batterie", pitch: "Module 5 : masse virtuelle, liaisons, rail à rail. Faire tenir le signal entre 0 et 12 V.", kinds: ["o-unique"], mode: "serie" },
+  { id: "o-reel", level: 4, title: "L'ampli casque", pitch: "Module 6 : courant de sortie, rails, produit gain-bande, vitesse de balayage. Les limites qui font échouer un montage.", kinds: ["o-reel"], mode: "serie" },
+  { id: "o-tonalite", level: 4, title: "Le correcteur de tonalité", pitch: "Module 7 : filtres actifs, fréquence de coupure, pente, graves et aigus. Sculpter la voix sans la détruire.", kinds: ["o-tonalite"], mode: "serie" },
+  { id: "o-precis", level: 4, title: "Le VU-mètre", pitch: "Module 8 : super-diode, détecteur de crête, comparateurs en échelle. Mesurer le niveau juste.", kinds: ["o-precis"], mode: "serie" },
+  { id: "o-typique", level: 4, title: "L'oscillateur de test", pitch: "Module 9 : relaxation, intégrateur, Schmitt, alimentation stabilisée. Calculer la tonalité de test.", kinds: ["o-typique"], mode: "serie" },
+  { id: "o-stab", level: 4, title: "Stabilité et dépannage", pitch: "Module 10 : marge de phase, pôle dominant, charge capacitive. Pourquoi un montage oscille et comment le calmer.", kinds: ["o-stab"], mode: "serie" },
+  { id: "o-eclair", level: 4, title: "Le studio éclair", pitch: "Tous les modules du studio mélangés, 60 secondes chrono. C'est le défi qui compte pour la certification du niveau 4.", kinds: TOUS, mode: "chrono" },
 ];
 
 const RS = [1000, 2200, 4700, 10000, 22000];
 const K = [2, 3.3, 4.7, 10];
 
 export const T_AOP: Record<AopKind, Tpl[]> = {
+  "o-antenne": [
+    { id: "oa-regles", palier: 1, make: (c) => choice(c, "Un AOP avec contre-réaction sur l'entrée − fonctionne normalement. Que valent ses entrées ?", "V+ = V− et aucun courant n'y entre", ["V+ = 0 et V− = 0", "La sortie vaut V+ + V−", "Un courant de 1 mA entre par V−"], "Les deux règles d'or : la sortie fait tout pour égaliser les entrées, et les entrées ne prennent rien.") },
+    { id: "oa-comp", palier: 1, make: (c) => {
+      const s = c.pick([2, 2.5, 3, 4]), v = c.pick([1.2, 1.8, 3.4, 4.6]);
+      const haut = v > s;
+      return choice(c, `Voyant « À l'antenne » : comparateur sans contre-réaction, seuil ${fr(s)} V sur l'entrée −, tension du bouton ${fr(v)} V sur l'entrée +. Sortie (±12 V) ?`, haut ? "Au rail haut : voyant allumé" : "Au rail bas : voyant éteint", [haut ? "Au rail bas : voyant éteint" : "Au rail haut : voyant allumé", `${fr(v)} V`, "0 V"], haut ? `${fr(v)} V > ${fr(s)} V : la sortie part au rail haut.` : `${fr(v)} V < ${fr(s)} V : la sortie part au rail bas.`);
+    } },
+    { id: "oa-seuil", palier: 1, make: ({ pick }) => {
+      const v = pick([12, 9, 5]), r1 = pick([10, 22, 47]), r2 = pick([10, 22, 47]);
+      return numq(`Le seuil du voyant vient d'un pont : ${r1} kΩ du +${v} V vers l'entrée −, ${r2} kΩ de l'entrée − vers la masse. Seuil ?`, "V", (v * r2) / (r1 + r2), `Vseuil = ${v} × ${r2} / (${r1} + ${r2}) = ${fr((v * r2) / (r1 + r2))} V.`);
+    } },
+    { id: "oa-led", palier: 2, make: ({ pick }) => {
+      const vs = pick([10, 10.5, 11]), i = pick([5, 8, 10]);
+      const r = (vs - 2) / (i / 1000);
+      return numq(`La sortie du comparateur monte à ${fr(vs)} V. LED rouge du voyant (≈ 2 V) à ${i} mA. Résistance série, en Ω ?`, "Ω", r, `R = (${fr(vs)} − 2) / ${i} mA = ${fr(r, 0)} Ω.`);
+    } },
+    { id: "oa-hyst", palier: 2, make: ({ pick }) => {
+      const vs = pick([10, 11]), r1 = pick([10, 4.7]), r2 = pick([100, 220, 470]);
+      const h = (2 * vs * r1) / (r1 + r2);
+      return numq(`Pour que le voyant ne papillote pas, on ajoute une réaction positive : ${r1} kΩ vers l'entrée +, ${r2} kΩ de la sortie (±${vs} V) vers l'entrée +. Largeur de l'hystérésis ?`, "V", h, `Chaque basculement déplace le seuil de ±${vs} × ${r1} / ${fr(r1 + r2)} : écart total ${fr(h)} V.`);
+    } },
+    { id: "oa-bruit", palier: 2, make: (c) => choice(c, "Le voyant « À l'antenne » clignote très vite quand la commande traîne près du seuil. Remède ?", "Ajouter de l'hystérésis (réaction positive)", ["Ajouter une contre-réaction sur l'entrée −", "Doubler la résistance de la LED", "Retirer le pont du seuil"], "Avec deux seuils écartés, le moindre bruit ne suffit plus à faire rebasculer la sortie.") },
+    { id: "oa-sens", palier: 3, make: (c) => choice(c, "On inverse les deux entrées du comparateur du voyant. Que se passe-t-il ?", "Le voyant s'allume quand il devrait être éteint", ["Rien, c'est symétrique", "L'AOP grille", "Le seuil double"], "La sortie suit le signe de V+ − V− : échanger les entrées inverse la logique.") },
+    { id: "oa-pente", palier: 3, make: ({ pick }) => {
+      const a = pick([100, 200]), dv = pick([20, 50, 100]);
+      return numq(`Un AOP de gain en boucle ouverte ${a} 000 a sa sortie à 10 V. Écart entre ses entrées, en µV ?`, "µV", (10 / (a * 1000)) * 1e6, `Ve = Vs / A = 10 / ${a} 000 = ${fr((10 / (a * 1000)) * 1e6)} µV : pratiquement V+ = V−. (À ${dv} mV d'écart, il serait saturé.)`);
+    } },
+  ],
+  "o-ligne": [
+    { id: "ol-diff", palier: 1, make: ({ pick }) => {
+      const k = pick([1, 2, 4.7, 10]), d = pick([0.1, 0.2, 0.5]);
+      return numq(`Récepteur de ligne : ampli de différence de gain ${fr(k)}. Le fil chaud porte +${fr(d / 2)} V, le fil froid −${fr(d / 2)} V. Sortie ?`, "V", k * d, `Vs = ${fr(k)} × (V+ − V−) = ${fr(k)} × ${fr(d)} = ${fr(k * d)} V.`);
+    } },
+    { id: "ol-mc", palier: 1, make: (c) => choice(c, "Un ronflement de 50 Hz arrive pareil sur les deux fils de la ligne symétrique. À la sortie de l'ampli de différence…", "Il disparaît presque entièrement", ["Il est doublé", "Il passe tel quel", "Il est inversé et doublé"], "C'est du mode commun : l'ampli ne garde que la différence entre les deux fils.") },
+    { id: "ol-pourquoi", palier: 1, make: (c) => choice(c, "Pourquoi envoyer le micro du studio sur une ligne symétrique plutôt que sur un seul fil ?", "Les parasites captés en chemin s'annulent à l'arrivée", ["Le signal va deux fois plus vite", "Le câble consomme moins", "On peut se passer de masse"], "Les deux fils captent le même parasite ; seule la différence, le vrai signal, est amplifiée.") },
+    { id: "ol-cmrr", palier: 2, make: ({ pick }) => {
+      const db = pick([40, 60, 80]), vmc = pick([1, 2, 5]);
+      const r = (vmc / Math.pow(10, db / 20)) * 1000;
+      return numq(`Le récepteur a un taux de réjection de mode commun de ${db} dB (gain différentiel 1). ${vmc} V de ronflement en mode commun : combien en sortie, en mV ?`, "mV", r, `${db} dB = ×${fr(Math.pow(10, db / 20), 0)} : ${vmc} V / ${fr(Math.pow(10, db / 20), 0)} = ${fr(r, 3)} mV.`);
+    } },
+    { id: "ol-apparie", palier: 2, make: (c) => choice(c, "Ampli de différence monté avec des résistances à 5 %. La réjection du ronflement est décevante. Cause la plus probable ?", "Les quatre résistances ne sont pas assez appariées", ["L'AOP est trop rapide", "La ligne est trop courte", "Le gain est trop faible"], "La réjection repose sur des rapports identiques des deux côtés : 1 % d'écart suffit à laisser passer le mode commun.") },
+    { id: "ol-ina", palier: 2, make: ({ pick }) => {
+      const r = pick([10, 22, 47]), rg = pick([1, 2.2, 4.7]);
+      return numq(`Ampli d'instrumentation à trois AOP : résistances d'étage d'entrée R = ${r} kΩ, résistance de gain RG = ${fr(rg)} kΩ, étage de différence de gain 1. Gain total ?`, "", 1 + (2 * r) / rg, `G = 1 + 2R / RG = 1 + ${2 * r} / ${fr(rg)} = ${fr(1 + (2 * r) / rg)}.`);
+    } },
+    { id: "ol-zin", palier: 3, make: (c) => choice(c, "Le simple ampli de différence charge un micro à forte impédance. Que gagne-t-on avec l'ampli d'instrumentation ?", "Des entrées sur des suiveurs, à très forte impédance", ["Un gain négatif", "Une sortie symétrique", "Moins de composants"], "Les deux AOP d'entrée sont des non-inverseurs : le micro ne voit que leurs entrées +, qui ne prennent rien.") },
+    { id: "ol-rg", palier: 3, make: ({ pick }) => {
+      const r = pick([10, 25, 49.4]), g = pick([10, 50, 100]);
+      const rg = (2 * r) / (g - 1);
+      return numq(`Ampli d'instrumentation avec R = ${fr(r)} kΩ. Quelle RG pour un gain de ${g}, en kΩ ?`, "kΩ", rg, `G = 1 + 2R / RG → RG = 2 × ${fr(r)} / ${g - 1} = ${fr(rg, 3)} kΩ.`);
+    } },
+  ],
+  "o-tonalite": [
+    { id: "ot2-fc", palier: 1, make: ({ pick }) => {
+      const r = pick([4.7, 10, 22]), c = pick([10, 22, 47]);
+      const f = 1 / (2 * Math.PI * r * 1e3 * c * 1e-9);
+      return numq(`Filtre passe-bas actif du premier ordre : R = ${fr(r)} kΩ, C = ${c} nF. Fréquence de coupure, en Hz ?`, "Hz", f, `f = 1 / (2π R C) = 1 / (2π × ${fr(r)} kΩ × ${c} nF) ≈ ${fr(f, 0)} Hz.`);
+    } },
+    { id: "ot2-type", palier: 1, make: (c) => choice(c, "Pour retirer le souffle aigu du micro sans toucher à la voix, on prend…", "Un passe-bas vers 10 kHz", ["Un passe-haut vers 10 kHz", "Un passe-bas vers 100 Hz", "Un comparateur"], "La voix est sous quelques kilohertz ; le souffle est au-dessus.") },
+    { id: "ot2-pente", palier: 1, make: (c) => {
+      const n = c.pick([1, 2, 4]);
+      return choice(c, `Filtre actif d'ordre ${n}. Pente au-delà de la coupure ?`, `${20 * n} dB par décade`, [`${10 * n} dB par décade`, `${40 * n + 20} dB par décade`, "0 dB par décade"], `Chaque ordre ajoute 20 dB par décade (6 dB par octave) : ${n} × 20 = ${20 * n}.`);
+    } },
+    { id: "ot2-gain", palier: 2, make: ({ pick }) => {
+      const r1 = pick([10, 22]), rf = pick([47, 100, 220]);
+      return numq(`Correcteur de graves : inverseur avec R1 = ${r1} kΩ et Rf = ${rf} kΩ, le condensateur en parallèle sur Rf n'agit qu'en haut du spectre. Gain en tension (valeur absolue) dans les graves ?`, "", rf / r1, `Dans les graves, C est un circuit ouvert : |G| = Rf / R1 = ${rf} / ${r1} = ${fr(rf / r1)}.`);
+    } },
+    { id: "ot2-db", palier: 2, make: ({ pick }) => {
+      const g = pick([2, 4, 10]);
+      return numq(`Le bouton d'aigus multiplie la tension par ${g} à 10 kHz. Accentuation en dB ?`, "dB", 20 * Math.log10(g), `20 log(${g}) ≈ ${fr(20 * Math.log10(g), 1)} dB.`);
+    } },
+    { id: "ot2-sk", palier: 2, make: ({ pick }) => {
+      const r = pick([10, 15, 22]), c = pick([10, 22]);
+      const f = 1 / (2 * Math.PI * r * 1e3 * c * 1e-9);
+      return numq(`Sallen-Key passe-haut à composants égaux : R = ${r} kΩ, C = ${c} nF. Fréquence de coupure, en Hz ?`, "Hz", f, `f = 1 / (2π R C) ≈ ${fr(f, 0)} Hz : sous cette fréquence, le grondement est atténué de 40 dB par décade.`);
+    } },
+    { id: "ot2-plat", palier: 3, make: (c) => choice(c, "Les deux boutons du correcteur Baxandall sont au milieu. La réponse est…", "Plate : gain 1 partout", ["Coupée dans les aigus", "Accentuée dans les graves", "Nulle"], "Au milieu, les deux réseaux sont symétriques : le correcteur ne colore rien.") },
+    { id: "ot2-pourquoi", palier: 3, make: (c) => choice(c, "Pourquoi un filtre actif plutôt qu'un simple RC pour le correcteur de tonalité ?", "On peut accentuer, pas seulement couper, sans charger l'étage d'avant", ["Il n'a pas besoin de condensateur", "Il ne déphase pas", "Il ne consomme rien"], "Un RC passif ne fait qu'atténuer ; l'AOP donne du gain et isole les étages.") },
+    { id: "ot2-c", palier: 3, make: ({ pick }) => {
+      const f = pick([100, 200, 3000]), r = pick([10, 22]);
+      const cn = 1 / (2 * Math.PI * f * r * 1e3) * 1e9;
+      return numq(`Coupure voulue à ${f} Hz avec R = ${r} kΩ. Valeur de C, en nF ?`, "nF", cn, `C = 1 / (2π f R) = 1 / (2π × ${f} × ${r} kΩ) ≈ ${fr(cn, 1)} nF.`);
+    } },
+  ],
   "o-gain": [
     { id: "og-inv", palier: 1, make: ({ pick }) => {
       const r1 = pick(RS), k = pick(K), ve = pick([0.1, 0.2, 0.5]);
