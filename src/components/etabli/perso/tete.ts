@@ -275,6 +275,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
     const g = headShell({ thB, thick, clampY: o.clampY });
     const m = new THREE.Mesh(g, o.m ?? hairM);
     m.castShadow = true;
+    m.userData.calotte = true;
     hair.add(m);
     const prev = hairTop;
     hairTop = (th, phi) => {
@@ -462,9 +463,12 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
         pos.setXYZ(i, c.x + v.x, c.y + v.y, c.z + v.z);
       }
       g.computeVertexNormals();
-      vis.add(new THREE.Mesh(g, hairM));
+      const m = new THREE.Mesh(g, hairM);
+      m.userData.stache = true;
+      vis.add(m);
     }
   };
+  const avantBarbe = vis.children.length;
   switch (v) {
     case "moustache": stache(4.4); break;
     case "crayon": stache(4.6, 0.35); break;
@@ -500,7 +504,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       break;
     case "collier": beard([[0, 136], [50, 128], [80, 112], [100, 96]], 0.8, 100, hairM, 148); break;
     case "troisjours": beard([[0, 106], [40, 104], [70, 98], [100, 88]], 0.22, 100, std(hairColor, { roughness: 1, transparent: true, opacity: 0.55 })); break;
-    case "barbe": beard([[0, 108], [30, 106], [70, 100], [100, 88]], 1.2); stache(4.4); break;
+    case "barbe": case "hirsute-moustache": case "barbe-guidon": beard([[0, 108], [30, 106], [70, 100], [100, 88]], 1.2); stache(4.4); break;
     case "barbe-longue":
     case "viking": {
       beard([[0, 108], [30, 106], [70, 100], [100, 88]], 1.4);
@@ -515,19 +519,28 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
         bp.setXYZ(i, bp.getX(i) * 4.3 * (0.3 + 0.7 * Math.sqrt(t)), bp.getY(i) * a.distanceTo(b) * 0.55, bp.getZ(i) * 2.6 * (0.4 + 0.6 * t));
       }
       bg.computeVertexNormals();
-      vis.add(along(new THREE.Mesh(bg, hairM), a, b));
+      const longue = along(new THREE.Mesh(bg, hairM), a, b);
+      longue.userData.barbeLongue = true;
+      vis.add(longue);
       if (v === "viking") for (const s of [-1, 1]) {
         const p0 = facePt(...fm(s * 3.2, -8.2), 1.2).p, p1 = p0.clone().add(new THREE.Vector3(s * 0.6, -7.5, -6));
-        for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1.05 - k * 0.08, 10, 8), hairM); m.position.copy(p0).lerp(p1, k / 3); vis.add(m); }
+        for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1.05 - k * 0.08, 10, 8), hairM); m.position.copy(p0).lerp(p1, k / 3); m.userData.perle = true; vis.add(m); }
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.3, 6, 12), metal("#c9a227"));
         ring.position.copy(p1).add(new THREE.Vector3(0, 0.8, 0));
         ring.rotation.x = Math.PI / 2;
+        ring.userData.perle = true;
         vis.add(ring);
       }
       break;
     }
   }
+  // La barbe sculptée s'efface quand la barbe en mèches est chargée (les perles viking restent).
+  for (const c of vis.children.slice(avantBarbe)) c.traverse((o) => { if (!o.userData.perle) o.userData.barbeSculptee = true; });
   vis.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
+  // Ce qui est fait de poils (cheveux, moustaches, longues barbes) : le vrai modèle y pose des brins (mesh.ts).
+  for (const g of [hair, vis, torsoHair]) g.traverse((o) => {
+    if (o instanceof THREE.Mesh && !o.userData.base && (o.material === hairM || o.name === "slot-coupe-dos")) o.userData.poil = true;
+  });
 
   // ── Lunettes ──
   const yeux = slot("yeux");

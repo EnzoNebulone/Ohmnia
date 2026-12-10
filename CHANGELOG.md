@@ -9,6 +9,20 @@
 - Le rang s'affiche sur l'accueil (tuile et bandeau), sur le profil et sur le mur des certificats de l'établi 3D (le tien et celui du bot).
 - Badges versus : « Médaille d'or » (palier Or) et « Diamant brut » (palier Diamant) remplacent « Plus rapide que Marc » et « Tout l'atelier y est passé » (déjà gagnés : conservés), et trois nouveaux : Argent, Légende, 5 victoires d'affilée.
 
+## 4.39.0 (2026-12-10)
+
+- **Plus aucune coupe ni barbe de fantaisie : tout est en mèches.** 51 coupes (dont 25 nouvelles : courte classique, mèche rebelle, coupe au bol, sauvage, carrés frangé, plongeant, bombé, bouclé, ondulé, asymétrique, à frange épaisse, long frangé, frange droite, ondulée sur le côté, mi-longues volumineuse et ondulée, courte ondulée, longue dégradée, longue à frange, coiffée en arrière, rétro tressée, années 80, crinière, catogan, longue lisse) et 16 barbes, toutes à la couleur choisie.
+- Les anciennes coupes de fantaisie deviennent de vraies coiffures du même esprit (chignon, chignon tressé, bouclée, tresses plaquées, en pointes, chignon et nattes, banane rétro, macarons afro, longue effilée) ; les barbes sculptées deviennent des barbes en mèches (bouc, barbe courte, collier, mousquetaire, moustache fine, guidon, barbe hirsute, pointue, taillée), plus « Barbe et guidon » et « Barbe hirsute et moustache ». Les achats déjà faits sont conservés.
+- Textures des mèches en 512 px et modèles trop lourds écartés : chaque coiffure reste un petit fichier chargé à la demande.
+- Crédits : packs CC0 et CC-BY de la communauté MakeHuman, auteurs cités dans `public/models/CREDITS.md`.
+
+## 4.38.0 (2026-12-10)
+
+- **Toutes les coupes possibles passent en mèches** : 17 coupes sur 26 sont faites de vraies mèches texturées (coiffures MakeHuman et packs communautaires CC0), à la couleur choisie : courte, raie, dégradé, en brosse, longue, longue ondulée (mèches en bataille), queue de cheval, queue haute, afro, carré, frange, mi-longue, hérisson, mulet et tresse (crête tressée et longue natte). Les coupes de fantaisie sans équivalent libre (chignons, couettes, macarons, banane, bouclée, iroquoise, électrisée, dreadlocks) et le crâne rasé gardent leur forme sculptée.
+- **Barbes en mèches** : grande barbe et barbe de viking en vraies mèches (pack Viking CC0), moustache en mèches. La moustache sculptée disparaît quand une barbe en mèches la remplace.
+- **Chargement à la demande** : chaque coiffure, barbe ou paire de sourcils est un petit fichier (`public/models/meches/`, 20 à 700 Ko) chargé seulement quand on la porte ; le modèle de base revient à 3,3 Mo.
+- Crédits : tous les assets MakeHuman utilisés sont sous licence CC0.
+
 ## 4.37.0 (2026-12-10)
 
 - **Quiz du chapitre en plein écran** : le quiz de fin de chapitre suit maintenant le format des leçons. Un écran d'accueil rappelle la règle (une réponse par question, sans-faute exigé), puis une question par écran, sans défilement, avec la barre de progression en haut (vert juste, rouge faux), le compteur d'erreurs de l'essai et « Question suivante » en bas. L'écran de fin donne le score en grand, rappelle les questions ratées avec leur bonne réponse, et propose un nouvel essai ou l'étape suivante. Clavier : 1 à 4 (ou A à D) pour répondre, Entrée ou → pour continuer, Échap pour fermer.
