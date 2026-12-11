@@ -148,6 +148,7 @@ const de = (nom: string) => (nom.startsWith("le ") ? `du ${nom.slice(3)}` : `de 
 export function mesure(s: Sujet, r: Rand, d: number, u: Set<string> = new Set()): Sujet | null {
   const parts = s.solution.parts;
   const inter = parts.some((p) => p.role === "inter");
+  const fermeTxt = parts.filter((p) => p.role === "inter").length > 1 ? ", les deux interrupteurs fermés" : ", interrupteur fermé";
   // L'état des relevés : la plaque livrée, interrupteur fermé (l'inverseur reste au repos).
   const ferme = parts.map((p) => (p.role === "inter" ? { ...p, closed: true } : { ...p }));
   const on: Board = { ...s.solution, parts: ferme, power: true, volts: 9, ...(s.gen ? { gen: s.gen } : {}) };
@@ -172,13 +173,13 @@ export function mesure(s: Sujet, r: Rand, d: number, u: Set<string> = new Set())
   const bornes = (p: Part) => [stripOf(p.a), stripOf(p.b)];
   const volt = (nom: string, st: string[]) => {
     const v = Math.abs((sim.volts[st[0]] ?? 0) - (sim.volts[st[1]] ?? 0));
-    if (v >= 0.2) possibles.push({ mode: "V", texte: `Tension aux bornes ${de(nom)}, ${s.gen ? "générateur en marche" : "sous tension"}${inter ? ", interrupteur fermé" : ""}`, strips: st, attendu: v });
+    if (v >= 0.2) possibles.push({ mode: "V", texte: `Tension aux bornes ${de(nom)}, ${s.gen ? "générateur en marche" : "sous tension"}${inter ? fermeTxt : ""}`, strips: st, attendu: v });
   };
   const amp = (nom: string, id: string) => {
     if (s.gen) return;
     const mA = Math.abs(sim.parts[id]?.current ?? 0) * 1000;
     // Sous 350 mA : au-delà, le fusible de l'ampèremètre fond.
-    if (mA > 1 && mA < 350) possibles.push({ mode: "A", texte: `Courant qui traverse ${nom}, à l'ampèremètre${inter ? ", interrupteur fermé" : ""}`, strips: [], attendu: mA });
+    if (mA > 1 && mA < 350) possibles.push({ mode: "A", texte: `Courant qui traverse ${nom}, à l'ampèremètre${inter ? fermeTxt : ""}`, strips: [], attendu: mA });
   };
   const ohm = (nom: string, p: Part) => {
     // La valeur lue en place, hors tension : elle ne doit pas dépendre de l'interrupteur.

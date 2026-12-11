@@ -15,6 +15,8 @@ export const CIBLE_NOM: Record<DynCible, [string, string]> = {
 };
 
 export interface Dyn {
+  /** Interrupteurs et inverseurs dans cette position pendant la mesure (v4.110) ; sinon, tels que posés. */
+  sw?: boolean;
   /**
    * pp : tension crête à crête aux bornes (V) ; dc : courant continu dans la pièce (valeur absolue de sa moyenne, mA) ;
    * min : courant le plus faible sur une période (mA) ; max : courant le plus fort (mA, v4.109) ; freq : nombre d'allumages par seconde (Hz, v4.109) ; tenue : durée pendant laquelle la LED reste allumée
@@ -46,7 +48,7 @@ const cache = new Map<string, DynResult>();
 
 /** Fait la mesure sur la plaque (sous tension). */
 export function mesurer(board: Board, d: Dyn): DynResult {
-  const key = JSON.stringify([board.parts, board.gen, board.volts, d.mesure, d.cible, d.wave, d.periodes]);
+  const key = JSON.stringify([board.parts, board.gen, board.volts, d.mesure, d.cible, d.wave, d.periodes, d.sw]);
   const hit = cache.get(key);
   if (hit) return hit;
   const out = run(board, d);
@@ -63,7 +65,8 @@ function run(board: Board, d: Dyn): DynResult {
   if (!board.gen && !d.wave) return { why: "pas de générateur" };
   // Sans générateur, le montage tourne sur la pile et la fréquence de d.wave sert de base de temps.
   const gen = board.gen ? (d.wave ? { ...board.gen, wave: d.wave } : board.gen) : undefined;
-  const b: Board = { ...board, power: true, supply: true, gen };
+  const parts = d.sw === undefined ? board.parts : board.parts.map((p) => (p.role === "inter" || p.role === "inverseur" ? { ...p, closed: d.sw } : p));
+  const b: Board = { ...board, parts, power: true, supply: true, gen };
   const freq = (gen?.wave ?? d.wave!).freq;
   const dt = 1 / (freq * 50);
   const settle = (d.periodes ?? 12) * 50;

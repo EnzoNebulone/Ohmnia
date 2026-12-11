@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.110.0 (2026-12-11)
+
+- **Versus : onze gabarits de plus, 48 au total**, un par section de cours qui n'avait encore aucun sujet. Niveau 1 : l'atténuateur (section 4, gain et décibels) et le détecteur de la radio (section 9). Niveau 2 : la paire différentielle (section 6) et l'ampli bouclé à deux transistors (section 8). Niveau 3 : le suiveur de source à JFET (section 2), l'interrupteur de signal à MOSFET (section 5), les portes NON-ET et NON-OU (section 8), le pont en H (section 9) et le chargeur à courant limité (section 10). Niveau 4 : le gain réparti sur deux étages (sections 3 et 6) et le limiteur à diodes (section 8).
+- **Deux interrupteurs indépendants.** Les portes et le pont en H ont deux commandes : la fiche essaie les quatre positions. A est l'interrupteur le plus à gauche sur la plaque, B le suivant. Dans le pont en H, deux LED tête-bêche remplacent le moteur et montrent le sens du courant (les petits MOSFET du bac ne tiennent pas le courant du moteur).
+- Le jugement dans le temps sait fermer ou ouvrir l'interrupteur pendant une mesure : c'est ce qui permet de vérifier que l'interrupteur de signal laisse passer le son, puis le coupe.
+- En mesure, un sujet à deux interrupteurs dit « les deux interrupteurs fermés ».
+- Restent hors versus : l'ampli casque (push-pull dans la boucle d'un AOP : sa fiche met une dizaine de secondes à se calculer), la ligne symétrique (il faudrait deux sources), la MLI, et les sections de méthode et de défauts des AOP, que le simulateur ne reproduit pas.
+- Tests nouveaux : chaque gabarit dans les quatre épreuves avec son corrigé validé, les quatre positions des deux interrupteurs, une porte privée d'un interrupteur refusée, l'interrupteur de signal jugé ouvert et fermé.
+
 ## 4.109.0 (2026-12-11)
 
 - **Versus : douze gabarits d'amplification, 37 au total.** Jusqu'ici le versus ne savait que commuter (LED, relais, transistor en interrupteur) et filtrer en passif. Il couvre maintenant ce que les niveaux 2 à 4 enseignent au-delà : au niveau 2 le suiveur d'émetteur, l'ampli à émetteur commun, la source de courant, l'étage push-pull (BD139 et BD140 sur le haut-parleur de 8 Ω) et le régulateur à zener et ballast ; au niveau 3 le préampli à JFET en source commune et l'inverseur CMOS ; au niveau 4 le préampli non inverseur, l'ampli inverseur autour de la mi-tension, le suiveur à AOP, le filtre actif et l'oscillateur à relaxation qui fait clignoter une LED.
