@@ -116,48 +116,28 @@ function scrollToAnchor(id: string, smooth = true) {
 }
 
 /**
- * Le fil de la page, à gauche : une bulle par niveau, et sous le niveau à l'écran, une perle par section.
- * Un clic fait défiler jusqu'à la section ; la section à l'écran s'allume.
+ * Le fil de la page, à gauche, comme sur le fil rouge : une bulle par niveau, rien d'autre.
+ * Un clic fait défiler jusqu'au niveau ; la bulle du niveau à l'écran s'allume.
  */
-function RecueilRail({ levels, here }: { levels: Lvl[]; here: { level: number; ch: number } }) {
-  const box = useRef<HTMLElement>(null);
-  // La perle allumée reste visible quand le fil est plus haut que l'écran.
-  useEffect(() => {
-    const b = box.current;
-    const on = b?.querySelector<HTMLElement>(".rc-pearl[data-here]");
-    if (!b || !on) return;
-    const top = on.offsetTop - b.clientHeight / 2;
-    if (b.scrollHeight > b.clientHeight) b.scrollTo({ top, behavior: "smooth" });
-  }, [here.level, here.ch]);
+function RecueilRail({ levels, here }: { levels: Lvl[]; here: number }) {
   return (
-    <nav ref={box} className="fil-rail rc-rail" aria-label="Aller à un niveau ou à une section">
+    <nav className="fil-rail" aria-label="Aller à un niveau">
       <ol>
         {levels.map((l) => {
           const pct = l.total ? Math.round((l.done / l.total) * 100) : 0;
           const state = !l.open ? "locked" : pct >= 100 ? "done" : "open";
-          const expanded = l.open && here.level === l.level;
           return (
-            <li key={l.level} data-state={state} data-here={here.level === l.level ? "" : undefined}>
-              <button type="button" className="rc-lvl" onClick={() => scrollToAnchor(`n${l.level}`)} title={`Niveau ${l.level} · ${l.name} · ${l.done}/${l.total}`} aria-label={`Niveau ${l.level}, ${l.name}`}>
-                <span className="fr-pin" style={{ "--p": `${pct * 3.6}deg` } as React.CSSProperties}><i>{l.open ? l.level : <Lock />}</i></span>
-                <span className="rc-lname">{l.name}<small>{l.open ? `${l.done}/${l.total}` : "verrouillé"}</small></span>
+            <li key={l.level} data-state={state} data-here={here === l.level ? "" : undefined}>
+              <button
+                type="button"
+                className="fr-pin"
+                onClick={() => scrollToAnchor(`n${l.level}`)}
+                style={{ "--p": `${pct * 3.6}deg` } as React.CSSProperties}
+                title={`Niveau ${l.level} · ${l.name} · ${l.open ? `${l.done}/${l.total}` : "verrouillé"}`}
+                aria-label={`Niveau ${l.level}, ${l.name}`}
+              >
+                <i>{l.level}</i>
               </button>
-              {expanded && (
-                <ol className="rc-pearls">
-                  {l.secs.map((s) => (
-                    <li key={s.ch} className="rc-pearl" data-here={here.ch === s.ch ? "" : undefined} data-done={s.done >= s.total ? "" : undefined}>
-                      <button type="button" onClick={() => scrollToAnchor(`s${l.level}-${s.ch}`)} title={`${l.level}.${s.ch} · ${s.title} · ${s.done}/${s.total}`}>
-                        <b>{s.ch || "+"}</b><span>{s.title}</span>
-                      </button>
-                    </li>
-                  ))}
-                  {l.certif && (
-                    <li className="rc-pearl" data-here={here.ch === -1 ? "" : undefined}>
-                      <button type="button" onClick={() => scrollToAnchor(`s${l.level}-c`)} title="Certification"><b>★</b><span>Certification</span></button>
-                    </li>
-                  )}
-                </ol>
-              )}
             </li>
           );
         })}
@@ -175,7 +155,7 @@ export function Recueil({ kind }: { kind: RecueilKind }) {
   const params = useSearchParams();
   const page = PAGES[kind];
   const levels = useMemo(() => LEVEL_LIST.map((l) => buildLevel(progress, kind, l)), [progress, kind]);
-  const [here, setHere] = useState({ level: 1, ch: 0 });
+  const [here, setHere] = useState(1);
 
   useEffect(() => setOrigine({ href: `/${kind}`, label: page.title }), [kind, page.title]);
 
@@ -193,17 +173,16 @@ export function Recueil({ kind }: { kind: RecueilKind }) {
     if (target) requestAnimationFrame(() => scrollToAnchor(target, false));
   }, [params, cur, levels]);
 
-  // La section à l'écran : la dernière dont le haut a passé le premier tiers de la fenêtre.
+  // Le niveau à l'écran : le dernier dont le titre a passé le premier tiers de la fenêtre.
   useEffect(() => {
     const onScroll = () => {
       const line = Math.max(headerBottom() + 40, window.innerHeight * 0.32);
-      let h = { level: 1, ch: 0 };
-      for (const el of document.querySelectorAll<HTMLElement>("[data-anchor]")) {
-        if (el.getBoundingClientRect().top > line) break;
-        const [l, c] = (el.dataset.anchor ?? "1-0").split("-");
-        h = { level: Number(l), ch: c === "c" ? -1 : Number(c) };
+      let h = 1;
+      for (const l of LEVEL_LIST) {
+        const el = document.getElementById(`n${l}`);
+        if (el && el.getBoundingClientRect().top <= line) h = l;
       }
-      setHere((o) => (o.level === h.level && o.ch === h.ch ? o : h));
+      setHere(h);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -219,7 +198,7 @@ export function Recueil({ kind }: { kind: RecueilKind }) {
 
   return (
     <main className="band">
-      <div className="fil-frame rc-frame">
+      <div className="fil-frame">
         <RecueilRail levels={levels} here={here} />
         <div className="fil-body rc-body" onClickCapture={remember}>
           <header className="rc-head">
@@ -229,7 +208,7 @@ export function Recueil({ kind }: { kind: RecueilKind }) {
           </header>
           {levels.map((l) => (
             <section key={l.level} className="rc-level" aria-labelledby={`n${l.level}-t`}>
-              <h2 id={`n${l.level}`} data-anchor={`${l.level}-0`} className="hub-level-title rc-level-title">
+              <h2 id={`n${l.level}`} className="hub-level-title rc-level-title">
                 <span id={`n${l.level}-t`}>Niveau {l.level}</span> {l.name}
                 <small className="muted">{l.open ? `${l.done}/${l.total} ${page.done}` : <><Lock /> verrouillé</>}</small>
               </h2>
@@ -241,7 +220,7 @@ export function Recueil({ kind }: { kind: RecueilKind }) {
               ) : (
                 <div className={kind === "defis" || kind === "boss" ? "rc-grid" : undefined}>
                   {l.secs.map((s) => (
-                    <section key={s.ch} id={`s${l.level}-${s.ch}`} data-anchor={`${l.level}-${s.ch}`} data-sec={`${l.level}-${s.ch}`} className="rc-sec">
+                    <section key={s.ch} id={`s${l.level}-${s.ch}`} data-sec={`${l.level}-${s.ch}`} className="rc-sec">
                       <h3 className="rc-sec-head">
                         <span className="rc-num">{s.ch ? `${l.level}.${s.ch}` : "+"}</span> <span className="rc-sec-title">{s.title}</span>
                         <span className="muted small">{s.done}/{s.total}{s.done >= s.total ? " ✓" : ""}</span>
@@ -249,7 +228,7 @@ export function Recueil({ kind }: { kind: RecueilKind }) {
                       <ul className={`cards${kind === "boss" ? " boss-list" : ""}`}>{s.cards}</ul>
                     </section>
                   ))}
-                  {l.certif && <div data-anchor={`${l.level}-c`}>{l.certif}</div>}
+                  {l.certif}
                 </div>
               )}
             </section>
