@@ -993,7 +993,7 @@ export const MONTAGES: Montage[] = [
     id: "detecteur-etabli", difficulty: "difficile", chapitre: 9,
     title: "Le détecteur sur l'établi", client: "Radio-club",
     brief: "Le GBF joue une station déjà accordée : une porteuse à 5 kHz modulée par un son à 100 Hz. Monte le détecteur : la diode depuis T+, puis R et C en parallèle vers T−. Il doit suivre l'enveloppe sans garder la porteuse : τ = RC entre 0,4 et 2 ms, et une sortie d'au moins 1,5 V en moyenne.",
-    tips: ["La diode garde les crêtes positives, le condensateur les retient, la résistance le vide.", "τ ≫ une période de porteuse (0,2 ms), τ ≪ une période du son (10 ms).", "Sonde sur la cathode de la diode."],
+    tips: ["La diode garde les crêtes positives, le condensateur les retient, la résistance le vide.", "τ ≫ une période de porteuse (0,2 ms), τ ≪ une période du son (10 ms).", "Pointe de l'oscilloscope sur la cathode de la diode."],
     start: [],
     tray: { resistors: [1000, 10000, 100000], leds: [], caps: [10e-9, 100e-9, 1e-6], extras: ["ecouteur:2000", "ecouteur:32"], diodes: true },
     gen: { wave: { shape: "sine", peak: 4, freq: 5000, am: { freq: 100, depth: 0.5 } }, ohms: 50, label: "Station accordée · 5 kHz modulée à 100 Hz" },
@@ -1146,7 +1146,7 @@ export const MONTAGES: Montage[] = [
   {
     id: "alarme-chaud-etabli", difficulty: "difficile", chapitre: 10,
     title: "L'alarme de surchauffe", client: "Radio-club",
-    brief: "L'émetteur chauffe trop : il faut une alarme qui se tait à 25 °C et sonne à 60 °C, sans transistor. Une thermistance CTN en série avec la bobine du relais, sur la pile 9 V ; le contact du relais commande le buzzer. N'oublie pas la diode de roue libre. Clique la CTN mains libres pour la chauffer.",
+    brief: "L'émetteur chauffe trop : il faut une alarme qui se tait à 25 °C et sonne à 60 °C, avec un relais pour seul organe de commande. Une thermistance CTN en série avec la bobine du relais, sur la pile 9 V ; le contact du relais commande le buzzer. N'oublie pas la diode de roue libre. Clique la CTN mains libres pour la chauffer.",
     tips: ["La bobine d'un relais 9 V fait environ 200 Ω : il colle dès que 6,3 V lui arrivent.", "Une CTN de 10 kΩ ne laisse presque rien à la bobine, même chaude. Il faut une CTN du même ordre que la bobine.", "Une CTN de 100 Ω tombe vers 25 Ω à 60 °C : calcule la tension qui reste à la bobine dans chaque cas."],
     start: [],
     tray: { resistors: [100, 220], leds: [], diodes: true, extras: ["ctn:100", "ctn:10000", "relais:5", "relais:9", "relais:24", "buzzer"] },

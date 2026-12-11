@@ -103,9 +103,9 @@ export const SECTIONS_1: Section1[] = [
   { ch: 4, defis: ["signaux", "decibels"], missions: ["gbf-efficace", "horloge-carre", "oscillo-deux-voies", "seuil-logique", "niveau-ligne"], montages: ["ohmmetre", "gbf-oscillo", "led-clignote", "attenuateur-oscillo", "ldr-etabli"], module: "niveau-ligne" },
   { ch: 5, defis: ["rc", "condos"], missions: ["rc-tau", "retard-logique", "derivateur", "minuterie", "integrateur"], montages: ["condo-remanence", "derivateur-oscillo", "rc-oscillo"], module: "minuterie" },
   { ch: 6, defis: ["alim", "autonomie"], missions: ["transfo-lampe", "zener-5v", "redresseur", "secours-schottky", "restauration-continu", "pont-graetz", "doubleur"], montages: ["zener-etabli", "redresseur-oscillo", "ecreteur-etabli"], module: "pont-graetz" },
-  { ch: 7, defis: ["bobines", "magnetisme"], missions: ["rl-passe-bas", "roue-libre", "relais-moteur", "rl-tau"], montages: ["bobine-continu", "bobine-oscillo", "bobine-filtre", "relais-etabli"], module: "rl-tau" },
-  { ch: 8, defis: ["filtres", "impedance"], missions: ["passe-bas", "passe-haut", "passe-bande", "rejecteur"], montages: ["passe-haut-oscillo", "passe-bas-oscillo", "coude-3db"], module: "rejecteur" },
-  { ch: 9, defis: ["radio", "accord"], missions: ["cable-accord", "circuit-accorde", "detecteur-am", "ecoute-casque", "selectivite"], montages: ["accord-etabli", "detecteur-etabli"], module: "selectivite", requis: ["circuit-accorde", "detecteur-am"] },
+  { ch: 7, defis: ["bobines", "magnetisme"], missions: ["roue-libre", "relais-moteur", "rl-tau"], montages: ["bobine-continu", "bobine-oscillo", "bobine-filtre", "relais-etabli"], module: "rl-tau" },
+  { ch: 8, defis: ["filtres", "impedance"], missions: ["passe-bas", "rl-passe-bas", "passe-haut", "passe-bande", "rejecteur"], montages: ["passe-haut-oscillo", "passe-bas-oscillo", "coude-3db"], module: "rejecteur" },
+  { ch: 9, defis: ["radio", "accord"], missions: ["circuit-accorde", "detecteur-am", "ecoute-casque", "cable-accord", "selectivite"], montages: ["accord-etabli", "detecteur-etabli"], module: "selectivite", requis: ["circuit-accorde", "detecteur-am"] },
   { ch: 10, defis: ["couleurs", "depannage", "eclair"], missions: ["marquages-filtre", "fusible-protection", "anti-ronflement", "alarme-chaud", "passe-bande-rc"], montages: ["code-couleur", "fusible-etabli", "alarme-chaud-etabli", "resistance-court", "led-inversee", "panne"], module: "panne" },
 ];
 /** L'épreuve finale : assembler la radio. Elle vaut certification du niveau 1. */
