@@ -790,7 +790,7 @@ export const GABARITS_CABLAGE: Gabarit[] = [
   { famille: "eclairage", lecons: ["1B", "3A", "3D"], nom: "Éclairage", bonus: 1, gen: eclairage, poids: (u, d) => (u.has("lampe") && u.has("inter") ? 0.9 - 0.6 * Math.min(1, d) : 0) },
   { famille: "selecteur", lecons: ["3A", "3D"], nom: "Signal à deux états", bonus: 1.1, gen: selecteur, poids: (u, d) => (u.has("inverseur") ? 0.8 - 0.4 * Math.min(1, d) : 0) },
   { famille: "telecommande", lecons: ["3A", "3C", "3D"], nom: "Relais télécommandé", bonus: 1.3, gen: telecommande, poids: (u) => (u.has("relais") && u.has("inter") && u.has("lampe") ? 0.6 : 0) },
-  { famille: "commande", lecons: ["2.2A", "2.2B", "2.2C"], nom: "Transistor en interrupteur", bonus: 1.4, gen: commande, poids: (u, d) => (u.has("bc547") && u.has("inter") ? 0.5 + 0.3 * d : 0) },
+  { famille: "commande", lecons: ["2.1C", "2.1G", "2.2A", "2.2B", "2.2C"], nom: "Transistor en interrupteur", bonus: 1.4, gen: commande, poids: (u, d) => (u.has("bc547") && u.has("inter") ? 0.5 + 0.3 * d : 0) },
   // v4.45 : interrupteurs, ampoules et moteur ; zener ; puis les transistors du niveau 2.
   { famille: "baie", lecons: ["3A", "3D"], nom: "Baie technique", bonus: 1.2, gen: baie, poids: (u, d) => (u.has("lampe") && u.has("moteur") && (u.has("inter") || u.has("inverseur")) ? 0.5 + 0.3 * d : 0) },
   { famille: "regulee", lecons: ["2K", "6I"], nom: "Voyants régulés", bonus: 1.5, gen: (r, u, d) => regulee(r, d), poids: (u, d) => (u.has("zener") ? 0.2 + 0.6 * d : 0) },

@@ -45,6 +45,25 @@ describe("défauts des AOP et échauffement (v4.113)", () => {
     expect(s.temp!).toBeGreaterThan(80);
   });
 
+  it("radiateur : 20 °C/W au lieu de 62, et trois fois plus de watts permis", () => {
+    const q = (radiateur: boolean): Part => ({ id: "q", kind: "transistor", fet: "nmos", fetModel: "irlz44n", a: "f10", b: "f12", radiateur });
+    expect(chipTemp(q(true), 1.27)).toBeCloseTo(30 + 1.27 * 20, 5);
+    // En suiveur sur 6,8 Ω, grille à mi-tension : environ 2,9 W, trop pour le boîtier seul (2 W × 1,5), supportable avec le radiateur.
+    const b = (radiateur: boolean) => board([q(radiateur), W("d", "g11", "T+:11"), R("ch", "g12", "T-:13", 6.8), R("g1", "T+:8", "g10", 10000), R("g2", "h10", "T-:9", 22000)]);
+    expect(simulate(b(false)).parts.q.power).toBeGreaterThan(2);
+    expect(simulate(b(true)).parts.q.burnt ?? false).toBe(false);
+    expect(simulate(b(true)).parts.q.temp!).toBeLessThan(simulate(b(false)).parts.q.temp!);
+  });
+
+  it("emballement : un BD139 à écart base-émetteur fixe claque, une résistance d'émetteur ou un radiateur le sauvent", () => {
+    const m = (re: number, radiateur = false) => board([{ id: "q", kind: "transistor", bjt: "npn", model: "bd139", a: "f10", b: "f12", radiateur }, W("c", "g11", "T+:11"), R("rb", "T+:14", "g12", 1000), { id: "d", kind: "diode", a: "h12", b: "T-:15" },
+      re ? R("re", "g10", "T-:9", re) : W("re", "g10", "T-:9")]);
+    expect(simulate(m(0)).parts.q.burnt).toBe(true);
+    expect(simulate(m(1)).parts.q.burnt ?? false).toBe(false);
+    expect(simulate(m(1)).parts.q.temp!).toBeLessThan(60);
+    expect(simulate(m(0, true)).parts.q.burnt ?? false).toBe(false);
+  });
+
   it("ohmmètre : hors tension, un AOP ne fausse pas la lecture de sa résistance de contre-réaction", () => {
     const b = board([{ id: "u", kind: "opamp", a: "e10", b: "f10", op: "lm358" }, W("vp", "j10", "T+:10"), W("vn", "a13", "T-:13"), R("rf", "b10", "b11", 22000)], { power: false });
     expect(measure(b, "ohm", "c10", "c11").value).toBeCloseTo(22000, -2);

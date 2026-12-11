@@ -72,7 +72,7 @@ export const MONTAGES_BJT: Montage[] = [
     radio: "Un transistor de sortie qui chauffe conduit davantage, donc chauffe encore. Sur l'établi, la puce a maintenant une température : tu vas voir ce cercle vicieux de près, et le casser avec une simple résistance d'émetteur.",
     brief: "Un BD139 est posé (face marquée vers toi : émetteur, collecteur, base). Son collecteur est au rail +, et une diode, loin de lui, fixe l'écart base-émetteur. Son émetteur est en l'air. Si tu le relies au rail − par un fil, rien ne freine le courant : il chauffe, conduit plus, et claque. Relie-le par une petite résistance d'émetteur, mets sous tension, et mesure la tension à ses bornes.",
     points: [
-      "Choisis la résistance d'émetteur : 1 Ω ou 10 Ω, entre l'émetteur et le rail −. Pas de fil direct.",
+      "Choisis la résistance d'émetteur : 10 Ω ou 22 Ω, entre l'émetteur et le rail −. Pas de fil direct.",
       "Mets sous tension : le transistor reste tiède. Quand le courant monte, la tension de la résistance monte aussi et réduit l'écart base-émetteur.",
       "Mesure la tension aux bornes de la résistance d'émetteur : courant de repos = cette tension / la résistance.",
       "Seconde protection, à essayer : clique le BD139, mains libres, pour lui pincer un radiateur. La puce chauffe trois fois moins.",
@@ -81,16 +81,16 @@ export const MONTAGES_BJT: Montage[] = [
     tips: [
       "Une puce chaude conduit davantage : à courant égal, VBE perd environ 2 mV par degré.",
       "La résistance d'émetteur agit comme un frein : plus de courant, moins d'écart base-émetteur.",
-      "100 Ω freine trop : il ne passe presque plus rien, la tension à ses bornes ne dit plus grand-chose du repos.",
+      "1 kΩ freine trop : il ne passe presque plus rien.",
     ],
     start: EMBALLE_START,
-    tray: { resistors: [1, 10, 100], leds: [] },
+    tray: { resistors: [10, 22, 1000], leds: [] },
     checks: (c) => {
       const q = qOf(c, "bd139")[0], n = nets(c.board);
-      const re = q ? c.board.parts.find((p) => p.kind === "resistor" && !p.role && !p.dead && (p.ohms ?? 0) >= 0.5 && (p.ohms ?? 0) <= 22 && ((n(p.a) === n(pins(q).e) && n(p.b) === n("T-")) || (n(p.b) === n(pins(q).e) && n(p.a) === n("T-")))) : undefined;
+      const re = q ? c.board.parts.find((p) => p.kind === "resistor" && !p.role && !p.dead && (p.ohms ?? 0) >= 5 && (p.ohms ?? 0) <= 22 && ((n(p.a) === n(pins(q).e) && n(p.b) === n("T-")) || (n(p.b) === n(pins(q).e) && n(p.a) === n("T-")))) : undefined;
       const lu = q ? c.log.filter((m) => m.mode === "V" && m.power && (between(c, m, pins(q).e, "T-") || between(c, m, "T-", pins(q).e))).map((m) => Math.abs(m.value)) : [];
       return [
-        { label: "Résistance d'émetteur de 1 à 22 Ω entre l'émetteur et le rail −", ok: !!re && n(pins(q!).e) !== n("T-") },
+        { label: "Résistance d'émetteur de 10 ou 22 Ω entre l'émetteur et le rail −", ok: !!re && n(pins(q!).e) !== n("T-") },
         { label: "Sous tension, le BD139 est intact et sa puce reste sous 60 °C", ok: !!re && c.board.power && noDead(c) && (c.sim.parts[q!.id]?.temp ?? 999) < 60 && Math.abs(c.sim.parts[q!.id]?.current ?? 0) > 0.001 },
         { label: "Tension mesurée aux bornes de la résistance d'émetteur", ok: !!re && lu.some((v) => v >= 0.003 && v <= 0.2) },
       ];

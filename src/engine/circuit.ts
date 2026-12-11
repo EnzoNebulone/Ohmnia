@@ -12,6 +12,8 @@ export type Node = string;
 /** Forme d'un générateur de signaux : volts(t) = offset + peak × f(t). */
 export interface Wave {
   shape: "sine" | "square" | "triangle";
+  /** Carré : part de la période passée en haut (0,5 par défaut). C'est le rapport cyclique d'un hachage. */
+  duty?: number;
   peak: number;
   freq: number;
   offset?: number;
@@ -173,7 +175,7 @@ export interface SolveOpts { t?: number; dt?: number; mem?: SimMemory; /** Conti
 
 export function waveAt(w: Wave, t: number): number {
   const ph = (t * w.freq) % 1;
-  const f = w.shape === "sine" ? Math.sin(2 * Math.PI * ph) : w.shape === "square" ? (ph < 0.5 ? 1 : -1) : ph < 0.25 ? 4 * ph : ph < 0.75 ? 2 - 4 * ph : 4 * ph - 4;
+  const f = w.shape === "sine" ? Math.sin(2 * Math.PI * ph) : w.shape === "square" ? (ph < (w.duty ?? 0.5) ? 1 : -1) : ph < 0.25 ? 4 * ph : ph < 0.75 ? 2 - 4 * ph : 4 * ph - 4;
   const env = w.am ? 1 + w.am.depth * Math.sin(2 * Math.PI * w.am.freq * t) : 1;
   return (w.offset ?? 0) + w.peak * env * f + (w.others ?? []).reduce((acc, o) => acc + waveAt(o, t), 0);
 }

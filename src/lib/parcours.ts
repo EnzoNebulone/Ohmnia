@@ -180,7 +180,7 @@ export const SECTIONS_3: Section1[] = [
   { ch: 2, defis: ["f-antenne"], missions: ["f-suiveur", "f-apparie"], montages: ["f-m-suiveur", "f-m-deux-jfet"], module: "f-apparie" },
   { ch: 3, defis: ["f-jfet"], missions: ["f-jfet-led", "f-jfet-regle"], montages: ["f-m-idss", "f-m-jfet-led", "f-m-vp"], module: "f-m-jfet-led" },
   { ch: 4, defis: ["f-lin"], missions: ["n-repos", "f-ampli"], montages: ["n-m-repos", "n-m-deux-etages"], module: "f-ampli" },
-  { ch: 5, defis: ["f-select"], missions: ["f-analog", "n-selecteur"], montages: ["n-m-selecteur", "n-m-voie-haute", "n-m-reglable"], module: "n-selecteur" },
+  { ch: 5, defis: ["f-select"], missions: ["f-analog", "n-selecteur"], montages: ["n-m-selecteur", "n-m-voie-haute", "n-m-reglable", "n-m-memoire"], module: "n-selecteur" },
   { ch: 6, defis: ["f-com"], missions: ["f-lampe", "f-mli"], montages: ["f-m-bandeau", "f-m-grille-faible"], module: "f-mli" },
   { ch: 7, defis: ["f-general"], missions: ["f-high-side", "f-protection", "n-general"], montages: ["f-m-high", "n-m-grille", "n-m-np"], module: "n-general" },
   { ch: 8, defis: ["f-veille"], missions: ["f-cmos", "n-nand"], montages: ["f-m-cmos", "f-m-nand"], module: "n-nand" },

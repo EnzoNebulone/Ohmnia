@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 4.114.0 (2026-12-11)
+
+- **Établi : le radiateur.** Un transistor de puissance (IRLZ44N, BD139, BD140) se clique, mains libres, pour lui pincer un radiateur à ailettes : 20 °C/W au lieu de 62 pour l'IRLZ44N, 40 au lieu de 100 pour les BD139 et BD140, et trois fois plus de watts permis. Le montage « Le pire est à mi-course » se termine maintenant par sa pose.
+- **Simulateur : l'emballement thermique.** La puce chaude d'un BD139 ou d'un BD140 conduit davantage (VBE perd 2 mV par degré). Le calcul reprend jusqu'à l'équilibre ; si la température ne cesse de monter, le transistor claque à 150 °C. En régime établi seulement : le banc pas à pas garde le modèle froid.
+- **Établi : deux montages.**
+  - Niveau 2, section 7, facultatif : « Le transistor qui s'emballe ». Un BD139 dont l'écart base-émetteur est fixé par une diode : un fil à l'émetteur le détruit, une résistance d'émetteur le sauve (leçon 2.7F).
+  - Niveau 3, section 5, facultatif : « Figer une tension ». L'échantillonneur-bloqueur de la leçon 3.5G : un 2N7000 en interrupteur, 1 µF, un J113 en suiveur.
+- **Versus : deux gabarits, 51 au total.**
+  - « Hacheur » (leçons 3.6E et 3.6F) : un carré à rapport cyclique donné ouvre un 2N7000, la fiche mesure le courant moyen de la LED et son courant le plus fort. Le générateur a désormais un rapport cyclique.
+  - « Résistance d'isolement » (leçons 4.10D à 4.10F) : un TL071 en suiveur sur un câble de 22 nF ; sans la résistance, le dépassement fait échouer la fiche. La notation sait calculer un front de près.
+- **Versus : les leçons de méthode sont citées** quand le joueur les a faites : la méthode du dépanneur (10D), le transistor suspect (2.10C, 2.10E) et le contrôle du studio (4.10H) par l'épreuve de dépannage, les tensions de repos (2.10A) par l'épreuve de mesure, le brochage (2.1C, 2.1G) par le sujet « Transistor en interrupteur ».
+
 ## 4.113.0 (2026-12-11)
 
 - **Le simulateur connaît les défauts réels des AOP et l'échauffement des transistors.**
