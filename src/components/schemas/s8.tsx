@@ -142,31 +142,31 @@ export const S8 = {
   ),
   "cmos-nand": () => (
     <Frame w={560} h={330} label="Porte NON-ET : deux P en parallèle en haut, deux N en série en bas">
-      <W p={[[180, 24], [420, 24]]} /><T at={[300, 16]} c={INK}>+VDD</T>
+      <W p={[[180, 24], [420, 24]]} /><T at={[300, 16]} c={INK}>+5 V</T>
       <W p={[[212, 24], [212, 34]]} /><W p={[[392, 24], [392, 34]]} />
       <F at={[200, 74]} type="pmos" flip label="A" />
       <F at={[380, 74]} type="pmos" flip label="B" />
       <W p={[[212, 114], [212, 130], [392, 130], [392, 114]]} /><Dot at={[300, 130]} />
       <W p={[[300, 130], [300, 135]]} />
-      <W p={[[300, 130], [470, 130]]} /><T at={[500, 134]} c={ACC} bold>S</T>
+      <W p={[[300, 130], [470, 130]]} /><T at={[505, 134]} c={ACC} bold>sortie</T>
       <F at={[288, 175]} label="A" />
       <F at={[288, 255]} label="B" />
       <Gnd at={[300, 295]} />
-      <T at={[120, 200]} c={MUT} size={12}>S = 0 seulement</T>
+      <T at={[120, 200]} c={MUT} size={12}>sortie à 0 seulement</T>
       <T at={[120, 220]} c={MUT} size={12}>si A = 1 et B = 1</T>
     </Frame>
   ),
   "bascule-veille": () => (
     <Frame w={640} h={240} label="Marche/veille : un seul bouton, une bascule CMOS qui retient l'état">
       <Sw a={[40, 110]} b={[110, 110]} label="bouton" />
-      <Box x={130} y={80} w={110} h={60} title="anti-rebond" sub="RC + hystérésis" />
+      <Box x={130} y={80} w={110} h={60} title="filtre" sub="R, C et hystérésis" />
       <Arrow a={[240, 110]} b={[268, 110]} />
       <Box x={270} y={80} w={120} h={60} title="bascule" sub="change à chaque appui" c={ACC} />
       <Arrow a={[390, 110]} b={[418, 110]} />
-      <Box x={420} y={80} w={100} h={60} title="P côté haut" sub="section 7" />
+      <Box x={420} y={80} w={100} h={60} title="interrupteur" sub="général" />
       <Arrow a={[520, 110]} b={[548, 110]} />
       <Box x={550} y={80} w={80} h={60} title="radio" c={OK} />
-      <T at={[330, 190]} c={INK} size={13}>en veille, seuls l'anti-rebond et la bascule restent alimentés</T>
+      <T at={[330, 190]} c={INK} size={13}>en veille, seuls le régulateur, le filtre et la bascule restent alimentés</T>
       <T at={[330, 212]} c={MUT} size={12}>CMOS au repos : quelques microampères</T>
     </Frame>
   ),

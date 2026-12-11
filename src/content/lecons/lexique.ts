@@ -296,6 +296,13 @@ export const LEXIQUE: Terme[] = [
   t3("3.6E", "MLI", "Modulation de largeur d'impulsion : on allume et on éteint très vite, et l'on règle la moyenne par le rapport cyclique.", re("MLI", false)),
   t3("3.6G", "temps de commutation", "Durée que met un MOSFET à passer de bloqué à grand ouvert : t = C × U / I.", re("temps de commutation")),
   t3("3.7A", "côté haut", "Montage où le transistor se trouve entre le + et la charge. Pour un MOSFET, on y met un canal P.", re("côtés? hauts?")),
+  t3("3.8B", "CMOS", "Famille de circuits logiques à MOSFET N et P complémentaires : ils ne consomment presque rien au repos.", re("CMOS", false)),
+  t3("3.8D", "porte logique", "Circuit dont la sortie, 0 ou 1, dépend de l'état de ses entrées.", re("portes? logiques?")),
+  t3("3.8D", "NON-ET", "Porte logique dont la sortie est à 0 seulement si ses deux entrées sont à 1.", re("NON-ET", false)),
+  t3("3.8E", "NON-OU", "Porte logique dont la sortie est à 1 seulement si ses deux entrées sont à 0.", re("NON-OU", false)),
+  t3("3.8G", "bascule", "Circuit à mémoire : sa sortie change d'état sur commande, puis le garde."),
+  t3("3.8H", "rebonds", "Contacts d'un bouton qui s'ouvrent et se ferment plusieurs fois pendant quelques millisecondes à chaque appui.", re("rebonds?|rebondi\\p{L}*")),
+  t3("3.8H", "hystérésis", "Propriété d'une porte qui bascule franchement à un seuil et ne revient pas en arrière pour une petite hésitation.", re("hystérésis")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

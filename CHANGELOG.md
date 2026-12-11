@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.79.0 (2026-12-11)
+
+- **Niveau 3, section 8 réécrite pour un débutant complet** : les 4 leçons du bouton marche/veille deviennent 9, une idée neuve chacune. Une veille qui vide la batterie, l'inverseur à deux MOSFET, le courant des transitions, la porte NON-ET, la porte NON-OU, ce que consomme une logique qui travaille, la bascule, les rebonds du bouton, puis le projet.
+- **Le problème d'abord** : dix inverseurs à résistance vident la batterie en dix-sept jours de veille ; la section se termine à 15 µA.
+- **Un pas à la fois** : la logique part de l'inverseur à résistance déjà vu en section 5 ; la mémoire s'explique par la réaction positive du niveau 2 ; les contacts en série et en parallèle du niveau 1 servent aux portes.
+- **Moins de mathématiques** : la règle de consommation s'écrit C × U × U × f, en nanofarads, kilohertz et microwatts.
+- **Labo et schémas** : le labo de l'inverseur et les schémas passent en 5 V, comme le reste de la radio.
+- **Lexique** : 7 mots de plus (CMOS, porte logique, NON-ET, NON-OU, bascule, rebonds, hystérésis).
+
 ## 4.78.0 (2026-12-11)
 
 - **Niveau 3, section 7 réécrite pour un débutant complet** : les 4 leçons de l'interrupteur général deviennent 8, une idée neuve chacune. Couper le fil du +, pourquoi pas un N en haut, un petit N pour commander le P, la batterie à l'envers, un MOSFET à la place de la diode, protéger la grille, allumer en douceur, puis le projet.

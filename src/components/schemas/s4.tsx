@@ -122,7 +122,7 @@ export const S4 = {
   ),
   "fet-cmos": () => (
     <Frame w={560} h={260} label="Inverseur CMOS : un MOSFET P en haut, un N en bas, un seul conduit à la fois">
-      <W p={[[300, 25], [300, 40]]} /><T at={[300, 18]} c={INK}>+VDD</T>
+      <W p={[[300, 25], [300, 40]]} /><T at={[300, 18]} c={INK}>+5 V</T>
       <F at={[288, 80]} type="pmos" flip />
       <F at={[288, 180]} type="nmos" />
       <W p={[[300, 120], [300, 140]]} /><Dot at={[300, 130]} />

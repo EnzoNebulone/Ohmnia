@@ -217,10 +217,10 @@ export function LabFetMli({ but, onGoal }: LabProps) {
   );
 }
 
-/** Inverseur CMOS sous 3,3 V : quel MOSFET conduit, et le courant qui traverse la paire. */
+/** Inverseur CMOS sous 5 V : quel MOSFET conduit, et le courant qui traverse la paire. */
 export function LabCmos({ but, onGoal }: LabProps) {
   const [vin, setVin] = useState(0);
-  const VDD = 3.3, VT = 0.8, K = 0.002;
+  const VDD = 5, VT = 1, K = 0.0006;
   const iN = vin > VT ? K * (vin - VT) ** 2 : 0;
   const iP = VDD - vin > VT ? K * (VDD - vin - VT) ** 2 : 0;
   const itr = Math.min(iN, iP);
@@ -230,7 +230,7 @@ export function LabCmos({ but, onGoal }: LabProps) {
     <LabBox view={
       <div>
         <svg viewBox="0 0 540 150" className="lv">
-          <W p={[[260, 8], [260, 20]]} /><T at={[260, 6]} c={INK} size={11}>3,3 V</T>
+          <W p={[[260, 8], [260, 20]]} /><T at={[286, 16]} c={INK} size={11}>+5 V</T>
           <F at={[248, 45]} type="pmos" flip c={iP > 1e-6 ? OK : MUT} />
           <F at={[248, 115]} c={iN > 1e-6 ? OK : MUT} />
           <Dot at={[260, 80]} /><W p={[[260, 75], [260, 85]]} />
@@ -239,11 +239,11 @@ export function LabCmos({ but, onGoal }: LabProps) {
           <T at={[470, 40]} c={iP > 1e-6 ? OK : MUT} size={12}>{iP > 1e-6 ? "P conduit" : "P bloqué"}</T>
           <T at={[470, 130]} c={iN > 1e-6 ? OK : MUT} size={12}>{iN > 1e-6 ? "N conduit" : "N bloqué"}</T>
         </svg>
-        <Graph w={540} h={150} x={[0, VDD]} y={[0, 0.0015]} curves={[{ f: (v) => Math.min(v > VT ? K * (v - VT) ** 2 : 0, VDD - v > VT ? K * (VDD - v - VT) ** 2 : 0), c: RED }]} points={[{ at: [vin, itr], c: ACC }]} xl="entrée (V)" yl="courant traversant" />
+        <Graph w={540} h={150} x={[0, VDD]} y={[0, 0.0015]} curves={[{ f: (v) => Math.min(v > VT ? K * (v - VT) ** 2 : 0, VDD - v > VT ? K * (VDD - v - VT) ** 2 : 0), c: RED }]} points={[{ at: [vin, itr], c: ACC }]} xl="entrée (V)" yl="courant qui traverse la paire" />
       </div>
     }>
       <Slider label="Tension d'entrée" value={vin} onChange={setVin} min={0} max={VDD} step={0.01} fmt={(x) => `${fr(x)} V`} />
-      <Readouts items={[["Sortie", `${fr(vout)} V`, "acc"], ["Courant traversant", eng(itr, "A"), itr > 1e-4 ? "bad" : "ok"]]} />
+      <Readouts items={[["Sortie", `${fr(vout)} V`, "acc"], ["Courant dans la paire", eng(itr, "A"), itr > 1e-4 ? "bad" : "ok"]]} />
     </LabBox>
   );
 }
