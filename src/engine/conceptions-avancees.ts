@@ -598,6 +598,22 @@ export const AVANCEES: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
+    id: "sch-relais-lampe", title: "La grosse lampe du banc", client: "Radio-club · banc d'essai", difficulty: "moyen", chapitre: 3,
+    brief: (v) => `La grosse lampe du banc (${v.volts} V) consomme trop pour le petit interrupteur du pupitre. L'interrupteur commande un relais, et c'est le contact du relais qui allume la lampe.`,
+    specs: () => ["Interrupteur fermé : le relais colle, la lampe éclaire.", "Interrupteur ouvert : la lampe s'éteint.", "Le courant de la lampe passe par le contact du relais, pas par l'interrupteur."],
+    palette: { inter: 1, relais: 1, lampe: 1, resistances: 0 }, need: { inter: 1, relais: 1, lampe: 1 },
+    logics: [(s) => ({ lampe: s[0] })],
+    hint: "Deux boucles sur la même pile : l'interrupteur et l'électroaimant du relais d'un côté, le contact du relais et la lampe de l'autre.",
+    variants: [{ volts: 12, min: 0, max: 0 }, { volts: 24, min: 0, max: 0 }, { volts: 9, min: 0, max: 0 }],
+    extra: (c) => {
+      const sw = c.of("inter")[0], la = c.of("lampe")[0];
+      const sim = c.dc({ closed: { [sw.id]: true } });
+      const isw = Math.abs(sim.currents[sw.id] ?? 0), ila = Math.abs(sim.currents[la.id] ?? 0);
+      return [chk(ila > 1 && isw < 0.6 * ila, "L'interrupteur ne porte que le petit courant de commande du relais.", "L'interrupteur porte encore le courant de la lampe : elle doit être alimentée par le contact du relais, sur sa propre boucle.")];
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
     id: "relais-moteur", title: "Le relais du moteur d'antenne", client: "Radio-club", difficulty: "moyen", chapitre: 7,
     brief: (v) => `Le moteur qui oriente l'antenne tire trop de courant pour le petit interrupteur du pupitre. L'interrupteur commande la bobine d'un relais ${v.volts} V, et le contact du relais alimente le moteur. Une bobine qu'on coupe, ça mord : protège le contact du pupitre.`,
     specs: () => ["Interrupteur fermé : le relais colle, le moteur tourne.", "Interrupteur ouvert : le moteur s'arrête.", "Une diode de roue libre aux bornes de la bobine, cathode côté +."],

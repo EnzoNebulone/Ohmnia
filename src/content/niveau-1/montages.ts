@@ -1068,7 +1068,7 @@ export const MONTAGES: Montage[] = [
     xpPerStar: 60,
   },
   {
-    id: "ldr-etabli", difficulty: "moyen", chapitre: 4,
+    id: "ldr-etabli", difficulty: "difficile", chapitre: 4,
     title: "Le capteur de lumière", client: "Radio-club",
     brief: "Une entrée logique veut un HAUT franc dans le noir (au moins 6 V) et un BAS franc à la lumière de l'atelier (3 V au plus). Monte un pont avec la photorésistance et une résistance du bac sur la pile 9 V, puis mesure la sortie (masse sur T−). Cache la LDR sous ta main pour essayer.",
     tips: ["La LDR fait environ 10 kΩ à la lumière de l'atelier, 250 kΩ sous ta main.", "Dans le noir, la sortie doit monter : la LDR va côté −.", "Trop faible, la résistance fixe ne descend pas assez à la lumière ; trop forte, le noir ne monte pas assez."],
