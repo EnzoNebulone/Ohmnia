@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.124.0 (2026-12-11)
+
+La page Cours rejoint le format des autres, une flèche remonte en haut, et les niveaux verrouillés montrent tout.
+
+- **Cours** : plus d'onglets, les quatre niveaux à la suite section par section, avec le fil des niveaux à gauche. Chaque carte mène à la première fiche non lue, sinon au quiz.
+- **Flèche jaune en bas à droite** sur Cours, Missions, Défis, Établi 3D et Boss : elle apparaît dès qu'on a défilé et remonte tout en haut.
+- **Niveaux verrouillés visibles** : leurs sections et toutes leurs cartes s'affichent, verrouillées, avec la condition d'ouverture.
+- L'ancien composant `Hub` (onglets par niveau) est retiré.
+
 ## 4.123.0 (2026-12-11)
 
 La vignette des missions non réussies est plus floutée (10 px), et la mention « Correction dévoilée une fois réussie » disparaît.
