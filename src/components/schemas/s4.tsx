@@ -196,7 +196,7 @@ export const S4 = {
   ),
   "fet-cmp-bjt": () => (
     <Frame w={560} h={250} label="FET ou bipolaire ?">
-      {[["", "bipolaire", "MOSFET"], ["commande", "courant de base", "tension de grille"], ["entrée", "≈ β × RE", "quasi infinie"], ["passant", "VCE(sat) ≈ 0,1–0,3 V", "I × RDS(on)"], ["précision", "VBE ≈ 0,6 V stable", "VGS(th) 1 à 4 V, dispersé"], ["sensible à", "emballement thermique", "électricité statique"]].map((row, r) => (
+      {[["", "bipolaire", "MOSFET"], ["commande", "courant de base", "tension de grille"], ["coût en continu", "IC / β", "rien"], ["passant", "0,1 à 0,3 V", "RDS × I"], ["précision", "0,65 V, stable", "seuil dispersé"], ["sensible à", "emballement thermique", "électricité statique"]].map((row, r) => (
         <g key={r}>{row.map((cell, k) => <T key={k} at={[k === 0 ? 90 : k === 1 ? 260 : 440, 40 + r * 36]} c={r === 0 ? ACC : k === 0 ? MUT : INK} size={13} bold={r === 0}>{cell}</T>)}</g>
       ))}
       <I at={[540, 40]} dir="down" c={MUT} />

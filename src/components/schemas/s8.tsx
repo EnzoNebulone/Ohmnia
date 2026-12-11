@@ -191,13 +191,13 @@ export const S8 = {
     </Frame>
   ),
   "fet-soa": () => (
-    <Frame w={560} h={250} label="Aire de sécurité (échelles log) : en continu, la puissance limite tout">
+    <Frame w={560} h={250} label="Zone de sécurité d'un MOSFET : en continu, la chaleur limite tout">
       <Axes x={60} y={20} w={440} h={190} xl="VDS" yl="ID" />
       <Plot x={60} y={20} w={440} h={190} from={0} to={1} min={0} max={1} f={(t) => (t < 0.25 ? 0.92 : 0.92 - (t - 0.25) * 1.05)} c={ACC} />
       <Plot x={60} y={20} w={440} h={190} from={0} to={1} min={0} max={1} f={(t) => (t < 0.25 ? 0.92 : t < 0.7 ? 0.92 - (t - 0.25) * 0.4 : 0.74 - (t - 0.7) * 2)} c={OK} dash />
-      <T at={[200, 60]} c={ACC} bold>continu (DC)</T>
+      <T at={[150, 110]} c={ACC} bold>continu</T>
       <T at={[420, 80]} c={OK} bold>impulsion 1 ms</T>
-      <T at={[280, 236]} c={MUT} size={12}>en linéaire, rester sous la ligne DC, et la redresser avec la température</T>
+      <T at={[280, 236]} c={MUT} size={12}>à moitié ouvert pendant des heures : rester bien sous la ligne « continu »</T>
     </Frame>
   ),
   "pont-h-moteur": () => (

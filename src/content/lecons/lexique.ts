@@ -307,6 +307,9 @@ export const LEXIQUE: Terme[] = [
   t3("3.9C", "conduction croisée", "Court instant où le haut et le bas d'une même branche conduisent ensemble : un court-circuit.", re("conductions? croisées?")),
   t3("3.9C", "temps mort", "Attente entre le blocage d'un transistor d'une branche et la mise en conduction de l'autre.", re("temps morts?")),
   t3("3.9F", "driver de grille", "Petit étage push-pull qui charge et vide très vite la grille d'un MOSFET de puissance.", re("drivers?")),
+  t3("3.10A", "charge lente", "Recharge d'une batterie à un dixième de sa réserve par heure : longue, mais sans surveillance.", re("charges? lentes?")),
+  t3("3.10E", "résistance thermique (Rth)", "Degrés gagnés par la puce d'un transistor pour chaque watt dissipé, en °C/W. Tpuce = Tair + P × Rth.", re("résistances? thermiques?")),
+  t3("3.10F", "point chaud", "Coin de la puce d'un MOSFET à moitié ouvert qui prend plus de courant en chauffant, et chauffe encore.", re("points? chauds?")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

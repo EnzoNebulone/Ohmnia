@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.81.0 (2026-12-11)
+
+- **Niveau 3, section 10 réécrite pour un débutant complet** : les 4 leçons du chargeur deviennent 9, une idée neuve chacune. Recharger sans abîmer, une résistance ne suffit pas, le MOSFET dosé par un NPN, où part la chaleur, la température de la puce, la zone de sécurité du MOSFET, FET ou bipolaire, le projet du chargeur et le contrôle final de la radio nomade. Le niveau 3 est maintenant entièrement réécrit (86 leçons).
+- **Le problème d'abord** : une résistance seule donne de 233 à 117 mA ; le MOSFET du chargeur est brûlant pour 0,2 A seulement.
+- **Tout le cours est réutilisé** : les mAh et la puissance du niveau 1, la limitation de courant, la zone de sécurité et l'emballement thermique du niveau 2, et chaque module de la radio dans le contrôle final.
+- **Moins de jargon** : « à moitié ouvert » au lieu de régime linéaire, « zone de sécurité » comme au niveau 2, plus d'échelles logarithmiques ; les schémas suivent.
+- **Lexique** : 3 mots de plus (charge lente, résistance thermique, point chaud).
+
 ## 4.80.0 (2026-12-11)
 
 - **Niveau 3, section 9 réécrite pour un débutant complet** : les 4 leçons de l'accord motorisé deviennent 8, une idée neuve chacune. Un moteur dans la radio, le pont en H, le court-circuit interdit, quatre diodes déjà là, ralentir le moteur, une grille qui doit aller vite, freiner pile sur la station, puis le projet.

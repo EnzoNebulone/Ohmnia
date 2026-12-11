@@ -304,13 +304,13 @@ export function LabChargeur({ but, onGoal }: LabProps) {
           <T at={[110, 70]} c={i >= 0.19 && i <= 0.21 ? OK : ACC} bold size={18}>{eng(i, "A")}</T>
           <T at={[330, 40]} c={INK} size={13}>{`P = ${fr(p(vbat))} W`}</T>
           <T at={[330, 70]} c={tj(vbat) < 80 ? OK : RED} bold size={18}>{`puce ${fr(tj(vbat), 0)} °C`}</T>
-          <T at={[270, 105]} c={MUT} size={12}>{rad === "nu" ? "TO-220 nu : 62 °C/W" : "avec radiateur : 20 °C/W"}</T>
+          <T at={[270, 105]} c={MUT} size={12}>{rad === "nu" ? "TO-220 seul : 62 °C/W" : "avec radiateur : 20 °C/W"}</T>
         </svg>
         <Graph w={540} h={150} x={[11, 14.5]} y={[20, 140]} curves={[{ f: tj, c: ACC }]} points={[{ at: [vbat, tj(vbat)], c: tj(vbat) < 80 ? OK : RED }]} marks={[{ y: 80, c: RED, label: "80 °C" }]} xl="batterie (V)" yl="température de puce" />
       </div>
     }>
       <Pick label="Résistance de mesure RS" values={[2.2, 2.7, 3.3, 3.9, 4.7]} value={rs} onChange={setRs} fmt={(x) => `${fr(x, 1)} Ω`} />
-      <Toggle items={[["nu", "Boîtier nu"], ["rad", "Radiateur"]]} value={rad} onPick={setRad} />
+      <Toggle items={[["nu", "Boîtier seul"], ["rad", "Radiateur"]]} value={rad} onPick={setRad} />
       <Slider label="Tension de la batterie" value={vbat} onChange={setVbat} min={11} max={14.5} step={0.1} fmt={(x) => `${fr(x, 1)} V`} />
       <Readouts items={[["Courant de charge", eng(i, "A"), i >= 0.19 && i <= 0.21 ? "ok" : "bad"], ["Pire cas (batterie vide)", `${fr(pire, 0)} °C`, pire < 80 ? "ok" : "bad"]]} />
     </LabBox>
