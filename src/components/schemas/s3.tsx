@@ -135,19 +135,52 @@ export const S3 = {
       <T at={[300, 135]} c={INK} size={13}>+60 mV : le courant est multiplié par 10</T>
     </Frame>
   ),
+  "bjt-pushpull-simple": () => (
+    <Frame w={560} h={280} label="Push-pull aux bases reliées : un NPN pousse, un PNP tire">
+      <W p={[[300, 30], [300, 60]]} /><T at={[300, 22]} c={INK}>+12 V</T>
+      <Q at={[288, 100]} /><T at={[345, 104]} c={MUT} size={12}>NPN</T>
+      <W p={[[300, 140], [300, 160]]} /><Dot at={[300, 150]} />
+      <Q at={[288, 200]} pnp flip /><T at={[345, 204]} c={MUT} size={12}>PNP</T>
+      <W p={[[300, 240], [300, 250]]} /><Gnd at={[300, 250]} />
+      <W p={[[300, 150], [430, 150]]} /><T at={[440, 154]} c={ACC} anchor="start" bold>sortie</T>
+      <T at={[440, 172]} c={MUT} size={11} anchor="start">vers le haut-parleur</T>
+      <W p={[[200, 100], [258, 100]]} /><W p={[[200, 200], [258, 200]]} /><W p={[[200, 100], [200, 200]]} /><Dot at={[200, 150]} />
+      <W p={[[120, 150], [200, 150]]} /><T at={[85, 154]} c={INK}>entrée</T>
+    </Frame>
+  ),
   "bjt-pushpull": () => (
-    <Frame w={560} h={280} label="Push-pull : un NPN pousse, un PNP tire ; deux diodes suppriment la zone morte">
-      <W p={[[300, 30], [300, 60]]} /><T at={[300, 22]} c={INK}>+VCC</T>
+    <Frame w={560} h={280} label="Deux diodes écartent les bases de 1,3 V : la zone morte disparaît">
+      <W p={[[300, 30], [300, 60]]} /><T at={[300, 22]} c={INK}>+12 V</T>
+      <W p={[[200, 40], [300, 40]]} /><Dot at={[300, 40]} /><R a={[200, 40]} b={[200, 100]} />
       <Q at={[288, 100]} />
       <W p={[[300, 140], [300, 160]]} /><Dot at={[300, 150]} />
       <Q at={[288, 200]} pnp flip />
-      <W p={[[300, 240], [300, 260]]} /><T at={[300, 275]} c={INK}>−VCC</T>
-      <W p={[[300, 150], [420, 150]]} /><R a={[420, 150]} b={[420, 230]} label="HP" labelSide={1} /><Gnd at={[420, 230]} />
+      <W p={[[300, 240], [300, 250]]} /><Gnd at={[300, 250]} />
+      <W p={[[300, 150], [430, 150]]} /><T at={[440, 154]} c={ACC} anchor="start" bold>sortie</T>
       <D a={[200, 100]} b={[200, 150]} /><D a={[200, 150]} b={[200, 200]} />
+      <Dot at={[200, 100]} /><Dot at={[200, 200]} />
       <W p={[[200, 100], [258, 100]]} /><W p={[[200, 200], [258, 200]]} />
-      <W p={[[120, 150], [200, 150]]} /><T at={[100, 154]} c={INK}>Ve</T>
-      <Plot x={430} y={40} w={110} h={60} from={0} to={2} min={-1.3} max={1.3} f={(t) => { const v = Math.sin(TAU * t); return Math.abs(v) < 0.3 ? 0 : v - Math.sign(v) * 0.3; }} c={RED} />
-      <T at={[485, 115]} c={RED} size={11}>sans diodes</T>
+      <W p={[[120, 200], [200, 200]]} /><T at={[85, 204]} c={INK}>entrée</T>
+      <T at={[150, 154]} c={ACC} size={12} bold>1,3 V</T>
+      <Plot x={430} y={30} w={110} h={60} from={0} to={2} min={-1.3} max={1.3} f={(t) => { const v = Math.sin(TAU * t); return Math.abs(v) < 0.3 ? 0 : v - Math.sign(v) * 0.3; }} c={RED} />
+      <T at={[485, 105]} c={RED} size={11}>sans diodes</T>
+    </Frame>
+  ),
+  "bjt-sortie": () => (
+    <Frame w={580} h={350} label="L'étage de sortie : point milieu à 6 V, haut-parleur derrière 1 000 µF">
+      <W p={[[300, 30], [300, 40]]} /><T at={[300, 22]} c={INK}>+12 V</T>
+      <Q at={[288, 80]} /><T at={[350, 74]} c={MUT} size={12}>BD139</T>
+      <R a={[300, 120]} b={[300, 170]} label="0,47 Ω" labelSide={-1} /><R a={[300, 170]} b={[300, 220]} label="0,47 Ω" labelSide={-1} />
+      <Dot at={[300, 170]} />
+      <Q at={[288, 260]} pnp flip /><T at={[350, 272]} c={MUT} size={12}>BD140</T>
+      <W p={[[300, 300], [300, 306]]} /><Gnd at={[300, 306]} />
+      <W p={[[300, 170], [390, 170]]} /><T at={[350, 190]} c={ACC} size={12} bold>6 V</T>
+      <C a={[390, 170]} b={[450, 170]} label="1 000 µF" />
+      <W p={[[450, 170], [500, 170]]} /><R a={[500, 170]} b={[500, 250]} label="HP 8 Ω" labelSide={1} /><Gnd at={[500, 250]} />
+      <rect x={130} y={130} width={80} height={80} rx={8} fill="none" stroke={ACC} strokeWidth={2} />
+      <T at={[170, 166]} c={ACC} size={11} bold>réglage</T><T at={[170, 182]} c={ACC} size={11} bold>de l'écart</T>
+      <W p={[[170, 130], [170, 80], [258, 80]]} /><W p={[[170, 210], [170, 260], [258, 260]]} />
+      <W p={[[90, 260], [170, 260]]} /><Dot at={[170, 260]} /><T at={[55, 264]} c={INK}>entrée</T>
     </Frame>
   ),
   "bjt-darlington": () => (
@@ -161,7 +194,7 @@ export const S3 = {
       <W p={[[310, 210], [310, 230]]} /><T at={[330, 235]} c={INK}>E</T>
       <W p={[[100, 110], [158, 110]]} /><T at={[85, 114]} c={INK}>B</T>
       <T at={[430, 120]} c={ACC} bold>β ≈ β1 × β2</T>
-      <T at={[430, 145]} c={MUT} size={12}>VBE ≈ 1,2 V</T>
+      <T at={[430, 145]} c={MUT} size={12}>1,3 V entre B et E</T>
     </Frame>
   ),
   "bjt-diff-miroir": () => (
@@ -295,13 +328,13 @@ export const S3 = {
     </Frame>
   ),
   "bjt-temp": () => (
-    <Frame w={540} h={220} label="Emballement thermique : sans résistance d'émetteur, le transistor s'échauffe tout seul">
-      {[["chauffe", 80], ["VBE baisse (−2 mV/°C)", 200], ["IC monte", 330], ["chauffe plus", 450]].map(([t, x]) => (
+    <Frame w={540} h={220} label="Emballement thermique : la chaleur fait monter le courant, qui chauffe encore plus">
+      {[["chauffe", 80], ["VBE baisse", 200], ["le courant monte", 330], ["chauffe plus", 450]].map(([t, x]) => (
         <g key={t as string}><rect x={(x as number) - 58} y={70} width={116} height={50} rx={8} fill="#1a1a1c" stroke={RED} strokeWidth={2} /><T at={[x as number, 100]} c={INK} size={12}>{t}</T></g>
       ))}
       <W p={[[138, 95], [142, 95]]} /><W p={[[258, 95], [272, 95]]} /><W p={[[388, 95], [392, 95]]} />
       <W p={[[450, 120], [450, 160], [80, 160], [80, 120]]} c={RED} dash />
-      <T at={[270, 200]} c={ACC} bold>Remède : RE, qui crée une contre-réaction locale</T>
+      <T at={[270, 200]} c={ACC} bold>Remède : une petite résistance sous chaque émetteur</T>
     </Frame>
   ),
   "bjt-ac": () => (

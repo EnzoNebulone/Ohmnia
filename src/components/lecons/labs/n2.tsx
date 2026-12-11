@@ -264,14 +264,14 @@ export function LabPushPull({ but, onGoal }: LabProps) {
     const d = Math.max(0, VBE - ouvert);
     return Math.abs(v) <= d ? 0 : v - Math.sign(v) * d;
   };
-  useGoal(but === "propre" ? pol === "2" : false, onGoal);
+  useGoal(but === "propre" ? pol === "2" : but === "croisement" ? pol === "0" && amp <= 0.8 : false, onGoal);
   return (
     <LabBox view={
       <Graph w={540} h={240} x={[0, 2]} y={[-3.2, 3.2]} curves={[{ f: (t) => amp * Math.sin(2 * Math.PI * t), c: MUT, dash: true }, { f: out, c: pol === "2" ? OK : ACC }]} xl="temps" yl="sortie (V)" />
     }>
       <Toggle items={[["0", "Bases reliées"], ["1", "Une diode"], ["2", "Deux diodes"]]} value={pol} onPick={setPol} />
       <Slider label="Signal crête" value={amp} onChange={setAmp} min={0.3} max={3} step={0.05} fmt={(x) => `${fr(x)} V`} />
-      <Readouts items={[["Zone morte", `±${fr(Math.max(0, VBE - ouvert))} V`, pol === "2" ? "ok" : "bad"], ["Courant de repos", pol === "2" ? "≈ 30 mA" : pol === "1" ? "≈ 0" : "0"]]} />
+      <Readouts items={[["Zone morte", `±${fr(Math.max(0, VBE - ouvert))} V`, pol === "2" ? "ok" : "bad"], ["Crête en sortie", `${fr(Math.max(0, amp - Math.max(0, VBE - ouvert)))} V`], ["Courant de repos", pol === "2" ? "≈ 30 mA" : pol === "1" ? "≈ 0" : "0"]]} />
     </LabBox>
   );
 }

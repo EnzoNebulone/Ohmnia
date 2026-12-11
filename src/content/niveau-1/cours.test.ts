@@ -313,10 +313,28 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     const fiches2 = COURS[2].fiches;
     expect(p.courses?.[2]?.read.map((i) => fiches2[i].ref).sort()).toEqual(["2.1A", "2.6D", "2.6E", "2.6H", "2.7A"]);
     expect(p.lecons).toEqual({ "2.6D": 3, "2.6E": 3, "2.6H": 2, "2.7A": 1 });
-    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:2.5A#1", "lecon:2.7A#2"]);
+    // v4.68 : la section 7 est réécrite à son tour, ses erreurs partent.
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:2.5A#1"]);
     const q = migrate({ ...EMPTY_PROGRESS, coursV: 61, courses: { 2: { read: [43, 44, 45, 46], quiz: {}, passed: [6] } } });
     expect(q.courses?.[2]?.acquis).toEqual([6]);
     expect(chapterDone(q, 2, 6)).toBe(true);
+  });
+
+  it("v4.68 : la section 7 du niveau 2, réécrite, reprend la lecture et les étoiles des anciennes leçons", () => {
+    // v4.67, niveau 2 : positions 51 à 55 = anciennes 2.7A à 2.7E ; 56 = 2.8A.
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 62, lecons: { "2.7B": 3, "2.7D": 2, "2.8A": 1 },
+      courses: { 2: { read: [0, 52, 54, 56], quiz: {}, passed: [] } },
+      erreurs: { "lecon:2.7B#3": { n: 1 } as never, "lecon:2.8A#2": { n: 1 } as never, "lecon:2.6A#1": { n: 1 } as never },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    const fiches2 = COURS[2].fiches;
+    expect(p.courses?.[2]?.read.map((i) => fiches2[i].ref).sort()).toEqual(["2.1A", "2.7B", "2.7C", "2.7G", "2.7H", "2.8A"]);
+    expect(p.lecons).toEqual({ "2.7B": 3, "2.7C": 3, "2.7G": 2, "2.7H": 2, "2.8A": 1 });
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:2.6A#1", "lecon:2.8A#2"]);
+    const q = migrate({ ...EMPTY_PROGRESS, coursV: 62, courses: { 2: { read: [51, 52, 53, 54, 55], quiz: {}, passed: [7] } } });
+    expect(q.courses?.[2]?.acquis).toEqual([7]);
+    expect(chapterDone(q, 2, 7)).toBe(true);
   });
 
   it("niveau 2 : chaque table de reprise suit l'ordre de lecture, section par section", () => {

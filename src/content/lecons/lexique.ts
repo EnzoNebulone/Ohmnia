@@ -238,6 +238,14 @@ export const LEXIQUE: Terme[] = [
   t2("2.6E", "taux de réjection du mode commun (TRMC)", "Gdiff / Gcommun : combien de fois le signal est plus amplifié que le parasite commun.", re("TRMC", false)),
   t2("2.6F", "tension de décalage", "Petit écart à appliquer entre les bases d'une paire pour l'équilibrer. Il est amplifié comme un signal.", re("tensions? de décalage")),
   t2("2.6G", "charge active", "Charge faite de transistors (un miroir de courant) à la place d'une résistance.", re("charges? actives?")),
+  t2("2.7A", "rendement", "Part de la puissance prise à l'alimentation qui arrive vraiment à la charge. Se donne en pour cent.", re("rendements?")),
+  t2("2.7B", "complémentaires", "Un NPN et un PNP faits pour travailler ensemble, aux caractéristiques proches.", re("complémentaires?")),
+  t2("2.7B", "push-pull", "Étage de sortie à deux transistors : un NPN pousse le courant, un PNP le tire.", re("push-pull", false)),
+  t2("2.7C", "zone morte", "Bande de tension où aucun des deux transistors d'un push-pull ne conduit.", re("zones? mortes?")),
+  t2("2.7C", "distorsion de croisement", "Déformation du signal au moment où les deux transistors d'un push-pull se passent le relais.", re("distorsions? de croisement")),
+  t2("2.7E", "multiplicateur de VBE", "Un transistor et deux résistances qui fournissent une tension réglable : VBE × (1 + R1 / R2).", re("multiplicateurs? de VBE", false)),
+  t2("2.7F", "emballement thermique", "Cercle vicieux : la chaleur fait monter le courant, qui chauffe encore plus.", re("emballements? thermiques?")),
+  t2("2.7G", "Darlington", "Deux transistors en cascade, l'émetteur du premier sur la base du second : les gains se multiplient.", re("Darlingtons?", false)),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.68.0 (2026-12-11)
+
+- **Niveau 2, section 7 réécrite pour un débutant complet** : les 5 leçons de l'étage de sortie deviennent 9, une idée neuve chacune. Le gaspillage du suiveur seul, un qui pousse et un qui tire, la zone morte, deux diodes entre les bases, un écart réglable, l'ampli qui s'emballe, deux transistors en cascade, combien ça chauffe, puis le projet de l'étage de sortie.
+- **Le problème d'abord** : chaque leçon part d'une panne de l'ampli du club (4,2 W perdus en silence, son rauque à faible volume, transistor brûlant sans musique) et y revient avec le remède.
+- **Labo et schémas** : le labo du push-pull sert deux fois (voir la zone morte, puis la refermer) et affiche la crête qui reste en sortie ; nouveaux schémas du push-pull aux bases reliées et de l'étage complet sur 12 V avec son condensateur de sortie.
+- **Lexique** : 8 mots de plus (rendement, complémentaires, push-pull, zone morte, distorsion de croisement, multiplicateur de VBE, emballement thermique, Darlington).
+- **Reprise de la progression** : la lecture et les étoiles des anciennes leçons de la section 7 sont reportées sur les nouvelles.
+
 ## 4.67.0 (2026-12-11)
 
 - **Niveau 2, section 6 réécrite pour un débutant complet** : les 4 leçons de la paire différentielle deviennent 8, une idée neuve chacune. Un parasite sur les deux fils, la paire différentielle, différentiel et commun, le gain différentiel, rejeter le mode commun, des jumeaux pas tout à fait jumeaux, un miroir à la place des résistances, puis le projet de l'entrée de l'ampli.
