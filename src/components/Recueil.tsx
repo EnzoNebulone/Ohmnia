@@ -116,7 +116,7 @@ function scrollToAnchor(id: string, smooth = true) {
 }
 
 /**
- * Le fil de la page, à gauche, comme sur le fil rouge : une bulle par niveau, rien d'autre.
+ * Le fil de la page, à gauche, comme sur le fil rouge : une bulle par niveau construit, puis une pastille par niveau à venir.
  * Un clic fait défiler jusqu'au niveau ; la bulle du niveau à l'écran s'allume.
  */
 function RecueilRail({ levels, here }: { levels: Lvl[]; here: number }) {
@@ -141,6 +141,11 @@ function RecueilRail({ levels, here }: { levels: Lvl[]; here: number }) {
             </li>
           );
         })}
+        {LEVELS.slice(levels.length).map((l, i) => (
+          <li key={l.name} data-state="soon">
+            <button type="button" className="fr-pin" disabled title={`Niveau ${levels.length + i + 1} · ${l.name} · bientôt`} aria-label={`Niveau ${levels.length + i + 1}, ${l.name}, bientôt`} />
+          </li>
+        ))}
       </ol>
     </nav>
   );
