@@ -676,7 +676,7 @@ export const MONTAGES: Montage[] = [
     brief: "Monte une résistance en série avec un condensateur entre T+ et T−, choisis-les pour une constante de temps entre 0,5 et 3 s, puis observe la courbe de charge à l'oscilloscope au moment où tu mets sous tension.",
     tips: [
       "τ = R × C : 10 kΩ × 100 µF = 1 s. La tension atteint 63 % de 9 V au bout de τ, et presque tout au bout de 5τ.",
-      "Pose la sonde sur la borne + du condensateur et la masse sur T− AVANT de mettre sous tension : l'écran défile sur 2 s.",
+      "Pose la pointe sur la borne + du condensateur et la masse sur T− AVANT de mettre sous tension : l'écran défile sur 2 s.",
       "Pour recommencer, retire le condensateur à la pince et pose-en un autre : il arrive déchargé.",
     ],
     start: [],
@@ -703,7 +703,7 @@ export const MONTAGES: Montage[] = [
     tips: [
       "La diode (bague grise = cathode) ne laisse passer que les alternances positives. Sa sortie va sur une colonne libre, la charge entre cette colonne et T−.",
       "Le condensateur se met en parallèle de la charge, + côté cathode. Ondulation ≈ I / (f × C) : 11 mA / (50 × 100 µF) ≈ 2 V, c'est trop.",
-      "Masse de l'oscilloscope sur T−, sonde sur la sortie.",
+      "Masse de l'oscilloscope sur T−, pointe sur la sortie.",
     ],
     start: [],
     tray: { resistors: [470, 1000, 2200], leds: [], caps: [10e-6, 100e-6, 470e-6, 1000e-6], diodes: true },
@@ -928,7 +928,7 @@ export const MONTAGES: Montage[] = [
     id: "ecreteur-etabli", difficulty: "difficile", chapitre: 6,
     title: "L'écrêteur à diodes", client: "Radio-club",
     brief: "Le GBF sort un sinus de 10 V crête à crête à 1 kHz : trop fort pour l'entrée de la radio. Écrête-le symétriquement à environ ± 0,7 V avec une résistance série et deux diodes tête-bêche vers T−. À l'écran, entre 1,1 et 1,8 V crête à crête, centré sur 0, sans griller de diode (30 mA au plus).",
-    tips: ["Chaque diode conduit dans un sens au-delà de 0,7 V : deux diodes tête-bêche limitent les deux alternances.", "La résistance série limite le courant dans les diodes : (5 − 0,7) / R.", "Sonde sur le point commun résistance-diodes."],
+    tips: ["Chaque diode conduit dans un sens au-delà de 0,7 V : deux diodes tête-bêche limitent les deux alternances.", "La résistance série limite le courant dans les diodes : (5 − 0,7) / R.", "Pointe sur le point commun résistance-diodes."],
     start: [],
     tray: { resistors: [47, 470, 1000, 10000], leds: [], zeners: [3.3, 5.1], extras: ["schottky"], diodes: true },
     gen: GBF("sine", 5, 1000, "GBF ∿ 1 kHz · 10 V cc"),
