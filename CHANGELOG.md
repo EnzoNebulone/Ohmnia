@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 4.107.0 (2026-12-11)
+
+- **Versus : l'épreuve d'optimisation existe pour les 25 gabarits** (elle n'en couvrait que deux). Le montage livré marche, mais il est alourdi : des résistances oubliées entre les deux rails vident la pile, et des résistances (ou des condensateurs) sont doublées en parallèle là où une seule pièce suffit. Il faut retirer l'inutile et remplacer chaque paire par la pièce équivalente, sous un plafond de composants et un budget de courant resserré autour du corrigé. Devant un générateur, seul le nombre de pièces compte.
+- L'énoncé dit quoi chercher, étape par étape, avec un exemple chiffré tiré du montage. Cette épreuve n'est tirée qu'après la leçon 2G (résistances en parallèle), et les condensateurs doublés qu'après la leçon 5F. La guirlande et le pupitre gardent leur optimisation par LED en série.
+- Tests nouveaux : chaque gabarit donne une plaque livrée trop lourde, un corrigé dans le budget et le plafond, et un bot qui sait la refaire.
+
 ## 4.106.0 (2026-12-11)
 
 - **Versus : rien que tu n'aies vu en cours.** Un sujet n'est tiré que si les leçons qui enseignent ses composants et ses notions sont faites (LED en série, pile usée, diode de roue libre, transistor côté +…). Une carte de la collection ne compte en versus qu'une fois sa leçon terminée, et les relevés de l'épreuve de mesure suivent la même règle (voltmètre, ampèremètre, ohmmètre). Le mode test garde tout.

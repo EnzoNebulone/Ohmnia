@@ -151,3 +151,40 @@ describe("versus : rien que le joueur n'ait vu (v4.106)", () => {
     for (const k of ["commande", "crepuscule", "protection", "regulee", "minuterie", "veille", "antenne"]) expect(f, k).not.toContain(k);
   });
 });
+
+describe("optimisation de tous les gabarits (v4.107)", () => {
+  const tous = new Set(["pile", "resistance", "led", "inter", "diode", "zener", "fusible", "buzzer", "ctn", "relais", "pot", "ldr", "condensateur", "bobine", "gbf", "oscillo", "ecouteur", "hp8",
+    "inverseur", "lampe", "moteur", "bc547", "bc557", "bd139", "bd140", "schottky", "2n7000", "bs250", "j113", "irlz44n", "lm358"]);
+  const passe = (s: { challenge: Parameters<typeof gradeChallenge>[0] }, b: Board) => gradeChallenge(s.challenge, boardRig(b)).every((c) => c.ok);
+  const pieces = (b: Board) => b.parts.filter((p) => p.kind !== "wire").length;
+
+  it("chaque gabarit a son épreuve d'optimisation : livrée trop lourde, corrigé dans le budget et le plafond", () => {
+    for (const g of GABARITS) {
+      let n = 0;
+      for (let seed = 1; seed <= 6; seed++) for (const diff of [0, 0.5, 1]) {
+        const s = genererMatch(tous, seed * 13, { famille: g.famille, diff, epreuve: "optimisation" })!;
+        if (s.epreuve !== "optimisation") continue;
+        n++;
+        const ou = `${g.famille} ${seed} ${diff}`;
+        const start: Board = { ...s.solution, parts: s.start! };
+        expect(pieces(start), ou).toBeGreaterThan(s.maxParts!);
+        expect(pieces(s.solution), ou).toBeLessThanOrEqual(s.maxParts!);
+        expect(passe(s, s.solution), ou).toBe(true);
+        // Sur pile, la plaque livrée dépasse le budget de courant ; devant un générateur, seul le nombre de pièces est en cause.
+        if (!s.gen && !s.challenge.dyn) expect(passe(s, start), ou).toBe(false);
+        expect(s.challenge.etapes!.length, ou).toBeGreaterThanOrEqual(5);
+        expect(botBoard(botPlan(s, genererBot(2, 600), 2), 1e9).parts.map((p) => p.id).sort(), ou).toEqual(s.solution.parts.map((p) => p.id).sort());
+      }
+      expect(n, g.famille).toBeGreaterThan(8);
+    }
+  }, 120_000);
+
+  it("sans la leçon des résistances en parallèle, seule l'optimisation par LED en série est tirée", () => {
+    const REFS = LECONS_1.map((l) => l.ref);
+    const sans = acquis([...tous], REFS.filter((x) => x !== "2G"));
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = genererMatch(sans, seed, { diff: 0.5, epreuve: "optimisation" });
+      if (s?.epreuve === "optimisation") expect(s.famille).toBe("guirlande");
+    }
+  });
+});
