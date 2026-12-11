@@ -104,9 +104,9 @@ export const STUDIO_CONCEPTIONS: ConceptionMission[] = [
   {
     id: "st-ligne", level: 4, chapitre: 4, title: "Le récepteur de ligne", client: "Épreuve du module · Ligne symétrique", difficulty: "difficile",
     radio: "Le micro de la cabine arrive au pupitre par une longue ligne à deux fils. La masse de la cabine n'est pas celle du pupitre : les deux fils portent un décalage continu qu'il faut rejeter, sans perdre la voix.",
-    brief: (v) => `Le micro (${fV(v.p!.vin)} crête) est entre le fil chaud et le fil froid. Le fil froid est décalé de ${v.volts} V par rapport à la masse du pupitre : pose la pile entre la masse et le fil froid pour le représenter. Construis un ampli de différence de gain ${fr(v.p!.g, 1)} sur un TL071 en ±12 V.`,
+    brief: (v) => `Le micro (${fV(v.p!.vin)} crête) est entre le fil chaud et le fil froid. Le fil froid est décalé de ${v.volts} V par rapport à la masse de la console : pose la pile entre la masse et le fil froid pour le représenter. Construis un ampli de différence de gain ${fr(v.p!.g, 1)} sur un TL071 en ±12 V.`,
     specs: (v) => [`Gain ${fr(v.p!.g, 1)} à 5 % près sur la voix (chaud − froid), en phase.`, `Le décalage de ${v.volts} V est rejeté : moins de 0,1 V de continu en sortie.`, "Quatre résistances : R du chaud vers l'entrée +, gR de l'entrée + à la masse ; R du froid vers l'entrée −, gR de l'entrée − à la sortie.", "L'oscilloscope mesure la sortie."],
-    palette: { piles: 1, secteur: sine("Micro de la cabine"), aop: 1, resistances: 5, oscillo: 1 }, need: { pile: 1, gbf: 1, aop: 1, oscillo: 1 }, minR: 4,
+    palette: { piles: 1, secteur: sine("Micro de l'invité"), aop: 1, resistances: 5, oscillo: 1 }, need: { pile: 1, gbf: 1, aop: 1, oscillo: 1 }, minR: 4,
     time: () => ({ tEnd: 0.004, dt: 1e-5, dcStart: true }),
     hint: "Avec un simple non-inverseur, le décalage serait amplifié lui aussi. L'ampli de différence ne garde que chaud − froid, à condition que les deux rapports soient identiques.",
     variants: [
@@ -130,7 +130,7 @@ export const STUDIO_CONCEPTIONS: ConceptionMission[] = [
   {
     id: "st-grondement", level: 4, chapitre: 7, title: "Le filtre anti-grondement", client: "Épreuve du module · Correcteur de tonalité", difficulty: "difficile",
     radio: "Les pas sur le plancher du studio et le ronflement de la ventilation passent dans le micro. Un passe-haut actif les coupe sous la voix, tout en gardant son gain.",
-    brief: (v) => `Inverseur de gain ${fr(v.p!.g, 1)} sur un TL071 en ±12 V, avec un condensateur en série avec R1 : au-dessous de fc = 1 / (2π R1 C), le gain s'effondre. Coupure visée : ${fHz(v.p!.fc)}.`,
+    brief: (v) => `Inverseur de gain ${fr(v.p!.g, 1)} sur un TL071 en ±12 V, avec un condensateur en série avec R1 : au-dessous de fc = 1 / (6,28 × R1 × C), le gain s'effondre. Coupure visée : ${fHz(v.p!.fc)}.`,
     specs: (v) => [`À ${fHz(v.p!.fc * 10)} (la voix) : gain ${fr(v.p!.g, 1)} à 8 % près.`, `À ${fHz(v.p!.fc)} : gain divisé par √2 (${fr(v.p!.g / Math.SQRT2, 2)}), à 10 % près.`, `À ${fHz(v.p!.fc / 10)} (le grondement) : gain inférieur à ${fr(v.p!.g / 7, 2)}.`],
     palette: { secteur: sine("Micro"), aop: 1, resistances: 3, condensateur: 1, oscillo: 1 }, need: { gbf: 1, aop: 1, condensateur: 1, oscillo: 1 }, minR: 2,
     time: (v) => ({ tEnd: 8 / (v.p!.fc * 10), dt: 1 / (v.p!.fc * 1000) }),
@@ -150,7 +150,7 @@ export const STUDIO_CONCEPTIONS: ConceptionMission[] = [
       if (hi === null || mid === null || lo === null) return noScope("sur la sortie de l'AOP");
       return [
         chk(within(hi, g, 0.08), `Gain à ${fHz(fc * 10)} : ${fr(hi, 2)}, la voix passe.`, `Gain à ${fHz(fc * 10)} : ${fr(hi, 2)} au lieu de ${fr(g, 1)} : Rf / R1 fixe le gain.`),
-        chk(within(mid, g / Math.SQRT2, 0.1), `Gain à ${fHz(fc)} : ${fr(mid, 2)}, la coupure est au bon endroit.`, `Gain à ${fHz(fc)} : ${fr(mid, 2)} au lieu de ${fr(g / Math.SQRT2, 2)} : choisis C = 1 / (2π × R1 × ${fHz(fc)}).`),
+        chk(within(mid, g / Math.SQRT2, 0.1), `Gain à ${fHz(fc)} : ${fr(mid, 2)}, la coupure est au bon endroit.`, `Gain à ${fHz(fc)} : ${fr(mid, 2)} au lieu de ${fr(g / Math.SQRT2, 2)} : choisis C = 1 / (6,28 × R1 × ${fHz(fc)}).`),
         chk(lo < g / 7, `Gain à ${fHz(fc / 10)} : ${fr(lo, 2)}, le grondement est coupé.`, `Gain à ${fHz(fc / 10)} : ${fr(lo, 2)} : le condensateur doit être en série avec R1, pas en parallèle sur Rf.`),
       ];
     },

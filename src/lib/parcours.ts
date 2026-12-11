@@ -198,15 +198,15 @@ const NIVEAU_3: PathNode[] = [...NIVEAU_3_ALL, certif(3, "Certification · La ra
  */
 export const SECTIONS_4: Section1[] = [
   { ch: 1, defis: ["o-antenne"], missions: ["a-suiveur", "a-comparateur"], montages: ["o-m-suiveur", "o-m-comparateur"], module: "o-m-comparateur" },
-  { ch: 2, defis: ["o-gain"], missions: ["a-inverseur", "a-noninv", "st-micro"], montages: ["o-m-noninv"], module: "st-micro" },
+  { ch: 2, defis: ["o-gain"], missions: ["a-noninv", "a-inverseur", "st-micro"], montages: ["o-m-noninv"], module: "st-micro" },
   { ch: 3, defis: ["o-montage"], missions: ["a-cna", "st-mixage"], montages: ["st-m-mixage"], module: "st-mixage" },
   { ch: 4, defis: ["o-ligne"], missions: ["a-difference", "st-ligne"], montages: ["st-m-ligne"], module: "st-ligne" },
-  { ch: 5, defis: ["o-unique"], missions: ["a-unique", "a-rail", "a-alim-labo"], montages: ["o-m-inverseur", "o-m-alim"], module: "a-unique" },
-  { ch: 6, defis: ["o-reel"], missions: ["a-sature", "a-source-courant", "a-slew", "a-booster"], montages: ["o-m-source", "o-m-dynamique"], module: "a-booster" },
+  { ch: 5, defis: ["o-unique"], missions: ["a-rail", "a-unique", "a-alim-labo"], montages: ["o-m-inverseur", "o-m-alim"], module: "a-unique" },
+  { ch: 6, defis: ["o-reel"], missions: ["a-sature", "a-slew", "a-booster", "a-source-courant", "a-bande"], montages: ["o-m-dynamique", "o-m-source"], module: "a-booster" },
   { ch: 7, defis: ["o-tonalite"], missions: ["a-filtre", "st-grondement"], montages: ["st-m-tonalite"], module: "st-grondement" },
   { ch: 8, defis: ["o-precis"], missions: ["a-redresseur"], montages: ["st-m-vumetre"], module: "a-redresseur" },
-  { ch: 9, defis: ["o-typique"], missions: ["a-integrateur", "a-schmitt", "a-oscillateur"], montages: ["o-m-oscillateur", "o-m-triangle"], module: "a-oscillateur" },
-  { ch: 10, defis: ["o-stab", "o-eclair"], missions: ["st-panne", "a-bande"], montages: ["o-m-tl071"], module: "a-bande" },
+  { ch: 9, defis: ["o-typique"], missions: ["a-schmitt", "a-integrateur", "a-oscillateur"], montages: ["o-m-oscillateur", "o-m-triangle"], module: "a-oscillateur" },
+  { ch: 10, defis: ["o-stab", "o-eclair"], missions: ["st-panne"], montages: ["o-m-tl071"], module: "st-panne" },
 ];
 /** L'épreuve finale du niveau 4 : assembler le studio. Elle vaut certification. */
 export const STUDIO_FINALE = "studio-complet";

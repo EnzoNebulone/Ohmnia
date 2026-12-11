@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CONCEPTIONS, type ConceptionMission } from "@/engine/conceptions";
 import { MONTAGES, type Montage } from "./niveau-1/montages";
-import { SECTIONS_1, SECTIONS_2, SECTIONS_3 } from "@/lib/parcours";
+import { SECTIONS_1, SECTIONS_2, SECTIONS_3, SECTIONS_4 } from "@/lib/parcours";
+import { MONTAGES_AOP } from "./niveau-4/montages";
 import { MONTAGES_FET } from "./niveau-3/montages";
 import { MONTAGES_BJT } from "./niveau-2/montages";
 import { BOSSES } from "./boss";
@@ -15,6 +16,7 @@ const NIVEAUX = [
   { level: 1, sections: SECTIONS_1, montages: MONTAGES, reprises: TOUTES, echelle: TOUTES, facultatif: TOUTES },
   { level: 2, sections: SECTIONS_2, montages: MONTAGES_BJT, reprises: TOUTES, echelle: TOUTES, facultatif: TOUTES },
   { level: 3, sections: SECTIONS_3, montages: MONTAGES_FET, reprises: TOUTES, echelle: TOUTES, facultatif: TOUTES },
+  { level: 4, sections: SECTIONS_4, montages: MONTAGES_AOP, reprises: TOUTES, echelle: [1, 2, 5, 6, 7], facultatif: [5, 6, 9] },
 ];
 type Niveau = (typeof NIVEAUX)[number];
 const CAS = NIVEAUX.flatMap((n) => n.reprises.map((ch) => ({ n, ch })));

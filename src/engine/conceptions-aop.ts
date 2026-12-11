@@ -59,7 +59,7 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
   // ——— 4.1 · L'AOP, composant parfait ———
   {
     id: "a-suiveur", level: 4, chapitre: 1, title: "Le capteur qui ne supporte aucune charge", client: "Station météo", difficulty: "facile",
-    brief: (v) => `La sonde de la station sort ${fV(v.volts / 2)} à travers un pont de deux grandes résistances : elle ne peut fournir presque aucun courant. Il faut pourtant alimenter un module de ${v.load} Ω à cette tension. L'AOP est alimenté en ±12 V (alimentation non dessinée).`,
+    brief: (v) => `La commande du studio sort ${fV(v.volts / 2)} à travers un pont de deux grandes résistances : elle ne peut presque rien fournir. Il faut pourtant alimenter un module de ${v.load} Ω à cette tension. L'AOP est alimenté en ±12 V (alimentation non dessinée).`,
     specs: (v) => [`Pont de deux résistances égales sur la pile de ${v.volts} V : la pile fournit moins de 0,15 mA.`, `Le module de ${v.load} Ω reçoit ${fV(v.volts / 2)} à 2 % près.`, "Le voltmètre mesure la tension du module.", "Règles d'or : en contre-réaction, les entrées sont au même potentiel et ne consomment rien."],
     palette: { aop: 1, resistances: 2, charge: true, voltmetre: true }, need: { aop: 1, charge: 1, voltmetre: 1 }, minR: 2, volt: true,
     hint: "Relie la sortie à l'entrée − : c'est le suiveur, gain 1.",
@@ -77,11 +77,11 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "a-comparateur", level: 4, chapitre: 1, title: "L'alarme à un seuil", client: "Fabricant d'alarmes", difficulty: "facile",
-    brief: (v) => `Un contact de porte amène ${v.volts} V sur l'entrée de l'alarme. Un AOP sans contre-réaction compare cette entrée à une référence (moitié de la pile) et allume une LED rouge. L'AOP est un LM358 alimenté par la pile seule : sa sortie descend jusqu'à 0 V mais monte à 1,5 V du + seulement.`,
-    specs: (v) => ["Contact fermé : LED allumée. Ouvert : éteinte.", `LED entre ${v.min} et ${v.max} mA, sortie de l'AOP à environ ${fV(v.volts - 1.5, 1)}.`, "L'entrée ne flotte jamais : une résistance la ramène à 0 V contact ouvert.", "Référence : un pont de deux résistances sur l'entrée −."],
+    brief: (v) => `Le bouton « micro ouvert » amène ${v.volts} V sur l'entrée du voyant. Un AOP sans contre-réaction compare cette entrée à une référence (moitié de la pile) et allume une LED rouge. L'AOP est un LM358 alimenté par la pile seule : sa sortie descend jusqu'à 0 V mais monte à 1,5 V du + seulement.`,
+    specs: (v) => ["Bouton fermé : LED allumée. Ouvert : éteinte.", `LED entre ${v.min} et ${v.max} mA, sortie de l'AOP à environ ${fV(v.volts - 1.5, 1)}.`, "L'entrée ne flotte jamais : une résistance la ramène à 0 V bouton ouvert.", "Référence : un pont de deux résistances sur l'entrée −."],
     palette: { aop: 1, aopModels: ["lm358"], aopSupply: "single", inter: 1, led: ["rouge"], resistances: 4 }, need: { aop: 1, inter: 1, "led:rouge": 1 }, minR: 4,
     logics: [(s) => ({ "led:rouge": s[0] })], range: true,
-    hint: "Contact sur l'entrée +, référence sur l'entrée −, LED et sa résistance entre la sortie et la masse.",
+    hint: "Bouton sur l'entrée +, référence sur l'entrée −, LED et sa résistance entre la sortie et la masse.",
     variants: [{ volts: 9, min: 8, max: 15 }, { volts: 12, min: 10, max: 16 }, { volts: 5, min: 7, max: 13 }],
     extra: (c) => [notLimited(c)],
     xpPerStar: XP.facile,
@@ -112,8 +112,8 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "a-noninv", level: 4, chapitre: 2, title: "L'ampli de capteur, sans inversion", client: "Banc de mesure", difficulty: "facile",
-    brief: (v) => `Le capteur sort ${fV(v.p!.vin)} crête et ne supporte aucune charge. On veut ${fr(v.p!.g, 1)} fois plus, en phase. AOP TL071 en ±12 V.`,
-    specs: (v) => [`Gain +${fr(v.p!.g, 1)} à 5 % près, en phase : sortie ${fV(v.p!.g * v.p!.vin)} crête.`, "Le capteur attaque directement l'entrée + : courant d'entrée nul.", "Gain = 1 + Rf / R1."],
+    brief: (v) => `Le micro sort ${fV(v.p!.vin)} crête et ne supporte aucune charge. On veut ${fr(v.p!.g, 1)} fois plus, en phase. AOP TL071 en ±12 V.`,
+    specs: (v) => [`Gain +${fr(v.p!.g, 1)} à 5 % près, en phase : sortie ${fV(v.p!.g * v.p!.vin)} crête.`, "Le micro attaque directement l'entrée + : il ne fournit aucun courant.", "Gain = 1 + Rf / R1."],
     palette: { secteur: sine("Capteur"), aop: 1, resistances: 3, oscillo: 1 }, need: { gbf: 1, aop: 1, oscillo: 1 }, minR: 2,
     time: () => ({ tEnd: 0.004, dt: 1e-5 }),
     variants: [{ volts: 0, min: 0, max: 0, p: { vin: 0.5, g: 11 } }, { volts: 0, min: 0, max: 0, p: { vin: 1, g: 5.7 } }, { volts: 0, min: 0, max: 0, p: { vin: 1.5, g: 3.2 } }],
@@ -134,8 +134,8 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
   // ——— 4.3 · Un buffet de montages ———
   {
     id: "a-cna", level: 4, chapitre: 3, title: "Le convertisseur numérique-analogique 2 bits", client: "Atelier de synthétiseurs", difficulty: "moyen",
-    brief: (v) => `Deux interrupteurs sont les deux bits d'un nombre : ils appliquent ${v.volts} V ou rien. Un sommateur inverseur doit sortir quatre niveaux régulièrement espacés : 0, 1, 2 et 3 pas, avec un pas entre ${fV(v.p!.lo, 1)} et ${fV(v.p!.hi, 1)}. AOP TL071 en ±12 V.`,
-    specs: (v) => ["Bits à 0 : sortie à 0 V (moins de 50 mV).", "Bit de poids faible seul : 1 pas. Bit de poids fort seul : 2 pas. Les deux : 3 pas, à 4 % près.", `Pas entre ${fV(v.p!.lo, 1)} et ${fV(v.p!.hi, 1)}.`, "Le voltmètre mesure la sortie. Le bit fort passe par R, le faible par environ 2R."],
+    brief: (v) => `Deux interrupteurs règlent le volume des jingles : chacun applique ${v.volts} V ou rien. Un sommateur inverseur doit sortir quatre niveaux régulièrement espacés : 0, 1, 2 et 3 pas, avec un pas entre ${fV(v.p!.lo, 1)} et ${fV(v.p!.hi, 1)}. AOP TL071 en ±12 V.`,
+    specs: (v) => ["Interrupteurs ouverts : sortie à 0 V (moins de 50 mV).", "Poids faible seul : 1 pas. Poids fort seul : 2 pas. Les deux : 3 pas, à 4 % près.", `Pas entre ${fV(v.p!.lo, 1)} et ${fV(v.p!.hi, 1)}.`, "Le voltmètre mesure la sortie. Le poids fort passe par R, le faible par environ 2R."],
     palette: { aop: 1, inter: 2, resistances: 4, voltmetre: true }, need: { aop: 1, inter: 2, voltmetre: 1 }, minR: 3,
     hint: "Chaque interrupteur amène la pile sur sa résistance, et les deux résistances arrivent sur l'entrée −.",
     variants: [{ volts: 5, min: 0, max: 0, p: { lo: 0.8, hi: 1.2 } }, { volts: 9, min: 0, max: 0, p: { lo: 0.8, hi: 1.2 } }, { volts: 12, min: 0, max: 0, p: { lo: 0.8, hi: 1.2 } }],
@@ -192,8 +192,8 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "a-schmitt", level: 4, chapitre: 9, title: "Le trigger qui ne tremble pas", client: "Fabricant de compte-tours", difficulty: "moyen",
-    brief: (v) => `Le capteur sort un triangle lent de ±3 V qui passe et repasse par 0 V. Un comparateur simple battrait au moindre bruit : il faut deux seuils, à +${fV(v.p!.th, 1)} et −${fV(v.p!.th, 1)}, grâce à une réaction positive. AOP TL071 en ±12 V (sortie ≈ ±10,5 V).`,
-    specs: (v) => [`La sortie bascule quand l'entrée passe ±${fV(v.p!.th, 1)}, à 15 % près.`, "La sortie passe d'un rail à l'autre (plus de 15 V d'écart).", "Seuils = ±Vsat × R1 / (R1 + R2) pour un trigger inverseur."],
+    brief: (v) => `Le signal d'essai est un triangle lent de ±3 V qui passe et repasse par 0 V. Un comparateur simple battrait au moindre bruit : il faut deux seuils, à +${fV(v.p!.th, 1)} et −${fV(v.p!.th, 1)}, grâce à une réaction positive. AOP TL071 en ±12 V (sortie ≈ ±10,5 V).`,
+    specs: (v) => [`La sortie bascule quand l'entrée passe ±${fV(v.p!.th, 1)}, à 15 % près.`, "La sortie passe d'un rail à l'autre (plus de 15 V d'écart).", "Seuils = ± tension de sortie × R1 / (R1 + R2), R1 allant de l'entrée + à la masse."],
     palette: { secteur: () => ({ label: "Capteur, triangle ±3 V, 100 Hz", wave: { shape: "triangle" as const, peak: 3, freq: 100 } }), aop: 1, resistances: 3, oscillo: 1 },
     need: { gbf: 1, aop: 1, oscillo: 1 }, minR: 2,
     time: () => ({ tEnd: 0.02, dt: 2e-5 }),
@@ -223,7 +223,7 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
   // ——— 4.4 · Le comportement réel ———
   {
     id: "a-sature", level: 4, chapitre: 6, title: "Le plus fort possible, sans écrêter", client: "Sonorisation de salle", difficulty: "moyen",
-    brief: (v) => `La table de mixage sort ${fV(v.p!.vin)} crête. L'ampli de ligne doit monter le plus haut possible : au moins 8 V crête, mais l'AOP TL071 en ±12 V ne dépasse pas ±10,5 V. Au-delà, il écrête et le son devient criard.`,
+    brief: (v) => `Le mélangeur sort ${fV(v.p!.vin)} crête. L'ampli casque doit monter le plus haut possible : au moins 8 V crête, mais l'AOP TL071 en ±12 V ne dépasse pas ±10,5 V. Au-delà, il écrête et le son devient criard.`,
     specs: () => ["Sortie entre 8 et 10 V crête.", "Aucun écrêtage : la sortie reste une copie fidèle de l'entrée (moins de 3 % d'écart).", "Inverseur ou non-inverseur, au choix."],
     palette: { secteur: sine("Table de mixage"), aop: 1, resistances: 3, oscillo: 1 }, need: { gbf: 1, aop: 1, oscillo: 1 }, minR: 2,
     time: () => ({ tEnd: 0.004, dt: 1e-5 }),
@@ -242,9 +242,9 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: XP.moyen,
   },
   {
-    id: "a-bande", level: 4, chapitre: 10, title: "Gain 100 à haute fréquence", client: "Laboratoire d'ultrasons", difficulty: "difficile",
-    brief: (v) => `Le capteur à ultrasons sort ${fr(v.p!.vin * 1000, 0)} mV crête à ${fHz(v.p!.f)}. Il faut un gain de 100. Piège : le TL071 a un produit gain-bande de 3 MHz. Un seul étage de gain 100 ne tient que jusqu'à 30 kHz environ… Tu disposes de deux AOP en ±12 V.`,
-    specs: (v) => [`Sortie à 100 × ${fr(v.p!.vin * 1000, 0)} mV = ${fV(v.p!.vin * 100)} crête, à 4 % près, à ${fHz(v.p!.f)}.`, "Bande d'un étage ≈ 3 MHz / gain de l'étage.", "Gain total = produit des gains des étages."],
+    id: "a-bande", level: 4, chapitre: 6, title: "Gain 100 à haute fréquence", client: "Laboratoire d'ultrasons", difficulty: "difficile",
+    brief: (v) => `Un signal d'essai très aigu : ${fr(v.p!.vin * 1000, 0)} mV crête à ${fHz(v.p!.f)}. Il faut un gain de 100. Piège : le gain propre du TL071 baisse avec la fréquence, et un étage ne tient son gain que jusqu'à 3 MHz divisés par ce gain. Un seul étage de gain 100 s'arrête vers 30 kHz… Tu disposes de deux AOP en ±12 V.`,
+    specs: (v) => [`Sortie à 100 × ${fr(v.p!.vin * 1000, 0)} mV = ${fV(v.p!.vin * 100)} crête, à 4 % près, à ${fHz(v.p!.f)}.`, "Bande passante d'un étage ≈ 3 MHz / gain de l'étage.", "Gain total = produit des gains des étages."],
     palette: { secteur: sine("Capteur à ultrasons"), aop: 2, resistances: 6, oscillo: 1 }, need: { gbf: 1, oscillo: 1 }, minR: 2,
     time: (v) => ({ tEnd: 12 / v.p!.f, dt: 1 / (v.p!.f * 100), dcStart: true }),
     variants: [{ volts: 0, min: 0, max: 0, p: { vin: 0.02, f: 20000 } }, { volts: 0, min: 0, max: 0, p: { vin: 0.02, f: 30000 } }, { volts: 0, min: 0, max: 0, p: { vin: 0.03, f: 15000 } }],
@@ -262,7 +262,7 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
   // ——— 4.5 · Montages examinés de près ———
   {
     id: "a-redresseur", level: 4, chapitre: 8, title: "Redresser 0,2 V", client: "Fabricant de voltmètres alternatifs", difficulty: "difficile",
-    brief: (v) => `Le voltmètre alternatif doit garder les alternances positives d'un signal de ${fV(v.p!.vin)} crête. Une diode seule ne conduit pas sous 0,6 V : il faut la placer dans la boucle d'un AOP, qui compense son seuil (« super-diode »). Charge de 10 kΩ, AOP TL071 en ±12 V.`,
+    brief: (v) => `Le VU-mètre doit garder les alternances positives d'un signal de ${fV(v.p!.vin)} crête. Une diode seule ne conduit pas sous 0,6 V : il faut la placer dans la boucle d'un AOP, qui compense son seuil. Charge de 10 kΩ, AOP TL071 en ±12 V.`,
     specs: (v) => [`Alternances positives intactes : crête d'au moins ${fV(0.9 * v.p!.vin)} sur le module.`, `Alternances négatives supprimées : jamais en dessous de −${fr(0.05 * v.p!.vin * 1000, 0)} mV.`, "L'oscilloscope mesure la tension du module."],
     palette: { secteur: sine("Signal"), aop: 1, diode: 2, resistances: 2, charge: true, oscillo: 1 }, need: { gbf: 1, aop: 1, diode: 1, charge: 1, oscillo: 1 },
     time: () => ({ tEnd: 0.004, dt: 4e-6 }),
@@ -297,8 +297,8 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "a-difference", level: 4, chapitre: 4, title: "Le pont de jauge", client: "Fabricant de balances", difficulty: "moyen",
-    brief: (v) => `Une jauge de contrainte (le module de ${fr(v.load!, 0)} Ω) est montée dans un pont avec trois résistances de 1 kΩ. Le déséquilibre du pont, quelques centaines de mV, doit être amplifié 10 fois par un amplificateur de différence. AOP TL071 en ±12 V.`,
-    specs: (v) => [`Pont : 1 kΩ + 1 kΩ d'un côté, 1 kΩ + jauge de l'autre, sur la pile de ${v.volts} V.`, `Sortie = 10 × déséquilibre ≈ ${fV(v.target!)} (à 5 % près), lue au voltmètre.`, "Amplificateur de différence : R et 10R de chaque côté, les quatre résistances appariées.", "Les résistances de l'ampli valent au moins 100 fois celles du pont (100 kΩ et 1 MΩ, par exemple) : sinon elles le chargent et faussent la mesure."],
+    brief: (v) => `Pour essayer le récepteur de ligne, un pont remplace le micro : trois résistances de 1 kΩ et le module de ${fr(v.load!, 0)} Ω. Ses deux milieux portent presque la même tension : seul leur écart, quelques centaines de mV, doit être amplifié 10 fois par un amplificateur de différence. AOP TL071 en ±12 V.`,
+    specs: (v) => [`Pont : 1 kΩ + 1 kΩ d'un côté, 1 kΩ + module de l'autre, sur la pile de ${v.volts} V.`, `Sortie = 10 × écart ≈ ${fV(v.target!)} (à 5 % près), lue au voltmètre.`, "Amplificateur de différence : R et 10R de chaque côté, les quatre résistances appariées.", "Les résistances de l'ampli valent au moins 100 fois celles du pont (100 kΩ et 1 MΩ, par exemple) : sinon elles le chargent et faussent la mesure."],
     palette: { aop: 1, resistances: 8, charge: true, voltmetre: true }, need: { aop: 1, charge: 1, voltmetre: 1 }, minR: 7, volt: true,
     variants: [
       { volts: 5, min: 0, max: 0, load: 1500, target: 10 * 5 * (1500 / 2500 - 0.5) },
@@ -311,7 +311,7 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
   // ——— 4.6 · Alimentation unique ———
   {
     id: "a-unique", level: 4, chapitre: 5, title: "Amplifier sans tension négative", client: "Fabricant d'enceintes sur batterie", difficulty: "moyen",
-    brief: (v) => `L'enceinte n'a qu'une batterie de ${v.volts} V : pas de −12 V. Le signal de ${fV(v.p!.vin)} crête oscille autour de 0 V et doit sortir 10 fois plus grand, sans écrêtage, sur un module de 10 kΩ. Il faut polariser l'AOP à mi-tension et passer par des condensateurs de liaison.`,
+    brief: (v) => `Le studio part en reportage avec une seule batterie de ${v.volts} V : pas de −12 V. Le signal de ${fV(v.p!.vin)} crête oscille autour de 0 V et doit sortir 10 fois plus grand, sans écrêtage, sur un module de 10 kΩ. Il faut polariser l'AOP à mi-tension et passer par des condensateurs de liaison.`,
     specs: (v) => [`Sortie de ${fV(10 * v.p!.vin)} crête sur le module, à 8 % près, sans écrêtage.`, "L'entrée + est polarisée à la moitié de la pile par un pont.", "Un condensateur de liaison en entrée et un en sortie : le module ne voit pas de continu.", "AOP LM358 ou rail à rail, alimenté par la pile."],
     palette: { secteur: sine("Lecteur audio"), piles: 1, aop: 1, aopModels: ["lm358", "rrio"], aopSupply: "single", condensateur: 2, resistances: 4, charge: true, oscillo: 1 },
     need: { pile: 1, gbf: 1, aop: 1, condensateur: 2, charge: 1, oscillo: 1 }, minR: 3,
@@ -352,8 +352,8 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
   // ——— 4.7 · Autres amplificateurs et types d'AOP ———
   {
     id: "a-slew", level: 4, chapitre: 6, title: "Le signal rapide et ample", client: "Fabricant de sonars", difficulty: "difficile",
-    brief: (v) => `L'émetteur du sonar doit recevoir une sinusoïde de 10 V crête à ${fHz(v.p!.f)}, à partir de ${fV(v.p!.vin)} crête. Montée nécessaire : 2π × f × 10 V ≈ ${fr((2 * Math.PI * v.p!.f * 10) / 1e6, 1)} V/µs. Trois AOP au choix (en ±15 V) : vérifie leur vitesse de balayage avant de câbler.`,
-    specs: (v) => ["Sortie de 10 V crête, à 10 % près.", "Sinusoïde propre : pas de triangle (facteur de crête √2).", `Gain ≈ ${fr(10 / v.p!.vin, 1)}, non-inverseur.`, "LM358 : 0,3 V/µs. µA741 : 0,5 V/µs. TL071 : 13 V/µs."],
+    brief: (v) => `Pour l'essai de vitesse, l'ampli casque doit sortir une sinusoïde de 10 V crête à ${fHz(v.p!.f)}, à partir de ${fV(v.p!.vin)} crête. Pente nécessaire : 6,28 × f × 10 V ≈ ${fr((2 * Math.PI * v.p!.f * 10) / 1e6, 1)} V/µs. Trois AOP au choix (en ±15 V) : vérifie leur vitesse de balayage avant de câbler.`,
+    specs: (v) => ["Sortie de 10 V crête, à 10 % près.", "Sinusoïde propre : pas de triangle.", `Gain ≈ ${fr(10 / v.p!.vin, 1)}, non-inverseur.`, "LM358 : 0,3 V/µs. µA741 : 0,5 V/µs. TL071 : 13 V/µs."],
     palette: { secteur: sine("Pilote"), aop: 1, aopModels: ["lm358", "ua741", "tl071"], aopSupply: [-15, 15], resistances: 3, oscillo: 1 }, need: { gbf: 1, aop: 1, oscillo: 1 }, minR: 2,
     time: (v) => ({ tEnd: 10 / v.p!.f, dt: 1 / (v.p!.f * 100) }),
     variants: [{ volts: 0, min: 0, max: 0, p: { vin: 2, f: 50000 } }, { volts: 0, min: 0, max: 0, p: { vin: 1, f: 40000 } }, { volts: 0, min: 0, max: 0, p: { vin: 2, f: 30000 } }],
@@ -409,7 +409,7 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
   {
     id: "a-oscillateur", level: 4, chapitre: 9, title: "L'oscillateur à relaxation", client: "Fabricant de métronomes", difficulty: "difficile",
     brief: (v) => `Un signal carré à ${fHz(v.p!.f)} sans aucun générateur : un trigger de Schmitt dont la sortie charge et décharge un condensateur à travers une résistance. Une seule pile de ${v.volts} V : trois résistances égales sur l'entrée + (vers le +, vers la masse, vers la sortie) donnent les seuils à 1/3 et 2/3 de la pile.`,
-    specs: (v) => [`Fréquence de ${fHz(v.p!.f)} à 10 % près, mesurée à l'oscilloscope sur la sortie.`, "La sortie bascule entre les rails (plus de la moitié de la pile d'écart).", "Rapport cyclique entre 40 et 60 %.", "Avec des seuils à 1/3 et 2/3 : f ≈ 1 / (2 × ln 2 × RC) = 0,72 / RC."],
+    specs: (v) => [`Fréquence de ${fHz(v.p!.f)} à 10 % près, mesurée à l'oscilloscope sur la sortie.`, "La sortie bascule entre les rails (plus de la moitié de la pile d'écart).", "Rapport cyclique entre 40 et 60 %.", "Avec des seuils à 1/3 et 2/3 : période ≈ 1,39 × R × C, donc f ≈ 0,72 / (R × C)."],
     palette: { piles: 1, aop: 1, aopModels: ["lm358", "rrio"], aopSupply: "single", condensateur: 1, resistances: 4, oscillo: 1 }, need: { pile: 1, aop: 1, condensateur: 1, oscillo: 1 }, minR: 4,
     time: (v) => ({ tEnd: 14 / v.p!.f, dt: 1 / (v.p!.f * 200) }),
     variants: [{ volts: 9, min: 0, max: 0, p: { f: 1000 } }, { volts: 9, min: 0, max: 0, p: { f: 500 } }, { volts: 12, min: 0, max: 0, p: { f: 1500 } }],
@@ -432,7 +432,7 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
   // ——— 4.9 · Compensation en fréquence ———
   {
     id: "a-filtre", level: 4, chapitre: 7, title: "Couper les aigus dans la boucle", client: "Fabricant d'instruments de mesure", difficulty: "moyen",
-    brief: (v) => `Un ampli inverseur de gain ${fr(v.p!.g, 1)} doit aussi couper le bruit haute fréquence : un condensateur en parallèle sur Rf fait chuter le gain au-delà de fc = 1 / (2π Rf C). Fréquence de coupure visée : ${fHz(v.p!.fc)}. AOP TL071 en ±12 V.`,
+    brief: (v) => `Un ampli inverseur de gain ${fr(v.p!.g, 1)} doit aussi couper le souffle au-dessus de la voix : un condensateur en parallèle sur Rf fait chuter le gain au-delà de fc = 1 / (6,28 × Rf × C). Fréquence de coupure visée : ${fHz(v.p!.fc)}. AOP TL071 en ±12 V.`,
     specs: (v) => [`À ${fHz(v.p!.fc / 10)} : gain ${fr(v.p!.g, 1)} à 8 % près.`, `À ${fHz(v.p!.fc)} : gain divisé par √2 (${fr(v.p!.g / Math.SQRT2, 2)}), à 10 % près.`, `À ${fHz(v.p!.fc * 10)} : gain inférieur à ${fr(v.p!.g / 7, 2)}.`],
     palette: { secteur: sine("Capteur"), aop: 1, resistances: 3, condensateur: 1, oscillo: 1 }, need: { gbf: 1, aop: 1, condensateur: 1, oscillo: 1 }, minR: 2,
     time: (v) => ({ tEnd: 8 / v.p!.fc, dt: 1 / (v.p!.fc * 100) }),
@@ -448,7 +448,7 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
       if (lo === null || mid === null || hi === null) return noScope("sur la sortie de l'AOP");
       return [
         chk(Math.abs(lo - g) <= 0.08 * g, `Gain à ${fHz(fc / 10)} : ${fr(lo, 2)}.`, `Gain à ${fHz(fc / 10)} : ${fr(lo, 2)} au lieu de ${fr(g, 1)} : Rf / R1 fixe le gain.`),
-        chk(Math.abs(mid - g / Math.SQRT2) <= 0.1 * (g / Math.SQRT2), `Gain à ${fHz(fc)} : ${fr(mid, 2)}, la coupure est au bon endroit.`, `Gain à ${fHz(fc)} : ${fr(mid, 2)} au lieu de ${fr(g / Math.SQRT2, 2)} : choisis C = 1 / (2π × Rf × ${fHz(fc)}).`),
+        chk(Math.abs(mid - g / Math.SQRT2) <= 0.1 * (g / Math.SQRT2), `Gain à ${fHz(fc)} : ${fr(mid, 2)}, la coupure est au bon endroit.`, `Gain à ${fHz(fc)} : ${fr(mid, 2)} au lieu de ${fr(g / Math.SQRT2, 2)} : choisis C = 1 / (6,28 × Rf × ${fHz(fc)}).`),
         chk(hi < g / 7, `Gain à ${fHz(fc * 10)} : ${fr(hi, 2)}, le bruit est atténué.`, `Gain à ${fHz(fc * 10)} : ${fr(hi, 2)} : le condensateur doit être en parallèle sur Rf.`),
       ];
     },

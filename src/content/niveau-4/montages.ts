@@ -7,6 +7,7 @@ import type { HoleId, Part, Q8 } from "@/engine/breadboard";
 import { midHole, opPins } from "@/engine/breadboard";
 import { nets, type Measure, type Montage, type MontageCtx } from "../niveau-1/montages";
 import { MONTAGES_STUDIO } from "./fil-rouge";
+import { SUJETS_MONTAGES } from "../sujets";
 
 const alive = (c: MontageCtx, k: Part["kind"]) => c.board.parts.filter((p) => p.kind === k && !p.dead);
 const ops = (c: MontageCtx, t?: Q8) => alive(c, "opamp").filter((p) => !t || p.op === t);
@@ -332,7 +333,7 @@ export const MONTAGES_AOP: Montage[] = [
     scope: true,
     brief: "Le câble jaune amène le micro, déjà centré sur 4,5 V : la voix (1 kHz) et un souffle aigu (8 kHz) de même amplitude, environ 2 V crête à crête au total. Fais un passe-bas actif : une résistance de l'ENTRÉE vers l'entrée + d'un LM358, un condensateur de l'entrée + au rail −, et l'AOP en suiveur. À l'oscilloscope, sur la sortie : 0,6 à 1,3 V crête à crête, centré sur 4,5 V.",
     tips: [
-      "fc = 1 / (2π R C) : 10 kΩ et 10 nF coupent vers 1,6 kHz. La voix passe presque entière, le souffle est divisé par cinq.",
+      "fc = 1 / (6,28 × R × C) : 10 kΩ et 10 nF coupent vers 1,6 kHz. La voix passe presque entière, le souffle est divisé par cinq.",
       "Avec 100 nF, la coupure tombe à 160 Hz : la voix est étouffée elle aussi.",
       "Le suiveur isole le filtre : le casque ou l'étage suivant ne déplacent pas la coupure.",
     ],
@@ -380,4 +381,4 @@ export const MONTAGES_AOP: Montage[] = [
   },
 ];
 
-for (const m of MONTAGES_AOP) { const f = MONTAGES_STUDIO[m.id]; if (f) Object.assign(m, f); }
+for (const m of MONTAGES_AOP) { const f = MONTAGES_STUDIO[m.id]; if (f) Object.assign(m, f); Object.assign(m, SUJETS_MONTAGES[m.id]); }
