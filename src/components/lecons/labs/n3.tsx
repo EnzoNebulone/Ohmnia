@@ -39,7 +39,7 @@ export function LabFetLoi({ but, onGoal }: LabProps) {
   const vds = V - id * RL;
   const ov = vgs - VTH;
   const region = ov <= 0 ? "bloqué" : vds >= ov ? "saturation" : "ohmique";
-  useGoal(but === "ouvert" ? vds < 0.3 : false, onGoal);
+  useGoal(but === "ouvert" ? vds < 0.3 : but === "seuil" ? id > 0.0005 && id < 0.02 : but === "sature" ? region === "saturation" && id >= 0.02 : false, onGoal);
   return (
     <LabBox view={
       <div>
@@ -71,7 +71,7 @@ export function LabJfetSuiveur({ but, onGoal }: LabProps) {
   const rCharge = mode === "source" ? 1 / (0.01 * IDSS) : rs;
   const gain = (gm * rCharge) / (1 + gm * rCharge);
   const ecart = mode === "source" ? 0 : id * rs;
-  useGoal(but === "fidele" ? gain >= 0.98 && ecart < 0.1 : false, onGoal);
+  useGoal(but === "fidele" ? gain >= 0.98 && ecart < 0.1 : but === "grand" ? mode === "r" && gain >= 0.9 : false, onGoal);
   return (
     <LabBox view={
       <div>
@@ -90,7 +90,7 @@ export function LabJfetSuiveur({ but, onGoal }: LabProps) {
     }>
       <Toggle items={[["r", "Résistance de source"], ["source", "Source de courant (J2)"]]} value={mode} onPick={setMode} />
       {mode === "r" && <Pick label="Résistance de source" values={[220, 470, 1000, 2200, 4700, 10000]} value={rs} onChange={setRs} fmt={(x) => eng(x, "Ω")} />}
-      <Readouts items={[["Courant", eng(id, "A")], ["gm", eng(gm, "S")], ["Gain", fr(gain, 3), gain >= 0.98 ? "ok" : undefined], ["Impédance de sortie ≈ 1 / gm", eng(1 / gm, "Ω")]]} />
+      <Readouts items={[["Courant", eng(id, "A")], ["Pente gm", `${fr(gm * 1000, 1)} mA/V`], ["Gain", fr(gain, 3), gain >= 0.98 ? "ok" : undefined], ["Résistance de sortie ≈ 1 / gm", eng(1 / gm, "Ω")]]} />
     </LabBox>
   );
 }
@@ -157,7 +157,7 @@ export function LabFetSc({ but, onGoal }: LabProps) {
     }>
       <Pick label="Résistance de drain RD" values={[2200, 3300, 4700, 6800, 10000]} value={rd} onChange={setRd} fmt={(x) => eng(x, "Ω")} />
       <Pick label="Part de RS non découplée" values={[0, 100, 220, 330, 470, 680, 820, 1000]} value={rs} onChange={setRs} fmt={(x) => (x ? eng(x, "Ω") : "aucune")} />
-      <Readouts items={[["gm fort / faible", `${eng(GM_A, "S")} / ${eng(GM_B, "S")}`], ["Gain fort", fr(gA, 1)], ["Gain faible", fr(gB, 1), gB >= 5 ? "ok" : "bad"], ["Écart", `${fr((ratio - 1) * 100, 0)} %`, ratio <= 1.12 ? "ok" : "bad"]]} />
+      <Readouts items={[["Pente gm fort / faible", `${fr(GM_A * 1000, 2)} / ${fr(GM_B * 1000, 1)} mA/V`], ["Gain fort", fr(gA, 1)], ["Gain faible", fr(gB, 1), gB >= 5 ? "ok" : "bad"], ["Écart", `${fr((ratio - 1) * 100, 0)} %`, ratio <= 1.12 ? "ok" : "bad"]]} />
     </LabBox>
   );
 }
@@ -177,10 +177,10 @@ export function LabFetVcr({ but, onGoal }: LabProps) {
   };
   return (
     <LabBox view={
-      <Graph w={540} h={240} x={[0, 2]} y={[-1.1, 1.1]} curves={[{ f: (t) => Math.sin(2 * Math.PI * t), c: MUT, dash: true }, { f: out, c: ACC }]} xl="temps" yl="station (pointillé) et après la CAG" />
+      <Graph w={540} h={240} x={[0, 2]} y={[-1.1, 1.1]} curves={[{ f: (t) => Math.sin(2 * Math.PI * t), c: MUT, dash: true }, { f: out, c: ACC }]} xl="temps" yl="station (pointillé) et après l'atténuateur" />
     }>
       <Slider label="Tension de grille VGS" value={vgs} onChange={setVgs} min={-1.5} max={0} step={0.01} fmt={(x) => `${fr(x)} V`} />
-      <Toggle items={[["non", "Sans linéarisation"], ["oui", "Moitié de VDS sur la grille"]]} value={lin} onPick={setLin} />
+      <Toggle items={[["non", "Sans renvoi"], ["oui", "Moitié de la tension du drain sur la grille"]]} value={lin} onPick={setLin} />
       <Readouts items={[["RDS", eng(rds, "Ω")], ["Part du signal", `${fr(frac * 100, 1)} %`, frac >= 0.09 && frac <= 0.11 ? "ok" : undefined], ["Distorsion", `${fr(d, 1)} %`, d < 3 ? "ok" : "bad"]]} />
     </LabBox>
   );
@@ -212,15 +212,15 @@ export function LabFetMli({ but, onGoal }: LabProps) {
     }>
       <Slider label="Rapport cyclique" value={duty} onChange={setDuty} min={0} max={100} step={1} fmt={(x) => `${x} %`} />
       <Pick label="Fréquence" values={[20, 50, 100, 200, 500, 1000, 5000]} value={f} onChange={setF} fmt={(x) => eng(x, "Hz")} />
-      <Readouts items={[["Courant moyen", eng((0.15 * duty) / 100, "A"), "acc"], ["Autonomie (radio 80 mA)", `${fr(2000 / (80 + (150 * duty) / 100), 1)} h`]]} />
+      <Readouts items={[["Courant moyen", eng((0.15 * duty) / 100, "A"), "acc"], ["Autonomie (radio 93 mA)", `${fr(2000 / (93 + (150 * duty) / 100), 1)} h`]]} />
     </LabBox>
   );
 }
 
-/** Inverseur CMOS sous 3,3 V : quel MOSFET conduit, et le courant qui traverse la paire. */
+/** Inverseur CMOS sous 5 V : quel MOSFET conduit, et le courant qui traverse la paire. */
 export function LabCmos({ but, onGoal }: LabProps) {
   const [vin, setVin] = useState(0);
-  const VDD = 3.3, VT = 0.8, K = 0.002;
+  const VDD = 5, VT = 1, K = 0.0006;
   const iN = vin > VT ? K * (vin - VT) ** 2 : 0;
   const iP = VDD - vin > VT ? K * (VDD - vin - VT) ** 2 : 0;
   const itr = Math.min(iN, iP);
@@ -230,7 +230,7 @@ export function LabCmos({ but, onGoal }: LabProps) {
     <LabBox view={
       <div>
         <svg viewBox="0 0 540 150" className="lv">
-          <W p={[[260, 8], [260, 20]]} /><T at={[260, 6]} c={INK} size={11}>3,3 V</T>
+          <W p={[[260, 8], [260, 20]]} /><T at={[286, 16]} c={INK} size={11}>+5 V</T>
           <F at={[248, 45]} type="pmos" flip c={iP > 1e-6 ? OK : MUT} />
           <F at={[248, 115]} c={iN > 1e-6 ? OK : MUT} />
           <Dot at={[260, 80]} /><W p={[[260, 75], [260, 85]]} />
@@ -239,11 +239,11 @@ export function LabCmos({ but, onGoal }: LabProps) {
           <T at={[470, 40]} c={iP > 1e-6 ? OK : MUT} size={12}>{iP > 1e-6 ? "P conduit" : "P bloqué"}</T>
           <T at={[470, 130]} c={iN > 1e-6 ? OK : MUT} size={12}>{iN > 1e-6 ? "N conduit" : "N bloqué"}</T>
         </svg>
-        <Graph w={540} h={150} x={[0, VDD]} y={[0, 0.0015]} curves={[{ f: (v) => Math.min(v > VT ? K * (v - VT) ** 2 : 0, VDD - v > VT ? K * (VDD - v - VT) ** 2 : 0), c: RED }]} points={[{ at: [vin, itr], c: ACC }]} xl="entrée (V)" yl="courant traversant" />
+        <Graph w={540} h={150} x={[0, VDD]} y={[0, 0.0015]} curves={[{ f: (v) => Math.min(v > VT ? K * (v - VT) ** 2 : 0, VDD - v > VT ? K * (VDD - v - VT) ** 2 : 0), c: RED }]} points={[{ at: [vin, itr], c: ACC }]} xl="entrée (V)" yl="courant qui traverse la paire" />
       </div>
     }>
       <Slider label="Tension d'entrée" value={vin} onChange={setVin} min={0} max={VDD} step={0.01} fmt={(x) => `${fr(x)} V`} />
-      <Readouts items={[["Sortie", `${fr(vout)} V`, "acc"], ["Courant traversant", eng(itr, "A"), itr > 1e-4 ? "bad" : "ok"]]} />
+      <Readouts items={[["Sortie", `${fr(vout)} V`, "acc"], ["Courant dans la paire", eng(itr, "A"), itr > 1e-4 ? "bad" : "ok"]]} />
     </LabBox>
   );
 }
@@ -304,13 +304,13 @@ export function LabChargeur({ but, onGoal }: LabProps) {
           <T at={[110, 70]} c={i >= 0.19 && i <= 0.21 ? OK : ACC} bold size={18}>{eng(i, "A")}</T>
           <T at={[330, 40]} c={INK} size={13}>{`P = ${fr(p(vbat))} W`}</T>
           <T at={[330, 70]} c={tj(vbat) < 80 ? OK : RED} bold size={18}>{`puce ${fr(tj(vbat), 0)} °C`}</T>
-          <T at={[270, 105]} c={MUT} size={12}>{rad === "nu" ? "TO-220 nu : 62 °C/W" : "avec radiateur : 20 °C/W"}</T>
+          <T at={[270, 105]} c={MUT} size={12}>{rad === "nu" ? "TO-220 seul : 62 °C/W" : "avec radiateur : 20 °C/W"}</T>
         </svg>
         <Graph w={540} h={150} x={[11, 14.5]} y={[20, 140]} curves={[{ f: tj, c: ACC }]} points={[{ at: [vbat, tj(vbat)], c: tj(vbat) < 80 ? OK : RED }]} marks={[{ y: 80, c: RED, label: "80 °C" }]} xl="batterie (V)" yl="température de puce" />
       </div>
     }>
       <Pick label="Résistance de mesure RS" values={[2.2, 2.7, 3.3, 3.9, 4.7]} value={rs} onChange={setRs} fmt={(x) => `${fr(x, 1)} Ω`} />
-      <Toggle items={[["nu", "Boîtier nu"], ["rad", "Radiateur"]]} value={rad} onPick={setRad} />
+      <Toggle items={[["nu", "Boîtier seul"], ["rad", "Radiateur"]]} value={rad} onPick={setRad} />
       <Slider label="Tension de la batterie" value={vbat} onChange={setVbat} min={11} max={14.5} step={0.1} fmt={(x) => `${fr(x, 1)} V`} />
       <Readouts items={[["Courant de charge", eng(i, "A"), i >= 0.19 && i <= 0.21 ? "ok" : "bad"], ["Pire cas (batterie vide)", `${fr(pire, 0)} °C`, pire < 80 ? "ok" : "bad"]]} />
     </LabBox>

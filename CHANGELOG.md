@@ -1,5 +1,252 @@
 # Journal des versions
 
+## 4.91.0 (2026-12-11)
+
+- **Niveau 4, section 10 réécrite pour un débutant complet** : les 4 leçons de stabilité et de dépannage deviennent 8, une idée neuve chacune. Un son écrêté d'un seul côté, le courant des entrées, un sifflement que personne n'a demandé, la marge de phase, le câble qui retarde, calmer le montage, des alimentations propres et le contrôle du studio complet.
+- **Le niveau 4 est entièrement réécrit** : 83 leçons au lieu de 40, toutes avec rappel, problème du studio, exemple résolu avant le premier calcul et bilan.
+- **Les règles d'or, à peu de chose près** : le décalage nuance la règle 1, le courant d'entrée nuance la règle 2.
+- **Tout le cours est réutilisé** : la boucle qui siffle du niveau 2, la phase et le passe-bas du niveau 1, le produit gain-bande de la section 6, le découplage, le signal de test et le VU-mètre des sections 8 et 9.
+- **Moins de mathématiques** : plus de « pôle » ni de 2π ; la marge de phase se calcule par une soustraction.
+- **Lexique** : 3 mots de plus (courant d'entrée, marge de phase, résistance d'isolement).
+
+## 4.90.0 (2026-12-11)
+
+- **Niveau 4, section 9 réécrite pour un débutant complet** : les 4 leçons de l'oscillateur de test deviennent 8, une idée neuve chacune. Un signal pour régler le studio, le trigger de Schmitt, l'oscillateur à relaxation, l'intégrateur, triangle et carré, du triangle au signal de test, des fronts nets et une fréquence juste, et le projet.
+- **Un ordre plus naturel** : d'abord ce qu'est un oscillateur (une bascule et un temps de remplissage), puis la bascule, puis le premier oscillateur ; l'intégrateur n'arrive que lorsqu'on a besoin de rampes droites.
+- **Tout le cours est réutilisé** : le comparateur à hystérésis de la section 1, la rampe à courant constant et les condensateurs en série du niveau 1, le filtre de Sallen et Key de la section 7, la vitesse de balayage de la section 6, le VU-mètre de la section 8 (1 V = trois LED).
+- **Moins de mathématiques** : plus de logarithme, d'exponentielle ni d'intégrale ; la fréquence du générateur se calcule avec une pente et une distance.
+- **Lexique** : 4 mots de plus (oscillateur, trigger de Schmitt, oscillateur à relaxation, intégrateur).
+
+## 4.89.0 (2026-12-11)
+
+- **Niveau 4, section 8 réécrite pour un débutant complet** : les 4 leçons du VU-mètre et du limiteur deviennent 8, une idée neuve chacune. Voir le niveau, redresser sans seuil, garder la crête, la tension de niveau, une échelle de LED, des seuils en décibels, le limiteur et le projet.
+- **Le fil rouge se referme** : la tension de « niveau » que le voyant et la fenêtre de la section 1 comparaient est enfin construite (2,7 fois la crête du son, retour en 1 s).
+- **Tout le cours est réutilisé** : la diode, le détecteur et la zener du niveau 1, l'amplificateur de différence de la section 3, le « sous-sol manquant » et la référence de 5,1 V de la section 5, la diode dans la boucle comme le push-pull de la section 6.
+- **Un montage qui marche sur la batterie** : le redresseur est un amplificateur de différence dont la sortie s'arrête à 0 V, sans diode ni seuil.
+- **Moins de mathématiques** : plus de π ni d'exponentielle ; la chaîne des seuils se calcule à 1 mA (1 kΩ = 1 V).
+- **Schémas** : détecteur de crête et VU-mètre redessinés, limiteur créé.
+- **Lexique** : 4 mots de plus (VU-mètre, redresseur de précision, détecteur de crête, limiteur).
+
+## 4.88.0 (2026-12-11)
+
+- **Niveau 4, section 7 réécrite pour un débutant complet** : les 4 leçons du correcteur de tonalité deviennent 8, une idée neuve chacune. Un filtre que rien ne dérange, un condensateur dans la boucle, deux filtres à la suite, le filtre de Sallen et Key, régler les graves, graves et aigus ensemble, le filtre de voix et le projet du correcteur.
+- **Le problème d'abord** : une voix qui gronde, un souffle dans les aigus, un coude trop mou, un auditeur au téléphone noyé dans le ronflement.
+- **Tout le cours est réutilisé** : les filtres RC, la décade et le facteur de qualité du niveau 1, le suiveur et l'inverseur de la section 2, la masse du signal de la section 5.
+- **Moins de mathématiques** : plus de 2π ni de puissances de 10 ; +12 dB se compte en deux fois +6 dB ; le réglage des graves se calcule comme un simple inverseur (3,3 kΩ et 10 kΩ, de ÷ 4 à × 4).
+- **Schémas** : Sallen et Key avec C1 et C2, correcteur aux valeurs du cours.
+- **Lexique** : 5 mots de plus (filtre actif, ordre d'un filtre, filtre de Sallen et Key, Butterworth, passe-bande).
+
+## 4.87.0 (2026-12-11)
+
+- **Niveau 4, section 6 réécrite pour un débutant complet** : les 4 leçons de l'ampli casque deviennent 8, une idée neuve chacune. S'écouter au casque, la limite de courant d'un AOP, des transistors pour le courant, le push-pull dans la boucle, la vitesse de balayage, le gain propre qui baisse avec la fréquence, répartir le gain sur deux étages et le projet de l'ampli casque.
+- **Le problème d'abord** : un son qui s'écrase dès qu'on monte le volume, un son haché à faible volume, des aigus qui grincent, un préampli qui perd ses aigus.
+- **Tout le cours est réutilisé** : le push-pull et la zone morte du niveau 2, la valeur efficace et la puissance du niveau 1, le ballast dans la boucle et le repos à 6 V de la section 5, la liaison de la section 2.
+- **L'ampli casque vit sur la batterie** : repos à 6 V, liaison de 470 µF vers le casque, 3,85 V de crête au plus. Le schéma et le labo suivent (LM358 à 0,3 V/µs, nouveau but à 20 kHz).
+- **Moins de mathématiques** : la pente d'une sinusoïde s'écrit 6,28 × f × crête ; le produit gain-bande se résume à « bande passante = fT / G ».
+- **Lexique** : 3 mots de plus (vitesse de balayage, bande passante, produit gain-bande).
+
+## 4.86.0 (2026-12-11)
+
+- **Niveau 4, section 5 réécrite pour un débutant complet** : les 4 leçons de l'alimentation deviennent 8, une idée neuve chacune. Le studio part en reportage, vivre autour de 6 V, ne pas amplifier les 6 V, une masse du signal pour tout le studio, un suiveur pour la tenir, des AOP à l'aise sur une seule tension, un 9 V propre pour le préampli et le projet du studio sur batterie.
+- **Le problème d'abord** : une voix dont il manque la moitié, un préampli qui file en butée, une ligne de 6 V qui danse avec la musique, un voyant qui ne s'éteint plus.
+- **Tout le cours est réutilisé** : le point de repos et le ballast du niveau 2, le pont chargé et les condensateurs de liaison du niveau 1, la batterie du niveau 3, le suiveur, le non inverseur et le condensateur sous R1 de la section 2, le choix de l'AOP de la section 4.
+- **Un vocabulaire sans confusion** : la ligne de 6 V s'appelle « masse du signal » ; « masse virtuelle » reste le point à 0 V de l'inverseur.
+- **Lexique** : 3 mots de plus (masse du signal, plage d'entrée, référence de tension).
+
+## 4.85.0 (2026-12-11)
+
+- **Niveau 4, section 4 réécrite pour un débutant complet** : les 4 leçons de la ligne symétrique deviennent 8, une idée neuve chacune. Le micro au bout du câble, la ligne symétrique, le taux de réjection, quand la source déséquilibre tout, l'amplificateur d'instrumentation, le gain d'abord et la soustraction ensuite, choisir l'AOP du studio et le projet de la ligne du micro.
+- **Le problème d'abord** : un ronflement cinq fois plus fort que la voix, des résistances à 0,1 % qui ne suffisent pas, puis des résistances ordinaires qui suffisent.
+- **Tout le cours est réutilisé** : le parasite sur deux fils, le mode commun et le TRMC du niveau 2, l'amplificateur de différence et « la moitié de l'écart » de la section 3, le suiveur et le non inverseur de la section 2.
+- **Moins de mathématiques** : les décibels se comptent sans logarithme (× 10 = 20 dB, × 2 = 6 dB) ; le gain de l'amplificateur d'instrumentation se déduit des deux règles d'or.
+- **Schéma** : l'amplificateur d'instrumentation a maintenant le sien.
+- **Lexique** : 4 mots de plus (ligne symétrique, gain de mode commun, amplificateur d'instrumentation, rail à rail).
+
+## 4.84.0 (2026-12-11)
+
+- **Niveau 4, section 3 réécrite pour un débutant complet** : les 4 leçons du mélangeur deviennent 8, une idée neuve chacune. Deux sorties sur le même fil, additionner des courants, doser chaque voie, remettre le signal à l'endroit, soustraire, quatre résistances vraiment égales, le volume des jingles en deux interrupteurs et le projet du mélangeur.
+- **Le problème d'abord** : deux sorties reliées qui se battent, un mélange par résistances qui perd la moitié du niveau, un invité qui entend encore sa voix.
+- **Un fil rouge cohérent** : la voix arrive du préampli à 1 V et la musique du lecteur à 0,25 V ; le labo et le schéma du mélangeur suivent (22 kΩ et 10 kΩ).
+- **Moins de mathématiques** : plus de logarithme pour les décibels (une tension divisée par 2 perd 6 dB, comme au niveau 1) ; l'appariement se résume à « il passe la moitié de l'écart ».
+- **Lexique** : 4 mots de plus (sommateur inverseur, amplificateur de différence, sommateur pondéré, convertisseur numérique-analogique).
+
+## 4.83.0 (2026-12-11)
+
+- **Niveau 4, section 2 réécrite pour un débutant complet** : les 4 leçons du préampli micro deviennent 9, une idée neuve chacune. Un micro trop discret, l'amplificateur non inverseur, quand la voix est trop forte, l'inverseur et la masse virtuelle, ce que chaque montage prend au micro, le suiveur, ne pas amplifier le continu, la liaison d'entrée et le projet du préampli.
+- **Le problème d'abord** : un micro de 600 Ω qui perd la moitié de son signal, 0,14 V en sortie sans rien dire, une sortie qui dérive jusqu'au rail.
+- **Tout le cours est réutilisé** : la résistance interne et le pont chargé du niveau 1, « deux résistances fixent le gain » et la tension de décalage du niveau 2, le chemin continu de la grille du niveau 3, les deux règles d'or de la section 1.
+- **Moins de mathématiques** : les fréquences de coupure s'écrivent 1 / (6,28 × R × C), comme au niveau 1.
+- **Lexique** : 3 mots de plus (amplificateur non inverseur, amplificateur inverseur, masse virtuelle).
+
+## 4.82.0 (2026-12-11)
+
+- **Niveau 4, section 1 réécrite pour un débutant complet** : les 4 leçons de démarrage deviennent 10, une idée neuve chacune. Le studio de la radio, l'AOP et ses deux entrées, les rails, brancher un TL071, le comparateur, allumer le voyant, le voyant qui ne papillote pas, la fenêtre, les deux règles d'or et le projet du voyant « À l'antenne ».
+- **Un pas à la fois** : l'AOP est présenté comme l'ampli bouclé du niveau 2 dans un boîtier ; l'alimentation symétrique, les rails et le brochage ont chacun leur leçon ; le comparateur vient avant les règles d'or.
+- **Tout le cours est réutilisé** : le pont diviseur et la LED du niveau 1, la paire différentielle, le gain propre et la réaction positive du niveau 2, l'hystérésis du niveau 3.
+- **Schémas** : le voyant complet (seuil, hystérésis, LED retournée et sa diode) a son schéma ; la fenêtre place la LED entre les deux sorties, sans comparateur spécial.
+- **Lexique** : il s'ouvre au niveau 4, avec 8 mots (AOP, entrées inverseuse et non inverseuse, alimentation symétrique, rails, comparateur, comparateur à fenêtre, règles d'or).
+- **Progression** : la lecture et les étoiles des anciennes leçons du niveau 4 sont reprises.
+
+## 4.81.0 (2026-12-11)
+
+- **Niveau 3, section 10 réécrite pour un débutant complet** : les 4 leçons du chargeur deviennent 9, une idée neuve chacune. Recharger sans abîmer, une résistance ne suffit pas, le MOSFET dosé par un NPN, où part la chaleur, la température de la puce, la zone de sécurité du MOSFET, FET ou bipolaire, le projet du chargeur et le contrôle final de la radio nomade. Le niveau 3 est maintenant entièrement réécrit (86 leçons).
+- **Le problème d'abord** : une résistance seule donne de 233 à 117 mA ; le MOSFET du chargeur est brûlant pour 0,2 A seulement.
+- **Tout le cours est réutilisé** : les mAh et la puissance du niveau 1, la limitation de courant, la zone de sécurité et l'emballement thermique du niveau 2, et chaque module de la radio dans le contrôle final.
+- **Moins de jargon** : « à moitié ouvert » au lieu de régime linéaire, « zone de sécurité » comme au niveau 2, plus d'échelles logarithmiques ; les schémas suivent.
+- **Lexique** : 3 mots de plus (charge lente, résistance thermique, point chaud).
+
+## 4.80.0 (2026-12-11)
+
+- **Niveau 3, section 9 réécrite pour un débutant complet** : les 4 leçons de l'accord motorisé deviennent 8, une idée neuve chacune. Un moteur dans la radio, le pont en H, le court-circuit interdit, quatre diodes déjà là, ralentir le moteur, une grille qui doit aller vite, freiner pile sur la station, puis le projet.
+- **Le problème d'abord** : le moteur ne tourne que dans un sens, puis un MOSFET brûlant à chaque inversion, puis l'accord qui dépasse la station.
+- **Tout le cours est réutilisé** : la surtension et la diode de roue libre du niveau 1, le push-pull du niveau 2, la diode interne, la MLI et les pertes de commutation de la section 6.
+- **Moins de mathématiques** : plus de charge de grille en nanocoulombs ni d'énergie ½ L I² ; le freinage s'explique par « un moteur qui tourne est un générateur ».
+- **Lexique** : 4 mots de plus (pont en H, conduction croisée, temps mort, driver de grille).
+
+## 4.79.0 (2026-12-11)
+
+- **Niveau 3, section 8 réécrite pour un débutant complet** : les 4 leçons du bouton marche/veille deviennent 9, une idée neuve chacune. Une veille qui vide la batterie, l'inverseur à deux MOSFET, le courant des transitions, la porte NON-ET, la porte NON-OU, ce que consomme une logique qui travaille, la bascule, les rebonds du bouton, puis le projet.
+- **Le problème d'abord** : dix inverseurs à résistance vident la batterie en dix-sept jours de veille ; la section se termine à 15 µA.
+- **Un pas à la fois** : la logique part de l'inverseur à résistance déjà vu en section 5 ; la mémoire s'explique par la réaction positive du niveau 2 ; les contacts en série et en parallèle du niveau 1 servent aux portes.
+- **Moins de mathématiques** : la règle de consommation s'écrit C × U × U × f, en nanofarads, kilohertz et microwatts.
+- **Labo et schémas** : le labo de l'inverseur et les schémas passent en 5 V, comme le reste de la radio.
+- **Lexique** : 7 mots de plus (CMOS, porte logique, NON-ET, NON-OU, bascule, rebonds, hystérésis).
+
+## 4.78.0 (2026-12-11)
+
+- **Niveau 3, section 7 réécrite pour un débutant complet** : les 4 leçons de l'interrupteur général deviennent 8, une idée neuve chacune. Couper le fil du +, pourquoi pas un N en haut, un petit N pour commander le P, la batterie à l'envers, un MOSFET à la place de la diode, protéger la grille, allumer en douceur, puis le projet.
+- **Le problème d'abord** : une commande de 5 V branchée sur la grille du P, et la radio ne s'éteint plus ; un connecteur retourné ; un « toc » à l'allumage.
+- **Tout le cours est réutilisé** : la diode interne (section 6), la règle de l'interrupteur analogique (section 5), l'effet Miller (section 4), la zener et la Schottky du niveau 1.
+- **Moins de mathématiques** : le courant d'appel se calcule avec la règle du condensateur du niveau 1 (I = C × montée / t).
+- **Schémas** : trois schémas relibellés (commande en 5 V, batterie, radio).
+- **Lexique** : 1 mot de plus (côté haut).
+
+## 4.77.0 (2026-12-11)
+
+- **Niveau 3, section 6 réécrite pour un débutant complet** : les 4 leçons de l'éclairage du cadran deviennent 8, une idée neuve chacune. Le cadran vide la batterie, le seuil ne suffit pas, lire la fiche d'un MOSFET, la diode cachée, hacher le courant, assez vite pour l'œil, ce que coûte une commutation, puis le projet.
+- **Le problème d'abord** : cadran allumé, l'autonomie tombe de 21,5 h à 8,2 h ; la section se termine sur 14,5 h avec un éclat réduit à 30 %.
+- **Moins de mathématiques** : le temps de commutation se calcule avec la règle du condensateur du niveau 1 (t = C × U / I), sans coulombs.
+- **Cohérent avec la section 1** : la commande reste en 0 / 5 V et le 2N7000 est gardé ; le MOSFET « niveau logique » arrive par un essai raté avec un gros MOSFET garanti à 10 V.
+- **Labo et schémas** : le variateur affiche l'autonomie avec la consommation à jour (93 mA) ; trois schémas relibellés.
+- **Lexique** : 5 mots de plus (côté bas, MOSFET niveau logique, diode interne, MLI, temps de commutation).
+
+## 4.76.0 (2026-12-11)
+
+- **Niveau 3, section 5 réécrite pour un débutant complet** : les 4 leçons du sélecteur d'entrée deviennent 10, une idée neuve chacune. Un interrupteur pour le signal, jusqu'où le signal peut monter, un N et un P côte à côte, le sélecteur, le clic de la commutation, commuter en fondu, garder une tension en mémoire, le JFET en résistance réglable, le volume qui se règle tout seul, puis le projet.
+- **Le problème d'abord** : deux sources pour une radio, puis le clic entendu à chaque changement, puis les stations trop fortes (580 mV au lieu de 58).
+- **Moins de mathématiques** : le saut de tension du clic se calcule avec deux capacités et une tension, sans coulombs ; la dérive d'une tension gardée en mémoire se lit en volts par seconde.
+- **Montage cohérent** : un suiveur de source, le même que pour l'antenne, suit le sélecteur ; l'autonomie est recalculée (21,5 h).
+- **Labo et schémas** : libellés du labo de l'atténuateur et de trois schémas réécrits avec les mots du cours.
+- **Lexique** : 6 mots de plus (interrupteur analogique, porte de transmission, inverseur logique, injection de charge, échantillonneur-bloqueur, commande automatique de gain).
+
+## 4.75.0 (2026-12-11)
+
+- **Niveau 3, section 4 réécrite pour un débutant complet** : les 4 leçons du préampli d'antenne deviennent 8, une idée neuve chacune. FET contre bipolaire, l'ampli source commune, un gain qui ne dépend plus du JFET, placer le point de repos, vérifier avec les JFET extrêmes, l'effet Miller revient, d'abord le suiveur puis le gain, et le projet du préampli.
+- **Le problème d'abord** : l'antenne active ne perd plus de signal mais n'en gagne pas ; la section se termine sur 58 mV là où le fouet seul donnait 0,9 mV.
+- **Moins de mathématiques** : la pente reste en mA/V (plus de siemens), le gain se calcule en kΩ, et la pente d'un bipolaire se résume à 40 × IC.
+- **Labo et schémas** : le labo des deux JFET affiche la pente en mA/V ; le schéma de l'ampli source commune est simplifié pour la leçon qui le présente, et celui du préampli montre la résistance de source en deux morceaux en série, avec ses valeurs.
+- **Lexique** : 2 mots de plus (source commune, Cgd).
+
+## 4.74.0 (2026-12-11)
+
+- **Niveau 3, section 3 réécrite pour un débutant complet** : les 4 leçons du voyant de marche deviennent 7, une idée neuve chacune. Un voyant qui pâlit avec la batterie, le JFET seul en source de courant à deux pattes, régler le courant avec RS, régler sur l'établi, mesurer IDSS et Vp, les limites de la source, puis le projet du voyant.
+- **Le problème d'abord** : 12 mA batterie pleine, 7 mA batterie vide ; la section se termine sur le coût en autonomie du voyant à JFET (une demi-heure) face à celui de la résistance (trois heures).
+- **Pas à pas** : la méthode de calcul de RS est donnée en trois pas, avec un exemple aux nombres ronds avant le calcul du voyant.
+- **Schémas** : nouveau schéma du JFET seul, sans résistance, pour la leçon qui le présente.
+
+## 4.73.0 (2026-12-11)
+
+- **Niveau 3, section 2 réécrite pour un débutant complet** : les 4 leçons de l'antenne active deviennent 9, une idée neuve chacune. Un fouet à la place du grand fil, le diviseur caché, tenir la grille par 10 MΩ, la loi du JFET, deux JFET jamais pareils, le suiveur de source, un suiveur qui perd du signal, un second JFET à la place de la résistance, puis le projet de l'antenne active.
+- **Le problème d'abord** : le signal du fouet qui fond (9 % seulement sur 2 kΩ) ouvre la section ; chaque leçon améliore le chiffre, jusqu'à 98 % en sortie du module.
+- **Moins de mathématiques** : la pente gm se lit sur la fiche et s'exprime en mA/V, sans racine carrée ni siemens ; la loi du JFET est calculée pas à pas.
+- **Labo et schémas** : le labo du suiveur sert deux fois (chercher un gain de 0,9 avec une résistance, puis la source de courant) ; nouveau schéma du suiveur de source à JFET.
+- **Lexique** : 6 mots de plus (fouet, antenne active, dispersion, suiveur de source, autopolarisation, pente).
+
+## 4.72.0 (2026-12-11)
+
+- **Niveau 3, section 1 réécrite pour un débutant complet** : les 4 leçons d'introduction aux FET deviennent 10, une idée neuve chacune. La radio part en balade, ce que coûte une commande, le MOSFET et ses trois pattes, le seuil, la grille vue comme un petit condensateur, le JFET, canal N et canal P, grand ouvert (une petite résistance), à moitié ouvert (un courant fixé par la grille), puis le projet : un FET pour chaque module.
+- **Le problème d'abord** : l'autonomie de la batterie ouvre le niveau, et le courant de base d'un transistor du niveau 2 est chiffré en heures d'écoute perdues avant que le FET n'apparaisse.
+- **Sans formule inutile** : la résistance d'un MOSFET ouvert se lit sur sa fiche (RDS), la loi au carré n'arrive qu'en fin de section, avec son piège sur le mot « saturation ».
+- **Labo** : le labo du MOSFET sert trois fois (trouver le seuil, ouvrir en grand, régler une source de courant).
+- **Lexique** : le niveau 3 y entre, avec 17 mots (FET, bipolaire, MOSFET, grille, drain, source, canal, VGS, enrichissement, tension de seuil, JFET, IDSS, tension de pincement, appauvrissement, RDS, région ohmique, saturation d'un FET).
+- **Reprise de la progression** : le niveau 3 a désormais sa table de reprise, comme les niveaux 1 et 2.
+
+## 4.71.0 (2026-12-11)
+
+- **Niveau 2, section 10 réécrite pour un débutant complet** : les 4 leçons du contrôle deviennent 8, une idée neuve chacune. Les tensions de repos, mesurer un courant sans couper le fil, tester un transistor suspect, suivre le signal module par module, cas d'atelier, lire la fiche d'un transistor, la puissance qui fond avec la chaleur, puis le projet de la mise sous tension.
+- **Tout le cours est réutilisé** : chaque mesure renvoie à la leçon qui a calculé la valeur attendue (préampli 0,93 mA, queue de la paire, courant de repos de la sortie), et les cinq pannes d'atelier désignent chacune une leçon précise.
+- **Lexique** : 3 mots de plus (hFE, Ptot, zone de sécurité).
+- **Le niveau 2 est entièrement réécrit** : 84 leçons, toutes avec rappel, problème de l'ampli, exemple résolu avant le premier calcul et bilan. Le test du lexique couvre maintenant les niveaux 1 et 2 en entier.
+- **Reprise de la progression** : la lecture et les étoiles des anciennes leçons de la section 10 sont reportées sur les nouvelles.
+
+## 4.70.0 (2026-12-11)
+
+- **Niveau 2, section 9 réécrite pour un débutant complet** : les 4 leçons de l'alimentation régulée deviennent 8, une idée neuve chacune. Une zener pour alimenter l'ampli, la zener qui cuit en silence, le ballast, calculer le régulateur, la chaleur du ballast, chasser le ronflement, survivre au court-circuit, puis le projet de l'alimentation.
+- **Le problème d'abord** : la zener qui fume quand on coupe la musique, le ballast brûlant, le ronflement à 100 Hz, le fil qui touche la masse ; chaque leçon répond à une panne.
+- **Un régulateur cohérent** : le ballast étant un Darlington, la référence passe à une zener de 12 V et deux diodes (13,3 V) et la résistance série à 470 Ω, dans les leçons comme dans le labo.
+- **Labo et schémas** : le labo du régulateur sert deux fois (pire cas de la zener, pire cas du ballast) ; schéma du régulateur relibellé.
+- **Lexique** : 2 mots de plus (ballast, limitation de courant).
+- **Reprise de la progression** : la lecture et les étoiles des anciennes leçons de la section 9 sont reportées sur les nouvelles.
+
+## 4.69.0 (2026-12-11)
+
+- **Niveau 2, section 8 réécrite pour un débutant complet** : les 4 leçons de la contre-réaction deviennent 8, une idée neuve chacune. Un ampli qui se surveille, le gain de l'ampli bouclé, le gain de boucle, ce que la boucle achète, deux résistances fixent le gain, tenir le point milieu et le bon sens, quand la boucle se met à siffler, puis le projet de l'ampli bouclé.
+- **Le problème d'abord** : un gain de 2 000 au lieu de 28, qui change d'un exemplaire à l'autre, ouvre la section ; l'image du conducteur qui surveille son compteur explique la correction avant toute formule.
+- **Labo et schémas** : le labo de la boucle arrive après la définition du gain de boucle ; le schéma de principe parle d'entrée, de sortie, d'écart et de fraction.
+- **Lexique** : 6 mots de plus (contre-réaction, gain propre, gain bouclé, gain de boucle, réaction positive, effet Miller).
+- **Reprise de la progression** : la lecture et les étoiles des anciennes leçons de la section 8 sont reportées sur les nouvelles.
+
+## 4.68.0 (2026-12-11)
+
+- **Niveau 2, section 7 réécrite pour un débutant complet** : les 5 leçons de l'étage de sortie deviennent 9, une idée neuve chacune. Le gaspillage du suiveur seul, un qui pousse et un qui tire, la zone morte, deux diodes entre les bases, un écart réglable, l'ampli qui s'emballe, deux transistors en cascade, combien ça chauffe, puis le projet de l'étage de sortie.
+- **Le problème d'abord** : chaque leçon part d'une panne de l'ampli du club (4,2 W perdus en silence, son rauque à faible volume, transistor brûlant sans musique) et y revient avec le remède.
+- **Labo et schémas** : le labo du push-pull sert deux fois (voir la zone morte, puis la refermer) et affiche la crête qui reste en sortie ; nouveaux schémas du push-pull aux bases reliées et de l'étage complet sur 12 V avec son condensateur de sortie.
+- **Lexique** : 8 mots de plus (rendement, complémentaires, push-pull, zone morte, distorsion de croisement, multiplicateur de VBE, emballement thermique, Darlington).
+- **Reprise de la progression** : la lecture et les étoiles des anciennes leçons de la section 7 sont reportées sur les nouvelles.
+
+## 4.67.0 (2026-12-11)
+
+- **Niveau 2, section 6 réécrite pour un débutant complet** : les 4 leçons de la paire différentielle deviennent 8, une idée neuve chacune. Un parasite sur les deux fils, la paire différentielle, différentiel et commun, le gain différentiel, rejeter le mode commun, des jumeaux pas tout à fait jumeaux, un miroir à la place des résistances, puis le projet de l'entrée de l'ampli.
+- **Le problème d'abord** : le ronflement du secteur ramassé par le câble de la radio ouvre la section, et la balance à deux plateaux sert d'image jusqu'au bout.
+- **Labo et schémas** : le labo de la paire sert trois fois (faire pencher la balance, bouger ensemble, résistance ou source en queue) et affiche ses entrées autour de 6 V, comme dans l'ampli ; nouveau schéma de la paire à charge active.
+- **Lexique** : 7 mots de plus (paire différentielle, courant de queue, mode différentiel, mode commun, taux de réjection, tension de décalage, charge active).
+- **Reprise de la progression** : la table de reprise de la v4.66 est remise dans l'ordre exact de lecture, et un test vérifie désormais cet ordre pour toutes les tables du niveau 2.
+
+## 4.66.0 (2026-12-10)
+
+- **Niveau 2, section 5 réécrite pour un débutant complet** : les 5 leçons de l'étage de gain deviennent 10, une idée neuve chacune. Transformer un courant en tension, l'émetteur commun, la petite résistance cachée dans l'émetteur, pourquoi on garde RE, centrer le collecteur, tenir le courant de repos, RE en deux morceaux, ce que voit le bouton de volume, puis le projet du préampli ×20.
+- **Du simple au précis** : le gain est d'abord RC / RE, construit pas à pas à partir du suiveur. La résistance re n'arrive qu'ensuite, pour expliquer pourquoi un étage sans RE déforme le son.
+- **La loi du transistor devient facultative** : la leçon « VBE de très près » (le courant double tous les 18 mV) passe en « Pour aller plus loin », à la fin de la section.
+- **Labo et schéma** : le labo de l'émetteur commun sert deux fois (régler un gain de 10, puis gain et distorsion) ; nouveau schéma du préampli complet avec ses valeurs.
+- **Lexique** : 6 mots de plus (résistance de collecteur, émetteur commun, re, distorsion, condensateur de découplage, exponentielle).
+- **Progression gardée** : lecture, étoiles et section acquise sont reprises sur les nouvelles leçons.
+
+## 4.65.0 (2026-12-10)
+
+- **Niveau 2, section 4 réécrite pour un débutant complet** : les 4 leçons des sources de courant deviennent 8, une idée neuve chacune. Un voyant qui faiblit, une source de courant à un transistor, jusqu'où le courant tient, tenir la base, la chaleur fait dériver le courant, le miroir de courant, une copie fidèle, puis le projet du voyant qui ne faiblit pas.
+- **Le problème d'abord** : la section s'ouvre sur le voyant de l'ampli portable qui pâlit quand la pile s'use, et chaque leçon apporte une pièce de la solution. Image du régulateur de vitesse pour la source de courant.
+- **Plus d'exponentielle** : l'erreur d'un miroir se retient comme une règle simple (2 mV ou 1 °C d'écart : 8 %).
+- **Labo et schéma** : le labo de la source sert deux fois (le courant qui tient, puis la limite) ; nouveau schéma du voyant à courant constant.
+- **Lexique** : 6 mots de plus (dérive, effet Early, monté en diode, courant de programmation, miroir de courant, appariés).
+- **Progression gardée** : lecture, étoiles et section acquise sont reprises sur les nouvelles leçons.
+
+## 4.64.0 (2026-12-10)
+
+- **Niveau 2, section 3 réécrite pour un débutant complet** : les 4 leçons du suiveur deviennent 9, une idée neuve chacune. Une source trop faible, l'émetteur suit la base, ce que gagne le suiveur (du courant), ce que voit la source, ce que voit la charge, le point de repos, le pont de base, faire entrer et sortir le signal, puis les limites du suiveur.
+- **Le fil du module** : la section part du son qui disparaît entre la radio et le bouton de volume (17,5 % du signal), et construit le tampon pièce par pièce jusqu'au schéma complet. Le calcul dit honnêtement ce que coûte le pont de base (54 kΩ d'entrée, 53 % du signal).
+- **Plus simple** : formules en β (et non β + 1) et en 6,28, parallèle écrit en toutes lettres, la petite résistance propre au transistor renvoyée à la section 5.
+- **Labo et schéma** : le labo du suiveur sert quatre fois (recopier, gagner du courant, centrer le signal, écrêter) ; nouveau schéma du tampon complet.
+- **Lexique** : 7 mots de plus (tampon, suiveur, résistance de sortie, point de repos, polariser, pont de base, écrêter).
+- **Progression gardée** : lecture, étoiles et section acquise sont reprises sur les nouvelles leçons.
+
+## 4.63.0 (2026-12-10)
+
+- **Niveau 2, section 2 réécrite pour un débutant complet** : les 4 leçons du transistor en interrupteur deviennent 9, une idée neuve chacune. Un interrupteur que l'on commande, saturer franchement, calculer la résistance de base, commander une bobine sans casser le transistor, un relais qui lâche plus vite, la lampe froide et la LED, couper le fil du +, quand la commande est trop basse, puis le projet du relais anti-ploc.
+- **Plus d'exponentielle ni de logarithme** : le retard de l'anti-ploc se lit dans le tableau des constantes de temps du niveau 1 (seuil à la moitié de l'alimentation : 0,7 × R × C). Le projet vérifie aussi que le transistor sature avec le gain minimal garanti.
+- **Nouveau labo et nouveau schéma** : le PNP commandé en direct ou par un NPN intermédiaire (la charge ne s'éteint qu'avec le NPN), et le schéma du PNP seul. Le labo du relais sert deux fois : trouver la saturation avec le pire transistor, puis choisir la résistance de base avec marge.
+- **Lexique** : 8 mots de plus (commuter, tout ou rien, βmin, VCE max, appel de courant, IC max, résistance de rappel, NPN intermédiaire). Le test « aucun mot avant sa leçon » couvre maintenant les sections 1 et 2 du niveau 2.
+- **Progression gardée** : lecture, étoiles et section acquise sont reprises sur les nouvelles leçons.
+
 ## 4.62.0 (2026-12-10)
 
 - **Niveau 2, section 1 réécrite pour un débutant complet** : la réécriture commencée au niveau 1 continue avec l'ampli de la radio. Les 4 leçons de la section deviennent 7, une idée neuve chacune : le projet (faire parler la radio dans un haut-parleur), amplifier c'est doser, le transistor et ses trois pattes, le tester au multimètre, les 0,65 V entre base et émetteur, le gain en courant, puis bloqué, actif, saturé.

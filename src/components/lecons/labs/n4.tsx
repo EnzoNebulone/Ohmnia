@@ -35,7 +35,7 @@ export function LabComparateur({ but, onGoal }: LabProps) {
         <Graph w={540} h={170} x={[0, 1]} y={[-0.2, 4.4]} curves={[
           { f: sig, c: MUT },
           { f: (t) => (out[Math.round(t * 400)] ? 4.2 : 0), c: ACC, n: 400 },
-        ]} marks={[{ y: seuil + hyst / 2, c: OK, label: hyst ? "seuil haut" : "seuil" }, ...(hyst ? [{ y: seuil - hyst / 2, c: RED, label: "seuil bas" }] : [])]} xl="temps" yl="niveau du micro (V) · sortie" />
+        ]} marks={[{ y: seuil + hyst / 2, c: OK, label: hyst ? "seuil haut" : "seuil" }, ...(hyst ? [{ y: seuil - hyst / 2, c: RED, label: "seuil bas" }] : [])]} xl="temps" yl="niveau du micro (V) · voyant" />
       </div>
     }>
       <Slider label="Seuil" value={seuil} onChange={setSeuil} min={0.5} max={3.5} step={0.05} fmt={(x) => `${fr(x)} V`} />
@@ -59,7 +59,7 @@ export function LabGain({ but, onGoal }: LabProps) {
   return (
     <LabBox view={
       <div>
-        <svg viewBox="0 0 540 150" className="lv">
+        <svg viewBox="0 0 540 165" className="lv">
           {mode === "inv" ? (
             <>
               <T at={[40, 79]} c={INK} anchor="end">micro</T><W p={[[50, 75], [90, 75]]} />
@@ -95,12 +95,12 @@ export function LabGain({ but, onGoal }: LabProps) {
   );
 }
 
-/** 3 · Le mélangeur : micro et musique sur un sommateur inverseur, chacun sa résistance d'entrée. */
+/** 3 · Le mélangeur : voix (sortie du préampli) et musique sur un sommateur inverseur, chacun sa résistance d'entrée. */
 export function LabMixage({ but, onGoal }: LabProps) {
   const [r1, setR1] = useState(10000);
   const [r2, setR2] = useState(10000);
   const RF = 22000;
-  const micro = 0.05, musique = 1;
+  const micro = 1, musique = 0.25;
   const g1 = RF / r1, g2 = RF / r2;
   const a1 = micro * g1, a2 = musique * g2;
   const total = a1 + a2;
@@ -110,14 +110,14 @@ export function LabMixage({ but, onGoal }: LabProps) {
   return (
     <LabBox view={
       <div>
-        <svg viewBox="0 0 540 140" className="lv">
-          <T at={[50, 39]} c={INK} anchor="end">micro</T><W p={[[60, 35], [90, 35]]} /><R a={[90, 35]} b={[190, 35]} label={eng(r1, "Ω")} />
-          <T at={[50, 89]} c={INK} anchor="end">musique</T><W p={[[60, 85], [90, 85]]} /><R a={[90, 85]} b={[190, 85]} label={eng(r2, "Ω")} labelSide={1} />
+        <svg viewBox="0 0 540 152" className="lv">
+          <T at={[62, 39]} c={INK} anchor="end">voix</T><W p={[[70, 35], [90, 35]]} /><R a={[90, 35]} b={[190, 35]} label={eng(r1, "Ω")} />
+          <T at={[62, 89]} c={INK} anchor="end">musique</T><W p={[[70, 85], [90, 85]]} /><R a={[90, 85]} b={[190, 85]} label={eng(r2, "Ω")} labelSide={1} />
           <W p={[[190, 35], [230, 35], [230, 85]]} /><W p={[[190, 85], [275, 85]]} /><Dot at={[230, 85]} /><Dot at={[250, 85]} />
-          <W p={[[250, 85], [250, 15]]} /><R a={[250, 15]} b={[380, 15]} label="22 kΩ" /><W p={[[380, 15], [380, 100]]} />
+          <W p={[[250, 85], [250, 15]]} /><R a={[250, 15]} b={[380, 15]} label="22 kΩ" labelSide={1} /><W p={[[380, 15], [380, 100]]} />
           <Op at={[320, 100]} />
           <W p={[[275, 115], [262, 115], [262, 132]]} /><Gnd at={[262, 132]} />
-          <W p={[[365, 100], [420, 100]]} /><T at={[480, 104]} c={ACC} bold>vers l'émetteur</T>
+          <W p={[[365, 100], [420, 100]]} /><T at={[480, 104]} c={ACC} bold>vers l'inverseur</T>
         </svg>
         <Graph w={540} h={150} x={[0, 1]} y={[-3, 3]} curves={[
           { f: (t) => -clip(a1 * Math.sin(2 * Math.PI * 5 * t) + a2 * Math.sin(2 * Math.PI * t), -10.5, 10.5), c: ACC },
@@ -125,8 +125,8 @@ export function LabMixage({ but, onGoal }: LabProps) {
         ]} xl="temps" yl="sortie (V)" />
       </div>
     }>
-      <Pick label="Résistance du micro (50 mV crête)" values={E12} value={r1} onChange={setR1} fmt={(x) => eng(x, "Ω")} />
-      <Pick label="Résistance de la musique (1 V crête)" values={E12} value={r2} onChange={setR2} fmt={(x) => eng(x, "Ω")} />
+      <Pick label="Résistance de la voix (1 V de crête)" values={E12} value={r1} onChange={setR1} fmt={(x) => eng(x, "Ω")} />
+      <Pick label="Résistance de la musique (0,25 V de crête)" values={E12} value={r2} onChange={setR2} fmt={(x) => eng(x, "Ω")} />
       <Readouts items={[["Voix en sortie", eng(a1, "V"), Math.abs(a1 - 1) <= 0.15 ? "ok" : undefined], ["Musique en sortie", eng(a2, "V"), Math.abs(a2 - 0.5) <= 0.08 ? "ok" : undefined], ["Les deux ne se gênent pas", "masse virtuelle", "acc"]]} />
     </LabBox>
   );
@@ -149,7 +149,7 @@ export function LabLigne({ but, onGoal }: LabProps) {
         <Graph w={540} h={170} x={[0, 1]} y={[-1.4, 1.4]} curves={[
           { f: (t) => voix * Math.sin(2 * Math.PI * 8 * t) + residu * Math.sin(2 * Math.PI * t), c: rapport > 0.1 ? RED : ACC },
           { f: (t) => voix * Math.sin(2 * Math.PI * 8 * t), c: MUT, dash: true },
-        ]} xl="temps (le ronflement est la lente oscillation)" yl="sortie (V)" />
+        ]} xl="temps" yl="sortie (V)" />
       </div>
     }>
       <Toggle items={[["simple", "Câble simple"], ["sym", "Ligne symétrique + différence"]]} value={mode} onPick={setMode} />
@@ -166,7 +166,7 @@ export function LabMasse({ but, onGoal }: LabProps) {
   const [i, setI] = useState(0.002);
   const V = 12;
   // Thévenin du pont : 6 V derrière R/2. Avec le suiveur, la sortie de l'AOP tient le point milieu (75 Ω, jusqu'à 25 mA).
-  const vmid = suiveur === "oui" ? (i <= 0.025 ? 6 - i * 0.01 : 6 - 0.025 * 75 - (i - 0.025) * 1000) : 6 - i * (r / 2);
+  const vmid = suiveur === "oui" ? (i <= 0.025 ? 6 - i * 0.01 : 6 - 0.025 * 75 - (i - 0.025) * 1000) : Math.max(0, 6 - i * (r / 2));
   const conso = V / (2 * r) + (suiveur === "oui" ? 0.0015 : 0);
   const ok = Math.abs(vmid - 6) <= 0.1;
   useGoal(but === "tient" ? ok && i >= 0.01 && conso < 0.003 : false, onGoal);
@@ -192,7 +192,7 @@ export function LabMasse({ but, onGoal }: LabProps) {
       <Toggle items={[["non", "Pont seul"], ["oui", "Pont + AOP suiveur"]]} value={suiveur} onPick={setSuiveur} />
       <Pick label="Résistances du pont" values={[1000, 2200, 10000, 47000, 100000]} value={r} onChange={setR} fmt={(x) => eng(x, "Ω")} />
       <Pick label="Courant demandé à la masse" values={[0, 0.0001, 0.001, 0.002, 0.005, 0.01, 0.02, 0.03]} value={i} onChange={setI} fmt={(x) => eng(x, "A")} />
-      <Readouts items={[["Point milieu", `${fr(vmid)} V`, ok ? "ok" : "bad"], ["Consommation du pont", eng(conso, "A"), conso < 0.003 ? "ok" : "bad"]]} />
+      <Readouts items={[["Point milieu", `${fr(vmid)} V`, ok ? "ok" : "bad"], ["Consommation", eng(conso, "A"), conso < 0.003 ? "ok" : "bad"]]} />
     </LabBox>
   );
 }
@@ -202,14 +202,15 @@ export function LabCasque({ but, onGoal }: LabProps) {
   const [amp, setAmp] = useState(1);
   const [booster, setBooster] = useState<"non" | "oui">("non");
   const [f, setF] = useState(1000);
-  const RL = 32, IMAX = 0.025, SR = 0.5e6;
+  const RL = 32, IMAX = 0.025, SR = 0.3e6;
   const ipk = amp / RL;
-  const limite = booster === "oui" ? 10.5 : Math.min(10.5, IMAX * RL);
+  // Sur batterie : repos à 6 V, AOP de 1,5 à 10,5 V, 0,65 V perdus dans le push-pull.
+  const limite = booster === "oui" ? 3.85 : Math.min(4.5, IMAX * RL);
   const pente = 2 * Math.PI * f * amp;
   const triangle = pente > SR;
   const ecrete = amp > limite;
   const pw = (Math.min(amp, limite) ** 2) / (2 * RL);
-  useGoal(but === "fort" ? booster === "oui" && amp >= 2 && !ecrete && !triangle : false, onGoal);
+  useGoal(but === "fort" ? booster === "oui" && amp >= 2 && !ecrete && !triangle : but === "aigus" ? booster === "oui" && f === 20000 && amp >= 2 && !ecrete && !triangle : false, onGoal);
   return (
     <LabBox view={
       <div>
@@ -263,7 +264,7 @@ export function LabTonalite({ but, onGoal }: LabProps) {
 export function LabVumetre({ but, onGoal }: LabProps) {
   const [mode, setMode] = useState<"diode" | "precis">("diode");
   const [amp, setAmp] = useState(0.2);
-  const VD = 0.6;
+  const VD = 0.7;
   const out = (t: number) => {
     const v = amp * Math.sin(2 * Math.PI * t);
     return mode === "diode" ? Math.max(0, v - VD) : Math.max(0, v);
@@ -286,7 +287,7 @@ export function LabVumetre({ but, onGoal }: LabProps) {
         </svg>
       </div>
     }>
-      <Toggle items={[["diode", "Diode seule"], ["precis", "Redresseur de précision (diode dans la boucle)"]]} value={mode} onPick={setMode} />
+      <Toggle items={[["diode", "Diode seule"], ["precis", "Redresseur à AOP, sans seuil"]]} value={mode} onPick={setMode} />
       <Pick label="Crête du signal" values={[0.05, 0.1, 0.2, 0.5, 1, 2]} value={amp} onChange={setAmp} fmt={(x) => eng(x, "V")} />
       <Readouts items={[["Moyenne mesurée", eng(moy, "V")], ["Moyenne vraie (alternance positive)", eng(vrai, "V")], ["Erreur", `${fr(err * 100, 0)} %`, err < 0.02 ? "ok" : "bad"]]} />
     </LabBox>
@@ -316,8 +317,8 @@ export function LabOscillateur({ but, onGoal }: LabProps) {
     }>
       <Pick label="R" values={[4700, 6800, 10000, 15000, 22000, 33000, 47000]} value={r} onChange={setR} fmt={(x) => eng(x, "Ω")} />
       <Pick label="C" values={[10e-9, 22e-9, 47e-9, 100e-9, 220e-9]} value={c} onChange={setC} fmt={(x) => eng(x, "F")} />
-      <Pick label="Rapport R1 / R2 du pont de réaction (R1 à la masse)" values={[0.5, 0.86, 1, 2]} value={k} onChange={setK} fmt={(x) => fr(x)} />
-      <Readouts items={[["Fréquence", eng(f, "Hz"), ok ? "ok" : undefined], ["Seuils du trigger", `± ${fr(seuil * 100, 0)} % du rail`], ["Période", eng(1 / f, "s")]]} />
+      <Pick label="Rapport R1 / R2 du pont du trigger" values={[0.5, 0.86, 1, 2]} value={k} onChange={setK} fmt={(x) => fr(x)} />
+      <Readouts items={[["Fréquence", eng(f, "Hz"), ok ? "ok" : undefined], ["Seuils du trigger", `± ${fr(seuil * 100, 0)} % de la course`], ["Période", eng(1 / f, "s")]]} />
     </LabBox>
   );
 }
@@ -343,11 +344,11 @@ export function LabStabilite({ but, onGoal }: LabProps) {
           return 1 - Math.exp(-zeta * wn * t) * (Math.cos(wd * t) + (zeta / Math.sqrt(Math.max(1e-3, 1 - zeta * zeta))) * Math.sin(wd * t));
         }, c: ok ? ACC : RED, n: 300 },
         { f: () => 1, c: MUT, dash: true },
-      ]} xl="temps" yl="réponse à un échelon" />
+      ]} xl="temps" yl="sortie après un front" />
     }>
       <Pick label="Capacité du câble" values={[100e-12, 1e-9, 10e-9, 47e-9, 100e-9]} value={cl} onChange={setCl} fmt={(x) => eng(x, "F")} />
       <Pick label="Résistance d'isolement" values={[0, 22, 47, 100, 220]} value={riso} onChange={setRiso} fmt={(x) => (x ? eng(x, "Ω") : "aucune")} />
-      <Readouts items={[["Marge de phase", `${fr(marge, 0)}°`, ok ? "ok" : "bad"], ["Dépassement", `${fr(depasse * 100, 0)} %`], ["Second pôle", eng(fp2, "Hz")]]} />
+      <Readouts items={[["Marge de phase", `${fr(marge, 0)}°`, ok ? "ok" : "bad"], ["Dépassement", `${fr(depasse * 100, 0)} %`], ["Coupure sortie + câble", eng(fp2, "Hz")]]} />
     </LabBox>
   );
 }

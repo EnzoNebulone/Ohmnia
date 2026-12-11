@@ -49,7 +49,7 @@ export function LabInter({ but, onGoal }: LabProps) {
   const ib = (5 - VBE) / rb;
   const ok = (beta: number) => beta * ib >= ic0;
   const pire = ok(110), vce = pire ? 0.1 : 12 - 110 * ib * 400;
-  useGoal(but === "sature" ? pire && ib * 110 >= ic0 * 1.5 && ib <= 0.005 : false, onGoal);
+  useGoal(but === "sature" ? pire && ib * 110 >= ic0 * 1.5 && ib <= 0.005 : but === "pire" ? pire : false, onGoal);
   return (
     <LabBox view={
       <svg viewBox="0 0 540 240" className="lv">
@@ -70,6 +70,48 @@ export function LabInter({ but, onGoal }: LabProps) {
   );
 }
 
+/** Un PNP côté + sur 12 V, commandé depuis une sortie 5 V : en direct ou par un NPN intermédiaire. */
+export function LabPnp({ but, onGoal }: LabProps) {
+  const [montage, setMontage] = useState<"direct" | "npn">("direct");
+  const [cmd, setCmd] = useState<"0" | "5">("0");
+  const npn = montage === "npn";
+  const on = npn ? cmd === "5" : true;
+  useGoal(but === "eteint" ? !on : false, onGoal);
+  return (
+    <LabBox view={
+      <svg viewBox="0 0 540 250" className="lv">
+        <W p={[[150, 25], [400, 25]]} /><T at={[120, 29]} c={INK}>+12 V</T>
+        <Q at={[388, 75]} pnp flip label="PNP" />
+        <W p={[[400, 25], [400, 35]]} /><W p={[[400, 115], [400, 140]]} />
+        <R a={[400, 140]} b={[400, 205]} label="préampli" labelSide={-1} c={on ? ACC : MUT} hot={on} />
+        <Gnd at={[400, 205]} />
+        <R a={[300, 25]} b={[300, 75]} label="rappel" labelSide={-1} />
+        <W p={[[300, 75], [358, 75]]} /><Dot at={[300, 75]} />
+        {npn ? (
+          <>
+            <R a={[300, 75]} b={[300, 130]} label="R" labelSide={-1} />
+            <Q at={[288, 170]} label="NPN" />
+            <W p={[[300, 210], [300, 225]]} /><Gnd at={[300, 225]} />
+            <R a={[150, 170]} b={[258, 170]} label="RB" />
+            <W p={[[120, 170], [150, 170]]} /><T at={[95, 174]} c={ACC} bold>{`${cmd} V`}</T>
+          </>
+        ) : (
+          <>
+            <W p={[[300, 75], [300, 170]]} />
+            <R a={[150, 170]} b={[300, 170]} label="RB" />
+            <W p={[[120, 170], [150, 170]]} /><T at={[95, 174]} c={ACC} bold>{`${cmd} V`}</T>
+          </>
+        )}
+        <T at={[480, 80]} c={on ? ACC : OK} bold size={18}>{on ? "allumé" : "éteint"}</T>
+      </svg>
+    }>
+      <Toggle items={[["direct", "Commande directe"], ["npn", "Avec un NPN intermédiaire"]]} value={montage} onPick={setMontage} />
+      <Toggle items={[["0", "Sortie de la carte : 0 V"], ["5", "Sortie de la carte : 5 V"]]} value={cmd} onPick={setCmd} />
+      <Readouts items={[["Émetteur du PNP", "12 V"], npn ? ["Base du PNP", on ? "tirée vers la masse" : "rappelée au +"] : ["Sortie de la carte sous l'émetteur", `${12 - Number(cmd)} V`, "bad" as const], ["PNP", on ? "saturé" : "bloqué"], ["Préampli", on ? "alimenté" : "éteint", on ? undefined : "ok" as const]]} />
+    </LabBox>
+  );
+}
+
 /** Suiveur : base réglable, RE et charge par condensateur. */
 export function LabSuiveur({ but, onGoal }: LabProps) {
   const [vb, setVb] = useState(6.85);
@@ -86,7 +128,7 @@ export function LabSuiveur({ but, onGoal }: LabProps) {
   const clipHaut = ve + amp > 11.8;
   const [vus, setVus] = useState(false);
   useEffect(() => { if (rl === 220 && clipBas) setVus(true); }, [rl, clipBas]);
-  useGoal(but === "suit" ? ie >= 0.005 && ib < 50e-6 : but === "ecrete" ? vus : false, onGoal);
+  useGoal(but === "suit" ? ie >= 0.005 && ib < 50e-6 : but === "ecrete" ? vus : but === "recopie" ? Math.abs(ve - 5) < 0.03 : but === "centre" ? amp >= 1.99 && !clipBas && !clipHaut : false, onGoal);
   const out = (t: number) => {
     const s = amp * Math.sin(2 * Math.PI * t);
     return Math.max(-basNeg, Math.min(11.8 - ve, s));
@@ -125,7 +167,7 @@ export function LabSourceCourant({ but, onGoal }: LabProps) {
   const tient = rl * iSet <= compliance;
   const [max, setMax] = useState(false);
   useEffect(() => { if (rl === 820 && tient) setMax(true); }, [rl, tient]);
-  useGoal(but === "compliance" ? max && rl >= 820 : false, onGoal);
+  useGoal(but === "compliance" ? max && rl >= 820 : but === "tient" ? tient && rl >= 470 : false, onGoal);
   return (
     <LabBox view={
       <div>
@@ -166,14 +208,14 @@ export function LabEmetteurCommun({ but, onGoal }: LabProps) {
   const hi = -out(0.25), lo = out(0.75);
   const asym = Math.abs(hi - lo) / Math.max(1e-9, (hi + lo) / 2);
   const propre = asym < 0.1;
-  useGoal(but === "lineaire" ? g >= 15 && g <= 25 && propre && vin >= 0.05 : false, onGoal);
+  useGoal(but === "lineaire" ? g >= 15 && g <= 25 && propre && vin >= 0.05 : but === "dix" ? re === 470 && vin >= 0.05 : false, onGoal);
   return (
     <LabBox view={
       <Graph w={540} h={240} x={[0, 2]} y={[-6, 6]} curves={[{ f: (t) => vin * g * Math.sin(2 * Math.PI * t) * -1, c: MUT, dash: true }, { f: out, c: ACC }]} xl="temps" yl="sortie (V)" />
     }>
-      <Pick label="Résistance d'émetteur (non découplée)" values={[0, 47, 100, 220, 330, 470, 1000]} value={re} onChange={setRe} fmt={(x) => (x === 0 ? "aucune" : eng(x, "Ω"))} />
+      <Pick label="Résistance d'émetteur" values={[0, 47, 100, 220, 330, 470, 1000]} value={re} onChange={setRe} fmt={(x) => (x === 0 ? "aucune" : eng(x, "Ω"))} />
       <Slider label="Signal d'entrée crête" value={vin} onChange={setVin} min={0.005} max={0.2} step={0.005} fmt={(x) => eng(x, "V")} />
-      <Readouts items={[["Gain prévu RC / (RE + re)", fr(g, 1), g >= 15 && g <= 25 ? "ok" : undefined], ["Crête haute / basse", `${fr(hi)} / ${fr(lo)} V`], ["Forme", propre ? "propre" : "déformée", propre ? "ok" : "bad"]]} />
+      <Readouts items={[[but === "dix" ? "Gain mesuré" : "Gain prévu RC / (RE + re)", fr(g, 1), (but === "dix" ? re === 470 : g >= 15 && g <= 25) ? "ok" : undefined], ["Crête haute / basse", `${fr(hi)} / ${fr(lo)} V`], ["Forme", propre ? "propre" : "déformée", propre ? "ok" : "bad"]]} />
     </LabBox>
   );
 }
@@ -190,22 +232,24 @@ export function LabDiff({ but, onGoal }: LabProps) {
   const vs = 12 - 10000 * i2;
   const [base, setBase] = useState<number | null>(null);
   useEffect(() => { if (Math.abs(vd) < 0.0005 && Math.abs(vcm) < 0.05) setBase(vs); }, [vd, vcm, vs]);
-  useGoal(but === "commun" ? queue === "source" && base !== null && Math.abs(vcm) >= 1 && Math.abs(vd) < 0.0005 && Math.abs(vs - base) < 0.05 : false, onGoal);
+  const [vuR, setVuR] = useState(false);
+  useEffect(() => { if (queue === "resistance" && Math.abs(vcm) >= 1 && Math.abs(vd) < 0.0005) setVuR(true); }, [queue, vcm, vd]);
+  useGoal(but === "commun" ? queue === "source" && base !== null && Math.abs(vcm) >= 1 && Math.abs(vd) < 0.0005 && Math.abs(vs - base) < 0.05 : but === "partage" ? i1 >= 0.0008 : but === "queue" ? vuR && queue === "source" && Math.abs(vcm) >= 1 && Math.abs(vd) < 0.0005 : false, onGoal);
   return (
     <LabBox view={
       <svg viewBox="0 0 540 240" className="lv">
-        <T at={[270, 20]} c={MUT} size={12}>{`queue : ${queue === "source" ? "source de 1 mA" : "résistance de 11,3 kΩ vers −12 V"}`}</T>
+        <T at={[270, 20]} c={MUT} size={12}>{`queue : ${queue === "source" ? "source de courant de 1 mA" : "simple résistance"}`}</T>
         <rect x={120} y={60} width={Math.max(2, 300 * (i1 / 0.0013))} height={30} fill={ACC} />
         <T at={[100, 80]} c={INK} anchor="end">I1</T><T at={[440, 80]} c={INK} anchor="start">{eng(i1, "A")}</T>
-        <rect x={120} y={110} width={Math.max(2, 300 * (i2 / 0.0013))} height={30} fill={OK} />
+        <rect x={120} y={110} width={Math.max(2, 300 * (i2 / 0.0013))} height={30} fill={INK} />
         <T at={[100, 130]} c={INK} anchor="end">I2</T><T at={[440, 130]} c={INK} anchor="start">{eng(i2, "A")}</T>
         <T at={[270, 190]} c={ACC} bold size={20}>{`sortie : ${fr(vs)} V`}</T>
       </svg>
     }>
       <Toggle items={[["source", "Queue : source"], ["resistance", "Queue : résistance"]]} value={queue} onPick={setQueue} />
-      <Slider label="Entrée 1" value={v1} onChange={setV1} min={-3} max={3} step={0.001} fmt={(x) => `${fr(x, 3)} V`} />
-      <Slider label="Entrée 2" value={v2} onChange={setV2} min={-3} max={3} step={0.001} fmt={(x) => `${fr(x, 3)} V`} />
-      <Readouts items={[["Différence", eng(vd, "V")], ["Mode commun", `${fr(vcm)} V`], ["Courant de queue", eng(it, "A")]]} />
+      <Slider label="Entrée 1" value={v1} onChange={setV1} min={-3} max={3} step={0.001} fmt={(x) => `${fr(6 + x, 3)} V`} />
+      <Slider label="Entrée 2" value={v2} onChange={setV2} min={-3} max={3} step={0.001} fmt={(x) => `${fr(6 + x, 3)} V`} />
+      <Readouts items={[["Écart entre les entrées", eng(vd, "V")], ["Moyenne des entrées", `${fr(6 + vcm)} V`], ["Courant de queue", eng(it, "A")]]} />
     </LabBox>
   );
 }
@@ -220,14 +264,14 @@ export function LabPushPull({ but, onGoal }: LabProps) {
     const d = Math.max(0, VBE - ouvert);
     return Math.abs(v) <= d ? 0 : v - Math.sign(v) * d;
   };
-  useGoal(but === "propre" ? pol === "2" : false, onGoal);
+  useGoal(but === "propre" ? pol === "2" : but === "croisement" ? pol === "0" && amp <= 0.8 : false, onGoal);
   return (
     <LabBox view={
       <Graph w={540} h={240} x={[0, 2]} y={[-3.2, 3.2]} curves={[{ f: (t) => amp * Math.sin(2 * Math.PI * t), c: MUT, dash: true }, { f: out, c: pol === "2" ? OK : ACC }]} xl="temps" yl="sortie (V)" />
     }>
       <Toggle items={[["0", "Bases reliées"], ["1", "Une diode"], ["2", "Deux diodes"]]} value={pol} onPick={setPol} />
       <Slider label="Signal crête" value={amp} onChange={setAmp} min={0.3} max={3} step={0.05} fmt={(x) => `${fr(x)} V`} />
-      <Readouts items={[["Zone morte", `±${fr(Math.max(0, VBE - ouvert))} V`, pol === "2" ? "ok" : "bad"], ["Courant de repos", pol === "2" ? "≈ 30 mA" : pol === "1" ? "≈ 0" : "0"]]} />
+      <Readouts items={[["Zone morte", `±${fr(Math.max(0, VBE - ouvert))} V`, pol === "2" ? "ok" : "bad"], ["Crête en sortie", `${fr(Math.max(0, amp - Math.max(0, VBE - ouvert)))} V`], ["Courant de repos", pol === "2" ? "≈ 30 mA" : pol === "1" ? "≈ 0" : "0"]]} />
     </LabBox>
   );
 }
@@ -249,30 +293,30 @@ export function LabBoucle({ but, onGoal }: LabProps) {
     }>
       <Slider label="Gain propre A" value={a} onChange={setA} min={100} max={20000} log fmt={(x) => fr(x, 0)} />
       <Pick label="1 / B (fraction ramenée)" values={[5, 10, 28, 50]} value={inv} onChange={setInv} fmt={(x) => `1/${x}`} />
-      <Readouts items={[["Gain de boucle A B", fr(a * b, 1)], ["Gain bouclé", fr(g, 2), "acc"], ["A exploré (B = 1/28)", `${fr(vu[0], 0)} à ${fr(vu[1], 0)}`], ["Écart de gain", `${fr(ecart * 100, 1)} %`, ecart < 0.05 ? "ok" : "bad"]]} />
+      <Readouts items={[["Gain de boucle A × B", fr(a * b, 1)], ["Gain bouclé", fr(g, 2), "acc"], ["A exploré (B = 1/28)", `${fr(vu[0], 0)} à ${fr(vu[1], 0)}`], ["Écart de gain", `${fr(ecart * 100, 1)} %`, ecart < 0.05 ? "ok" : "bad"]]} />
     </LabBox>
   );
 }
 
-/** Régulateur zener 12,65 V + ballast Darlington, R = 620 Ω. */
+/** Régulateur zener 12 V + deux diodes (13,3 V) + ballast Darlington, R = 470 Ω. */
 export function LabRegulateur({ but, onGoal }: LabProps) {
   const [vin, setVin] = useState(17);
   const [il, setIl] = useState(0.1);
-  const vb = 12.65, rs = 620, beta = 1000;
+  const vb = 13.3, rs = 470, beta = 1000;
   const iR = Math.max(0, (vin - vb) / rs);
   const ib = il / beta;
   const iz = iR - ib;
   const regule = iz >= 0.001;
-  const vout = regule ? 12 : Math.max(0, vin - rs * ib - 0.65);
+  const vout = regule ? 12 : Math.max(0, vin - rs * ib - 1.3);
   const p = (vin - vout) * il;
-  useGoal(but === "regule" ? regule && vin >= 19 && il >= 0.4 : false, onGoal);
+  useGoal(but === "regule" ? regule && vin >= 19 && il >= 0.4 : but === "bas" ? regule && vin <= 16 && il >= 0.4 : false, onGoal);
   return (
     <LabBox view={
       <svg viewBox="0 0 540 240" className="lv">
         <W p={[[40, 60], [250, 60]]} /><T at={[40, 50]} c={INK} anchor="start">{`${fr(vin)} V`}</T>
-        <R a={[110, 60]} b={[110, 140]} label="620 Ω" labelSide={-1} />
+        <R a={[110, 60]} b={[110, 140]} label="470 Ω" labelSide={-1} />
         <W p={[[110, 140], [270, 140], [270, 110]]} /><Dot at={[110, 140]} />
-        <D a={[110, 220]} b={[110, 140]} zener label="12 V + diode" labelSide={-1} />
+        <D a={[110, 220]} b={[110, 140]} zener label="12 V + 2 diodes" labelSide={-1} />
         <W p={[[290, 60], [440, 60]]} />
         <rect x={250} y={44} width={40} height={40} rx={4} fill="none" stroke={p > 1.5 ? RED : INK} strokeWidth={2} />
         <T at={[270, 34]} c={p > 1.5 ? RED : MUT} size={11}>ballast</T>

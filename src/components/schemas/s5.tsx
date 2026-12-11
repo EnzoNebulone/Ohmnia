@@ -23,7 +23,7 @@ export const S5 = {
       <W p={[[60, 32], [500, 32]]} c={RED} dash /><T at={[490, 26]} c={RED} size={12} anchor="end">+12 V (rail)</T>
       <W p={[[60, 208], [500, 208]]} c={RED} dash /><T at={[490, 202]} c={RED} size={12} anchor="end">−12 V (rail)</T>
       <T at={[150, 62]} c={INK} size={12}>saturation : +10,5 V</T><T at={[400, 186]} c={INK} size={12}>saturation : −10,5 V</T>
-      <T at={[280, 248]} c={MUT} size={12}>la zone linéaire ne fait que quelques dizaines de µV de large</T>
+      <T at={[280, 248]} c={MUT} size={12}>entre les deux butées : une centaine de µV seulement</T>
     </Frame>
   ),
   "aop-regles": () => (
@@ -61,7 +61,7 @@ export const S5 = {
       <R a={[260, 175]} b={[410, 175]} label="Rf" labelSide={1} /><W p={[[410, 175], [410, 130]]} />
       <R a={[260, 175]} b={[260, 235]} label="R1" /><Gnd at={[260, 235]} />
       <T at={[150, 165]} c={ACC} bold>Vs = (1 + Rf / R1) × Ve</T>
-      <T at={[150, 188]} c={MUT} size={12}>entrée : quasi infinie</T>
+      <T at={[150, 188]} c={MUT} size={12}>la source ne fournit rien</T>
     </Frame>
   ),
   "aop-suiveur": () => (
@@ -115,7 +115,7 @@ export const S5 = {
       <Axes x={470} y={150} w={110} h={80} />
       <Plot x={470} y={160} w={110} h={60} from={0} to={2} min={-1.2} max={1.2} f={(t) => ((t % 1) < 0.5 ? 1 : -1)} c={MUT} n={200} />
       <Plot x={470} y={160} w={110} h={60} from={0} to={2} min={-1.2} max={1.2} f={(t) => { const ph = t % 1; return ph < 0.5 ? 1 - 4 * ph : -1 + 4 * (ph - 0.5); }} c={ACC} />
-      <T at={[290, 235]} c={ACC} bold>Vs = −(1 / RC) × ∫ Ve dt</T>
+      <T at={[290, 235]} c={ACC} bold>pente = Ve / (R × C), vers le bas</T>
       <T at={[525, 250]} c={MUT} size={11}>carré → triangle</T>
     </Frame>
   ),
@@ -131,18 +131,18 @@ export const S5 = {
       <Axes x={420} y={30} w={160} h={180} xl="Ve" yl="Vs" zero={120} />
       <W p={[[500, 30], [500, 210]]} c={MUT} />
       <path d="M425 50 H520 V190 H575 M575 190 H480 V50" stroke={ACC} strokeWidth={2.4} fill="none" />
-      <T at={[480, 230]} c={INK} size={12}>−Vt</T><T at={[520, 230]} c={INK} size={12}>+Vt</T>
-      <T at={[300, 262]} c={ACC} bold>Vt = Vsat × R1 / (R1 + R2)</T>
+      <T at={[472, 230]} c={INK} size={12}>seuil bas</T><T at={[532, 230]} c={INK} size={12}>seuil haut</T>
+      <T at={[400, 258]} c={ACC} bold>seuil = ± course × R1 / (R1 + R2)</T>
     </Frame>
   ),
   "aop-bode": () => (
-    <Frame w={600} h={285} label="Gain en boucle ouverte et produit gain-bande : gain × bande ≈ constante">
+    <Frame w={600} h={285} label="Gain propre et produit gain-bande : gain × bande passante = fT">
       <Axes x={60} y={20} w={500} h={210} yl="gain (dB)" />
-      <T at={[310, 272]} c={MUT} size={12}>fréquence (Hz, échelle logarithmique)</T>
+      <T at={[310, 272]} c={MUT} size={12}>fréquence (Hz) : × 10 à chaque graduation</T>
       <Plot x={60} y={20} w={500} h={210} from={0} to={7} min={0} max={120} f={(t) => openLoopDb(10 ** t)} c={ACC} n={200} />
       <Plot x={60} y={20} w={500} h={210} from={0} to={7} min={0} max={120} f={(t) => Math.min(40, openLoopDb(10 ** t))} c={MUT} n={200} dash />
       <Plot x={60} y={20} w={500} h={210} from={0} to={7} min={0} max={120} f={(t) => Math.min(20, openLoopDb(10 ** t))} c={OK} n={200} dash />
-      <T at={[130, 40]} c={ACC} size={12}>boucle ouverte : 106 dB</T>
+      <T at={[270, 38]} c={ACC} size={12}>gain propre : 200 000 (106 dB)</T>
       <T at={[200, 150]} c={MUT} size={12}>gain 100 (40 dB) : jusqu'à 30 kHz</T>
       <T at={[200, 185]} c={OK} size={12}>gain 10 (20 dB) : jusqu'à 300 kHz</T>
       <T at={[520, 220]} c={INK} size={12}>3 MHz</T>
@@ -154,8 +154,8 @@ export const S5 = {
       <Axes x={50} y={20} w={480} h={180} xl="t" zero={110} />
       <Plot x={50} y={30} w={480} h={160} from={0} to={2} min={-1.1} max={1.1} f={(t) => Math.sin(2 * Math.PI * t)} c={MUT} dash />
       <Plot x={50} y={30} w={480} h={160} from={0} to={2} min={-1.1} max={1.1} f={(t) => { const ph = (t + 0.25) % 1; return ph < 0.5 ? 0.62 - 2.48 * ph : -0.62 + 2.48 * (ph - 0.5); }} c={ACC} />
-      <T at={[150, 40]} c={MUT} size={12}>sortie attendue</T><T at={[150, 176]} c={ACC} size={12}>sortie réelle : pente maximale</T>
-      <T at={[290, 228]} c={ACC} bold>sans déformation : 2π × f × Vcrête &lt; SR</T>
+      <T at={[230, 40]} c={MUT} size={12}>sortie attendue</T><T at={[150, 176]} c={ACC} size={12}>sortie réelle : pente maximale</T>
+      <T at={[290, 228]} c={ACC} bold>sans déformation : 6,28 × f × crête &lt; vitesse de balayage</T>
     </Frame>
   ),
   "aop-unique": () => (
@@ -176,15 +176,16 @@ export const S5 = {
     </Frame>
   ),
   "aop-redresseur": () => (
-    <Frame w={560} h={240} label="Super-diode : l'AOP compense le seuil de la diode, on redresse des millivolts">
-      <T at={[60, 109]} c={INK} anchor="end">Ve</T><W p={[[70, 105], [205, 105]]} />
+    <Frame w={560} h={250} label="Détecteur de crête : la diode est dans la boucle, le condensateur garde la crête">
+      <T at={[60, 109]} c={INK} anchor="end">redressé</T><W p={[[70, 105], [205, 105]]} />
       <Op at={[250, 120]} flip />
       <D a={[295, 120]} b={[375, 120]} label="D" />
-      <W p={[[375, 120], [470, 120]]} /><Dot at={[385, 120]} /><Dot at={[430, 120]} /><T at={[480, 124]} c={ACC} anchor="start" bold>Vs</T>
-      <W p={[[385, 120], [385, 175], [190, 175], [190, 135], [205, 135]]} c={OK} />
-      <R a={[430, 120]} b={[430, 200]} label="charge" labelSide={1} /><Gnd at={[430, 200]} />
-      <T at={[280, 200]} c={OK} size={12}>contre-réaction prise après la diode</T>
-      <T at={[280, 228]} c={MUT} size={12}>Ve &gt; 0 : Vs = Ve · Ve &lt; 0 : diode bloquée, Vs = 0</T>
+      <W p={[[375, 120], [480, 120]]} /><Dot at={[385, 120]} /><Dot at={[420, 120]} /><Dot at={[460, 120]} /><T at={[490, 124]} c={ACC} anchor="start" bold>niveau</T>
+      <W p={[[385, 120], [385, 185], [190, 185], [190, 135], [205, 135]]} c={OK} />
+      <C a={[420, 120]} b={[420, 200]} label="10 µF" labelSide={1} /><Gnd at={[420, 200]} />
+      <R a={[460, 120]} b={[460, 200]} label="100 kΩ" /><Gnd at={[460, 200]} />
+      <T at={[285, 205]} c={OK} size={12}>retour pris sur le condensateur</T>
+      <T at={[280, 240]} c={MUT} size={12}>la diode charge aux crêtes, la 100 kΩ décharge en 1 s</T>
     </Frame>
   ),
   "aop-booster": () => (
@@ -212,11 +213,11 @@ export const S5 = {
       <Q at={[370, 140]} />
       <W p={[[382, 100], [382, 30]]} />
       <W p={[[382, 180], [382, 195], [490, 195]]} /><Dot at={[382, 195]} /><T at={[500, 199]} c={ACC} anchor="start" bold>Vs</T>
-      <W p={[[382, 195], [300, 195]]} /><R a={[300, 195]} b={[200, 195]} label="R2" />
+      <W p={[[382, 195], [330, 195]]} /><R a={[330, 195]} b={[230, 195]} label="R2" /><W p={[[230, 195], [200, 195]]} />
       <Dot at={[200, 195]} /><W p={[[200, 195], [200, 155], [215, 155]]} />
       <R a={[200, 195]} b={[200, 260]} label="R1" /><Gnd at={[200, 260]} />
       <R a={[450, 195]} b={[450, 260]} label="charge" labelSide={1} /><Dot at={[450, 195]} /><Gnd at={[450, 260]} />
-      <T at={[330, 285]} c={ACC} bold>Vs = VZ × (1 + R2 / R1)</T>
+      <T at={[330, 285]} c={ACC} bold>Vs = Uz × (1 + R2 / R1)</T>
     </Frame>
   ),
   "aop-oscillateur": () => (
@@ -250,16 +251,16 @@ export const S5 = {
     </Frame>
   ),
   "aop-sallen": () => (
-    <Frame w={560} h={250} label="Filtre passe-bas actif de Sallen et Key : deux pôles, un AOP en suiveur">
+    <Frame w={560} h={250} label="Filtre passe-bas de Sallen et Key : deuxième ordre, un AOP en suiveur">
       <T at={[50, 119]} c={INK} anchor="end">Ve</T><W p={[[58, 115], [70, 115]]} />
       <R a={[70, 115]} b={[160, 115]} label="R" /><Dot at={[170, 115]} /><W p={[[160, 115], [180, 115]]} />
       <R a={[180, 115]} b={[270, 115]} label="R" /><W p={[[270, 115], [335, 115]]} /><Dot at={[290, 115]} />
-      <C a={[290, 115]} b={[290, 190]} label="C" /><Gnd at={[290, 190]} />
-      <C a={[170, 115]} b={[170, 50]} label="C" /><W p={[[170, 50], [440, 50], [440, 130]]} />
+      <C a={[290, 115]} b={[290, 190]} label="C2" labelSide={1} /><Gnd at={[290, 190]} />
+      <C a={[170, 115]} b={[170, 50]} label="C1" labelSide={1} /><W p={[[170, 50], [440, 50], [440, 130]]} />
       <Op at={[380, 130]} flip />
       <W p={[[425, 130], [500, 130]]} /><Dot at={[440, 130]} /><T at={[510, 134]} c={ACC} anchor="start" bold>Vs</T>
       <W p={[[440, 130], [440, 175], [320, 175], [320, 145], [335, 145]]} />
-      <T at={[280, 235]} c={ACC} bold>fc = 1 / (2π RC) · −40 dB par décade</T>
+      <T at={[280, 235]} c={ACC} bold>fc = 1 / (6,28 × R × √(C1 × C2)) · −40 dB par décade</T>
     </Frame>
   ),
   "aop-source-courant": () => (
@@ -278,13 +279,13 @@ export const S5 = {
   ),
   "aop-compensation": () => (
     <Frame w={600} h={280} label="Stabilité : à la fréquence où le gain de boucle vaut 1, il faut garder de la marge de phase">
-      <Axes x={60} y={20} w={500} h={110} yl="gain" zero={100} />
+      <Axes x={60} y={20} w={500} h={110} zero={100} /><T at={[120, 62]} c={ACC} size={12}>gain de boucle</T>
       <Plot x={60} y={20} w={500} h={110} from={0} to={7} min={-40} max={110} f={(t) => openLoopDb(10 ** t) - 20 * log10(Math.sqrt(1 + (10 ** t / 5e6) ** 2))} c={ACC} n={200} />
-      <W p={[[60, 100], [560, 100]]} c={MUT} dash /><T at={[555, 95]} c={MUT} size={11} anchor="end">0 dB</T>
-      <Axes x={60} y={150} w={500} h={110} yl="phase" zero={150} />
+      <W p={[[60, 100], [560, 100]]} c={MUT} dash /><T at={[555, 95]} c={MUT} size={11} anchor="end">gain de 1</T>
+      <Axes x={60} y={150} w={500} h={110} zero={150} /><T at={[470, 195]} c={MUT} size={12}>retard</T>
       <Plot x={60} y={150} w={500} h={110} from={0} to={7} min={-200} max={0} f={(t) => -(Math.atan(10 ** t / 15) + Math.atan(10 ** t / 5e6)) * 180 / Math.PI} c={MUT} n={200} />
       <W p={[[60, 260], [560, 260]]} c={RED} dash /><T at={[555, 254]} c={RED} size={11} anchor="end">−180° : oscillation</T>
-      <T at={[320, 200]} c={OK} size={12}>marge de phase ≈ 60° : stable</T>
+      <T at={[300, 238]} c={OK} size={12}>marge de phase ≈ 60° : stable</T>
     </Frame>
   ),
 };

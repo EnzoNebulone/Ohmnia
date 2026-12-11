@@ -43,18 +43,37 @@ export const S9 = {
     </Frame>
   ),
   "aop-fenetre": () => (
-    <Frame w={600} h={280} label="Voyant « À l'antenne » : deux comparateurs, la LED s'allume quand le micro est ouvert et le niveau correct">
+    <Frame w={600} h={280} label="Comparateur à fenêtre : la LED, entre les deux sorties, ne s'allume qu'entre les deux seuils">
       <T at={[50, 139]} c={INK} anchor="end">niveau</T><W p={[[58, 135], [120, 135]]} /><Dot at={[120, 135]} />
-      <W p={[[120, 135], [120, 95], [215, 95]]} /><W p={[[120, 135], [120, 185], [215, 185]]} />
+      <W p={[[120, 135], [120, 65], [215, 65]]} /><W p={[[120, 135], [120, 185], [215, 185]]} />
       <Op at={[260, 80]} flip label="A1" />
-      <Op at={[260, 200]} label="A2" />
-      <T at={[160, 59]} c={OK} anchor="end">seuil bas 1 V</T><W p={[[170, 65], [215, 65]]} />
-      <T at={[160, 219]} c={RED} anchor="end">seuil haut 4 V</T><W p={[[170, 215], [215, 215]]} />
-      <W p={[[305, 80], [340, 80], [340, 135]]} /><W p={[[305, 200], [340, 200], [340, 135]]} /><Dot at={[340, 135]} />
-      <D a={[340, 135]} b={[440, 135]} label="LED rouge" led={RED} />
-      <W p={[[440, 135], [470, 135]]} /><R a={[470, 135]} b={[470, 230]} label="1 kΩ" labelSide={1} /><Gnd at={[470, 232]} />
-      <T at={[440, 40]} c={ACC} size={12} bold>sorties à collecteur ouvert : l'une ou l'autre éteint la LED</T>
-      <T at={[300, 268]} c={MUT} size={12}>allumée seulement entre 1 V et 4 V : micro ouvert, pas de saturation</T>
+      <Op at={[260, 200]} flip label="A2" />
+      <T at={[160, 99]} c={OK} anchor="end" size={12}>seuil 1 V</T><W p={[[170, 95], [215, 95]]} />
+      <T at={[160, 219]} c={RED} anchor="end" size={12}>seuil 4 V</T><W p={[[170, 215], [215, 215]]} />
+      <W p={[[305, 80], [420, 80]]} /><W p={[[305, 200], [420, 200]]} />
+      <R a={[420, 80]} b={[420, 140]} label="1,8 kΩ" labelSide={1} />
+      <D a={[420, 140]} b={[420, 200]} label="LED" labelSide={1} led={OK} />
+      <T at={[530, 100]} c={MUT} size={12}>sous 1 V : éteinte</T>
+      <T at={[530, 140]} c={ACC} size={12} bold>de 1 à 4 V : allumée</T>
+      <T at={[530, 180]} c={MUT} size={12}>au-dessus de 4 V : éteinte</T>
+      <T at={[300, 268]} c={MUT} size={12}>A1 haute et A2 basse : 21 V entre les deux sorties</T>
+    </Frame>
+  ),
+  "aop-voyant": () => (
+    <Frame w={600} h={280} label="Voyant « À l'antenne » : comparateur à hystérésis, seuil sur l'entrée +, niveau sur l'entrée −">
+      <T at={[150, 22]} c={INK}>+12 V</T>
+      <R a={[150, 30]} b={[150, 115]} label="10 kΩ" labelSide={1} /><Dot at={[150, 115]} />
+      <R a={[150, 115]} b={[150, 195]} label="2,2 kΩ" labelSide={1} /><Gnd at={[150, 195]} />
+      <W p={[[150, 115], [255, 115]]} /><Dot at={[210, 115]} />
+      <Op at={[300, 130]} flip />
+      <T at={[60, 254]} c={INK} anchor="end">niveau</T><W p={[[68, 250], [235, 250], [235, 145], [255, 145]]} />
+      <W p={[[345, 130], [400, 130]]} /><Dot at={[370, 130]} />
+      <W p={[[370, 130], [370, 55], [340, 55]]} /><R a={[340, 55]} b={[240, 55]} label="100 kΩ" /><W p={[[240, 55], [210, 55], [210, 115]]} />
+      <R a={[400, 130]} b={[480, 130]} label="820 Ω" /><W p={[[480, 130], [540, 130]]} /><Dot at={[480, 130]} />
+      <D a={[480, 205]} b={[480, 130]} label="LED" labelSide={1} led={RED} /><Gnd at={[480, 205]} />
+      <D a={[540, 130]} b={[540, 205]} /><W p={[[480, 205], [540, 205]]} />
+      <T at={[400, 250]} c={ACC} size={12} bold>voix forte : sortie basse, la LED s'allume</T>
+      <T at={[330, 268]} c={MUT} size={12}>la 100 kΩ déplace le seuil : 2,31 V pour allumer, 1,93 V pour éteindre</T>
     </Frame>
   ),
   "aop-micro": () => (
@@ -75,21 +94,21 @@ export const S9 = {
   ),
   "aop-mixage": () => (
     <Frame w={600} h={270} label="Mélangeur : un sommateur inverseur, un potentiomètre de niveau par voie, puis un inverseur pour remettre le signe">
-      {[["micro", 60], ["musique", 120], ["test 1 kHz", 180]].map(([n, y]) => (
+      {[["voix", 60, "22 kΩ"], ["musique", 120, "10 kΩ"], ["test 1 kHz", 180, "22 kΩ"]].map(([n, y, r]) => (
         <g key={n as string}>
           <T at={[70, (y as number) + 4]} c={INK} anchor="end">{n}</T>
           <Pot a={[80, y as number]} b={[150, y as number]} />
-          <R a={[150, y as number]} b={[230, y as number]} label="10 kΩ" />
+          <R a={[150, y as number]} b={[230, y as number]} label={r as string} />
         </g>
       ))}
       <W p={[[230, 60], [270, 60], [270, 180], [230, 180]]} /><W p={[[230, 120], [270, 120]]} /><Dot at={[270, 120]} />
       <W p={[[270, 120], [335, 120]]} /><Dot at={[300, 120]} />
-      <W p={[[300, 120], [300, 30]]} /><R a={[300, 30]} b={[440, 30]} label="10 kΩ" /><W p={[[440, 30], [440, 135]]} />
+      <W p={[[300, 120], [300, 30]]} /><R a={[300, 30]} b={[440, 30]} label="22 kΩ" labelSide={1} /><W p={[[440, 30], [440, 135]]} />
       <Op at={[380, 135]} />
       <W p={[[335, 150], [320, 150], [320, 175]]} /><Gnd at={[320, 177]} />
       <W p={[[425, 135], [480, 135]]} /><Dot at={[440, 135]} />
       <Box x={480} y={112} w={100} h={46} title="inverseur" sub="gain −1" />
-      <T at={[420, 240]} c={ACC} bold>Vs = −(V1 + V2 + V3) × 10 k / 10 k</T>
+      <T at={[420, 240]} c={ACC} bold>gain de chaque voie : 22 kΩ / sa résistance</T>
     </Frame>
   ),
   "aop-ligne": () => (
@@ -109,13 +128,31 @@ export const S9 = {
       <T at={[480, 230]} c={OK} size={12}>ronflement soustrait à lui-même</T>
     </Frame>
   ),
+  "aop-instru": () => (
+    <Frame w={620} h={280} label="Amplificateur d'instrumentation : deux non inverseurs reliés par RG, puis un amplificateur de différence de gain 1">
+      <T at={[50, 49]} c={INK} anchor="end">fil A</T><W p={[[58, 45], [185, 45]]} />
+      <T at={[50, 239]} c={INK} anchor="end">fil B</T><W p={[[58, 235], [185, 235]]} />
+      <Op at={[230, 60]} flip />
+      <Op at={[230, 220]} />
+      <W p={[[185, 75], [120, 75], [120, 105]]} /><W p={[[185, 205], [120, 205], [120, 175]]} />
+      <Dot at={[120, 105]} /><Dot at={[120, 175]} />
+      <R a={[120, 105]} b={[120, 175]} label="RG" labelSide={1} />
+      <R a={[120, 105]} b={[300, 105]} label="R" labelSide={1} /><W p={[[300, 105], [300, 60]]} /><Dot at={[300, 60]} />
+      <R a={[120, 175]} b={[300, 175]} label="R" /><W p={[[300, 175], [300, 220]]} /><Dot at={[300, 220]} />
+      <W p={[[275, 60], [400, 60], [400, 118]]} /><W p={[[275, 220], [400, 220], [400, 162]]} />
+      <Box x={340} y={118} w={120} h={44} title="différence" sub="gain 1" c={ACC} />
+      <W p={[[460, 140], [530, 140]]} /><T at={[540, 144]} c={ACC} anchor="start" bold>sortie</T>
+      <T at={[520, 50]} c={ACC} bold>G = 1 + 2 × R / RG</T>
+      <T at={[520, 230]} c={MUT} size={12}>mode commun : gain 1</T>
+    </Frame>
+  ),
   "aop-masse": () => (
-    <Frame w={600} h={270} label="Masse virtuelle : un pont de 10 kΩ divise la batterie, un AOP suiveur tient le point milieu">
+    <Frame w={600} h={270} label="Masse du signal : un pont de 10 kΩ divise la batterie, un AOP suiveur tient le point milieu">
       <W p={[[120, 20], [120, 40]]} /><T at={[120, 14]} c={INK}>+12 V (batterie)</T>
-      <R a={[120, 40]} b={[120, 110]} label="10 kΩ" labelSide={-1} />
+      <R a={[120, 40]} b={[120, 110]} label="10 kΩ" labelSide={1} />
       <W p={[[120, 110], [120, 130]]} /><Dot at={[120, 120]} />
-      <R a={[120, 130]} b={[120, 200]} label="10 kΩ" labelSide={-1} />
-      <C a={[160, 120]} b={[160, 200]} label="10 µF" />
+      <R a={[120, 130]} b={[120, 200]} label="10 kΩ" labelSide={1} />
+      <C a={[160, 120]} b={[160, 200]} label="10 µF" /><Dot at={[160, 120]} />
       <W p={[[120, 120], [255, 120]]} /><W p={[[120, 200], [120, 230]]} /><W p={[[160, 200], [160, 230], [120, 230]]} /><Gnd at={[120, 232]} />
       <Op at={[300, 135]} flip supply={["+12 V", "0 V"]} />
       <W p={[[255, 150], [240, 150], [240, 210], [370, 210], [370, 135]]} />
@@ -129,62 +166,74 @@ export const S9 = {
   "aop-casque": () => (
     <Frame w={600} h={290} label="Ampli casque : un push-pull dans la boucle, la contre-réaction efface le croisement">
       <T at={[50, 119]} c={INK} anchor="end">signal</T><W p={[[58, 115], [185, 115]]} />
+      <T at={[100, 135]} c={MUT} size={11}>autour de 6 V</T>
       <Op at={[230, 130]} flip />
       <W p={[[275, 130], [300, 130]]} /><Dot at={[300, 130]} />
       <W p={[[300, 130], [300, 90], [318, 90]]} /><W p={[[300, 130], [300, 170], [318, 170]]} />
       <Q at={[348, 90]} />
       <Q at={[348, 170]} pnp flip />
       <W p={[[360, 50], [360, 30]]} /><T at={[360, 22]} c={INK}>+12 V</T>
-      <W p={[[360, 210], [360, 235]]} /><T at={[360, 250]} c={INK}>−12 V</T>
-      <W p={[[360, 130], [470, 130]]} /><Dot at={[360, 130]} /><Dot at={[420, 130]} />
+      <W p={[[360, 210], [360, 232]]} /><Gnd at={[360, 232]} />
+      <W p={[[360, 130], [415, 130]]} /><Dot at={[360, 130]} /><Dot at={[395, 130]} />
       <W p={[[360, 110], [360, 150]]} />
-      <R a={[470, 130]} b={[470, 230]} label="casque 32 Ω" labelSide={1} /><Gnd at={[470, 232]} />
-      <W p={[[420, 130], [420, 265], [170, 265], [170, 145], [185, 145]]} c={OK} />
+      <C a={[415, 130]} b={[480, 130]} label="470 µF" pol />
+      <R a={[480, 130]} b={[480, 230]} label="casque 32 Ω" labelSide={-1} /><Gnd at={[480, 232]} />
+      <W p={[[395, 130], [395, 265], [170, 265], [170, 145], [185, 145]]} c={OK} />
       <T at={[280, 280]} c={OK} size={12}>le retour part de la sortie du push-pull</T>
     </Frame>
   ),
   "aop-baxandall": () => (
     <Frame w={620} h={280} label="Correcteur de tonalité : un potentiomètre de graves et un d'aigus dans la boucle d'un inverseur">
       <T at={[50, 79]} c={INK} anchor="end">entrée</T><W p={[[58, 75], [100, 75]]} /><Dot at={[100, 75]} />
-      <R a={[100, 75]} b={[170, 75]} label="10 kΩ" />
-      <Pot a={[170, 75]} b={[300, 75]} label="graves" />
-      <R a={[300, 75]} b={[370, 75]} label="10 kΩ" />
-      <C a={[170, 45]} b={[300, 45]} label="22 nF" /><W p={[[170, 45], [170, 75]]} /><W p={[[300, 45], [300, 75]]} />
+      <R a={[100, 75]} b={[170, 75]} label="3,3 kΩ" />
+      <Pot a={[170, 75]} b={[300, 75]} /><T at={[282, 100]} c={ACC} size={12} bold>graves</T>
+      <R a={[300, 75]} b={[370, 75]} label="3,3 kΩ" />
+      <C a={[170, 45]} b={[300, 45]} label="47 nF" /><W p={[[170, 45], [170, 75]]} /><W p={[[300, 45], [300, 75]]} />
       <W p={[[235, 75], [235, 130], [380, 130]]} /><Dot at={[235, 130]} />
-      <W p={[[100, 75], [100, 190]]} /><C a={[100, 190]} b={[170, 190]} label="2,2 nF" labelSide={1} />
-      <Pot a={[170, 190]} b={[300, 190]} label="aigus" />
-      <C a={[300, 190]} b={[370, 190]} label="2,2 nF" labelSide={1} />
+      <W p={[[100, 75], [100, 190]]} /><C a={[100, 190]} b={[170, 190]} label="4,7 nF" labelSide={1} />
+      <Pot a={[170, 190]} b={[300, 190]} /><T at={[235, 218]} c={ACC} size={12} bold>aigus</T>
+      <C a={[300, 190]} b={[370, 190]} label="4,7 nF" labelSide={1} />
       <W p={[[235, 190], [235, 130]]} />
       <Op at={[425, 145]} />
-      <W p={[[380, 160], [370, 160], [370, 225]]} /><Gnd at={[370, 227]} />
+      <W p={[[380, 160], [370, 160], [370, 225]]} /><T at={[370, 240]} c={MUT} size={11}>masse du signal (6 V)</T>
       <W p={[[370, 75], [480, 75], [480, 145]]} /><W p={[[370, 190], [480, 190], [480, 145]]} />
       <W p={[[470, 145], [540, 145]]} /><Dot at={[480, 145]} /><T at={[550, 149]} c={ACC} anchor="start" bold>sortie</T>
-      <T at={[310, 262]} c={MUT} size={12}>curseurs au milieu : réponse plate, gain −1</T>
+      <T at={[310, 262]} c={MUT} size={12}>curseurs au milieu : réponse plate, gain de 1 (inversé)</T>
     </Frame>
   ),
   "aop-vumetre": () => (
-    <Frame w={620} h={290} label="VU-mètre : redresseur de précision, puis une échelle de comparateurs qui allume les LED une à une">
-      <T at={[40, 89]} c={INK} anchor="end">son</T><W p={[[48, 85], [80, 85]]} />
-      <R a={[80, 85]} b={[150, 85]} label="10 kΩ" />
-      <W p={[[150, 85], [185, 85]]} /><Dot at={[165, 85]} />
-      <Op at={[230, 100]} />
-      <W p={[[185, 115], [175, 115], [175, 140]]} /><Gnd at={[175, 142]} />
-      <W p={[[165, 85], [165, 40], [210, 40]]} />
-      <D a={[290, 40]} b={[210, 40]} label="D2" />
-      <W p={[[275, 100], [290, 100]]} /><D a={[290, 100]} b={[330, 100]} label="D1" /><W p={[[290, 40], [290, 100]]} />
-      <W p={[[330, 100], [360, 100]]} /><Dot at={[360, 100]} />
-      <C a={[360, 100]} b={[360, 170]} label="1 µF" /><Gnd at={[360, 172]} />
-      <R a={[390, 100]} b={[390, 170]} label="100 kΩ" labelSide={1} /><W p={[[360, 100], [390, 100]]} />
-      <W p={[[330, 100], [330, 40], [300, 40]]} c={MUT} />
-      <Box x={430} y={70} w={170} h={70} title="4 comparateurs" sub="seuils 0,1 / 0,3 / 0,6 / 1 V" />
-      <W p={[[390, 100], [430, 100]]} />
-      {[0, 1, 2, 3].map((k) => <circle key={k} cx={460 + k * 36} cy={180} r={11} fill={k < 3 ? (k === 2 ? ACC : OK) : RED} stroke={INK} />)}
-      <T at={[520, 220]} c={MUT} size={12}>vert, vert, jaune, rouge</T>
-      <T at={[220, 260]} c={ACC} size={12} bold>la diode est dans la boucle : son seuil est divisé par le gain de l'AOP</T>
+    <Frame w={620} h={250} label="VU-mètre : redresser, garder la crête, comparer à quatre seuils">
+      <T at={[40, 74]} c={INK} anchor="end">son</T><W p={[[48, 70], [70, 70]]} />
+      <Box x={70} y={35} w={150} h={70} title="redresseur" sub="différence, × 2,7" />
+      <W p={[[220, 70], [245, 70]]} />
+      <Box x={245} y={35} w={150} h={70} title="crête" sub="10 µF, 100 kΩ : 1 s" />
+      <W p={[[395, 70], [430, 70]]} /><Dot at={[412, 70]} />
+      <Box x={430} y={35} w={170} h={70} title="4 comparateurs" sub="0,5 / 1 / 2 / 4 V" />
+      {[0, 1, 2, 3].map((k) => <circle key={k} cx={460 + k * 36} cy={145} r={11} fill={k < 2 ? OK : k === 2 ? ACC : RED} stroke={INK} />)}
+      <T at={[515, 185]} c={MUT} size={12}>vert, vert, jaune, rouge</T>
+      <W p={[[412, 70], [412, 145], [330, 145]]} />
+      <T at={[322, 149]} c={INK} anchor="end">voyant et fenêtre</T>
+      <T at={[310, 225]} c={ACC} size={12} bold>niveau = 2,7 × crête du son · une LED de plus = +6 dB</T>
+    </Frame>
+  ),
+  "aop-limiteur": () => (
+    <Frame w={560} h={260} label="Limiteur : deux zeners tête-bêche en parallèle sur la résistance de retour">
+      <T at={[50, 139]} c={INK} anchor="end">son</T><W p={[[58, 135], [90, 135]]} />
+      <R a={[90, 135]} b={[200, 135]} label="R1 10 kΩ" />
+      <W p={[[200, 135], [285, 135]]} /><Dot at={[240, 135]} />
+      <W p={[[240, 135], [240, 32]]} /><Dot at={[240, 98]} />
+      <R a={[240, 98]} b={[400, 98]} label="Rf 10 kΩ" />
+      <D a={[240, 32]} b={[320, 32]} zener /><D a={[400, 32]} b={[320, 32]} zener />
+      <T at={[320, 14]} c={ACC} size={12} bold>2 × 2,7 V</T>
+      <W p={[[400, 32], [400, 150]]} /><Dot at={[400, 98]} />
+      <Op at={[330, 150]} />
+      <W p={[[375, 150], [480, 150]]} /><Dot at={[400, 150]} /><T at={[490, 154]} c={ACC} anchor="start" bold>émetteur</T>
+      <W p={[[285, 165], [270, 165], [270, 205]]} /><T at={[270, 220]} c={MUT} size={11}>masse du signal (6 V)</T>
+      <T at={[280, 248]} c={ACC} size={12} bold>plafond = Uz + 0,7 V de part et d'autre du repos</T>
     </Frame>
   ),
   "aop-isolement": () => (
-    <Frame w={600} h={260} label="Long câble vers le casque de régie : une résistance hors de la boucle isole la capacité">
+    <Frame w={600} h={260} label="Long câble vers la régie : une résistance hors de la boucle isole la capacité">
       <T at={[50, 109]} c={INK} anchor="end">signal</T><W p={[[58, 105], [205, 105]]} />
       <Op at={[250, 120]} flip />
       <W p={[[295, 120], [330, 120]]} /><Dot at={[310, 120]} />

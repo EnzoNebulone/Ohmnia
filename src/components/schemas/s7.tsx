@@ -53,6 +53,22 @@ export const S7 = {
       <T at={[440, 148]} c={RED} size={12}>rien entre C et E</T>
     </Frame>
   ),
+  "bjt-pnp-seul": () => (
+    <Frame w={560} h={270} label="Couper le fil du + : un PNP, émetteur au +, base tirée vers la masse">
+      <W p={[[120, 30], [420, 30]]} /><T at={[90, 34]} c={INK}>+12 V</T>
+      <Q at={[388, 80]} pnp flip label="PNP" />
+      <W p={[[400, 30], [400, 40]]} />
+      <W p={[[400, 120], [400, 150]]} />
+      <R a={[400, 150]} b={[400, 220]} label="charge" labelSide={1} c={ACC} />
+      <Gnd at={[400, 220]} />
+      <R a={[300, 30]} b={[300, 80]} label="rappel" labelSide={-1} />
+      <W p={[[300, 80], [358, 80]]} /><Dot at={[300, 80]} />
+      <R a={[300, 80]} b={[300, 160]} label="RB" labelSide={-1} />
+      <W p={[[300, 160], [300, 220]]} /><Gnd at={[300, 220]} />
+      <T at={[190, 200]} c={INK} size={13}>le courant de base</T>
+      <T at={[190, 218]} c={INK} size={13}>descend vers la masse</T>
+    </Frame>
+  ),
   "bjt-pnp-haut": () => (
     <Frame w={560} h={270} label="Commuter le + : un PNP côté haut, piloté par un petit NPN">
       <W p={[[120, 30], [420, 30]]} /><T at={[90, 34]} c={INK}>+12 V</T>
@@ -61,7 +77,7 @@ export const S7 = {
       <W p={[[400, 120], [400, 150]]} />
       <R a={[400, 150]} b={[400, 220]} label="charge" labelSide={1} c={ACC} />
       <Gnd at={[400, 220]} />
-      <R a={[300, 30]} b={[300, 80]} label="R base-émetteur" labelSide={-1} />
+      <R a={[300, 30]} b={[300, 80]} label="rappel" labelSide={-1} />
       <W p={[[300, 80], [358, 80]]} /><Dot at={[300, 80]} />
       <R a={[300, 80]} b={[300, 140]} label="R" labelSide={-1} />
       <Q at={[288, 180]} label="NPN" />
@@ -76,17 +92,17 @@ export const S7 = {
       <R a={[120, 30]} b={[120, 110]} label="R 33 kΩ" labelSide={-1} />
       <Dot at={[120, 130]} /><W p={[[120, 110], [120, 150]]} />
       <C a={[120, 150]} b={[120, 230]} label="C 47 µF" labelSide={-1} />
-      <D a={[120, 130]} b={[60, 30]} label="décharge" labelSide={-1} />
+      <W p={[[120, 130], [60, 130]]} /><D a={[60, 130]} b={[60, 50]} /><W p={[[60, 50], [60, 30]]} /><T at={[62, 150]} c={INK} size={12}>décharge</T>
       <W p={[[120, 130], [190, 130]]} />
       <D a={[190, 130]} b={[270, 130]} zener label="5,6 V" />
       <R a={[270, 130]} b={[358, 130]} label="10 kΩ" />
-      <R a={[400, 30]} b={[400, 90]} label="relais" labelSide={1} c={ACC} />
+      <R a={[400, 30]} b={[400, 90]} label="relais 1,2 kΩ" labelSide={1} c={ACC} />
       <D a={[470, 90]} b={[470, 30]} label="roue libre" labelSide={-1} />
       <W p={[[400, 90], [470, 90]]} /><Dot at={[400, 90]} />
       <Q at={[388, 130]} />
       <W p={[[400, 170], [400, 230]]} />
       <W p={[[60, 230], [500, 230]]} /><Gnd at={[300, 230]} />
-      <T at={[300, 265]} c={ACC} bold>t ≈ τ × ln(12 / (12 − 6,25))</T>
+      <T at={[300, 265]} c={ACC} bold>retard ≈ 0,7 × R × C</T>
     </Frame>
   ),
   "bjt-vbe-mult": () => (
@@ -133,7 +149,7 @@ export const S7 = {
       <W p={[[400, 100], [400, 80], [260, 80], [260, 100]]} c={RED} />
       <W p={[[358, 140], [330, 140], [330, 50]]} /><Dot at={[330, 50]} />
       <W p={[[400, 180], [400, 195], [450, 195], [450, 50]]} /><Dot at={[450, 50]} />
-      <T at={[300, 250]} c={ACC} bold>Ilimite ≈ 0,65 V / Rs</T>
+      <T at={[470, 250]} c={ACC} bold>Ilimite = 0,65 / Rs</T>
     </Frame>
   ),
 };

@@ -13,4 +13,5 @@ export const FICHES_2: Fiche[] = LECONS_2.map((l) => ({
   retenir: l.ecrans.flatMap((e) => (e.k === "bilan" ? e.points : [])),
   ref: l.ref,
   ecrans: l.ecrans,
+  plus: l.plus,
 }));

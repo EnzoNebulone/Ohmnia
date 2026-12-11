@@ -8,6 +8,8 @@ import { COURS } from "@/content/cours";
 import { LEGACY_FICHES, OLD_FICHE_SECTION, OLD_TO_SECTION, SECTION_V44 } from "@/content/niveau-1/cours";
 import { LECONS_1_V42, LECONS_1_V43, LECONS_1_V52, REPRISES_1 } from "@/content/lecons/niveau-1";
 import { REPRISES_2 } from "@/content/lecons/niveau-2";
+import { REPRISES_3 } from "@/content/lecons/niveau-3";
+import { REPRISES_4 } from "@/content/lecons/niveau-4";
 import { PARCOURS, nodeDone, type NodeKind, type PathNode } from "./parcours";
 
 export type Goal = "decouverte" | "bricolage" | "reconversion" | "pro";
@@ -156,7 +158,7 @@ const SECTION_V47: Record<number, number> = { 1: 1, 2: 5, 3: 3, 4: 8, 5: 7, 6: 1
 const SECTION_V50: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 6, 5: 8, 6: 5, 7: 4, 8: 7, 9: 10 };
 
 /** Version actuelle du cours du niveau 1. */
-export const COURS_V = 57;
+export const COURS_V = 86;
 
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 
@@ -298,10 +300,10 @@ export function migrate(raw: unknown): Progress {
     if (p.bosses) p.bosses = Object.fromEntries(Object.entries(p.bosses).map(([k, v]) => [/^4\.\d+$/.test(k) ? `4.${SECTION_V50[Number(k.slice(2))] ?? k.slice(2)}` : k, v]));
     p.coursV = COURS_V;
   }
-  // v4.53 et suivantes : les niveaux sont réécrits section par section pour un débutant complet (le niveau 1, puis le 2).
+  // v4.53 et suivantes : les niveaux sont réécrits section par section pour un débutant complet (le niveau 1, puis le 2, le 3 et le 4).
   // À chaque réécriture, une nouvelle leçon hérite de la lecture et des étoiles de l'ancienne dont elle reprend le sujet,
   // et une section entièrement lue reste acquise. Les erreurs et rappels des leçons réécrites ne correspondent plus à rien.
-  const reprises = [...REPRISES_1.map((x) => ({ ...x, niveau: 1 })), ...REPRISES_2.map((x) => ({ ...x, niveau: 2 }))].sort((a, b) => a.v - b.v);
+  const reprises = [...REPRISES_1.map((x) => ({ ...x, niveau: 1 })), ...REPRISES_2.map((x) => ({ ...x, niveau: 2 })), ...REPRISES_3.map((x) => ({ ...x, niveau: 3 })), ...REPRISES_4.map((x) => ({ ...x, niveau: 4 }))].sort((a, b) => a.v - b.v);
   reprises.forEach((rep) => {
     if ((r.coursV ?? 0) >= rep.v) return;
     const n = rep.niveau;

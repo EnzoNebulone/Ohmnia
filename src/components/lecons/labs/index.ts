@@ -6,7 +6,7 @@ import { LabBobine, LabDecoupage, LabTransfo, LabWheeler } from "./s15";
 import { LabDiode, LabEcreteur, LabRedresseur, LabRoueLibre } from "./s16";
 import { LabAM, LabFiltreRC, LabLC, LabPhaseur, LabPoste } from "./s17";
 import { LabLED, LabMarquage, LabPortiere, LabSonde, LabVaEtVient } from "./s19";
-import { LabBoucle, LabDiff, LabEmetteurCommun, LabInter, LabPushPull, LabRegimes, LabRegulateur, LabSourceCourant, LabSuiveur } from "./n2";
+import { LabBoucle, LabDiff, LabEmetteurCommun, LabInter, LabPnp, LabPushPull, LabRegimes, LabRegulateur, LabSourceCourant, LabSuiveur } from "./n2";
 import { LabCmos, LabChargeur, LabFetLoi, LabFetMli, LabFetSc, LabFetVcr, LabJfetSource, LabJfetSuiveur, LabPontH } from "./n3";
 import { LabCasque, LabComparateur, LabGain, LabLigne, LabMasse, LabMixage, LabOscillateur, LabStabilite, LabTonalite, LabVumetre } from "./n4";
 import { LabAmperemetre, LabCircuit, LabPiles, LabPrefixes } from "./s11";
@@ -54,6 +54,7 @@ export const LABS: Record<string, ComponentType<LabProps>> = {
   // Niveau 2 · l'ampli à transistors
   "bjt-regimes": LabRegimes,
   "bjt-inter": LabInter,
+  "bjt-pnp": LabPnp,
   "bjt-suiveur": LabSuiveur,
   "bjt-source": LabSourceCourant,
   "bjt-ec": LabEmetteurCommun,

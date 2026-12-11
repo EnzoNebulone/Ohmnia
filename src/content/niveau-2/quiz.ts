@@ -18,7 +18,7 @@ export const QUIZ_2: QuizQuestion[] = [
   q(2, "La diode de roue libre d'un relais se place…", ["En parallèle sur la bobine, cathode au +", "En série avec la bobine", "En parallèle, anode au +", "Entre base et émetteur"], 0, "Elle ne conduit qu'à la coupure, pour laisser tourner le courant de la bobine."),
   q(2, "Pour couper le + d'une charge reliée à la masse, on utilise…", ["Un PNP, émetteur au +", "Un NPN, émetteur à la masse", "Une diode", "Un PNP, émetteur à la masse"], 0, "Côté +, c'est le PNP qui commute."),
   q(2, "Un PNP en 12 V commandé directement par une sortie 5 V…", ["Ne se bloque jamais", "Fonctionne parfaitement", "Claque immédiatement", "Ne conduit jamais"], 0, "Sa base reste 7 V sous l'émetteur : il reste passant."),
-  q(2, "Dans le relais anti-ploc, la zener en série avec la base sert à…", ["Donner un seuil net de déclenchement", "Protéger le relais", "Décharger le condensateur", "Augmenter le gain"], 0, "Le transistor ne reçoit rien tant que C n'a pas dépassé VZ + 0,65 V."),
+  q(2, "Dans le relais anti-ploc, la zener en série avec la base sert à…", ["Donner un seuil net de déclenchement", "Protéger le relais", "Décharger le condensateur", "Augmenter le gain"], 0, "Le transistor ne reçoit rien tant que C n'a pas dépassé Uz + 0,65 V."),
   q(2, "Saturé, un transistor qui laisse passer 100 mA sous 0,1 V dissipe…", ["10 mW", "1 W", "100 mW", "0,1 mW"], 0, "P = 0,1 × 0,1 = 10 mW."),
   // 3 · Suiveur
   q(3, "Gain en tension d'un suiveur d'émetteur ?", ["Un peu moins de 1", "β", "RC / RE", "Zéro"], 0, "La sortie recopie l'entrée, à re près."),

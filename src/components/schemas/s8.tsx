@@ -41,6 +41,18 @@ export const S8 = {
       <T at={[350, 250]} size={12}>Section 1 : le plan et le FET · section 10 : le chargeur et le contrôle final.</T>
     </Frame>
   ),
+  "jfet-suiveur": () => (
+    <Frame w={560} h={270} label="Suiveur de source à JFET : la grille à 0 V, la source un peu au-dessus">
+      <W p={[[300, 30], [300, 62]]} /><T at={[300, 22]} c={INK}>+12 V</T>
+      <F at={[288, 102]} type="njfet" />
+      <W p={[[300, 142], [300, 160]]} /><Dot at={[300, 150]} />
+      <R a={[300, 160]} b={[300, 230]} label="RS" labelSide={1} /><Gnd at={[300, 230]} />
+      <W p={[[120, 112], [258, 112]]} /><T at={[85, 116]} c={INK}>entrée</T><Dot at={[180, 112]} />
+      <R a={[180, 112]} b={[180, 230]} label="10 MΩ" labelSide={-1} /><Gnd at={[180, 230]} />
+      <W p={[[300, 150], [420, 150]]} /><T at={[455, 154]} c={ACC} bold>sortie</T>
+      <T at={[455, 200]} c={MUT} size={12}>VS = ID × RS</T>
+    </Frame>
+  ),
   "jfet-antenne": () => (
     <Frame w={600} h={280} label="Antenne active : un suiveur à JFET dont la charge est une source de courant">
       <W p={[[60, 30], [60, 120]]} c={ACC} /><path d="M50 30 L60 14 L70 30" fill="none" stroke={ACC} strokeWidth={2.2} />
@@ -58,8 +70,21 @@ export const S8 = {
       <T at={[470, 120]} c={OK} size={13}>J1 et J2 appariés : VGS1 = 0</T>
     </Frame>
   ),
+  "jfet-voyant-simple": () => (
+    <Frame w={560} h={250} label="Le JFET, grille reliée à la source : une source de courant à deux pattes">
+      <W p={[[300, 20], [300, 40]]} /><T at={[300, 14]} c={INK}>batterie 9 à 14 V</T>
+      <D a={[300, 40]} b={[300, 100]} led={ACC} label="voyant" labelSide={1} />
+      <W p={[[300, 100], [300, 110]]} />
+      <F at={[288, 150]} type="njfet" />
+      <W p={[[300, 190], [300, 222]]} /><Dot at={[300, 210]} />
+      <W p={[[258, 160], [230, 160], [230, 210], [300, 210]]} />
+      <Gnd at={[300, 222]} />
+      <T at={[450, 120]} c={ACC} bold>courant = IDSS</T>
+      <T at={[450, 146]} c={INK} size={13}>de 9 V à 14 V</T>
+    </Frame>
+  ),
   "jfet-diode-courant": () => (
-    <Frame w={560} h={260} label="Le JFET grille à la source : un « régulateur de courant » à deux pattes">
+    <Frame w={560} h={260} label="Source de courant à JFET : RS sous la source règle le courant">
       <W p={[[300, 20], [300, 40]]} /><T at={[300, 14]} c={INK}>batterie 9 à 14 V</T>
       <D a={[300, 40]} b={[300, 100]} led={ACC} label="voyant" labelSide={1} />
       <W p={[[300, 100], [300, 110]]} />
@@ -67,22 +92,21 @@ export const S8 = {
       <R a={[300, 190]} b={[300, 240]} label="RS" labelSide={1} />
       <W p={[[258, 160], [230, 160], [230, 240], [300, 240]]} /><Dot at={[300, 240]} />
       <W p={[[300, 240], [300, 248]]} /><Gnd at={[300, 248]} />
-      <T at={[450, 110]} c={ACC} bold>ID ne suit pas la batterie</T>
+      <T at={[450, 110]} c={ACC} bold>le courant ne suit pas la batterie</T>
       <T at={[450, 140]} c={INK} size={13}>RS = 0 : ID = IDSS</T>
       <T at={[450, 165]} c={INK} size={13}>RS &gt; 0 : ID &lt; IDSS</T>
     </Frame>
   ),
   "fet-selecteur": () => (
-    <Frame w={600} h={260} label="Sélecteur de source : deux interrupteurs analogiques, un seul fermé à la fois">
+    <Frame w={600} h={260} label="Sélecteur d'entrée : deux interrupteurs analogiques, sorties reliées">
       <T at={[60, 64]} c={INK}>antenne</T><W p={[[100, 60], [200, 60]]} />
       <Sw a={[200, 60]} b={[300, 60]} closed c={ACC} />
       <T at={[60, 164]} c={INK}>entrée aux</T><W p={[[110, 160], [200, 160]]} />
       <Sw a={[200, 160]} b={[300, 160]} />
       <W p={[[300, 60], [360, 60], [360, 160], [300, 160]]} /><Dot at={[360, 110]} />
-      <W p={[[360, 110], [440, 110]]} /><T at={[480, 114]} c={ACC} bold>vers l'ampli</T>
-      <R a={[400, 110]} b={[400, 220]} label="charge" labelSide={1} /><Gnd at={[400, 220]} />
-      <T at={[250, 110]} c={MUT} size={12}>RON de chaque FET</T>
-      <T at={[250, 230]} c={MUT} size={12}>commandes en opposition : NON entre les deux grilles</T>
+      <W p={[[360, 110], [440, 110]]} /><T at={[490, 114]} c={ACC} bold>vers le suiveur</T>
+      <T at={[250, 110]} c={MUT} size={12}>120 Ω quand il est passant</T>
+      <T at={[250, 230]} c={MUT} size={12}>commandes opposées : un seul passant à la fois</T>
     </Frame>
   ),
   "fet-echantillon": () => (
@@ -102,47 +126,47 @@ export const S8 = {
       <F at={[408, 80]} type="pmos" flip label="P" />
       <W p={[[420, 30], [420, 40]]} />
       <W p={[[420, 120], [420, 160]]} />
-      <Lamp a={[420, 160]} b={[420, 230]} label="radio" labelSide={1} on />
+      <Lamp a={[420, 160]} b={[420, 230]} label="radio" labelSide={-1} on />
       <Gnd at={[420, 230]} />
       <R a={[300, 30]} b={[300, 92]} label="100 kΩ" labelSide={-1} />
       <W p={[[300, 92], [378, 92]]} /><Dot at={[300, 92]} />
       <R a={[300, 92]} b={[300, 150]} label="10 kΩ" labelSide={-1} />
       <F at={[288, 190]} type="nmos" label="2N7000" />
       <W p={[[300, 230], [300, 245]]} /><Gnd at={[300, 245]} />
-      <W p={[[120, 202], [258, 202]]} /><T at={[100, 206]} c={INK}>3,3 V</T>
+      <W p={[[120, 202], [258, 202]]} /><T at={[100, 206]} c={INK}>5 V</T>
       <Dot at={[200, 202]} /><R a={[200, 202]} b={[200, 262]} label="100 kΩ" labelSide={-1} /><Gnd at={[200, 262]} />
-      <T at={[530, 110]} c={ACC} bold>3,3 V → N passant</T>
-      <T at={[530, 135]} c={INK} size={12}>→ grille du P tirée bas</T>
-      <T at={[530, 160]} c={OK} size={12}>→ radio alimentée</T>
+      <T at={[530, 110]} c={ACC} bold>5 V : le N conduit</T>
+      <T at={[530, 135]} c={INK} size={12}>grille du P tirée bas</T>
+      <T at={[530, 160]} c={OK} size={12}>radio alimentée</T>
     </Frame>
   ),
   "cmos-nand": () => (
     <Frame w={560} h={330} label="Porte NON-ET : deux P en parallèle en haut, deux N en série en bas">
-      <W p={[[180, 24], [420, 24]]} /><T at={[300, 16]} c={INK}>+VDD</T>
+      <W p={[[180, 24], [420, 24]]} /><T at={[300, 16]} c={INK}>+5 V</T>
       <W p={[[212, 24], [212, 34]]} /><W p={[[392, 24], [392, 34]]} />
       <F at={[200, 74]} type="pmos" flip label="A" />
       <F at={[380, 74]} type="pmos" flip label="B" />
       <W p={[[212, 114], [212, 130], [392, 130], [392, 114]]} /><Dot at={[300, 130]} />
       <W p={[[300, 130], [300, 135]]} />
-      <W p={[[300, 130], [470, 130]]} /><T at={[500, 134]} c={ACC} bold>S</T>
+      <W p={[[300, 130], [470, 130]]} /><T at={[505, 134]} c={ACC} bold>sortie</T>
       <F at={[288, 175]} label="A" />
       <F at={[288, 255]} label="B" />
       <Gnd at={[300, 295]} />
-      <T at={[120, 200]} c={MUT} size={12}>S = 0 seulement</T>
+      <T at={[120, 200]} c={MUT} size={12}>sortie à 0 seulement</T>
       <T at={[120, 220]} c={MUT} size={12}>si A = 1 et B = 1</T>
     </Frame>
   ),
   "bascule-veille": () => (
     <Frame w={640} h={240} label="Marche/veille : un seul bouton, une bascule CMOS qui retient l'état">
       <Sw a={[40, 110]} b={[110, 110]} label="bouton" />
-      <Box x={130} y={80} w={110} h={60} title="anti-rebond" sub="RC + hystérésis" />
+      <Box x={130} y={80} w={110} h={60} title="filtre" sub="R, C et hystérésis" />
       <Arrow a={[240, 110]} b={[268, 110]} />
       <Box x={270} y={80} w={120} h={60} title="bascule" sub="change à chaque appui" c={ACC} />
       <Arrow a={[390, 110]} b={[418, 110]} />
-      <Box x={420} y={80} w={100} h={60} title="P côté haut" sub="section 7" />
+      <Box x={420} y={80} w={100} h={60} title="interrupteur" sub="général" />
       <Arrow a={[520, 110]} b={[548, 110]} />
       <Box x={550} y={80} w={80} h={60} title="radio" c={OK} />
-      <T at={[330, 190]} c={INK} size={13}>en veille, seuls l'anti-rebond et la bascule restent alimentés</T>
+      <T at={[330, 190]} c={INK} size={13}>en veille, seuls le régulateur, le filtre et la bascule restent alimentés</T>
       <T at={[330, 212]} c={MUT} size={12}>CMOS au repos : quelques microampères</T>
     </Frame>
   ),
@@ -167,13 +191,13 @@ export const S8 = {
     </Frame>
   ),
   "fet-soa": () => (
-    <Frame w={560} h={250} label="Aire de sécurité (échelles log) : en continu, la puissance limite tout">
+    <Frame w={560} h={250} label="Zone de sécurité d'un MOSFET : en continu, la chaleur limite tout">
       <Axes x={60} y={20} w={440} h={190} xl="VDS" yl="ID" />
       <Plot x={60} y={20} w={440} h={190} from={0} to={1} min={0} max={1} f={(t) => (t < 0.25 ? 0.92 : 0.92 - (t - 0.25) * 1.05)} c={ACC} />
       <Plot x={60} y={20} w={440} h={190} from={0} to={1} min={0} max={1} f={(t) => (t < 0.25 ? 0.92 : t < 0.7 ? 0.92 - (t - 0.25) * 0.4 : 0.74 - (t - 0.7) * 2)} c={OK} dash />
-      <T at={[200, 60]} c={ACC} bold>continu (DC)</T>
+      <T at={[150, 110]} c={ACC} bold>continu</T>
       <T at={[420, 80]} c={OK} bold>impulsion 1 ms</T>
-      <T at={[280, 236]} c={MUT} size={12}>en linéaire, rester sous la ligne DC, et la redresser avec la température</T>
+      <T at={[280, 236]} c={MUT} size={12}>à moitié ouvert pendant des heures : rester bien sous la ligne « continu »</T>
     </Frame>
   ),
   "pont-h-moteur": () => (
@@ -193,13 +217,13 @@ export const S8 = {
     </Frame>
   ),
   "fet-niveau-logique": () => (
-    <Frame w={560} h={250} label="Seuil et pleine conduction : un MOSFET « niveau logique » s'ouvre en grand dès 4,5 V">
+    <Frame w={560} h={250} label="Avec 5 V sur la grille : le MOSFET « niveau logique » est grand ouvert, l'autre à peine">
       <Axes x={60} y={20} w={440} h={190} xl="VGS (0 à 10 V)" yl="ID" />
       <Plot x={60} y={20} w={440} h={190} from={0} to={10} min={0} max={10} f={(v) => (v < 1.5 ? 0 : Math.min(9.5, 2.2 * (v - 1.5) ** 2))} c={ACC} />
       <Plot x={60} y={20} w={440} h={190} from={0} to={10} min={0} max={10} f={(v) => (v < 3.5 ? 0 : Math.min(9.5, 0.6 * (v - 3.5) ** 2))} c={RED} />
       <T at={[200, 60]} c={ACC} bold>niveau logique</T>
-      <T at={[420, 110]} c={RED} bold>standard</T>
-      <W p={[[192, 30], [192, 210]]} c={MUT} dash /><T at={[192, 228]} c={MUT} size={12}>3,3 V</T>
+      <T at={[430, 110]} c={RED} bold>garanti à 10 V</T>
+      <W p={[[280, 30], [280, 210]]} c={MUT} dash /><T at={[280, 228]} c={MUT} size={12}>5 V</T>
     </Frame>
   ),
   "fet-roue-libre": () => (
@@ -212,27 +236,27 @@ export const S8 = {
       <F at={[288, 160]} />
       <W p={[[300, 200], [300, 214]]} /><Gnd at={[300, 214]} />
       <T at={[140, 120]} c={RED} bold>sans diode :</T>
-      <T at={[140, 145]} c={INK} size={13}>V = L × di/dt</T>
+      <T at={[140, 145]} c={INK} size={13}>une forte surtension</T>
       <T at={[140, 170]} c={MUT} size={12}>des centaines de volts</T>
     </Frame>
   ),
   "fet-sc-pont": () => (
-    <Frame w={600} h={270} label="Préampli d'antenne : JFET source commune, RS en partie découplée">
+    <Frame w={600} h={310} label="Préampli d'antenne : source commune, RS en deux morceaux">
       <W p={[[320, 20], [320, 40]]} /><T at={[320, 14]} c={INK}>+12 V</T>
-      <R a={[320, 40]} b={[320, 100]} label="RD" labelSide={1} />
+      <R a={[320, 40]} b={[320, 100]} label="4,7 kΩ" labelSide={1} />
       <Dot at={[320, 100]} /><W p={[[320, 100], [460, 100]]} /><T at={[500, 104]} c={ACC} bold>sortie</T>
       <W p={[[320, 100], [320, 110]]} />
       <F at={[308, 150]} type="njfet" />
-      <Dot at={[320, 200]} /><W p={[[320, 190], [320, 200]]} />
-      <R a={[320, 200]} b={[320, 250]} label="RS1" labelSide={1} />
-      <W p={[[320, 200], [400, 200]]} />
-      <R a={[400, 200]} b={[400, 236]} label="RS2" labelSide={1} />
-      <C a={[400, 236]} b={[400, 262]} label="découplage" labelSide={1} />
-      <W p={[[320, 250], [320, 262], [400, 262]]} /><Gnd at={[360, 262]} />
-      <C a={[120, 160]} b={[200, 160]} label="liaison" />
-      <W p={[[200, 160], [278, 160]]} /><Dot at={[240, 160]} />
-      <R a={[240, 160]} b={[240, 250]} label="1 MΩ" labelSide={-1} /><Gnd at={[240, 250]} />
-      <W p={[[80, 160], [120, 160]]} /><T at={[60, 164]} c={INK}>antenne</T>
+      <R a={[320, 190]} b={[320, 240]} label="470 Ω" labelSide={1} />
+      <Dot at={[320, 240]} />
+      <R a={[320, 240]} b={[320, 290]} label="330 Ω" labelSide={1} />
+      <W p={[[320, 240], [420, 240]]} />
+      <C a={[420, 240]} b={[420, 290]} label="découplage" labelSide={-1} />
+      <W p={[[320, 290], [420, 290]]} /><Gnd at={[370, 290]} />
+      <C a={[90, 160]} b={[170, 160]} label="liaison" />
+      <W p={[[170, 160], [278, 160]]} /><Dot at={[200, 160]} />
+      <R a={[200, 160]} b={[200, 250]} label="1 MΩ" labelSide={1} /><Gnd at={[200, 250]} />
+      <W p={[[60, 160], [90, 160]]} /><T at={[36, 164]} c={INK}>suiveur</T>
     </Frame>
   ),
 };
