@@ -53,6 +53,7 @@ export const MONTAGES_FET: Montage[] = [
       "Potentiomètre à mi-course : mesure de nouveau, environ la moitié de la pile. C'est là que l'établi annonce la puce la plus chaude.",
       "Potentiomètre presque fermé : la tension drain-source est grande, mais le courant est petit.",
       "Calcule P = VDS × I aux trois réglages, puis Tpuce = 30 + P × 62 : le pire est au milieu.",
+      "Reviens vers la mi-course et clique le MOSFET, mains libres : tu lui pinces un radiateur. 20 °C/W au lieu de 62, la puce redescend sous 80 °C.",
     ],
     lecons: ["3.10D", "3.10E"],
     tips: [
@@ -69,6 +70,7 @@ export const MONTAGES_FET: Montage[] = [
         { label: "Potentiomètre à fond : tension drain-source mesurée sous 2,5 V", ok: vds.some((v) => v > 0 && v < 2.5) && noDead(c) },
         { label: "À mi-course : tension drain-source mesurée entre 3,5 et 6,2 V", ok: vds.some((v) => v >= 3.5 && v <= 6.2) },
         { label: "Presque fermé : tension drain-source mesurée au-dessus de 6,5 V", ok: vds.some((v) => v > 6.5) },
+        { label: "Radiateur pincé sur l'IRLZ44N, potentiomètre revenu vers la mi-course : la puce reste sous 80 °C", ok: !!q?.radiateur && (c.sim.parts[q.id]?.power ?? 0) > 0.9 && (c.sim.parts[q.id]?.temp ?? 999) < 80 },
       ];
     },
     xpPerStar: 80,

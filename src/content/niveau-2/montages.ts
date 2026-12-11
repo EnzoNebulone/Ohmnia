@@ -13,6 +13,8 @@ import { Plaque } from "@/engine/plaque";
 const BC547 = { kind: "transistor", bjt: "npn", model: "bc547" } as const;
 /** Le transistor à trier, seul sur la plaque. */
 const TRI_START = new Plaque("tr").tri(BC547, 12, "L").parts;
+/** Un BD139 dont l'écart base-émetteur est fixé par une diode : collecteur au rail +, émetteur encore en l'air. */
+const EMBALLE_START = new Plaque("em").tri({ kind: "transistor", bjt: "npn", model: "bd139" }, 10, "L").wire("L11", "T+").r(1000, "T+", "L12").add({ kind: "diode" }, "L12", "T-").parts;
 /** La paire différentielle déjà câblée : émetteurs reliés, queue de 1 kΩ, bases reliées au curseur d'un potentiomètre. */
 const COMMUN_START = new Plaque("cm").tri(BC547, 10, "L").tri(BC547, 16, "L").wire("L12", "L18").r(1000, "L12", "T-").r(2200, "T+", "L10").r(2200, "T+", "L16").wire("L11", "L17")
   .r(10000, "T+", "L24").tri({ kind: "resistor", role: "pot", ohms: 10000, ratio: 0.5 }, 24, "L").r(10000, "L26", "T-").wire("L25", "L11").parts;
@@ -64,6 +66,37 @@ function ecChecks(c: MontageCtx, vin: number): { label: string; ok: boolean }[] 
 }
 
 export const MONTAGES_BJT: Montage[] = [
+  {
+    id: "a-m-emballement", level: 2, chapitre: 7, difficulty: "difficile",
+    title: "Le transistor qui s'emballe", client: "Pour aller plus loin · facultatif",
+    radio: "Un transistor de sortie qui chauffe conduit davantage, donc chauffe encore. Sur l'établi, la puce a maintenant une température : tu vas voir ce cercle vicieux de près, et le casser avec une simple résistance d'émetteur.",
+    brief: "Un BD139 est posé (face marquée vers toi : émetteur, collecteur, base). Son collecteur est au rail +, et une diode, loin de lui, fixe l'écart base-émetteur. Son émetteur est en l'air. Si tu le relies au rail − par un fil, rien ne freine le courant : il chauffe, conduit plus, et claque. Relie-le par une petite résistance d'émetteur, mets sous tension, et mesure la tension à ses bornes.",
+    points: [
+      "Choisis la résistance d'émetteur : 1 Ω ou 10 Ω, entre l'émetteur et le rail −. Pas de fil direct.",
+      "Mets sous tension : le transistor reste tiède. Quand le courant monte, la tension de la résistance monte aussi et réduit l'écart base-émetteur.",
+      "Mesure la tension aux bornes de la résistance d'émetteur : courant de repos = cette tension / la résistance.",
+      "Seconde protection, à essayer : clique le BD139, mains libres, pour lui pincer un radiateur. La puce chauffe trois fois moins.",
+    ],
+    lecons: ["2.7F", "2.7H"],
+    tips: [
+      "Une puce chaude conduit davantage : à courant égal, VBE perd environ 2 mV par degré.",
+      "La résistance d'émetteur agit comme un frein : plus de courant, moins d'écart base-émetteur.",
+      "100 Ω freine trop : il ne passe presque plus rien, la tension à ses bornes ne dit plus grand-chose du repos.",
+    ],
+    start: EMBALLE_START,
+    tray: { resistors: [1, 10, 100], leds: [] },
+    checks: (c) => {
+      const q = qOf(c, "bd139")[0], n = nets(c.board);
+      const re = q ? c.board.parts.find((p) => p.kind === "resistor" && !p.role && !p.dead && (p.ohms ?? 0) >= 0.5 && (p.ohms ?? 0) <= 22 && ((n(p.a) === n(pins(q).e) && n(p.b) === n("T-")) || (n(p.b) === n(pins(q).e) && n(p.a) === n("T-")))) : undefined;
+      const lu = q ? c.log.filter((m) => m.mode === "V" && m.power && (between(c, m, pins(q).e, "T-") || between(c, m, "T-", pins(q).e))).map((m) => Math.abs(m.value)) : [];
+      return [
+        { label: "Résistance d'émetteur de 1 à 22 Ω entre l'émetteur et le rail −", ok: !!re && n(pins(q!).e) !== n("T-") },
+        { label: "Sous tension, le BD139 est intact et sa puce reste sous 60 °C", ok: !!re && c.board.power && noDead(c) && (c.sim.parts[q!.id]?.temp ?? 999) < 60 && Math.abs(c.sim.parts[q!.id]?.current ?? 0) > 0.001 },
+        { label: "Tension mesurée aux bornes de la résistance d'émetteur", ok: !!re && lu.some((v) => v >= 0.003 && v <= 0.2) },
+      ];
+    },
+    xpPerStar: 110,
+  },
   {
     id: "a-m-tri", level: 2, chapitre: 1, difficulty: "facile",
     title: "Trier un transistor de récupération", client: "L'ampli de la radio · avant de commencer",

@@ -1099,6 +1099,23 @@ export class EtabliScene {
     hole.position.copy(tab.position).add(new THREE.Vector3(0, 0, d * 0.31));
     body.castShadow = true;
     g.add(body, tab, hole);
+    if (p.radiateur) {
+      // Radiateur à ailettes pincé au dos de la semelle : une plaque d'aluminium noir et cinq ailettes.
+      const dos = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(-1);
+      const alu = new THREE.MeshStandardMaterial({ color: 0x8c8f96, metalness: 0.7, roughness: 0.4 });
+      const plaque = new THREE.Mesh(new THREE.BoxGeometry(w * 1.5, h * 1.5, 0.25), alu);
+      plaque.rotation.y = -ang;
+      plaque.position.copy(mid).setY(y + h * 0.85).addScaledVector(dos, d / 2 + 0.15);
+      plaque.castShadow = true;
+      g.add(plaque);
+      for (let k = -2; k <= 2; k++) {
+        const ailette = new THREE.Mesh(new THREE.BoxGeometry(0.16, h * 1.5, 1.1), alu);
+        ailette.rotation.y = -ang;
+        ailette.position.copy(mid).setY(y + h * 0.85).addScaledVector(dos, d / 2 + 0.8).addScaledVector(dir, k * w * 0.34);
+        ailette.castShadow = true;
+        g.add(ailette);
+      }
+    }
     g.add(this.label(Q3_REF[p.fetModel ?? p.model!], mid.x, mid.z + 1.3, 1.8, "#9a9aa0"));
     const [l1, l2, l3] = (p.fetModel ? FET_PINS[p.fetModel] : BJT_PINS[p.model!]).toUpperCase().split("");
     g.add(this.label(l1, a.x, a.z + 0.9, 0.7, "#f2f2f2"), this.label(l2, mid.x, mid.z + 0.9, 0.7, "#f2f2f2"), this.label(l3, b.x, b.z + 0.9, 0.7, "#f2f2f2"));
