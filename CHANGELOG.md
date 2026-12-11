@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.67.0 (2026-12-11)
+
+- **Niveau 2, section 6 réécrite pour un débutant complet** : les 4 leçons de la paire différentielle deviennent 8, une idée neuve chacune. Un parasite sur les deux fils, la paire différentielle, différentiel et commun, le gain différentiel, rejeter le mode commun, des jumeaux pas tout à fait jumeaux, un miroir à la place des résistances, puis le projet de l'entrée de l'ampli.
+- **Le problème d'abord** : le ronflement du secteur ramassé par le câble de la radio ouvre la section, et la balance à deux plateaux sert d'image jusqu'au bout.
+- **Labo et schémas** : le labo de la paire sert trois fois (faire pencher la balance, bouger ensemble, résistance ou source en queue) et affiche ses entrées autour de 6 V, comme dans l'ampli ; nouveau schéma de la paire à charge active.
+- **Lexique** : 7 mots de plus (paire différentielle, courant de queue, mode différentiel, mode commun, taux de réjection, tension de décalage, charge active).
+- **Reprise de la progression** : la table de reprise de la v4.66 est remise dans l'ordre exact de lecture, et un test vérifie désormais cet ordre pour toutes les tables du niveau 2.
+
 ## 4.66.0 (2026-12-10)
 
 - **Niveau 2, section 5 réécrite pour un débutant complet** : les 5 leçons de l'étage de gain deviennent 10, une idée neuve chacune. Transformer un courant en tension, l'émetteur commun, la petite résistance cachée dans l'émetteur, pourquoi on garde RE, centrer le collecteur, tenir le courant de repos, RE en deux morceaux, ce que voit le bouton de volume, puis le projet du préampli ×20.

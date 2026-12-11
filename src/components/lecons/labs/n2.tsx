@@ -232,22 +232,24 @@ export function LabDiff({ but, onGoal }: LabProps) {
   const vs = 12 - 10000 * i2;
   const [base, setBase] = useState<number | null>(null);
   useEffect(() => { if (Math.abs(vd) < 0.0005 && Math.abs(vcm) < 0.05) setBase(vs); }, [vd, vcm, vs]);
-  useGoal(but === "commun" ? queue === "source" && base !== null && Math.abs(vcm) >= 1 && Math.abs(vd) < 0.0005 && Math.abs(vs - base) < 0.05 : false, onGoal);
+  const [vuR, setVuR] = useState(false);
+  useEffect(() => { if (queue === "resistance" && Math.abs(vcm) >= 1 && Math.abs(vd) < 0.0005) setVuR(true); }, [queue, vcm, vd]);
+  useGoal(but === "commun" ? queue === "source" && base !== null && Math.abs(vcm) >= 1 && Math.abs(vd) < 0.0005 && Math.abs(vs - base) < 0.05 : but === "partage" ? i1 >= 0.0008 : but === "queue" ? vuR && queue === "source" && Math.abs(vcm) >= 1 && Math.abs(vd) < 0.0005 : false, onGoal);
   return (
     <LabBox view={
       <svg viewBox="0 0 540 240" className="lv">
-        <T at={[270, 20]} c={MUT} size={12}>{`queue : ${queue === "source" ? "source de 1 mA" : "résistance de 11,3 kΩ vers −12 V"}`}</T>
+        <T at={[270, 20]} c={MUT} size={12}>{`queue : ${queue === "source" ? "source de courant de 1 mA" : "simple résistance"}`}</T>
         <rect x={120} y={60} width={Math.max(2, 300 * (i1 / 0.0013))} height={30} fill={ACC} />
         <T at={[100, 80]} c={INK} anchor="end">I1</T><T at={[440, 80]} c={INK} anchor="start">{eng(i1, "A")}</T>
-        <rect x={120} y={110} width={Math.max(2, 300 * (i2 / 0.0013))} height={30} fill={OK} />
+        <rect x={120} y={110} width={Math.max(2, 300 * (i2 / 0.0013))} height={30} fill={INK} />
         <T at={[100, 130]} c={INK} anchor="end">I2</T><T at={[440, 130]} c={INK} anchor="start">{eng(i2, "A")}</T>
         <T at={[270, 190]} c={ACC} bold size={20}>{`sortie : ${fr(vs)} V`}</T>
       </svg>
     }>
       <Toggle items={[["source", "Queue : source"], ["resistance", "Queue : résistance"]]} value={queue} onPick={setQueue} />
-      <Slider label="Entrée 1" value={v1} onChange={setV1} min={-3} max={3} step={0.001} fmt={(x) => `${fr(x, 3)} V`} />
-      <Slider label="Entrée 2" value={v2} onChange={setV2} min={-3} max={3} step={0.001} fmt={(x) => `${fr(x, 3)} V`} />
-      <Readouts items={[["Différence", eng(vd, "V")], ["Mode commun", `${fr(vcm)} V`], ["Courant de queue", eng(it, "A")]]} />
+      <Slider label="Entrée 1" value={v1} onChange={setV1} min={-3} max={3} step={0.001} fmt={(x) => `${fr(6 + x, 3)} V`} />
+      <Slider label="Entrée 2" value={v2} onChange={setV2} min={-3} max={3} step={0.001} fmt={(x) => `${fr(6 + x, 3)} V`} />
+      <Readouts items={[["Écart entre les entrées", eng(vd, "V")], ["Moyenne des entrées", `${fr(6 + vcm)} V`], ["Courant de queue", eng(it, "A")]]} />
     </LabBox>
   );
 }

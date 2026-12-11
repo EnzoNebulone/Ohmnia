@@ -164,19 +164,37 @@ export const S3 = {
       <T at={[430, 145]} c={MUT} size={12}>VBE ≈ 1,2 V</T>
     </Frame>
   ),
+  "bjt-diff-miroir": () => (
+    <Frame w={580} h={330} label="Paire à charge active : un miroir de PNP remplace les résistances de collecteur">
+      <W p={[[150, 30], [430, 30]]} /><T at={[100, 34]} c={INK}>+12 V</T>
+      <W p={[[200, 30], [200, 40]]} /><W p={[[380, 30], [380, 40]]} />
+      <g transform="translate(580 0) scale(-1 1)"><Q at={[368, 80]} pnp flip /></g>
+      <Q at={[368, 80]} pnp flip />
+      <W p={[[242, 80], [338, 80]]} /><Dot at={[290, 80]} />
+      <W p={[[290, 80], [290, 135], [200, 135]]} /><Dot at={[200, 135]} />
+      <W p={[[200, 120], [200, 150]]} /><W p={[[380, 120], [380, 150]]} />
+      <T at={[290, 60]} c={ACC} size={12}>miroir</T>
+      <Q at={[188, 190]} />
+      <g transform="translate(580 0) scale(-1 1)"><Q at={[188, 190]} /></g>
+      <W p={[[200, 230], [200, 250], [380, 250], [380, 230]]} /><Dot at={[290, 250]} />
+      <W p={[[290, 250], [290, 300]]} /><I at={[290, 277]} dir="down" label="courant de queue" /><Gnd at={[290, 300]} />
+      <W p={[[110, 190], [158, 190]]} /><T at={[80, 194]} c={INK}>entrée 1</T>
+      <W p={[[422, 190], [470, 190]]} /><T at={[500, 194]} c={INK}>entrée 2</T>
+      <Dot at={[380, 135]} /><W p={[[380, 135], [470, 135]]} /><T at={[506, 139]} c={ACC} bold>sortie</T>
+    </Frame>
+  ),
   "bjt-diff": () => (
-    <Frame w={580} h={280} label="Paire différentielle : elle amplifie la différence V1 − V2">
-      <W p={[[150, 30], [430, 30]]} /><T at={[100, 34]} c={INK}>+VCC</T>
+    <Frame w={580} h={280} label="Paire différentielle : elle amplifie la différence entre ses deux entrées">
+      <W p={[[150, 30], [430, 30]]} /><T at={[100, 34]} c={INK}>+12 V</T>
       <R a={[200, 30]} b={[200, 90]} label="RC" labelSide={-1} />
       <R a={[380, 30]} b={[380, 90]} label="RC" labelSide={1} />
       <Q at={[188, 130]} />
       <g transform="translate(580 0) scale(-1 1)"><Q at={[188, 130]} /></g>
       <W p={[[200, 170], [200, 190], [380, 190], [380, 170]]} /><Dot at={[290, 190]} />
-      <R a={[290, 190]} b={[290, 250]} label="queue" labelSide={1} />
-      <T at={[290, 270]} c={INK}>−VEE</T>
-      <W p={[[110, 130], [158, 130]]} /><T at={[90, 134]} c={INK}>V1</T>
-      <W p={[[422, 130], [470, 130]]} /><T at={[490, 134]} c={INK}>V2</T>
-      <Dot at={[380, 90]} /><W p={[[380, 90], [470, 90]]} /><T at={[500, 94]} c={ACC} bold>Vs</T>
+      <W p={[[290, 190], [290, 250]]} /><I at={[290, 222]} dir="down" label="courant de queue" /><Gnd at={[290, 250]} />
+      <W p={[[110, 130], [158, 130]]} /><T at={[80, 134]} c={INK}>entrée 1</T>
+      <W p={[[422, 130], [470, 130]]} /><T at={[500, 134]} c={INK}>entrée 2</T>
+      <Dot at={[380, 90]} /><W p={[[380, 90], [470, 90]]} /><T at={[506, 94]} c={ACC} bold>sortie</T>
     </Frame>
   ),
   "bjt-voyant": () => (

@@ -231,6 +231,13 @@ export const LEXIQUE: Terme[] = [
   t2("2.5D", "distorsion", "Déformation d'un signal : la sortie n'a plus la forme de l'entrée.", re("distorsions?")),
   t2("2.5G", "condensateur de découplage", "Condensateur qui offre au signal un chemin facile vers la masse, sans toucher au continu."),
   t2("2.5J", "exponentielle", "Croissance qui multiplie à chaque pas au lieu d'ajouter."),
+  t2("2.6B", "paire différentielle", "Deux transistors identiques, émetteurs reliés, qui se partagent un courant fixe selon l'écart de leurs bases.", re("paires? différentielles?")),
+  t2("2.6B", "courant de queue", "Courant fixe que se partagent les deux transistors d'une paire différentielle.", re("courants? de queue")),
+  t2("2.6C", "mode différentiel", "La différence des deux entrées d'une paire : V1 − V2. C'est le signal utile.", re("modes? différentiels?")),
+  t2("2.6C", "mode commun", "La moyenne des deux entrées d'une paire : ce qu'elles portent ensemble, parasites compris.", re("modes? communs?")),
+  t2("2.6E", "taux de réjection du mode commun (TRMC)", "Gdiff / Gcommun : combien de fois le signal est plus amplifié que le parasite commun.", re("TRMC", false)),
+  t2("2.6F", "tension de décalage", "Petit écart à appliquer entre les bases d'une paire pour l'équilibrer. Il est amplifié comme un signal.", re("tensions? de décalage")),
+  t2("2.6G", "charge active", "Charge faite de transistors (un miroir de courant) à la place d'une résistance.", re("charges? actives?")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
