@@ -24,6 +24,7 @@ const zenerBase = (rz: number, vz: number): P[] => [...RAILS, R([2, 0], [2, 4], 
 
 const SOL: Record<string, (v: Variant, i: number) => P[]> = {
   "b-commande": (v, i) => switched([4700, 6800, 2200][i], [R([6, 0], [6, 2], [470, 470, 270][i]), { kind: "led", a: [6, 2], b: [6, 4], color: "rouge" }, w([6, 4], [6, 5])]),
+  "b-bip": (v, i) => switched([470, 680, 330][i], [{ kind: "resistance", a: [6, 0], b: [6, 2], ohms: [47, 68, 33][i], watts: 2 }, { kind: "ecouteur", a: [6, 2], b: [6, 4], ohms: 8 }, w([6, 4], [6, 5])]),
   "b-jour": (v, i) => [...RAILS, { kind: "ldr", a: [2, 0], b: [2, 6] }, R([2, 6], [2, 8], 10000), w([2, 6], [5, 6]), npn(6, 6), w([6, 7], [6, 8]), R([6, 0], [6, 2], [470, 680, 270][i]), { kind: "led", a: [6, 2], b: [6, 4], color: "rouge" }, w([6, 4], [6, 5])],
   "b-lampe": (v, i) => switched([390, 680, 150][i], [w([6, 0], [6, 2]), { kind: "lampe", a: [6, 2], b: [6, 4] }, w([6, 4], [6, 5])]),
   "b-suiveur": (v, i) => [...bridge(...([[1000, 1000], [1200, 1000], [2700, 2200]][i] as [number, number])), w([6, 0], [6, 3]), { kind: "charge", a: [6, 5], b: [6, 7], ohms: v.load! }, w([6, 7], [6, 8])],

@@ -373,6 +373,28 @@ export const AOP_CONCEPTIONS: ConceptionMission[] = [
     xpPerStar: XP.difficile,
   },
   {
+    id: "a-741", level: 4, chapitre: 6, title: "Le vieux µA741 du labo", client: "Ton studio · banc d'essai", difficulty: "moyen",
+    brief: (v) => `Le TL071 est pris sur la console. Il reste dans le tiroir un LM358 et un µA741, en ±15 V. Le banc d'essai doit sortir 6 V crête à ${fHz(v.p!.f)}, à partir de ${fV(v.p!.vin)} crête. Pente nécessaire : 6,28 × f × 6 V ≈ ${fr((2 * Math.PI * v.p!.f * 6) / 1e6, 2)} V/µs. L'un des deux y arrive, l'autre non.`,
+    specs: (v) => ["Sortie de 6 V crête, à 10 % près.", "Sinusoïde propre : pas de triangle.", `Gain ≈ ${fr(6 / v.p!.vin, 1)}, non-inverseur.`, "LM358 : 0,3 V/µs. µA741 : 0,5 V/µs."],
+    palette: { secteur: sine("Pilote"), aop: 1, aopModels: ["lm358", "ua741"], aopSupply: [-15, 15], resistances: 3, oscillo: 1 }, need: { gbf: 1, aop: 1, oscillo: 1 }, minR: 2,
+    time: (v) => ({ tEnd: 10 / v.p!.f, dt: 1 / (v.p!.f * 100) }),
+    variants: [{ volts: 0, min: 0, max: 0, p: { vin: 1, f: 12000 } }, { volts: 0, min: 0, max: 0, p: { vin: 2, f: 12000 } }, { volts: 0, min: 0, max: 0, p: { vin: 1.5, f: 11000 } }],
+    extra: (c) => {
+      const sim = c.time();
+      const out = scopeOf(sim);
+      if (!out) return noScope("sur la sortie de l'AOP");
+      const y = ac(tail(out, 0.4));
+      const a = amp(y), rms = Math.sqrt(y.reduce((s, x) => s + x * x, 0) / y.length);
+      const crest = rms > 0 ? a / rms : 0;
+      const model = c.of("aop")[0]?.model ?? "lm358";
+      return [
+        chk(a >= 5.4 && a <= 6.6, `Sortie à ${fV(a, 1)} crête.`, `Sortie à ${fV(a, 1)} crête au lieu de 6 V${model !== "ua741" ? " : cet AOP n'est pas assez rapide, sa sortie n'arrive pas à suivre." : "."}`),
+        chk(Math.abs(crest - Math.SQRT2) < 0.08, "Sinusoïde propre.", `La sortie est déformée en triangle (facteur de crête ${fr(crest, 2)}) : l'AOP est limité par sa vitesse de balayage.`),
+      ];
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
     id: "a-booster", level: 4, chapitre: 6, title: "L'AOP qui pousse un transistor", client: "Banc de test automobile", difficulty: "difficile",
     brief: (v) => `Le module de ${v.load} Ω doit recevoir exactement ${fV(v.target!, 1)} depuis la pile de ${v.volts} V, soit ${fmA((v.target! / v.load!) * 1000)} : bien plus que les 25 mA d'un AOP. Un NPN en suiveur fournit le courant ; l'AOP (LM358, alimenté par la pile) corrige ses 0,65 V de VBE en prenant sa contre-réaction sur l'émetteur.`,
     specs: (v) => [`Module à ${fV(v.target!, 1)}, à 3 % près, lu au voltmètre.`, "Consigne : un pont de deux résistances sur l'entrée +.", "Sortie de l'AOP sur la base, collecteur au +, émetteur sur le module et sur l'entrée −.", "L'AOP ne doit pas être en limitation de courant."],

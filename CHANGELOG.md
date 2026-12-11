@@ -1,5 +1,21 @@
 # Journal des versions
 
+## 4.118.0 (2026-12-11)
+
+Neuf composants n'avaient qu'une mission de schéma : chacun en reçoit une seconde.
+
+- **Niveau 1, sept missions.**
+  - « La sonnette du local » (section 3, facile) : un bouton, un buzzer et un voyant sur deux branches.
+  - « La luminosité du voyant » (section 3) : un potentiomètre en résistance variable, en série avec la LED.
+  - « Le thermomètre du local » (section 4) : une thermistance en pont diviseur, lue au voltmètre à 25 °C et à 60 °C.
+  - « La prise casque » (section 4) : une résistance en série ramène le signal au niveau de l'écouteur de 32 Ω.
+  - « Redresser un petit signal » (section 6) : sur 1 V crête, seule la Schottky laisse assez de tension.
+  - « Du secteur au continu » (section 6) : transformateur, diode, condensateur ; le secondaire et le condensateur se calculent.
+  - « Le fusible général » (section 10) : un fusible pour une lampe et un moteur en parallèle.
+- **Niveau 2 : « Le bip de mise sous tension »** (section 7, facile). Un BD139 en interrupteur fait sonner le haut-parleur de 8 Ω ; la puissance de la résistance se choisit.
+- **Niveau 4 : « Le vieux µA741 du labo »** (section 6). Entre un LM358 et un µA741, seul le second suit 6 V crête à 12 kHz.
+- Chaque mission a sa fiche (situation, points à traiter, leçons) et son corrigé joué par les tests, avec un piège vérifié pour sept d'entre elles.
+
 ## 4.117.0 (2026-12-11)
 
 Suite des composants peu servis : la photorésistance en mission, cinq pièces que les boss citaient sans les faire poser, trois composants à un seul sujet de versus.

@@ -66,6 +66,7 @@ const SOL: Record<string, (v: Variant, i: number) => P[]> = {
     { kind: "charge", a: [12, 4], b: [12, 6], ohms: v.load! }, w([12, 6], [12, 8]), w([12, 4], [13, 4]), scope([13, 4], [13, 6]), w([13, 6], [13, 8])],
   "a-rail": () => [...RAILS, R([2, 0], [2, 5], 1000), R([2, 5], [2, 8], 18000), w([2, 5], [5, 5]), op("a-rail", 7, 4, 0, "rrio"),
     w([5, 3], [5, 2]), w([5, 2], [8, 2]), w([8, 2], [8, 4]), w([7, 4], [8, 4]), w([8, 4], [9, 4]), { kind: "voltmetre", a: [9, 4], b: [9, 6] }, w([9, 6], [9, 8])],
+  "a-741": (v, i) => noninv("a-741", v, 1000, [4700, 2200, 2700][i], "ua741"),
   "a-slew": (v, i) => noninv("a-slew", v, 1000, [3900, 8200, 3900][i], "tl071"),
   "a-booster": (v, i) => [...RAILS, R([2, 0], [2, 4], [5600, 2200, 5600][i]), R([2, 4], [2, 8], [3900, 3300, 3300][i]), w([2, 4], [3, 4]), w([3, 4], [3, 3]), w([3, 3], [4, 3]),
     op("a-booster", 6, 4, 1), w([6, 4], [7, 4]), { kind: "npn", a: [7, 4], b: [8, 4], pos: 0 }, w([8, 0], [8, 3]), w([4, 5], [8, 5]),
@@ -111,6 +112,10 @@ describe("missions du niveau 4", () => {
   it("un LM358 est trop lent pour le sonar", () => {
     const v = m("a-slew").variants[0];
     fails("a-slew", noninv("a-slew", v, 1000, 3900, "lm358"), "pas assez rapide");
+  });
+  it("un LM358 est trop lent là où le µA741 passe", () => {
+    const v = m("a-741").variants[0];
+    fails("a-741", noninv("a-741", v, 1000, 4700, "lm358"), "triangle");
   });
   it("un LM358 ne monte pas jusqu'au rail", () => {
     const sheet = SOL["a-rail"](m("a-rail").variants[0], 0).map((p) => (p.kind === "aop" ? { ...p, model: "lm358" as const } : p));

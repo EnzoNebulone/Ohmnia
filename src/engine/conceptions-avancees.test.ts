@@ -47,6 +47,29 @@ const preset = (id: string, v: Variant) => m(id).palette.secteur!(v).wave;
 const ledR = (v: Variant) => best(E12, (r) => Math.abs((v.volts - LEDS.rouge.forwardVolts) / r * 1000 - (v.min + v.max) / 2));
 
 const SOL: Record<string, (v: Variant) => P[]> = {
+  "voyant-reglable": (v) => {
+    const r = best(E12, (x) => Math.abs((v.volts - LEDS.rouge.forwardVolts) / x * 1000 - (v.min + v.max) / 2));
+    return [...G, wire([0, 0], [2, 0]), { kind: "resistance", ohms: r, a: [2, 0], b: [4, 0] }, wire([4, 0], [4, 4]), { kind: "pot", ohms: 10000, ratio: 0.5, a: [4, 6], b: [4, 4] },
+      wire([4, 6], [4, 7]), wire([4, 7], [5, 7]), wire([5, 7], [5, 5]), wire([5, 5], [7, 5]), { kind: "led", color: "rouge", a: [7, 5], b: [7, 7] }, wire([7, 7], [7, 8]), wire([0, 8], [7, 8])];
+  },
+  "sonnette-club": (v) => branches(G, [S], [[R(ledR(v)), { kind: "led", color: "rouge" }], [{ kind: "buzzer" }]]),
+  "prise-casque": (v) => {
+    const r = best(E12, (x) => Math.abs((v.p!.vin * 32) / (32 + x) - (v.p!.lo + v.p!.hi) / 2));
+    return [...GBF(preset("prise-casque", v)), wire([0, 0], [2, 0]), { kind: "resistance", ohms: r, a: [2, 0], b: [4, 0] }, { kind: "ecouteur", ohms: 32, a: [4, 0], b: [4, 2] }, wire([4, 2], [4, 8]), wire([0, 8], [4, 8]), ...scopeOn(4)];
+  },
+  "capteur-temperature": () => [...G, wire([0, 0], [4, 0]), { kind: "ctn", ohms: 10000, temp: 25, a: [4, 0], b: [4, 4] }, { kind: "resistance", ohms: 10000, a: [4, 4], b: [4, 8] }, wire([0, 8], [6, 8]), wire([4, 4], [6, 4]), { kind: "voltmetre", a: [6, 4], b: [6, 6] }, wire([6, 6], [6, 8])],
+  "petit-signal": (v) => [...GBF(preset("petit-signal", v)), wire([0, 0], [2, 0]), { kind: "schottky", a: [2, 0], b: [4, 0] }, wire([4, 0], [6, 0]), { kind: "condensateur", farads: 1e-6, a: [4, 0], b: [4, 2] }, wire([4, 2], [4, 8]),
+    { kind: "charge", ohms: v.load!, a: [6, 0], b: [6, 2] }, wire([6, 2], [6, 8]), wire([0, 8], [6, 8]), ...scopeOn(6)],
+  "transfo-continu": (v) => {
+    const sec = best([6, 9, 12, 18, 24], (x) => Math.abs(1.414 * x - 0.7 - (v.p!.lo + v.p!.hi) / 2));
+    return [{ kind: "gbf", a: [0, 2], b: [0, 6], wave: preset("transfo-continu", v) }, wire([0, 0], [0, 2]), wire([0, 6], [0, 8]), wire([0, 0], [2, 0]), { kind: "transfo", a: [2, 2], b: [2, 0], secondary: sec }, wire([2, 2], [2, 8]), wire([0, 8], [2, 8]),
+      place(D, [4, 0], [6, 0]), wire([6, 0], [8, 0]), wire([4, 2], [8, 2]), { kind: "condensateur", farads: 4.7e-4, a: [6, 0], b: [6, 2] }, { kind: "charge", ohms: v.load!, a: [8, 0], b: [8, 2] }, ...scopeOn(8)];
+  },
+  "fusible-general": (v) => {
+    const i = 5 / v.volts;
+    const r = [0.25, 0.5, 1, 2, 5].find((x) => x >= 1.5 * i && x <= 3 * i)!;
+    return branches(G, [{ kind: "fusible", rating: r }], [[{ kind: "lampe" }], [{ kind: "moteur" }]]);
+  },
   "diviseur-charge": (v) => {
     const t = v.p!.target, L = v.load!;
     const [r1, r2] = best(pairs(E12, E12).filter(([a, b]) => v.volts / (a + (b * L) / (b + L)) * 1000 <= v.total! * 0.9), ([a, b]) => {
@@ -234,6 +257,12 @@ describe("les erreurs typiques échouent", () => {
     expect(sw("relais-moteur", (p) => (p.kind === "diode" ? { ...p, a: p.b, b: p.a } : p))).toBe(0);
     expect(sw("alarme-chaud", (p) => (p.kind === "ctn" ? { ...p, ohms: 10000 } : p))).toBe(0);
     expect(sw("reglage-volume", (p) => (p.kind === "resistance" ? { ...p, ohms: 1000 } : p))).toBe(0);
+    expect(sw("petit-signal", (p) => (p.kind === "schottky" ? { ...p, kind: "diode" } : p))).toBe(0);
+    expect(sw("voyant-reglable", (p) => (p.kind === "pot" ? { ...p, ohms: 1000 } : p))).toBe(0);
+    expect(sw("capteur-temperature", (p) => (p.kind === "resistance" ? { ...p, ohms: 1000 } : p))).toBe(0);
+    expect(sw("fusible-general", (p) => (p.kind === "fusible" ? { ...p, rating: 5 } : p))).toBeLessThan(2);
+    expect(sw("transfo-continu", (p) => (p.kind === "condensateur" ? { ...p, farads: 1e-5 } : p))).toBe(0);
+    expect(sw("prise-casque", (p) => (p.kind === "resistance" ? { ...p, ohms: 10 } : p))).toBe(0);
   });
   it("radio : accordée sur la mauvaise station, l'autre passe", () => {
     const mi = m("radio-complete"), v = mi.variants[0];

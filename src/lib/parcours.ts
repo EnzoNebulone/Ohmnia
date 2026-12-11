@@ -99,14 +99,14 @@ export interface Section1 {
 export const SECTIONS_1: Section1[] = [
   { ch: 1, defis: ["unites", "schemas"], missions: ["sch-torche", "sch-tension", "sch-deux-boucles", "sch-plan-club"], montages: ["mesure-pile", "torche-etabli", "courant"], module: "sch-plan-club" },
   { ch: 2, defis: ["ohm", "assoc", "diviseur"], missions: ["sch-courant-voulu", "deux-lampes", "reglage-volume", "diviseur-charge", "sch-valeur-introuvable", "pont-mesure"], montages: ["mailles", "diviseur", "noeuds", "testeur-pile", "ctn-etabli", "thevenin-etabli"], module: "pont-mesure" },
-  { ch: 3, defis: ["led", "passifs"], missions: ["veilleuse", "voyant-radio", "alarme-portiere", "sch-relais-lampe", "va-et-vient", "couloir-temoin", "sch-guirlande", "trois-postes"], montages: ["voyant-radio", "led-verte", "led-bleue", "pot-etabli", "ventilo-etabli", "va-et-vient-etabli"], module: "trois-postes" },
-  { ch: 4, defis: ["signaux", "decibels"], missions: ["gbf-efficace", "horloge-carre", "oscillo-deux-voies", "seuil-logique", "niveau-ligne"], montages: ["ohmmetre", "gbf-oscillo", "led-clignote", "attenuateur-oscillo", "ldr-etabli"], module: "niveau-ligne" },
+  { ch: 3, defis: ["led", "passifs"], missions: ["veilleuse", "voyant-radio", "sonnette-club", "alarme-portiere", "voyant-reglable", "sch-relais-lampe", "va-et-vient", "couloir-temoin", "sch-guirlande", "trois-postes"], montages: ["voyant-radio", "led-verte", "led-bleue", "pot-etabli", "ventilo-etabli", "va-et-vient-etabli"], module: "trois-postes" },
+  { ch: 4, defis: ["signaux", "decibels"], missions: ["gbf-efficace", "capteur-temperature", "horloge-carre", "prise-casque", "oscillo-deux-voies", "seuil-logique", "niveau-ligne"], montages: ["ohmmetre", "gbf-oscillo", "led-clignote", "attenuateur-oscillo", "ldr-etabli"], module: "niveau-ligne" },
   { ch: 5, defis: ["rc", "condos"], missions: ["rc-tau", "retard-logique", "derivateur", "minuterie", "integrateur"], montages: ["condo-remanence", "derivateur-oscillo", "rc-oscillo"], module: "minuterie" },
-  { ch: 6, defis: ["alim", "autonomie"], missions: ["transfo-lampe", "zener-5v", "redresseur", "secours-schottky", "restauration-continu", "pont-graetz", "doubleur"], montages: ["schottky-etabli", "zener-etabli", "redresseur-oscillo", "ecreteur-etabli", "alim-stable-etabli"], module: "pont-graetz" },
+  { ch: 6, defis: ["alim", "autonomie"], missions: ["transfo-lampe", "zener-5v", "redresseur", "secours-schottky", "petit-signal", "transfo-continu", "restauration-continu", "pont-graetz", "doubleur"], montages: ["schottky-etabli", "zener-etabli", "redresseur-oscillo", "ecreteur-etabli", "alim-stable-etabli"], module: "pont-graetz" },
   { ch: 7, defis: ["bobines", "magnetisme"], missions: ["roue-libre", "relais-moteur", "rl-tau"], montages: ["bobine-continu", "bobine-oscillo", "bobine-filtre", "relais-etabli"], module: "rl-tau" },
   { ch: 8, defis: ["filtres", "impedance"], missions: ["passe-bas", "rl-passe-bas", "passe-haut", "passe-bande", "rejecteur"], montages: ["passe-haut-oscillo", "passe-bas-oscillo", "coude-3db"], module: "rejecteur" },
   { ch: 9, defis: ["radio", "accord"], missions: ["circuit-accorde", "detecteur-am", "ecoute-casque", "cable-accord", "selectivite"], montages: ["accord-etabli", "detecteur-etabli"], module: "selectivite", requis: ["circuit-accorde", "detecteur-am"] },
-  { ch: 10, defis: ["couleurs", "depannage", "eclair"], missions: ["marquages-filtre", "fusible-protection", "anti-ronflement", "alarme-chaud", "passe-bande-rc"], montages: ["code-couleur", "fusible-etabli", "alarme-chaud-etabli", "resistance-court", "led-inversee", "panne"], module: "panne" },
+  { ch: 10, defis: ["couleurs", "depannage", "eclair"], missions: ["marquages-filtre", "fusible-protection", "fusible-general", "anti-ronflement", "alarme-chaud", "passe-bande-rc"], montages: ["code-couleur", "fusible-etabli", "alarme-chaud-etabli", "resistance-court", "led-inversee", "panne"], module: "panne" },
 ];
 /** L'épreuve finale : assembler la radio. Elle vaut certification du niveau 1. */
 export const RADIO_FINALE = "radio-complete";
@@ -161,7 +161,7 @@ export const SECTIONS_2: Section1[] = [
   { ch: 4, defis: ["b-source"], missions: ["b-source", "b-miroir"], montages: ["b-m-source", "b-m-miroir", "a-m-miroir-double"], module: "b-miroir" },
   { ch: 5, defis: ["b-ec"], missions: ["b-ec", "b-ec-stable"], montages: ["a-m-preampli", "a-m-re-deux"], module: "b-ec-stable" },
   { ch: 6, defis: ["b-diff"], missions: ["a-diff-repos", "a-diff"], montages: ["a-m-paire", "a-m-commun", "a-m-penche"], module: "a-diff" },
-  { ch: 7, defis: ["b-push"], missions: ["b-darlington", "b-pushpull"], montages: ["b-m-darlington", "a-m-sortie", "a-m-emballement"], module: "a-m-sortie" },
+  { ch: 7, defis: ["b-push"], missions: ["b-bip", "b-darlington", "b-pushpull"], montages: ["b-m-darlington", "a-m-sortie", "a-m-emballement"], module: "a-m-sortie" },
   { ch: 8, defis: ["b-cr"], missions: ["a-boucle"], montages: ["a-m-boucle", "a-m-retour", "a-m-gain5"], module: "a-boucle" },
   { ch: 9, defis: ["b-alim"], missions: ["b-regul", "a-limite"], montages: ["a-m-zener", "a-m-regul"], module: "a-m-regul" },
   { ch: 10, defis: ["b-panne", "b-eclair"], missions: ["a-panne"], montages: ["a-m-carnet", "a-m-panne", "a-m-panne2"], module: "a-m-panne" },
@@ -202,7 +202,7 @@ export const SECTIONS_4: Section1[] = [
   { ch: 3, defis: ["o-montage"], missions: ["a-cna", "st-mixage"], montages: ["st-m-deux-voies", "st-m-mixage", "st-m-console"], module: "st-mixage" },
   { ch: 4, defis: ["o-ligne"], missions: ["a-difference", "st-ligne"], montages: ["st-m-ecart", "st-m-ligne", "st-m-commun", "o-m-741", "st-m-instru"], module: "st-ligne" },
   { ch: 5, defis: ["o-unique"], missions: ["a-rail", "a-unique", "a-alim-labo"], montages: ["o-m-inverseur", "st-m-rail", "o-m-alim"], module: "a-unique" },
-  { ch: 6, defis: ["o-reel"], missions: ["a-sature", "a-slew", "a-booster", "a-source-courant", "a-bande"], montages: ["o-m-dynamique", "o-m-source"], module: "a-booster" },
+  { ch: 6, defis: ["o-reel"], missions: ["a-sature", "a-slew", "a-741", "a-booster", "a-source-courant", "a-bande"], montages: ["o-m-dynamique", "o-m-source"], module: "a-booster" },
   { ch: 7, defis: ["o-tonalite"], missions: ["a-filtre", "st-grondement"], montages: ["st-m-tonalite", "st-m-sallen"], module: "st-grondement" },
   { ch: 8, defis: ["o-precis"], missions: ["a-redresseur"], montages: ["st-m-diode", "st-m-vumetre", "st-m-sans-seuil"], module: "a-redresseur" },
   { ch: 9, defis: ["o-typique"], missions: ["a-schmitt", "a-integrateur", "a-oscillateur"], montages: ["o-m-cadence", "o-m-oscillateur", "o-m-triangle"], module: "a-oscillateur" },
