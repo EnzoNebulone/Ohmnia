@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.84.0 (2026-12-11)
+
+- **Niveau 4, section 3 réécrite pour un débutant complet** : les 4 leçons du mélangeur deviennent 8, une idée neuve chacune. Deux sorties sur le même fil, additionner des courants, doser chaque voie, remettre le signal à l'endroit, soustraire, quatre résistances vraiment égales, le volume des jingles en deux interrupteurs et le projet du mélangeur.
+- **Le problème d'abord** : deux sorties reliées qui se battent, un mélange par résistances qui perd la moitié du niveau, un invité qui entend encore sa voix.
+- **Un fil rouge cohérent** : la voix arrive du préampli à 1 V et la musique du lecteur à 0,25 V ; le labo et le schéma du mélangeur suivent (22 kΩ et 10 kΩ).
+- **Moins de mathématiques** : plus de logarithme pour les décibels (une tension divisée par 2 perd 6 dB, comme au niveau 1) ; l'appariement se résume à « il passe la moitié de l'écart ».
+- **Lexique** : 4 mots de plus (sommateur inverseur, amplificateur de différence, sommateur pondéré, convertisseur numérique-analogique).
+
 ## 4.83.0 (2026-12-11)
 
 - **Niveau 4, section 2 réécrite pour un débutant complet** : les 4 leçons du préampli micro deviennent 9, une idée neuve chacune. Un micro trop discret, l'amplificateur non inverseur, quand la voix est trop forte, l'inverseur et la masse virtuelle, ce que chaque montage prend au micro, le suiveur, ne pas amplifier le continu, la liaison d'entrée et le projet du préampli.

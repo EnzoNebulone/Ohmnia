@@ -94,21 +94,21 @@ export const S9 = {
   ),
   "aop-mixage": () => (
     <Frame w={600} h={270} label="Mélangeur : un sommateur inverseur, un potentiomètre de niveau par voie, puis un inverseur pour remettre le signe">
-      {[["micro", 60], ["musique", 120], ["test 1 kHz", 180]].map(([n, y]) => (
+      {[["voix", 60, "22 kΩ"], ["musique", 120, "10 kΩ"], ["test 1 kHz", 180, "22 kΩ"]].map(([n, y, r]) => (
         <g key={n as string}>
           <T at={[70, (y as number) + 4]} c={INK} anchor="end">{n}</T>
           <Pot a={[80, y as number]} b={[150, y as number]} />
-          <R a={[150, y as number]} b={[230, y as number]} label="10 kΩ" />
+          <R a={[150, y as number]} b={[230, y as number]} label={r as string} />
         </g>
       ))}
       <W p={[[230, 60], [270, 60], [270, 180], [230, 180]]} /><W p={[[230, 120], [270, 120]]} /><Dot at={[270, 120]} />
       <W p={[[270, 120], [335, 120]]} /><Dot at={[300, 120]} />
-      <W p={[[300, 120], [300, 30]]} /><R a={[300, 30]} b={[440, 30]} label="10 kΩ" /><W p={[[440, 30], [440, 135]]} />
+      <W p={[[300, 120], [300, 30]]} /><R a={[300, 30]} b={[440, 30]} label="22 kΩ" labelSide={1} /><W p={[[440, 30], [440, 135]]} />
       <Op at={[380, 135]} />
       <W p={[[335, 150], [320, 150], [320, 175]]} /><Gnd at={[320, 177]} />
       <W p={[[425, 135], [480, 135]]} /><Dot at={[440, 135]} />
       <Box x={480} y={112} w={100} h={46} title="inverseur" sub="gain −1" />
-      <T at={[420, 240]} c={ACC} bold>Vs = −(V1 + V2 + V3) × 10 k / 10 k</T>
+      <T at={[420, 240]} c={ACC} bold>gain de chaque voie : 22 kΩ / sa résistance</T>
     </Frame>
   ),
   "aop-ligne": () => (

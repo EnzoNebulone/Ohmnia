@@ -322,6 +322,10 @@ export const LEXIQUE: Terme[] = [
   t4("4.2B", "amplificateur non inverseur", "Signal sur l'entrée +, pont Rf et R1 de la sortie vers l'entrée − : G = 1 + Rf / R1.", re("non inverseurs?")),
   t4("4.2D", "amplificateur inverseur", "Entrée + à la masse, signal par R1 sur l'entrée −, Rf en retour : Vs = −(Rf / R1) × Ve."),
   t4("4.2D", "masse virtuelle", "Point maintenu à 0 V par la contre-réaction d'un AOP, sans être relié à la masse.", re("masses? virtuelles?")),
+  t4("4.3B", "sommateur inverseur", "Inverseur à plusieurs résistances d'entrée : chaque voie verse son courant dans la masse virtuelle, la sortie en fait la somme.", re("sommateurs?")),
+  t4("4.3E", "amplificateur de différence", "Un AOP et quatre résistances : Vs = (Rf / R1) × (V2 − V1). Ce qui est commun aux deux entrées s'efface.", re("amplificateurs? de différence")),
+  t4("4.3G", "sommateur pondéré", "Sommateur dont les voies n'ont pas le même poids : poids = Rf / R de la voie."),
+  t4("4.3G", "convertisseur numérique-analogique", "Montage qui transforme un nombre, donné par des bits, en tension.", re("convertisseurs? numérique-analogique")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

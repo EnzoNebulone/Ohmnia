@@ -95,12 +95,12 @@ export function LabGain({ but, onGoal }: LabProps) {
   );
 }
 
-/** 3 · Le mélangeur : micro et musique sur un sommateur inverseur, chacun sa résistance d'entrée. */
+/** 3 · Le mélangeur : voix (sortie du préampli) et musique sur un sommateur inverseur, chacun sa résistance d'entrée. */
 export function LabMixage({ but, onGoal }: LabProps) {
   const [r1, setR1] = useState(10000);
   const [r2, setR2] = useState(10000);
   const RF = 22000;
-  const micro = 0.05, musique = 1;
+  const micro = 1, musique = 0.25;
   const g1 = RF / r1, g2 = RF / r2;
   const a1 = micro * g1, a2 = musique * g2;
   const total = a1 + a2;
@@ -110,14 +110,14 @@ export function LabMixage({ but, onGoal }: LabProps) {
   return (
     <LabBox view={
       <div>
-        <svg viewBox="0 0 540 140" className="lv">
-          <T at={[50, 39]} c={INK} anchor="end">micro</T><W p={[[60, 35], [90, 35]]} /><R a={[90, 35]} b={[190, 35]} label={eng(r1, "Ω")} />
-          <T at={[50, 89]} c={INK} anchor="end">musique</T><W p={[[60, 85], [90, 85]]} /><R a={[90, 85]} b={[190, 85]} label={eng(r2, "Ω")} labelSide={1} />
+        <svg viewBox="0 0 540 152" className="lv">
+          <T at={[62, 39]} c={INK} anchor="end">voix</T><W p={[[70, 35], [90, 35]]} /><R a={[90, 35]} b={[190, 35]} label={eng(r1, "Ω")} />
+          <T at={[62, 89]} c={INK} anchor="end">musique</T><W p={[[70, 85], [90, 85]]} /><R a={[90, 85]} b={[190, 85]} label={eng(r2, "Ω")} labelSide={1} />
           <W p={[[190, 35], [230, 35], [230, 85]]} /><W p={[[190, 85], [275, 85]]} /><Dot at={[230, 85]} /><Dot at={[250, 85]} />
-          <W p={[[250, 85], [250, 15]]} /><R a={[250, 15]} b={[380, 15]} label="22 kΩ" /><W p={[[380, 15], [380, 100]]} />
+          <W p={[[250, 85], [250, 15]]} /><R a={[250, 15]} b={[380, 15]} label="22 kΩ" labelSide={1} /><W p={[[380, 15], [380, 100]]} />
           <Op at={[320, 100]} />
           <W p={[[275, 115], [262, 115], [262, 132]]} /><Gnd at={[262, 132]} />
-          <W p={[[365, 100], [420, 100]]} /><T at={[480, 104]} c={ACC} bold>vers l'émetteur</T>
+          <W p={[[365, 100], [420, 100]]} /><T at={[480, 104]} c={ACC} bold>vers l'inverseur</T>
         </svg>
         <Graph w={540} h={150} x={[0, 1]} y={[-3, 3]} curves={[
           { f: (t) => -clip(a1 * Math.sin(2 * Math.PI * 5 * t) + a2 * Math.sin(2 * Math.PI * t), -10.5, 10.5), c: ACC },
@@ -125,8 +125,8 @@ export function LabMixage({ but, onGoal }: LabProps) {
         ]} xl="temps" yl="sortie (V)" />
       </div>
     }>
-      <Pick label="Résistance du micro (50 mV crête)" values={E12} value={r1} onChange={setR1} fmt={(x) => eng(x, "Ω")} />
-      <Pick label="Résistance de la musique (1 V crête)" values={E12} value={r2} onChange={setR2} fmt={(x) => eng(x, "Ω")} />
+      <Pick label="Résistance de la voix (1 V de crête)" values={E12} value={r1} onChange={setR1} fmt={(x) => eng(x, "Ω")} />
+      <Pick label="Résistance de la musique (0,25 V de crête)" values={E12} value={r2} onChange={setR2} fmt={(x) => eng(x, "Ω")} />
       <Readouts items={[["Voix en sortie", eng(a1, "V"), Math.abs(a1 - 1) <= 0.15 ? "ok" : undefined], ["Musique en sortie", eng(a2, "V"), Math.abs(a2 - 0.5) <= 0.08 ? "ok" : undefined], ["Les deux ne se gênent pas", "masse virtuelle", "acc"]]} />
     </LabBox>
   );
