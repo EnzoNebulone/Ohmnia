@@ -1,6 +1,6 @@
 /**
  * Mode test : une copie de la progression où tout est fait, à fond.
- * Cours lus et quiz réussis, leçons, missions, défis, montages et boss à 3 étoiles, challenges,
+ * Cours lus et quiz réussis, leçons, missions, défis, montages et boss à 3 étoiles,
  * certifications de tous les niveaux construits, tous les badges, toute la collection,
  * tous les articles de la boutique et une bourse énorme. Rien de tout ça n'est enregistré.
  */
@@ -17,7 +17,6 @@ import { LECONS_4 } from "@/content/lecons/niveau-4";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { COMPOSANTS } from "@/content/composants";
 import { ITEMS } from "@/content/boutique";
-import { CHALLENGES, challengeMontage, challengeSchema } from "@/content/challenges";
 import { ALL_CONCEPTIONS } from "@/engine/conceptions";
 import { DEFIS, SERIE_LENGTH } from "@/engine/defi";
 
@@ -39,9 +38,9 @@ export function toutDebloque(base: Progress, today: string): Progress {
   }
   p.lecons = { ...p.lecons, ...all([...LECONS_1, ...LECONS_2, ...LECONS_3, ...LECONS_4].map((l) => l.ref), 3) };
 
-  // Épreuves : 3 étoiles partout, y compris les étapes du fil rouge et les challenges.
-  const missions = [...ALL_CONCEPTIONS.map((m) => m.id), ...CHALLENGES.map((c) => challengeSchema(c).id), ...PARCOURS.filter((n) => n.kind === "mission").map((n) => n.ref)];
-  const montages = [...MONTAGES.map((m) => m.id), ...CHALLENGES.map((c) => challengeMontage(c).id), ...PARCOURS.filter((n) => n.kind === "montage").map((n) => n.ref)];
+  // Épreuves : 3 étoiles partout, y compris les étapes du fil rouge.
+  const missions = [...ALL_CONCEPTIONS.map((m) => m.id), ...PARCOURS.filter((n) => n.kind === "mission").map((n) => n.ref)];
+  const montages = [...MONTAGES.map((m) => m.id), ...PARCOURS.filter((n) => n.kind === "montage").map((n) => n.ref)];
   p.missions = { ...p.missions, ...all(missions, 3) };
   p.montages = { ...p.montages, ...all(montages, 3) };
   p.defiRecords = { ...p.defiRecords, ...all(DEFIS.map((d) => d.id), SERIE_LENGTH) };

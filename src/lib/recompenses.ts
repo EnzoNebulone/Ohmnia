@@ -12,7 +12,6 @@ import { LECONS_4 } from "@/content/lecons/niveau-4";
 import { CONCEPTIONS } from "@/engine/conceptions";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { DEFIS, SERIE_LENGTH, type DefiDef } from "@/engine/defi";
-import { CHALLENGES, phaseStars } from "@/content/challenges";
 import { COURS } from "@/content/cours";
 import { BADGES, quizPassed, streak, type Badge, type Progress } from "./progress";
 import { defiRecord, levelNodes, nodeDone, pathSections } from "./parcours";
@@ -52,23 +51,12 @@ export function starsOfLevel(p: Progress, level: number, kind: "defi" | "boss"):
   return { stars: chs.reduce((s, ch) => s + bossStars(p, level, ch), 0), total: chs.length * 3 };
 }
 
-export function challengeStars(p: Progress, level?: number): { stars: number; total: number; done: number; count: number } {
-  const cs = CHALLENGES.filter((c) => level === undefined || c.level === level);
-  let stars = 0, done = 0;
-  for (const c of cs) {
-    const st = phaseStars(c, p);
-    stars += st.schema + st.etabli;
-    if (st.schema >= 1 && st.etabli >= 1) done++;
-  }
-  return { stars, total: cs.length * 6, done, count: cs.length };
-}
-
 // ——— Badges ———
 
-export type BadgeCat = "ampli" | "nomade" | "studio" | "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "challenge" | "regularite" | "xp" | "carnet" | "collection" | "versus" | "divers";
+export type BadgeCat = "ampli" | "nomade" | "studio" | "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "regularite" | "xp" | "carnet" | "collection" | "versus" | "divers";
 export const BADGE_CATS: Record<BadgeCat, string> = {
   radio: "Fil rouge · la radio AM", ampli: "Fil rouge · l'ampli de la radio", nomade: "Fil rouge · la radio nomade", studio: "Fil rouge · le studio de la radio", cours: "Cours", schema: "Missions de schéma", etabli: "Établi 3D", defi: "Défis", boss: "Boss",
-  challenge: "Challenges", regularite: "Régularité", xp: "Expérience", carnet: "Carnet d'erreurs", collection: "Collection de composants", versus: "Versus et boutique", divers: "Coulisses de l'atelier",
+  regularite: "Régularité", xp: "Expérience", carnet: "Carnet d'erreurs", collection: "Collection de composants", versus: "Versus et boutique", divers: "Coulisses de l'atelier",
 };
 
 export interface AutoBadge extends Badge {
@@ -290,10 +278,6 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "boss3-30e", cat: "boss", name: "Légende du niveau 3", description: "Les 30 étoiles des boss du niveau 3", prog: (p) => n(starsOfLevel(p, 3, "boss").stars, 30) },
   { id: "boss4-30e", cat: "boss", name: "Légende du niveau 4", description: "Les 30 étoiles des boss du niveau 4", prog: (p) => n(starsOfLevel(p, 4, "boss").stars, 30) },
   { id: "boss-rapide", cat: "boss", name: "Expéditif", description: "Battre un boss en moins de 3 minutes", prog: (p) => n(Object.values(p.bosses ?? {}).some((b) => b.best > 0 && b.best < 180) ? 1 : 0, 1) },
-  // Challenges.
-  { id: "challenge-1", cat: "challenge", name: "Premier chantier", description: "Finir un challenge : schéma puis câblage", prog: (p) => n(challengeStars(p).done, 1) },
-  { id: "challenge-l1", cat: "challenge", name: "Ingénieur de terrain", description: "Finir les 4 challenges du niveau 1", prog: (p) => n(challengeStars(p, 1).done, challengeStars(p, 1).count) },
-  { id: "challenge-3e", cat: "challenge", name: "Cahier des charges tenu", description: "Un challenge à 3 étoiles en schéma et en câblage", prog: (p) => n(CHALLENGES.some((c) => { const s = phaseStars(c, p); return s.schema >= 3 && s.etabli >= 3; }) ? 1 : 0, 1) },
   // Régularité.
   { id: "serie-7", cat: "regularite", name: "Une semaine au banc", description: "S'entraîner 7 jours d'affilée", prog: (p) => n(bestStreak(p.activeDays), 7) },
   { id: "jours-14", cat: "regularite", name: "Habitué", description: "14 jours d'entraînement", prog: (p) => n(p.activeDays.length, 14) },
@@ -383,7 +367,7 @@ export function statsOf(p: Progress, level = 1): StatGroup[] {
   const ms = L.missions.map((m) => p.missions[m.id] ?? 0);
   const mo = L.montages.map((m) => p.montages[m.id] ?? 0);
   const triesDone = L.missions.filter((m) => (p.missions[m.id] ?? 0) >= 1).map((m) => p.tries[m.id] ?? 1);
-  const dStars = starsOfLevel(p, level, "defi"), bStars = starsOfLevel(p, level, "boss"), ch = challengeStars(p, level);
+  const dStars = starsOfLevel(p, level, "defi"), bStars = starsOfLevel(p, level, "boss");
   const bosses = Object.entries(p.bosses ?? {}).filter(([k]) => k.startsWith(`${level}.`)).map(([, b]) => b);
   const bestBoss = bosses.length ? Math.min(...bosses.map((b) => b.best)) : 0;
   const quiz = count(COURS[level]?.chapitres ?? [], (_, i) => quizPassed(p, level, i + 1));
@@ -420,11 +404,7 @@ export function statsOf(p: Progress, level = 1): StatGroup[] {
       { label: "Victoires sans perdre de vie", value: String(bosses.filter((b) => b.lives >= 3).length) },
       { label: "Combat le plus rapide", value: bestBoss ? `${Math.floor(bestBoss / 60)} min ${String(bestBoss % 60).padStart(2, "0")} s` : "–" },
     ] },
-    { title: ch.count ? "Challenges et régularité" : "Régularité", rows: [
-      ...(ch.count ? [
-        { label: "Challenges finis", value: frac(ch.done, ch.count), ratio: ch.done / ch.count },
-        { label: "Étoiles de challenge", value: frac(ch.stars, ch.total), ratio: ch.total ? ch.stars / ch.total : 0 },
-      ] : []),
+    { title: "Régularité", rows: [
       { label: "Jours d'entraînement", value: String(p.activeDays.length) },
       { label: "Série en cours · meilleure", value: `${streak(p.activeDays)} · ${bestStreak(p.activeDays)} jours` },
     ] },

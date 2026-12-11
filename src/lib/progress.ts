@@ -412,7 +412,7 @@ export const levelOf = (xp: number) => Math.floor(xp / XP_PER_LEVEL) + 1;
 
 /**
  * Les titres, gagnés avec l'XP. Repères : le niveau 1 fini avec ses épreuves exigées mène vers « Dépanneur »
- * ou « Technicien » ; le niveau 1 fini à fond (sommets, boss sans faute, challenges), vers « Électronicien ».
+ * ou « Technicien » ; le niveau 1 fini à fond (sommets, boss sans faute), vers « Électronicien ».
  */
 export const TITLES: { xp: number; name: string; motto: string }[] = [
   { xp: 0, name: "Curieux", motto: "Tu ouvres la boîte à outils." },
@@ -448,10 +448,10 @@ export function addXpTo(p: Progress, xp: number, src: XpSource): Progress {
   return { ...p, xp: p.xp + xp, xpBy: { ...(p.xpBy ?? {}), [src]: (p.xpBy?.[src] ?? 0) + xp } };
 }
 
-/** D'où vient l'XP : chaque épreuve compte dans sa catégorie. */
+/** D'où vient l'XP : chaque épreuve compte dans sa catégorie. « challenge » ne sert plus (page retirée en v4.118) : gardé pour l'XP déjà gagnée. */
 export type XpSource = "cours" | "mission" | "defi" | "etabli" | "boss" | "challenge" | "certif" | "etape" | "carnet" | "collection" | "revision" | "versus";
 export const XP_SOURCES: Record<XpSource, string> = {
-  cours: "Cours", mission: "Missions de schéma", defi: "Défis", etabli: "Établi 3D", boss: "Boss", challenge: "Challenges", certif: "Certifications", etape: "Étapes du fil rouge",
+  cours: "Cours", mission: "Missions de schéma", defi: "Défis", etabli: "Établi 3D", boss: "Boss", challenge: "Anciens challenges", certif: "Certifications", etape: "Étapes du fil rouge",
   carnet: "Erreurs corrigées", collection: "Collection de composants", revision: "Révision du jour", versus: "Versus",
 };
 

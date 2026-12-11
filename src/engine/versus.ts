@@ -1,6 +1,6 @@
 /**
  * Le mode versus : un sujet tiré au hasard, câblé en même temps par le joueur et par un bot.
- * Chaque sujet est un cahier des charges du même format que les challenges (correction par le comportement),
+ * Chaque sujet est un cahier des charges (engine/challenge.ts, correction par le comportement),
  * construit avec les seuls composants que le joueur a dans sa collection, et livré avec un corrigé :
  * c'est ce corrigé que le bot câble, pièce par pièce. Un sujet n'est retenu que si son corrigé passe la correction.
  * v4.40 : la difficulté d (0 à 1, liée au rang classé) règle la taille du sujet, l'exigence du cahier des charges,

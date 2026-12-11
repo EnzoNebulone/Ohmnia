@@ -174,7 +174,7 @@ export interface ConceptionMission {
   start?: (v: Variant) => Omit<SPart, "id">[];
   /** Mission « suite » : on repart du brouillon de cette mission-là, s'il existe. */
   suite?: string;
-  /** Feuille plus grande que d'habitude (challenges). */
+  /** Feuille plus grande que d'habitude (missions finales). */
   grid?: { cols: number; rows: number };
   xpPerStar: number;
 }
@@ -330,7 +330,7 @@ export function checkConception(m: ConceptionMission, sheet: Sheet, v: Variant):
     if (fail === null) { best = { fail: null, score }; break; }
     if (score > best.score) best = { fail, score };
   }
-  // Une liste de fonctions vide : tout le comportement est contrôlé par la mission elle-même (challenges).
+  // Une liste de fonctions vide : tout le comportement est contrôlé par la mission elle-même.
   if (!(m.logics && !m.logics.length)) out.push({ ok: best.fail === null, hard: true, text: best.fail === null ? "Le montage fait exactement ce que demande le client." : `${best.fail}${m.hint ? ` ${m.hint}` : ""}` });
   const works = best.fail === null;
 

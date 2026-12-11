@@ -67,7 +67,7 @@ export interface MontageVersus {
   over: boolean;
 }
 
-export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: MontageBoss; /** Où mène le retour, hors parcours (challenges). */ exit?: string; versus?: MontageVersus }) {
+export function MontageView({ m, boss, versus }: { m: Montage; boss?: MontageBoss; versus?: MontageVersus }) {
   const { progress, update, award, badge, toast, erreur, corrige, decouvre } = useProgress();
   const origine = useOrigine(hubOrigine("etabli", m.level ?? 1));
   const host = useRef<HTMLDivElement>(null);
@@ -102,7 +102,6 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
   const counter = useRef(0);
   const seen = useRef(new Set<string>());
   const bossRef = useRef(boss);
-  const exitRef = useRef(exit);
   useEffect(() => { bossRef.current = boss; });
 
   const tray = useMemo(() => ({ ...m.tray, resistors: m.tray.resistors === "E12" ? E12_TRAY : m.tray.resistors }), [m]);
@@ -194,7 +193,7 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
     setIncidents((n) => n + 1);
     toast(text);
     bossRef.current?.onIncident(text);
-    if (!bossRef.current) erreur(`etabli:${m.id}`, { kind: "etabli", titre: m.title, detail: text, fix: m.tips[0], href: exitRef.current ?? `/niveau/${m.level ?? 1}/etabli?m=${m.id}` });
+    if (!bossRef.current) erreur(`etabli:${m.id}`, { kind: "etabli", titre: m.title, detail: text, fix: m.tips[0], href: `/niveau/${m.level ?? 1}/etabli?m=${m.id}` });
   }, [toast, erreur, m.id, m.title, m.tips, m.level]);
 
   // Conséquences physiques : LED grillée, résistance qui chauffe, court-circuit.
@@ -306,7 +305,7 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
     corrige(`etabli:${m.id}`);
     const prev = progress.montages[m.id] ?? 0;
     update((p) => ({ ...p, montages: { ...p.montages, [m.id]: Math.max(p.montages[m.id] ?? 0, stars) } }));
-    if (stars > prev) award((stars - prev) * m.xpPerStar, `montage ${m.title}`, exit ? "challenge" : "etabli");
+    if (stars > prev) award((stars - prev) * m.xpPerStar, `montage ${m.title}`, "etabli");
     badge("etabli");
     if (stars === 3) badge("parfait");
   };
@@ -483,7 +482,7 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
       <div className={`etabli-stage${impact ? " impact" : ""}${full ? " full" : ""}${versus ? " vs" : ""}${versus?.over ? " vs-over" : ""}`} ref={stage}>
         <div className="etabli-canvas" ref={host} />
         <div className="etabli-top">
-          <Link href={boss?.exit ?? exit ?? origine.href} className="etabli-back" aria-label={boss ? "Abandonner le combat" : exit ? "Retour" : `Retour : ${origine.label}`} title={boss || exit ? undefined : `Retour : ${origine.label}`}>←</Link>
+          <Link href={boss?.exit ?? origine.href} className="etabli-back" aria-label={boss ? "Abandonner le combat" : `Retour : ${origine.label}`} title={boss ? undefined : `Retour : ${origine.label}`}>←</Link>
           <b>{m.title}</b>
           {done !== null && !boss && <span className="etabli-done"><Stars n={done} /></span>}
         </div>
