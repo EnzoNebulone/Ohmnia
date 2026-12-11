@@ -2,7 +2,7 @@
 
 ## 4.123.0 (2026-12-11)
 
-La vignette des missions non réussies est un peu plus floutée, et la mention « Correction dévoilée une fois réussie » disparaît.
+La vignette des missions non réussies est plus floutée (10 px), et la mention « Correction dévoilée une fois réussie » disparaît.
 
 ## 4.122.0 (2026-12-11)
 
