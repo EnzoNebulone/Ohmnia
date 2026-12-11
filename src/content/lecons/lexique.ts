@@ -295,6 +295,7 @@ export const LEXIQUE: Terme[] = [
   t3("3.6D", "diode interne", "Diode présente dans tout MOSFET entre source et drain. Elle conduit quand le drain d'un MOSFET N passe sous sa source.", re("diodes? internes?")),
   t3("3.6E", "MLI", "Modulation de largeur d'impulsion : on allume et on éteint très vite, et l'on règle la moyenne par le rapport cyclique.", re("MLI", false)),
   t3("3.6G", "temps de commutation", "Durée que met un MOSFET à passer de bloqué à grand ouvert : t = C × U / I.", re("temps de commutation")),
+  t3("3.7A", "côté haut", "Montage où le transistor se trouve entre le + et la charge. Pour un MOSFET, on y met un canal P.", re("côtés? hauts?")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

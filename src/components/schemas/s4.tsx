@@ -64,14 +64,14 @@ export const S4 = {
     </Frame>
   ),
   "fet-high-side": () => (
-    <Frame w={560} h={260} label="MOSFET P côté haut : grille au +, il est bloqué ; grille tirée vers 0, il conduit">
+    <Frame w={560} h={260} label="Montage côté haut : un MOSFET P entre le + et la radio">
       <W p={[[300, 30], [300, 70]]} /><T at={[300, 22]} c={INK}>+12 V</T>
       <F at={[288, 110]} type="pmos" flip />
       <W p={[[300, 150], [300, 160]]} />
-      <Lamp a={[300, 160]} b={[300, 220]} label="charge" labelSide={1} on />
+      <Lamp a={[300, 160]} b={[300, 220]} label="radio" labelSide={1} on />
       <Gnd at={[300, 220]} />
       <W p={[[150, 98], [258, 98]]} /><Dot at={[200, 98]} />
-      <R a={[200, 98]} b={[200, 40]} label="10 kΩ" labelSide={1} /><W p={[[200, 40], [200, 30], [300, 30]]} />
+      <R a={[200, 98]} b={[200, 40]} label="100 kΩ" labelSide={1} /><W p={[[200, 40], [200, 30], [300, 30]]} />
       <Sw a={[150, 98]} b={[150, 190]} label="commande" labelSide={1} closed /><Gnd at={[150, 190]} />
       <T at={[460, 110]} c={ACC} bold>VGS = −12 V</T><T at={[460, 135]} c={INK} size={13}>→ passant</T>
     </Frame>
@@ -166,14 +166,15 @@ export const S4 = {
     </Frame>
   ),
   "fet-protection": () => (
-    <Frame w={560} h={230} label="Protection contre l'inversion de polarité : un MOSFET P au lieu d'une diode">
-      <W p={[[80, 60], [150, 60]]} /><T at={[60, 64]} c={INK}>+ pile</T>
-      <W p={[[150, 60], [150, 82], [258, 82]]} c={MUT} />
-      <F at={[288, 70]} type="pmos" flip />
-      <W p={[[150, 60], [300, 60], [300, 30]]} c={MUT} dash />
-      <W p={[[300, 110], [300, 130], [430, 130]]} /><T at={[460, 134]} c={ACC} bold>circuit</T>
-      <W p={[[258, 58], [230, 58], [230, 190]]} /><Gnd at={[230, 190]} />
-      <T at={[300, 215]} c={MUT} size={12}>pile à l'envers : VGS = 0, le MOSFET reste bloqué · chute ≈ I × RDS(on), bien moins que 0,6 V</T>
+    <Frame w={560} h={240} label="Batterie à l'envers : un MOSFET P à la place de la diode">
+      <T at={[70, 54]} c={INK}>+ batterie</T><W p={[[120, 50], [300, 50], [300, 70]]} />
+      <T at={[340, 66]} c={MUT} size={12}>drain</T>
+      <F at={[288, 110]} type="pmos" />
+      <T at={[342, 160]} c={MUT} size={12}>source</T>
+      <W p={[[300, 150], [300, 180], [440, 180]]} /><T at={[470, 184]} c={ACC} bold>radio</T>
+      <W p={[[258, 122], [190, 122], [190, 190]]} /><Gnd at={[190, 190]} />
+      <T at={[150, 114]} c={MUT} size={12}>grille</T>
+      <T at={[280, 226]} c={MUT} size={12}>à l'endroit : quelques millivolts perdus · à l'envers : VGS = 0, rien ne passe</T>
     </Frame>
   ),
   "fet-vcr": () => (

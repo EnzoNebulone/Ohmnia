@@ -126,18 +126,18 @@ export const S8 = {
       <F at={[408, 80]} type="pmos" flip label="P" />
       <W p={[[420, 30], [420, 40]]} />
       <W p={[[420, 120], [420, 160]]} />
-      <Lamp a={[420, 160]} b={[420, 230]} label="radio" labelSide={1} on />
+      <Lamp a={[420, 160]} b={[420, 230]} label="radio" labelSide={-1} on />
       <Gnd at={[420, 230]} />
       <R a={[300, 30]} b={[300, 92]} label="100 kΩ" labelSide={-1} />
       <W p={[[300, 92], [378, 92]]} /><Dot at={[300, 92]} />
       <R a={[300, 92]} b={[300, 150]} label="10 kΩ" labelSide={-1} />
       <F at={[288, 190]} type="nmos" label="2N7000" />
       <W p={[[300, 230], [300, 245]]} /><Gnd at={[300, 245]} />
-      <W p={[[120, 202], [258, 202]]} /><T at={[100, 206]} c={INK}>3,3 V</T>
+      <W p={[[120, 202], [258, 202]]} /><T at={[100, 206]} c={INK}>5 V</T>
       <Dot at={[200, 202]} /><R a={[200, 202]} b={[200, 262]} label="100 kΩ" labelSide={-1} /><Gnd at={[200, 262]} />
-      <T at={[530, 110]} c={ACC} bold>3,3 V → N passant</T>
-      <T at={[530, 135]} c={INK} size={12}>→ grille du P tirée bas</T>
-      <T at={[530, 160]} c={OK} size={12}>→ radio alimentée</T>
+      <T at={[530, 110]} c={ACC} bold>5 V : le N conduit</T>
+      <T at={[530, 135]} c={INK} size={12}>grille du P tirée bas</T>
+      <T at={[530, 160]} c={OK} size={12}>radio alimentée</T>
     </Frame>
   ),
   "cmos-nand": () => (

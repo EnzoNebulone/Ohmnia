@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.78.0 (2026-12-11)
+
+- **Niveau 3, section 7 réécrite pour un débutant complet** : les 4 leçons de l'interrupteur général deviennent 8, une idée neuve chacune. Couper le fil du +, pourquoi pas un N en haut, un petit N pour commander le P, la batterie à l'envers, un MOSFET à la place de la diode, protéger la grille, allumer en douceur, puis le projet.
+- **Le problème d'abord** : une commande de 5 V branchée sur la grille du P, et la radio ne s'éteint plus ; un connecteur retourné ; un « toc » à l'allumage.
+- **Tout le cours est réutilisé** : la diode interne (section 6), la règle de l'interrupteur analogique (section 5), l'effet Miller (section 4), la zener et la Schottky du niveau 1.
+- **Moins de mathématiques** : le courant d'appel se calcule avec la règle du condensateur du niveau 1 (I = C × montée / t).
+- **Schémas** : trois schémas relibellés (commande en 5 V, batterie, radio).
+- **Lexique** : 1 mot de plus (côté haut).
+
 ## 4.77.0 (2026-12-11)
 
 - **Niveau 3, section 6 réécrite pour un débutant complet** : les 4 leçons de l'éclairage du cadran deviennent 8, une idée neuve chacune. Le cadran vide la batterie, le seuil ne suffit pas, lire la fiche d'un MOSFET, la diode cachée, hacher le courant, assez vite pour l'œil, ce que coûte une commutation, puis le projet.
