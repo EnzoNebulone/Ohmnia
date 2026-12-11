@@ -5,7 +5,7 @@
 La page Cours rejoint le format des autres, une flèche remonte en haut, et les niveaux verrouillés montrent tout.
 
 - **Cours** : plus d'onglets, les quatre niveaux à la suite section par section, avec le fil des niveaux à gauche. Chaque carte mène à la première fiche non lue, sinon au quiz.
-- **Flèche jaune en bas à droite** sur toutes les pages qui défilent (posée dans la coque du site) : elle apparaît dès qu'on a défilé et remonte tout en haut. Sur le fil rouge, le bouton « étape en cours » monte au-dessus d'elle.
+- **Flèche jaune en bas à droite** sur toutes les pages qui défilent (posée dans la coque du site) : elle apparaît dès qu'on a défilé et remonte tout en haut. Elle remplace l'ancienne flèche « étape en cours » du fil rouge.
 - **Niveaux verrouillés visibles** : leurs sections et toutes leurs cartes s'affichent, verrouillées, avec la condition d'ouverture.
 - L'ancien composant `Hub` (onglets par niveau) est retiré.
 

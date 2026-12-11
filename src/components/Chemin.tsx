@@ -52,26 +52,21 @@ export function Chemin({ levels }: { levels: number[] }) {
   const ci = currentIndex(progress);
   const nextId = ci < PARCOURS.length ? PARCOURS[ci].id : undefined;
   const [banner, setBanner] = useState(0);
-  const [arrow, setArrow] = useState<"down" | "up" | null>(null);
   const secRefs = useRef<(HTMLElement | null)[]>([]);
   const root = useRef<HTMLDivElement>(null);
 
-  // Le bandeau suit le chapitre affiché ; la flèche ramène à l'étape en cours.
+  // Le bandeau suit le chapitre affiché.
   useEffect(() => {
     const onScroll = () => {
       let k = 0;
       secRefs.current.forEach((el, i) => { if (el && el.getBoundingClientRect().top < 260) k = i; });
       setBanner(k);
-      const cur = nextId ? document.getElementById(`hex-${nextId}`) : null;
-      if (!cur) { setArrow(null); return; }
-      const r = cur.getBoundingClientRect();
-      setArrow(r.top > window.innerHeight - 40 ? "down" : r.bottom < 40 ? "up" : null);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); };
-  }, [nextId, flat]);
+  }, [flat]);
 
   // On arrive sur le chemin à l'endroit où l'on en est.
   const landed = useRef(false);
@@ -94,7 +89,6 @@ export function Chemin({ levels }: { levels: number[] }) {
     return () => io.disconnect();
   }, [flat]);
 
-  const goNext = () => nextId && document.getElementById(`hex-${nextId}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   let k = -1;
 
   return (
@@ -134,9 +128,6 @@ export function Chemin({ levels }: { levels: number[] }) {
         <Porte key={l.name} level={LAST_LEVEL + i + 1} open={false} pct={0} certified={false} soon />
       ))}
       <div className="chemin-fin" aria-hidden />
-      {arrow && (
-        <button className="chemin-fab" aria-label="Aller à l'étape en cours" onClick={goNext}>{arrow === "down" ? "↓" : "↑"}</button>
-      )}
     </div>
   );
 }

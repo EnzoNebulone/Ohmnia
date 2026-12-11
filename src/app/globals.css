@@ -908,8 +908,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text
 .porte-wrap.soon .porte-num{width:52px;height:52px;font-size:30px}
 .porte-wrap.soon .porte-txt b{font-size:22px}
 .chemin-fin{height:40px}
-.chemin-fab{position:fixed;right:24px;bottom:24px;z-index:9;width:56px;height:56px;border-radius:16px;border:2px solid var(--c3);background:var(--c1);color:var(--c3);font-size:26px;font-weight:800;box-shadow:0 5px 0 #0a0a0b}
-.chemin-fab:active{transform:translateY(3px);box-shadow:0 2px 0 #0a0a0b}
 @media(max-width:600px){
   .chemin{--road:18px}
   .chemin-banner{top:58px;padding:10px 12px}.chemin-banner b{font-size:16px}.chemin-banner .btn{white-space:normal;font-size:13px;padding:8px 10px;max-width:42%}
@@ -1617,4 +1615,4 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .en-haut svg{width:24px;height:24px}
 @media(max-width:760px){.en-haut{width:44px;height:44px}}
 /* Le bouton « étape en cours » du fil rouge monte au-dessus de la flèche quand elle est là. */
-body:has(.en-haut.is-on) .chemin-fab{bottom:calc(clamp(14px,2.4vw,28px) + 64px);transition:bottom .2s}
+body:has(.en-haut.is-on) 
