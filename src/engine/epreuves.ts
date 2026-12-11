@@ -6,7 +6,7 @@
  * Chaque épreuve part d'un sujet de câblage (genererSujet) dont le corrigé passe la correction.
  */
 import { boardRig, gradeChallenge } from "./challenge";
-import { simulate, stripOf, type Board, type Part } from "./breadboard";
+import { dipHoles, holesOfStrip, simulate, stripOf, type Board, type Part } from "./breadboard";
 import { Plaque } from "./plaque";
 import type { LedColor } from "./leds";
 import { FIN } from "./gabarits/outils";
@@ -142,8 +142,8 @@ export function tacheFaite(t: Tache, m: { mode: string; red: string; black: stri
 // ——— Optimisation ———
 
 /** Construit la version « une résistance par LED » d'un sujet où des LED sont en série : elle marche, mais consomme trop. */
-export function optimisation(s: Sujet, r: Rand, d: number): Sujet | null {
-  if (s.famille !== "guirlande" && s.famille !== "pupitre") return null;
+export function optimisation(s: Sujet, r: Rand, d: number, u: Set<string> = new Set()): Sujet | null {
+  if (s.famille !== "guirlande" && s.famille !== "pupitre") return alourdi(s, r, d, u);
   const leds = s.solution.parts.filter((p) => p.kind === "led").map((p) => p.color ?? "rouge");
   const p = new Plaque("n");
   const fuse = s.solution.parts.some((x) => x.role === "fusible");
@@ -187,6 +187,103 @@ export function optimisation(s: Sujet, r: Rand, d: number): Sujet | null {
   return { ...s, epreuve: "optimisation", start: naif.parts, maxParts, challenge, bonus: Math.round(s.bonus * 1.25 * 100) / 100 };
 }
 
+/** Deux résistances du bac qui, en parallèle, valent à peu près celle-ci. */
+const PAIRE: Record<number, [number, number]> = {
+  22: [47, 47], 33: [47, 100], 47: [100, 100], 100: [220, 220], 150: [330, 330], 220: [470, 470], 330: [680, 680], 470: [1000, 1000],
+  560: [1000, 1500], 680: [1000, 2200], 820: [1000, 4700], 1000: [2200, 2200], 1500: [2200, 4700], 2200: [4700, 4700], 4700: [10000, 10000],
+};
+/** Deux condensateurs du bac qui, en parallèle, valent à peu près celui-ci (les capacités s'ajoutent), en nF. */
+const PAIRE_C: Record<number, [number, number]> = { 47: [22, 22], 100: [47, 47], 220: [100, 100], 470: [220, 220], 470000: [220000, 220000], 1000000: [470000, 470000] };
+const fOhm = (x: number) => (x >= 1000 ? `${String(x / 1000).replace(".", ",")} kΩ` : `${x} Ω`);
+const fNF = (x: number) => (x >= 1000 ? `${x / 1000} µF` : `${x} nF`);
+
+/**
+ * v4.107 : l'optimisation pour tous les gabarits. Le montage livré marche, mais il est alourdi : des pièces sont doublées
+ * en parallèle là où une seule suffit et, sur pile, des résistances oubliées entre les deux rails tirent du courant pour rien.
+ * Sur pile, le budget de courant est resserré au plus près du corrigé ; devant un générateur, seul le nombre de pièces compte.
+ */
+export function alourdi(s: Sujet, r: Rand, d: number, u: Set<string> = new Set()): Sujet | null {
+  if (!sait(u, "2G")) return null;
+  const sol = s.solution.parts;
+  const signal = !!(s.challenge.dyn || s.gen);
+  const rails = sol.some((p) => stripOf(p.a) === "B+" || stripOf(p.b) === "B+") && sol.some((p) => stripOf(p.a) === "B-" || stripOf(p.b) === "B-");
+  if (!signal && !rails) return null;
+  // Les trous pris : pattes, patte du milieu des transistors et inverseurs, boîtiers à cheval sur la rainure.
+  const pris = new Set<string>();
+  for (const p of sol) {
+    pris.add(p.a); pris.add(p.b);
+    if (p.kind === "relay" || p.kind === "opamp") for (const h of dipHoles(p)) pris.add(h);
+    const ma = /^([a-j])(\d+)$/.exec(p.a), mb = /^([a-j])(\d+)$/.exec(p.b);
+    if (ma && mb && ma[1] === mb[1] && (p.kind === "transistor" || p.role === "inverseur" || p.role === "pot")) for (let c = Math.min(+ma[2], +mb[2]); c <= Math.max(+ma[2], +mb[2]); c++) pris.add(`${ma[1]}${c}`);
+  }
+  const libre = (strip: string) => { const h = holesOfStrip(strip).find((x) => !pris.has(x)); if (h) pris.add(h); return h; };
+  const start = sol.map((p) => ({ ...p }));
+  // 1. Des pièces doublées en parallèle : deux résistances (ou deux condensateurs, si la leçon 5F est faite) pour une.
+  const nf = (p: Part) => Math.round((p.farads ?? 0) * 1e9);
+  const condos = sait(u, "5F");
+  const simples = shuffle(r, sol.filter((p) => (p.kind === "resistor" && !p.role && p.ohms && PAIRE[p.ohms]) || (condos && p.kind === "capacitor" && PAIRE_C[nf(p)])));
+  const nDouble = Math.min(simples.length, 1 + Math.floor(d * 1.6 + r() * 0.9));
+  const doubles: Part[] = [];
+  for (const p of simples) {
+    if (doubles.length >= nDouble) break;
+    const a = libre(stripOf(p.a)), b = a && libre(stripOf(p.b));
+    if (!a || !b) continue;
+    const i = start.findIndex((x) => x.id === p.id);
+    if (p.kind === "capacitor") { const [x, y] = PAIRE_C[nf(p)]; start.splice(i, 1, { ...p, id: `${p.id}g`, farads: x * 1e-9 }, { ...p, id: `${p.id}h`, farads: y * 1e-9, a, b }); }
+    else { const [x, y] = PAIRE[p.ohms!]; start.splice(i, 1, { ...p, id: `${p.id}g`, ohms: x }, { ...p, id: `${p.id}h`, ohms: y, a, b }); }
+    doubles.push(p);
+  }
+  if (!doubles.length) return null;
+  // 2. Sur pile : le budget se resserre autour du corrigé, et des résistances oubliées entre les rails le font dépasser.
+  const tire = (parts: Part[]) => { const rig = boardRig({ ...s.solution, parts }); return Math.max(...s.challenge.envs.map((e) => rig.observe(e).sourceMA)); };
+  const maxMA = signal ? s.challenge.maxMA : Math.ceil(tire(sol) + Math.max(3, tire(sol) * 0.06));
+  const marche = (parts: Part[], plafond?: number) => gradeChallenge({ ...s.challenge, maxMA: plafond }, boardRig({ ...s.solution, parts })).every((c) => c.ok);
+  // Avant d'ajouter les fuites, la plaque doublée doit remplir toute la fiche : il n'y a rien d'autre à réparer.
+  if (!marche(start, signal ? maxMA : 1e6) || !marche(sol, maxMA)) return null;
+  let fuites = 0;
+  if (!signal) {
+    while (tire(start) <= maxMA! * 1.04 && fuites < 4) {
+      const a = libre("B+"), b = libre("B-");
+      if (!a || !b) break;
+      // 470 Ω : elle chauffe (près de 0,2 W) sans griller.
+      start.push({ id: `fuite${++fuites}`, kind: "resistor", ohms: 470, a, b });
+    }
+    if (!fuites || marche(start, maxMA)) return null;
+  }
+  const maxParts = composants(sol) + (d < 0.4 && doubles.length + fuites > 1 ? 1 : 0);
+  if (composants(start) <= maxParts) return null;
+  const cache = d > 0.55;
+  const pl = fuites > 1 || cache;
+  const ex = doubles.find((p) => p.kind === "resistor") ?? doubles[0];
+  const exemple = ex.kind === "capacitor"
+    ? `un ${fNF(PAIRE_C[nf(ex)][0])} et un ${fNF(PAIRE_C[nf(ex)][1])} en parallèle se remplacent par un ${fNF(nf(ex))} (les capacités s'ajoutent)`
+    : `une ${fOhm(PAIRE[ex.ohms!][0])} et une ${fOhm(PAIRE[ex.ohms!][1])} en parallèle se remplacent par une ${fOhm(ex.ohms!)}`;
+  const nomPaires = doubles.every((p) => p.kind === "capacitor") ? "condensateurs" : doubles.some((p) => p.kind === "capacitor") ? "résistances ou de condensateurs" : "résistances";
+  const budgetTxt = `La pile ne fournit jamais plus de ${maxMA} mA.`;
+  const specs = signal ? s.challenge.specs : s.challenge.specs.some((x) => /ne fournit jamais plus de \d+ mA/.test(x)) ? s.challenge.specs.map((x) => x.replace(/La pile ne fournit jamais plus de \d+ mA\./, budgetTxt)) : [...s.challenge.specs, budgetTxt];
+  const challenge = {
+    ...s.challenge, maxMA,
+    title: `Optimisation : ${s.challenge.title.replace(/^L[ae'] ?/i, "").replace(/^./, (c) => c.toLowerCase())}`,
+    pitch: "Ça marche, mais il y a des pièces en trop.",
+    etapes: [
+      `Ne démonte pas tout : le montage livré marche déjà. Il a seulement des pièces en trop${signal ? "" : ", qui vident la pile"}.`,
+      ...(signal ? [] : [`Cherche ${cache ? "les résistances branchées" : fuites > 1 ? `les ${fuites} résistances branchées` : "la résistance branchée"} directement entre le rail + et le rail − : ${pl ? "elles ne servent" : "elle ne sert"} à rien et ${pl ? "tirent" : "tire"} du courant en permanence. Retire-${pl ? "les" : "la"}.`]),
+      `Cherche ${cache ? `les paires de ${nomPaires} montées` : doubles.length > 1 ? `les ${doubles.length} paires de ${nomPaires} montées` : `la paire de ${nomPaires} montée`} en parallèle, entre les deux mêmes rangées : une seule pièce suffit.`,
+      `Remplace chaque paire par la pièce du bac qui vaut à peu près la même chose : ${exemple}.`,
+      `Compte tes pièces : ${maxParts} composants au plus, fils non comptés.`,
+      signal ? "Mets en marche et regarde la fiche de contrôle : tamponne-la dès qu'elle est toute verte." : FIN,
+    ],
+    story: `${s.challenge.client} a un prototype qui remplit sa fonction, mais il a été câblé à la hâte : des pièces en trop ${signal ? "alourdissent la nomenclature" : "vident la pile et alourdissent la nomenclature"}. Allège-le sans changer ce qu'il fait, avec au plus ${maxParts} composants (fils non comptés).`,
+    specs: [...specs, `Au plus ${maxParts} composants sur la plaque, fils non comptés.`],
+    tips: [
+      ...(signal ? [] : ["Une résistance posée entre les deux rails ne fait que chauffer : 9 V sur 470 Ω, c'est près de 20 mA perdus."]),
+      "Deux résistances en parallèle : R = R1 × R2 / (R1 + R2). Deux résistances égales valent la moitié de l'une d'elles.",
+    ],
+  };
+  const lecons = [...new Set([...s.lecons, "2G", ...(doubles.some((p) => p.kind === "capacitor") ? ["5F"] : [])])];
+  return { ...s, lecons, epreuve: "optimisation", start, maxParts, challenge, bonus: Math.round(s.bonus * 1.25 * 100) / 100 };
+}
+
 // ——— Le tirage ———
 
 /** Le poids de chaque épreuve selon la difficulté : le câblage pur cède la place aux autres en montant. */
@@ -212,11 +309,10 @@ export function genererMatch(unlocked: Set<string>, seed: number, o: MatchOpts =
   for (const e of ordre) {
     if (e === "cablage") break;
     for (let k = 0; k < 12; k++) {
-      // L'optimisation a besoin de LED en série : on lui tire une guirlande ou un pupitre.
-      const famille = e === "optimisation" ? (o.famille ?? pick(r, ["guirlande", "pupitre"] as const)) : o.famille;
-      const base = genererSujet(unlocked, seed + k * 7919, { ...o, famille, avoid });
+      // v4.107 : l'optimisation prend tout gabarit sur pile (LED en série pour la guirlande et le pupitre, montage alourdi sinon).
+      const base = genererSujet(unlocked, seed + k * 7919, { ...o, avoid });
       if (!base) break;
-      const s = e === "depannage" ? depannage(base, r, d, unlocked) : e === "mesure" ? mesure(base, r, d, unlocked) : optimisation(base, r, d);
+      const s = e === "depannage" ? depannage(base, r, d, unlocked) : e === "mesure" ? mesure(base, r, d, unlocked) : optimisation(base, r, d, unlocked);
       if (s && !avoid.has(signature(s))) return s;
     }
   }
