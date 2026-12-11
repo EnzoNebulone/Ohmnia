@@ -39,7 +39,7 @@ export function LabFetLoi({ but, onGoal }: LabProps) {
   const vds = V - id * RL;
   const ov = vgs - VTH;
   const region = ov <= 0 ? "bloqué" : vds >= ov ? "saturation" : "ohmique";
-  useGoal(but === "ouvert" ? vds < 0.3 : false, onGoal);
+  useGoal(but === "ouvert" ? vds < 0.3 : but === "seuil" ? id > 0.0005 && id < 0.02 : but === "sature" ? region === "saturation" && id >= 0.02 : false, onGoal);
   return (
     <LabBox view={
       <div>

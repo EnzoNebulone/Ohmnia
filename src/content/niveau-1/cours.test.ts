@@ -5,6 +5,7 @@ import { COURS_V, EMPTY_PROGRESS, migrate } from "@/lib/progress";
 import { chapterDone } from "@/lib/parcours";
 import { COURS } from "@/content/cours";
 import { REPRISES_2 } from "@/content/lecons/niveau-2";
+import { REPRISES_3 } from "@/content/lecons/niveau-3";
 
 describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => {
   it("10 sections, chacune avec au moins deux fiches", () => {
@@ -394,9 +395,26 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     expect(fiches2.length).toBe(84);
   });
 
-  it("niveau 2 : chaque table de reprise suit l'ordre de lecture, section par section", () => {
-    const rang = (ref: string) => { const [, sec, l] = /^2\.(\d+)([A-Z])$/.exec(ref)!; return Number(sec) * 100 + l.charCodeAt(0); };
-    for (const rep of REPRISES_2) {
+  it("v4.72 : la section 1 du niveau 3, réécrite, reprend la lecture et les étoiles des anciennes leçons", () => {
+    // v4.71, niveau 3 : positions 0 à 3 = anciennes 3.1A à 3.1D ; 4 = 3.2A.
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 66, lecons: { "3.1B": 3, "3.2A": 1, "2.1A": 2 },
+      courses: { 3: { read: [0, 1, 3, 4], quiz: {}, passed: [] } },
+      erreurs: { "lecon:3.1B#2": { n: 1 } as never, "lecon:3.2A#1": { n: 1 } as never, "lecon:2.1A#1": { n: 1 } as never },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    const fiches3 = COURS[3].fiches;
+    expect(p.courses?.[3]?.read.map((i) => fiches3[i].ref).sort()).toEqual(["3.1A", "3.1B", "3.1C", "3.1D", "3.1E", "3.1H", "3.1I", "3.1J", "3.2A"]);
+    expect(p.lecons).toEqual({ "3.1C": 3, "3.1D": 3, "3.1E": 3, "3.2A": 1, "2.1A": 2 });
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:2.1A#1", "lecon:3.2A#1"]);
+    const q = migrate({ ...EMPTY_PROGRESS, coursV: 66, courses: { 3: { read: [0, 1, 2, 3], quiz: {}, passed: [1] } } });
+    expect(q.courses?.[3]?.acquis).toEqual([1]);
+    expect(chapterDone(q, 3, 1)).toBe(true);
+  });
+
+  it("niveaux 2 et 3 : chaque table de reprise suit l'ordre de lecture, section par section", () => {
+    const rang = (ref: string) => { const [, sec, l] = /^\d\.(\d+)([A-Z])$/.exec(ref)!; return Number(sec) * 100 + l.charCodeAt(0); };
+    for (const rep of [...REPRISES_2, ...REPRISES_3]) {
       const refs = rep.ordre.map(([ref]) => ref);
       expect(refs).toEqual([...refs].sort((a, b) => rang(a) - rang(b)));
     }

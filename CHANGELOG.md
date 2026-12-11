@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.72.0 (2026-12-11)
+
+- **Niveau 3, section 1 réécrite pour un débutant complet** : les 4 leçons d'introduction aux FET deviennent 10, une idée neuve chacune. La radio part en balade, ce que coûte une commande, le MOSFET et ses trois pattes, le seuil, la grille vue comme un petit condensateur, le JFET, canal N et canal P, grand ouvert (une petite résistance), à moitié ouvert (un courant fixé par la grille), puis le projet : un FET pour chaque module.
+- **Le problème d'abord** : l'autonomie de la batterie ouvre le niveau, et le courant de base d'un transistor du niveau 2 est chiffré en heures d'écoute perdues avant que le FET n'apparaisse.
+- **Sans formule inutile** : la résistance d'un MOSFET ouvert se lit sur sa fiche (RDS), la loi au carré n'arrive qu'en fin de section, avec son piège sur le mot « saturation ».
+- **Labo** : le labo du MOSFET sert trois fois (trouver le seuil, ouvrir en grand, régler une source de courant).
+- **Lexique** : le niveau 3 y entre, avec 17 mots (FET, bipolaire, MOSFET, grille, drain, source, canal, VGS, enrichissement, tension de seuil, JFET, IDSS, tension de pincement, appauvrissement, RDS, région ohmique, saturation d'un FET).
+- **Reprise de la progression** : le niveau 3 a désormais sa table de reprise, comme les niveaux 1 et 2.
+
 ## 4.71.0 (2026-12-11)
 
 - **Niveau 2, section 10 réécrite pour un débutant complet** : les 4 leçons du contrôle deviennent 8, une idée neuve chacune. Les tensions de repos, mesurer un courant sans couper le fil, tester un transistor suspect, suivre le signal module par module, cas d'atelier, lire la fiche d'un transistor, la puissance qui fond avec la chaleur, puis le projet de la mise sous tension.

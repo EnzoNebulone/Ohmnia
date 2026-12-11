@@ -19,6 +19,7 @@ export interface Terme {
 const re = (src: string, souple = true) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${src})(?![\\p{L}\\p{N}])`, souple ? "iu" : "u");
 const t = (ref: string | null, mot: string, def: string, motif?: RegExp): Terme => ({ mot, def, niveau: 1, ref, motif });
 const t2 = (ref: string, mot: string, def: string, motif?: RegExp): Terme => ({ mot, def, niveau: 2, ref, motif });
+const t3 = (ref: string, mot: string, def: string, motif?: RegExp): Terme => ({ mot, def, niveau: 3, ref, motif });
 
 export const LEXIQUE: Terme[] = [
   t("1B", "charge électrique", "Grain d'électricité contenu dans la matière. Ce sont les charges qui circulent dans un fil.", re("charges? électriques?")),
@@ -257,6 +258,23 @@ export const LEXIQUE: Terme[] = [
   t2("2.10F", "hFE", "Nom de β dans les fiches techniques. On calcule avec sa valeur minimale.", re("hFE", false)),
   t2("2.10F", "Ptot", "Puissance maximale qu'un transistor peut dissiper, donnée pour un boîtier à 25 °C.", re("Ptot", false)),
   t2("2.10G", "zone de sécurité", "Graphique de la fiche technique : le courant permis pour chaque tension entre collecteur et émetteur.", re("zones? de sécurité")),
+  t3("3.1B", "FET", "Transistor à effet de champ : il se commande par une tension, sans courant continu.", re("FET", false)),
+  t3("3.1B", "bipolaire", "Transistor du niveau 2 (NPN ou PNP), commandé par un courant de base.", re("bipolaires?")),
+  t3("3.1C", "MOSFET", "Le FET le plus courant : sa grille est isolée du canal.", re("MOSFET", false)),
+  t3("3.1C", "grille (G)", "Patte de commande d'un FET, cousine de la base."),
+  t3("3.1C", "drain (D)", "Patte par où entre le courant principal d'un FET à canal N, cousine du collecteur.", re("drains?")),
+  t3("3.1C", "source (S)", "Patte par où ressort le courant principal d'un FET, cousine de l'émetteur."),
+  t3("3.1C", "canal", "Passage du courant entre le drain et la source d'un FET.", re("canal|canaux")),
+  t3("3.1C", "VGS", "Tension entre la grille et la source : c'est elle qui commande un FET.", re("VGS", false)),
+  t3("3.1D", "enrichissement", "Se dit d'un FET bloqué à VGS = 0 : la tension de grille crée son canal.", re("enrichissement")),
+  t3("3.1D", "tension de seuil (Vth)", "Tension VGS à partir de laquelle un MOSFET commence à conduire : environ 2 V pour un 2N7000.", re("Vth", false)),
+  t3("3.1F", "JFET", "FET dont le canal existe déjà : il conduit à VGS = 0. Sa grille est une diode gardée en inverse.", re("JFET", false)),
+  t3("3.1F", "IDSS", "Courant que laisse passer un JFET quand sa grille est reliée à sa source.", re("IDSS", false)),
+  t3("3.1F", "tension de pincement (Vp)", "Tension VGS, négative, à laquelle un JFET à canal N est bloqué.", re("pincement")),
+  t3("3.1F", "appauvrissement", "Se dit d'un FET qui conduit à VGS = 0 : la tension de grille resserre son canal.", re("appauvrissement")),
+  t3("3.1H", "RDS", "Résistance du canal d'un MOSFET grand ouvert, entre drain et source.", re("RDS", false)),
+  t3("3.1H", "région ohmique", "Régime d'un FET grand ouvert : il se comporte comme une petite résistance. C'est l'interrupteur fermé.", re("régions? ohmiques?")),
+  t3("3.1I", "saturation d'un FET", "Régime où le FET impose son courant : ID = K × (VGS − Vth)². Rien à voir avec un bipolaire saturé."),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

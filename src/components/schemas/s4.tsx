@@ -11,13 +11,31 @@ export const S4 = {
       <T at={[300, 228]} c={MUT} size={12}>G = grille · D = drain (en haut) · S = source (en bas)</T>
     </Frame>
   ),
+  "mosfet-symbole": () => (
+    <Frame w={520} h={240} label="Le MOSFET à canal N : grille, drain, source">
+      <F at={[230, 120]} type="nmos" />
+      <T at={[185, 124]} c={ACC} bold>G</T><T at={[120, 150]} c={MUT} size={12}>grille : la commande</T>
+      <T at={[258, 76]} c={ACC} bold>D</T><T at={[300, 76]} c={MUT} size={12}>drain</T>
+      <T at={[258, 172]} c={ACC} bold>S</T><T at={[304, 172]} c={MUT} size={12}>source</T>
+      <T at={[400, 124]} c={INK} size={12}>le courant va de D vers S</T>
+    </Frame>
+  ),
+  "mosfet-seuil": () => (
+    <Frame w={560} h={250} label="Le courant d'un MOSFET selon sa tension de grille : rien sous le seuil">
+      <Axes x={60} y={20} w={440} h={190} xl="VGS" yl="courant" />
+      <Plot x={60} y={20} w={440} h={190} from={0} to={6} min={0} max={10} f={(v) => (v < 2 ? 0 : 0.6 * (v - 2) ** 2)} c={ACC} />
+      <W p={[[207, 40], [207, 210]]} c={MUT} dash />
+      <T at={[207, 34]} c={INK} size={12}>seuil ≈ 2 V</T>
+      <T at={[120, 190]} c={MUT} size={12}>bloqué</T><T at={[400, 60]} c={ACC} bold>grand ouvert</T>
+    </Frame>
+  ),
   "fet-courbe": () => (
-    <Frame w={560} h={250} label="Caractéristique de transfert : ID en fonction de VGS">
+    <Frame w={560} h={265} label="Le courant selon VGS : le MOSFET s'ouvre au-dessus de son seuil, le JFET conduit déjà à 0 V">
       <Axes x={60} y={20} w={440} h={190} xl="VGS" yl="ID" />
       <Plot x={60} y={20} w={440} h={190} from={-3} to={6} min={0} max={10} f={(v) => (v < 2 ? 0 : 0.5 * (v - 2) ** 2)} c={ACC} />
       <Plot x={60} y={20} w={440 / 3} h={190} from={-3} to={0} min={0} max={10} f={(v) => (v < -1.5 ? 0 : 4 * (1 - v / -1.5) ** 2)} c={MUT} />
       <T at={[430, 60]} c={ACC} bold>MOSFET N</T><T at={[150, 100]} c={MUT} bold>JFET N</T>
-      <T at={[315, 235]} c={MUT} size={12}>MOSFET : bloqué sous Vth (≈ 2 V) · JFET : conduit à VGS = 0, bloqué sous Vp</T>
+      <T at={[280, 252]} c={MUT} size={12}>MOSFET : bloqué sous Vth (≈ 2 V) · JFET : conduit à VGS = 0, bloqué à Vp</T>
     </Frame>
   ),
   "fet-regions": () => (
@@ -28,7 +46,7 @@ export const S4 = {
         return <Plot key={vgs} x={60} y={20} w={440} h={190} from={0} to={10} min={0} max={5} f={(v) => (v < ov ? 0.5 * (2 * ov * v - v * v) / 2 : 0.25 * ov * ov)} c={[MUT, OK, ACC][i]} />;
       })}
       <W p={[[105, 40], [105, 205]]} c={MUT} dash />
-      <T at={[85, 35]} c={INK} size={12}>ohmique</T><T at={[330, 35]} c={INK} size={12}>saturation : ID ne dépend presque plus de VDS</T>
+      <T at={[84, 228]} c={INK} size={12}>ohmique</T><T at={[330, 35]} c={INK} size={12}>saturation : le courant ne dépend presque plus de VDS</T>
     </Frame>
   ),
   "fet-inter": () => (
