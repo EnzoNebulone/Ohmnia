@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFIS, SERIE_LENGTH, SERIE_PALIERS, checkAnswer, generateQuestion, generateSerie } from "./defi";
+import { DEFIS, SERIE_LENGTH, SERIE_PALIERS, checkAnswer, defisOf, generateQuestion, generateSerie, questionFromTpl, tplIdsOf } from "./defi";
 
 describe("défi", () => {
   it("accepte la virgule et une tolérance de 3 %", () => {
@@ -58,5 +58,17 @@ describe("séries en paliers", () => {
     const s = generateSerie(["courant"]);
     expect(s.slice(0, 3).every((q) => q.palier === 1)).toBe(true);
     expect(s.slice(7).every((q) => q.palier === 3)).toBe(true);
+  });
+});
+
+describe("schémas des questions", () => {
+  it("chaque défi du niveau 1 a un schéma sur un tiers de ses modèles au moins", () => {
+    for (const d of defisOf(1)) {
+      // Les conversions d'unités et le code couleur n'ont pas de circuit à dessiner.
+      if (d.mode !== "serie" || ["unites", "couleurs"].includes(d.id)) continue;
+      const ids = tplIdsOf(d.kinds);
+      const avecFig = ids.filter((id) => questionFromTpl(id)?.fig);
+      expect(avecFig.length / ids.length, `${d.id} : ${avecFig.length} sur ${ids.length}`).toBeGreaterThanOrEqual(1 / 3);
+    }
   });
 });
