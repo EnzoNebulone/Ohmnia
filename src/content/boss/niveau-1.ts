@@ -353,6 +353,14 @@ export const BOSS_1: BossContent[] = [
     ],
     mission: {
       id: "boss-1-5-m", level: 1, title: "Régler L sur R", client: "Le Bobineur", difficulty: "difficile", chapitre: 7,
+      radio: "Ton adversaire veut un courant qui s'installe en une milliseconde exactement, et il a caché 50 Ω dans le fil de sa bobine.",
+      points: () => [
+        "Calcule la résistance totale qui donne le bon courant final.",
+        "Retranche les 50 Ω du fil : c'est la résistance à poser.",
+        "Calcule l'inductance qui donne la constante de temps avec cette résistance totale.",
+        "Vérifie le courant final et le temps de montée.",
+      ],
+      lecons: ["7B", "7C"],
       brief: (v) => `Une bobine en série avec une résistance, sur la pile de ${v.volts} V. Le courant doit s'établir avec une constante de temps de ${fs(v.p!.tau)}, et se stabiliser entre ${v.p!.imin} et ${v.p!.imax} mA. Attention : le fil de la bobine fait déjà 50 Ω.`,
       specs: (v) => [`τ = L / (R + 50 Ω) = ${fs(v.p!.tau)} à 10 % près (63 % du courant final).`, `Courant final entre ${v.p!.imin} et ${v.p!.imax} mA.`, "Une bobine, une résistance."],
       palette: { bobine: 1, resistances: 1, watts: true }, need: { bobine: 1 }, minR: 1,
@@ -375,6 +383,14 @@ export const BOSS_1: BossContent[] = [
     montage: {
       id: "boss-1-5-e", level: 1, difficulty: "difficile", chapitre: 7,
       title: "Le transfo sous charge", client: "Le Bobineur",
+      radio: "Le petit transformateur du boss a un fil si fin qu'il perd de la tension dès qu'on lui demande du courant.",
+      points: [
+        "Vois le transformateur comme une source avec 220 Ω en série.",
+        "Calcule, pour chaque résistance du bac, la crête qui reste sur la charge.",
+        "Câble la plus petite résistance qui garde plus de 15 V crête.",
+        "Vérifie la crête à l'oscilloscope.",
+      ],
+      lecons: ["2K", "6A"],
       brief: "Les rails sont alimentés par le secondaire d'un petit transformateur 12 V~ (17 V crête) au fil très fin : 220 Ω de résistance de bobinage. Charge-le le plus possible (la plus petite résistance du bac) sans que la crête ne tombe sous 15 V. Vérifie à l'oscilloscope.",
       tips: [],
       start: [],
@@ -500,7 +516,15 @@ export const BOSS_1: BossContent[] = [
       { question: "La réactance d'un condensateur quand la fréquence double :", options: ["Est divisée par 2", "Double", "Ne change pas", "Est divisée par 4"], answer: 0, explain: "Xc = 1 / (6,28 × f × C) : la fréquence est en bas de la fraction." },
     ],
     mission: {
-      id: "boss-1-7-m", level: 1, title: "Le passe-bande à deux cellules", client: "La Réactance", difficulty: "difficile", chapitre: 8,
+      id: "boss-1-7-m", level: 1, title: "Le filtre à deux cellules", client: "La Réactance", difficulty: "difficile", chapitre: 8,
+      radio: "La Réactance ne veut entendre qu'une bande étroite autour de 1 kHz, et elle sait qu'une cellule mal choisie écrase l'autre.",
+      points: () => [
+        "Place un passe-haut, puis un passe-bas.",
+        "Choisis leurs deux coupures de part et d'autre de 1 kHz.",
+        "Donne à la seconde cellule des résistances dix fois plus grandes, pour qu'elle ne charge pas la première.",
+        "Vérifie trois fréquences : 50 Hz, 1 kHz, 20 kHz.",
+      ],
+      lecons: ["8C", "8E", "8F"],
       brief: (v) => `Ne laisse passer que ce qui est autour de ${formatHz(v.p!.f)} : une cellule passe-haut suivie d'une cellule passe-bas. Au centre, il doit passer au moins 38 % du signal, ce qui est impossible si la seconde cellule charge la première.`,
       specs: (v) => [`À ${formatHz(v.p!.f)} : au moins 38 % du signal passe.`, `À ${formatHz(v.p!.f / 20)} et à ${formatHz(v.p!.f * 20)} : au plus 10 %.`, "Voie 1 de l'oscilloscope sur la sortie (le condensateur de la cellule passe-bas)."],
       palette: { secteur: (v) => ({ label: "Source audio", wave: { shape: "sine", peak: 1, freq: v.p!.f } }), condensateur: 2, oscillo: 1, resistances: 2 },
@@ -522,6 +546,14 @@ export const BOSS_1: BossContent[] = [
     montage: {
       id: "boss-1-7-e", level: 1, difficulty: "difficile", chapitre: 8,
       title: "Moins 3 dB à 1 kHz", client: "La Réactance",
+      radio: "La Réactance impose le condensateur. À toi de trouver la résistance qui pose la coupure pile sur 1 kHz.",
+      points: [
+        "Calcule la résistance : fc = 1 / (6,28 × R × C).",
+        "Prends la valeur du bac la plus proche.",
+        "Câble le passe-bas : résistance en série, condensateur vers le rail −.",
+        "Mesure la crête à crête sur le condensateur.",
+      ],
+      lecons: ["8C"],
       brief: "Avec un condensateur de 100 nF et une résistance, fabrique un passe-bas dont la coupure tombe sur le 1 kHz du GBF : à l'oscilloscope, le condensateur doit montrer 6,7 à 7,5 V crête à crête pour 10 V à l'entrée.",
       tips: [],
       start: [],
@@ -563,6 +595,14 @@ export const BOSS_1: BossContent[] = [
     ],
     mission: {
       id: "boss-1-8-m", level: 1, title: "Du signal d'antenne au son", client: "La Porteuse", difficulty: "difficile", chapitre: 9,
+      radio: "La Porteuse cache une voix dans vingt mille oscillations par seconde. Elle veut la voir ressortir seule, centrée sur zéro.",
+      points: () => [
+        "Place le détecteur : diode, puis condensateur et résistance vers la masse.",
+        "Règle sa constante de temps entre la période de la porteuse et celle du son.",
+        "Ajoute un condensateur de liaison et une résistance de sortie pour retirer le continu.",
+        "Vérifie à l'oscilloscope la fréquence, l'amplitude et la moyenne de la sortie.",
+      ],
+      lecons: ["6K", "8E", "9B"],
       brief: (v) => `Une porteuse de 20 kHz (3 V crête) transporte un son de 500 Hz, modulé à ${Math.round((v.p?.depth ?? 0.5) * 100)} %. Récupère le son, centré sur 0 V : détecteur à diode, puis condensateur de liaison et résistance de sortie.`,
       specs: (v) => [`Sortie centrée : moyenne entre −0,3 et +0,3 V.`, `Amplitude du son : ${fV(6 * (v.p?.depth ?? 0.5), 1)} crête à crête, à 30 % près.`, "Fréquence de sortie : 500 Hz, pas 20 kHz.", "Voie 1 de l'oscilloscope aux bornes de la résistance de sortie."],
       palette: { secteur: (v) => ({ label: "Antenne accordée", wave: { shape: "sine", peak: 3, freq: 20000, am: { freq: 500, depth: v.p?.depth ?? 0.5 } } }), diode: 1, condensateur: 2, oscillo: 1, resistances: 2 },
@@ -588,6 +628,14 @@ export const BOSS_1: BossContent[] = [
     montage: {
       id: "boss-1-8-e", level: 1, difficulty: "difficile", chapitre: 9,
       title: "Le détecteur d'enveloppe", client: "La Porteuse",
+      radio: "La Porteuse envoie 5 V crête à 10 kHz. Ton détecteur doit tenir la crête sans la lâcher, et rester assez vif pour suivre un son.",
+      points: [
+        "Câble la diode depuis le rail +, puis le condensateur et la résistance vers le rail −.",
+        "Choisis une constante de temps longue devant la période de la porteuse.",
+        "Pas trop longue : il doit encore suivre un son.",
+        "Mesure à l'oscilloscope la moyenne et l'ondulation.",
+      ],
+      lecons: ["6G", "6K"],
       brief: "Le GBF joue la porteuse : 5 V crête à 10 kHz. Monte un détecteur crête (diode, condensateur, résistance) qui donne au moins 3,8 V de moyenne avec moins de 0,6 V d'ondulation, mais assez vif pour suivre un son de 500 Hz : R × C ne doit pas dépasser 1,2 ms.",
       tips: [],
       start: [],
@@ -679,7 +727,7 @@ export const BOSS_1: BossContent[] = [
     level: 1, chapter: 10, name: "Le Faussaire", pitch: "Ses composants n'ont plus d'étiquette, seulement des anneaux et des codes. Lis-les ou perds une vie.",
     quiz: [
       { question: "Une sonde ×10 branchée sur un oscilloscope d'entrée 1 MΩ. Quelle résistance voit le circuit mesuré ?", options: ["10 MΩ", "1 MΩ", "100 kΩ", "10 kΩ"], answer: 0, explain: "La sonde ajoute 9 MΩ en série : 10 MΩ en tout. Elle dérange dix fois moins le circuit, mais divise le signal par dix." },
-      { question: "Sous la référence d'un circuit intégré, on lit « 2318 ». C'est le plus souvent :", options: ["Le code date : 18e semaine de 2023", "La tension maximale, 23,18 V", "Le nombre de transistors", "Une deuxième référence équivalente"], answer: 0, explain: "Les fabricants marquent souvent l'année puis la semaine de fabrication (AASS). Rien à voir avec la fonction de la puce." },
+      { question: "Sous la référence d'un circuit intégré, on lit « 2318 ». C'est le plus souvent :", options: ["Le code date : 18e semaine de 2023", "La tension maximale, 23,18 V", "Le nombre de pièces du lot", "Une deuxième référence équivalente"], answer: 0, explain: "Les fabricants marquent souvent l'année puis la semaine de fabrication (AASS). Rien à voir avec la fonction de la puce." },
       { question: "Une résistance CMS marquée « 472 » vaut :", options: ["4,7 kΩ", "472 Ω", "47 Ω", "47 kΩ"], answer: 0, explain: "47 suivi de 2 zéros : 4 700 Ω." },
       { question: "Une CMS marquée « 4R7 » vaut :", options: ["4,7 Ω", "47 Ω", "4,7 kΩ", "470 Ω"], answer: 0, explain: "Le R tient lieu de virgule : 4,7 Ω." },
       { question: "Un condensateur marqué « 224 » vaut :", options: ["220 nF", "22 nF", "224 pF", "2,2 µF"], answer: 0, explain: "22 suivi de 4 zéros en picofarads : 220 000 pF = 220 nF." },
@@ -694,6 +742,14 @@ export const BOSS_1: BossContent[] = [
     ],
     mission: {
       id: "boss-1-10-m", level: 1, title: "Les pièces marquées", client: "Le Faussaire", difficulty: "difficile", chapitre: 10,
+      radio: "Le Faussaire a arraché toutes les étiquettes. Il ne reste que des anneaux et un code à trois chiffres.",
+      points: () => [
+        "Décode les anneaux de la résistance.",
+        "Décode le code du condensateur.",
+        "Monte le passe-bas : résistance en série, condensateur vers la masse.",
+        "Calcule sa coupure et vérifie-la à l'oscilloscope.",
+      ],
+      lecons: ["2C", "5C", "8C"],
       brief: (v) => `Monte un filtre passe-bas avec les deux pièces imposées, connues seulement par leur marquage : une résistance « ${colorCode(v.p!.r)} » et un condensateur « ${capCode(v.p!.c)} ».`,
       specs: (v) => [`Résistance « ${colorCode(v.p!.r)} » (trois anneaux, sans tolérance).`, `Condensateur « ${capCode(v.p!.c)} » (code en picofarads).`, "Passe-bas : il passe au moins 90 % à fc / 10 et au plus 15 % à 10 × fc.", "Voie 1 de l'oscilloscope aux bornes du condensateur."],
       palette: { secteur: () => ({ label: "Signal de test", wave: { shape: "sine", peak: 1, freq: 1000 } }), condensateur: 1, oscillo: 1, resistances: 1 },
@@ -717,6 +773,14 @@ export const BOSS_1: BossContent[] = [
     montage: {
       id: "boss-1-10-e", level: 1, difficulty: "difficile", chapitre: 10,
       title: "Le bac de pièces anonymes", client: "Le Faussaire",
+      radio: "Le Faussaire te laisse un bac de pièces anonymes et deux LED qui doivent à peine briller.",
+      points: [
+        "Calcule la résistance de chaque LED pour 2 mA environ.",
+        "Identifie les résistances du bac par leurs anneaux, ou à l'ohmmètre.",
+        "Câble les deux branches, chacune avec sa résistance.",
+        "Vérifie les deux courants.",
+      ],
+      lecons: ["2C", "3D", "4K"],
       brief: "Les étiquettes ont disparu. Une LED rouge et une LED verte, chacune sur sa propre branche, doivent tirer chacune entre 1,8 et 2,4 mA (un témoin très discret). Identifie les valeurs (code couleur ou ohmmètre hors tension) avant de les poser.",
       tips: [],
       start: [],

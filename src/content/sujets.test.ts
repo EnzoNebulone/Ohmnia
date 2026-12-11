@@ -7,7 +7,7 @@ import { LEXIQUE, rangRef } from "./lecons/lexique";
 import { leconDe } from "./cours";
 
 /** Sections du niveau 1 dont les épreuves ont été reprises : la règle s'y applique. */
-const REPRISES = [1, 2, 3, 4, 5, 6];
+const REPRISES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 /** Mots qu'un sujet facultatif explique lui-même, avant la leçon qui les reprendra. */
 const EXPLIQUES: Record<string, string[]> = { "ctn-etabli": ["thermistance", "CTN"], "ldr-etabli": ["photorésistance", "LDR"] };
 

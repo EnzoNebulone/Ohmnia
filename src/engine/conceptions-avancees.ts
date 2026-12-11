@@ -671,7 +671,7 @@ export const AVANCEES: ConceptionMission[] = [
   },
   {
     id: "alarme-chaud", title: "Le relais thermique de l'émetteur", client: "Radio-club", difficulty: "difficile", chapitre: 10,
-    brief: (v) => `L'émetteur du club chauffe. Une thermistance CTN de ${v.p!.ctn} Ω (à 25 °C) commande la bobine d'un relais ${v.volts} V ; le contact du relais fait sonner un buzzer. Sans transistor : c'est la CTN qui laisse passer assez de courant quand il fait chaud.`,
+    brief: (v) => `L'émetteur du club chauffe. Une thermistance CTN de ${v.p!.ctn} Ω (à 25 °C) commande la bobine d'un relais ${v.volts} V ; le contact du relais fait sonner un buzzer. Rien d'autre : c'est la CTN qui laisse passer assez de courant quand il fait chaud.`,
     specs: () => ["À 25 °C et à 40 °C : le buzzer se tait.", "À 75 °C : le buzzer sonne.", "Le relais colle à 70 % de sa tension nominale."],
     palette: { ctn: 1, relais: 1, buzzer: 1, resistances: 1 }, need: { ctn: 1, relais: 1, buzzer: 1 }, logics: [() => ({})],
     variants: [{ volts: 12, min: 0, max: 0, p: { ctn: 470 } }, { volts: 9, min: 0, max: 0, p: { ctn: 330 } }],

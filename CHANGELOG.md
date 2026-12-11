@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.96.0 (2026-12-11)
+
+- **Niveau 1, sections 7 à 10 alignées sur leurs leçons** : chaque mission de schéma et chaque montage reçoit sa fiche de sujet (situation, mission, points à traiter, leçons utiles). Tout le niveau 1 suit maintenant la même règle.
+- **Section 7** : « Le filtre à bobine » part en section 8, avec la leçon sur le passe-bas. Pour aller plus loin : « La bobine qui lisse ».
+- **Section 8** : du sifflement à chasser (facile) au piège à sifflement (épreuve du module). « Adoucir un carré » devient moyen, « Trouver le coude à −3 dB » reste le sujet facultatif.
+- **Section 9 en difficulté croissante** : elle n'avait aucune épreuve facile. Le circuit d'accord ouvre la section, puis le détecteur, l'écoute au casque et le cadran à étalonner.
+- **Section 10** : « Le filtre du kit muet » ouvre la section. Pour aller plus loin : le relais thermique, l'alarme de surchauffe et le mode « parole ».
+- **Boss 7 à 10** : fiches de sujet ajoutées, mots d'un niveau suivant retirés (passe-bande, transistor).
+
 ## 4.95.0 (2026-12-11)
 
 - **Niveau 1, sections 5 et 6 alignées sur leurs leçons** : chaque mission de schéma et chaque montage reçoit sa fiche de sujet (situation, mission, points à traiter, leçons utiles).
