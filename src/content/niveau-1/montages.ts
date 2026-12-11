@@ -1048,6 +1048,43 @@ export const MONTAGES: Montage[] = [
     xpPerStar: 60,
   },
   {
+    id: "thevenin-etabli", difficulty: "difficile", chapitre: 2,
+    title: "La boîte noire", client: "Pour aller plus loin · facultatif",
+    radio: "Un module de la radio sort sa tension par un pont de deux résistances. Avant d'y brancher le module suivant, le club veut savoir de combien cette tension va baisser. Deux mesures suffisent : elles donnent la source et la résistance qui remplacent tout le pont.",
+    brief: "Le pont est câblé : deux résistances entre les rails, la sortie au milieu. Mesure la sortie à vide : c'est Eth. Branche ensuite une charge de 2,2 kΩ entre la sortie et le rail −, et mesure de nouveau. Calcule Rth = R × (Eth − U) / U, avec R la charge et U la tension en charge.",
+    points: [
+      "Mets sous tension et mesure la sortie à vide, pointe noire sur le rail − : c'est Eth.",
+      "Pose la résistance de 2,2 kΩ entre la sortie et le rail − : c'est la charge connue.",
+      "Mesure de nouveau la sortie : la tension a baissé.",
+      "Calcule Rth = 2 200 × (Eth − U) / U. Si la tension est tombée à peu près de moitié, Rth vaut à peu près la charge.",
+    ],
+    lecons: ["2H", "2N"],
+    tips: [
+      "À vide, aucun courant ne traverse Rth : le voltmètre lit Eth directement.",
+      "En charge, Rth et la charge forment un pont diviseur : U = Eth × R / (Rth + R).",
+      "Ici, pas de court-circuit à faire : la charge connue suffit.",
+    ],
+    start: [
+      { id: "th1", kind: "wire", a: "T+:5", b: "a5", wire: "#d33" },
+      { id: "th2", kind: "resistor", a: "b5", b: "b10", ohms: 4700 },
+      { id: "th3", kind: "resistor", a: "c10", b: "c15", ohms: 4700 },
+      { id: "th4", kind: "wire", a: "d15", b: "T-:15", wire: "#222" },
+    ],
+    tray: { resistors: [1000, 2200, 10000], leds: [] },
+    checks: (c) => {
+      const n = nets(c.board), out = n("a10"), zero = n("T-:2");
+      const vs = c.log.filter((m) => m.mode === "V" && m.power && n(m.red) === out && n(m.black) === zero).map((m) => m.value);
+      const charge = c.board.parts.find((p) => p.kind === "resistor" && !p.role && !p.id.startsWith("th") && ((n(p.a) === out && n(p.b) === zero) || (n(p.b) === out && n(p.a) === zero)));
+      const u = c.sim.volts[stripOf("a10")] ?? 0;
+      return [
+        { label: "Sortie mesurée à vide : Eth entre 4,3 et 4,7 V", ok: vs.some((v) => v >= 4.3 && v <= 4.7) },
+        { label: "Charge de 2,2 kΩ entre la sortie et le rail −", ok: charge?.ohms === 2200 },
+        { label: "Sortie mesurée en charge : entre 2,0 et 2,4 V", ok: charge?.ohms === 2200 && c.board.power && u >= 2 && u <= 2.4 && vs.some((v) => v >= 2 && v <= 2.4) },
+      ];
+    },
+    xpPerStar: 70,
+  },
+  {
     id: "ctn-etabli", difficulty: "difficile", chapitre: 2,
     title: "Le thermomètre à CTN", client: "Radio-club",
     brief: "Monte un pont avec la thermistance CTN (10 kΩ à 25 °C) et une résistance du bac, sur la pile 9 V. La sortie doit MONTER quand il fait chaud : au moins 1,5 V d'écart entre 25 °C et 60 °C. Mesure la sortie au voltmètre (masse sur T−) ; clique la CTN mains libres pour la chauffer.",

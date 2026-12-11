@@ -30,6 +30,38 @@ const TRAY = (resistors: number[], opamps: Q8[], extra: Partial<Montage["tray"]>
 
 export const MONTAGES_AOP: Montage[] = [
   {
+    id: "o-m-741", level: 4, chapitre: 4, difficulty: "difficile",
+    title: "L'ancêtre et le LM358", client: FAC,
+    radio: "Au fond du tiroir du club, un quatrième sachet : des µA741, l'AOP que tout le monde utilisait il y a cinquante ans. Même brochage que le TL071. Peut-il servir dans le studio à pile ? Tu le compares au LM358 sur un signal proche de 0 V.",
+    brief: "Fabrique une petite tension avec un pont 10 kΩ / 1 kΩ entre les rails : environ 0,8 V. Monte deux suiveurs sur cette même tension : un µA741 et une moitié de LM358. Mesure la sortie de chacun. Le LM358 recopie 0,8 V ; le µA741 reste bloqué bien plus haut, parce que sa sortie ne descend pas à moins de 2 V du rail du bas.",
+    points: [
+      "Câble le pont 10 kΩ / 1 kΩ : son point milieu est à 0,8 V environ.",
+      "Pose le µA741 (broche 7 au rail +, broche 4 au rail −) en suiveur : sortie 6 reliée à l'entrée − 2, point milieu sur l'entrée + 3.",
+      "Pose le LM358 (broche 8 au rail +, broche 4 au rail −) en suiveur : sortie 1 reliée à l'entrée − 2, point milieu sur l'entrée + 3.",
+      "Mesure les deux sorties, pointe noire sur le rail −, et compare.",
+    ],
+    lecons: ["4.2F", "4.4G"],
+    tips: [
+      "Les deux boîtiers ont 8 broches, mais pas le même brochage : relis les points du sujet avant de câbler.",
+      "Un suiveur devrait recopier son entrée. Quand il ne le fait pas, c'est que la tension demandée est hors de sa plage de sortie.",
+      "Sur une seule pile, pour un signal proche de 0 V, on prend le LM358.",
+    ],
+    start: [],
+    tray: TRAY([1000, 10000], ["ua741", "lm358"]),
+    checks: (c) => {
+      const a = amp(c, "ua741"), b = amp(c, "lm358");
+      const suiveur = (x: ReturnType<typeof amp>) => powered(c, x) && !!x && sameNet(c, x.q.out, x.q.inm) && V(c, x.q.inp) >= 0.6 && V(c, x.q.inp) <= 1;
+      return [
+        { label: "Pont 10 kΩ / 1 kΩ : environ 0,8 V sur les deux entrées +", ok: !!a && !!b && sameNet(c, a.q.inp, b.q.inp) && V(c, a.q.inp) >= 0.6 && V(c, a.q.inp) <= 1 && noDead(c) },
+        { label: "µA741 alimenté et monté en suiveur", ok: suiveur(a) },
+        { label: "LM358 alimenté et monté en suiveur", ok: suiveur(b) },
+        { label: "Sortie du µA741 mesurée : plus de 1,5 V, il ne recopie pas", ok: suiveur(a) && !!a && anyMeasureIn(c, a.q.out, 1.5, 9) },
+        { label: "Sortie du LM358 mesurée : entre 0,6 et 1,0 V, il recopie", ok: suiveur(b) && !!b && anyMeasureIn(c, b.q.out, 0.6, 1) },
+      ];
+    },
+    xpPerStar: 110,
+  },
+  {
     id: "o-m-suiveur", level: 4, chapitre: 1, difficulty: "facile",
     title: "Premier AOP : le suiveur", client: "Atelier du lycée",
     brief: "Pose un LM358 à cheval sur la tranchée et alimente-le : broche 8 au rail +, broche 4 au rail −. Un pont de deux 10 kΩ donne 4,5 V sur l'entrée + (broche 3) ; relie la sortie (broche 1) à l'entrée − (broche 2). Mesure la sortie : elle recopie le pont.",
