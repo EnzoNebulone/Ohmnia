@@ -244,6 +244,29 @@ export function BossFight({ level, chapter }: { level: number; chapter: number }
 }
 
 /** La liste des boss d'un niveau, chapitre par chapitre. */
+/** La carte du boss d'une section : son trophée, son record, ou ce qui reste à faire avant lui. */
+export function BossCard({ level, ch, bare }: { level: number; ch: number; bare?: boolean }) {
+  const { progress } = useProgress();
+  const b = bossOf(level, ch);
+  if (!b) return null;
+  const t = COURS[level].chapitres[ch - 1];
+  const g = bossOpen(progress, level, ch);
+  const r = bossRecord(progress, level, ch);
+  return (
+    <li className={`card boss-card${r ? " beaten" : ""}${g.open ? "" : " is-locked"}`}>
+      <Link href={`/niveau/${level}/boss?c=${ch}`}>
+        <span className="boss-trophy" aria-hidden>{g.open ? "🏆" : <Lock />}</span>
+        <span>
+          {!bare && <small className="muted">Chapitre {level}.{ch} · {t}</small>}
+          <b>{b.name}</b>
+          {r && <Stars n={r.lives} />}
+          <span className="card-meta">{r ? `Battu · meilleur temps ${fmtClock(r.best)} · ${r.lives} vie${r.lives > 1 ? "s" : ""}` : g.open ? "Ouvert : à toi de jouer" : `${g.done}/${g.total} étapes du chapitre`}</span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
 export function BossList({ level }: { level: number }) {
   const { progress } = useProgress();
   const c = bossCount(progress, level);
@@ -251,26 +274,7 @@ export function BossList({ level }: { level: number }) {
     <section>
       <p className="muted">Un boss garde la fin de chaque chapitre : quiz éclair, schéma, établi 3D, trois vies pour tout. Battus : {c.beaten}/{c.total}.</p>
       <ul className="cards boss-list">
-        {COURS[level].chapitres.map((t, i) => {
-          const ch = i + 1;
-          const b = bossOf(level, ch);
-          if (!b) return null;
-          const g = bossOpen(progress, level, ch);
-          const r = bossRecord(progress, level, ch);
-          return (
-            <li key={ch} className={`card boss-card${r ? " beaten" : ""}${g.open ? "" : " is-locked"}`}>
-              <Link href={`/niveau/${level}/boss?c=${ch}`}>
-                <span className="boss-trophy" aria-hidden>{g.open ? "🏆" : <Lock />}</span>
-                <span>
-                  <small className="muted">Chapitre {level}.{ch} · {t}</small>
-                  <b>{b.name}</b>
-                  {r && <Stars n={r.lives} />}
-                  <span className="card-meta">{r ? `Battu · meilleur temps ${fmtClock(r.best)} · ${r.lives} vie${r.lives > 1 ? "s" : ""}` : g.open ? "Ouvert : à toi de jouer" : `${g.done}/${g.total} étapes du chapitre`}</span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
+        {COURS[level].chapitres.map((_, i) => <BossCard key={i} level={level} ch={i + 1} />)}
       </ul>
     </section>
   );

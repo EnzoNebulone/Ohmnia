@@ -448,3 +448,8 @@ function buildSections(level: number): PathSection[] {
     return { level, chapter, title: titles[chapter - 1] ?? `Chapitre ${chapter}`, rows: folded };
   });
 }
+
+/** Les sections de chaque niveau, dans l'ordre du parcours (pages Missions, Défis, Établi 3D, Boss). */
+export const SECTIONS_OF: Record<number, Section1[]> = { 1: SECTIONS_1, 2: SECTIONS_2, 3: SECTIONS_3, 4: SECTIONS_4 };
+/** L'épreuve finale de chaque niveau : l'assemblage qui vaut certification. */
+export const FINALE_OF: Record<number, string> = { 1: RADIO_FINALE, 2: AMPLI_FINALE, 3: NOMADE_FINALE, 4: STUDIO_FINALE };

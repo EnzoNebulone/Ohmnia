@@ -1,12 +1,12 @@
 import { Suspense } from "react";
-import { Hub } from "@/components/Hub";
+import { Recueil } from "@/components/Recueil";
 
 export const metadata = { title: "Défis · Ohmnia" };
 
 export default function Page() {
   return (
     <Suspense>
-      <Hub kind="defis" />
+      <Recueil kind="defis" />
     </Suspense>
   );
 }
