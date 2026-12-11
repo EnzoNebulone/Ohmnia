@@ -274,6 +274,11 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
       setLog((l) => (l.some((x) => x.mode === entry.mode && x.red === entry.red && x.black === entry.black && Math.abs(x.value - entry.value) < 1e-6 && x.power === entry.power) ? l : [...l.slice(-40), entry]));
       if (probes.mode === "A" && board.power && entry.value > 0.001) badge("mesureur");
     }
+    else if (probes.mode === "ohm" && reading.display === "OL") {
+      // Un circuit ouvert est aussi un relevé : « rien dans ce sens » se note au carnet, sans valeur.
+      const entry: Measure = { mode: "ohm", red: probes.red, black: probes.black, value: NaN, power: board.power };
+      setLog((l) => (l.some((x) => x.mode === "ohm" && x.red === entry.red && x.black === entry.black && Number.isNaN(x.value) && x.power === entry.power) ? l : [...l.slice(-40), entry]));
+    }
   }, [reading, probes, board.power, incident, badge]);
 
   // La scène ne se reconstruit que si ce qu'on voit change (LED, surchauffe), pas à chaque pas de calcul.

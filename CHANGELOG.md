@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.112.0 (2026-12-11)
+
+- **Établi : quatre montages de plus pour des notions sans pratique.**
+  - Niveau 2, section 1 : « Trier un transistor de récupération ». Un BC547 seul, contrôlé à l'ohmmètre : une valeur de la base vers l'émetteur et vers le collecteur, rien en sens inverse, rien entre collecteur et émetteur (leçon 2.1D).
+  - Niveau 2, section 6 : « Ce que la paire a en commun ». Sur une paire déjà câblée, les deux bases suivent un potentiomètre : un collecteur bouge, l'écart entre les deux reste nul (leçons 2.6C et 2.6E).
+  - Niveau 3, section 5, facultatif : « Une résistance réglée par une tension ». Le canal d'un J113 passe de 150 Ω environ au pincement quand la grille descend sous la source (leçon 3.5H).
+  - Niveau 4, section 4, facultatif : « Trois AOP pour un écart ». L'amplificateur d'instrumentation sur deux LM358 : gain 1 + 2 × R / RG réglé par une seule résistance (leçon 4.4E).
+- Le carnet de l'établi retient maintenant un relevé « OL » de l'ohmmètre : « rien dans ce sens » compte comme une mesure.
+
 ## 4.111.0 (2026-12-11)
 
 - **Établi : quatre montages pour des notions et des composants qui n'en avaient aucun.**

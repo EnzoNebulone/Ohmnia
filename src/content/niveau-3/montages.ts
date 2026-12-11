@@ -7,6 +7,10 @@ import { bjtHoles, fetHoles, simulate, stripOf } from "@/engine/breadboard";
 import type { Measure, Montage, MontageCtx } from "../niveau-1/montages";
 import { MONTAGES_NOMADE } from "./fil-rouge";
 import { SUJETS_MONTAGES } from "../sujets";
+import { Plaque } from "@/engine/plaque";
+
+/** Une ligne à 3,3 V (zener) et un potentiomètre entre cette ligne et le rail − : de quoi rendre une grille négative par rapport à une source posée sur la ligne. */
+const REGLABLE_START = new Plaque("rg").r(470, "T+", "L6").add({ kind: "diode", zener: 3.3 }, "T-", "L6").tri({ kind: "resistor", role: "pot", ohms: 10000, ratio: 0.5 }, 20, "L").wire("L20", "T-").wire("L22", "L6").parts;
 
 /** Les bandes reliées par des fils forment un même nœud. */
 function nets(board: Board): (h: HoleId | string) => string {
@@ -36,6 +40,38 @@ const volt = (c: MontageCtx, h: string, sim = c.sim) => sim.volts[stripOf(h)] ??
 const flipped = (c: MontageCtx) => { const sw = c.board.parts.find((p) => p.role === "inter"); return sw ? simulate({ ...c.board, parts: c.board.parts.map((p) => (p.id === sw.id ? { ...p, closed: !p.closed } : p)) }) : null; };
 
 export const MONTAGES_FET: Montage[] = [
+  {
+    id: "n-m-reglable", level: 3, chapitre: 5, difficulty: "difficile",
+    title: "Une résistance réglée par une tension", client: FAC,
+    radio: "Près d'un émetteur puissant, la radio sature. Il lui faudrait une résistance qu'une simple tension règle. Le canal d'un JFET en est une : 150 Ω grille à 0 V, infinie au pincement. Tu le vérifies avant d'en faire un volume automatique.",
+    brief: "Sur la plaque, une ligne à 3,3 V (une zener) et un potentiomètre entre cette ligne et le rail −. Pose le J113 : source sur la ligne à 3,3 V, grille sur le curseur. La grille peut ainsi descendre sous la source, sans alimentation négative. Relie le drain au rail + par 10 kΩ. Mesure la tension entre drain et source aux deux butées du potentiomètre (clique-le, mains libres).",
+    points: [
+      "Pose le J113 (source, grille, drain) : source sur la ligne à 3,3 V, grille sur le curseur du potentiomètre.",
+      "Relie le drain au rail + par 10 kΩ : environ 0,5 mA traverse le canal quand il conduit.",
+      "Curseur côté ligne (VGS = 0) : mesure la tension drain-source. Elle est toute petite : le canal vaut environ 150 Ω.",
+      "Curseur côté rail − (VGS = −3,3 V) : mesure de nouveau. Le canal est pincé, toute la tension est sur le JFET.",
+    ],
+    lecons: ["3.1F", "3.5H"],
+    tips: [
+      "Résistance du canal = tension drain-source / courant. Le courant, c'est ce qui traverse la résistance de 10 kΩ.",
+      "RDS = RDS0 / (1 − VGS / Vp) : 150 Ω à VGS = 0, infinie à Vp = −1,5 V.",
+      "La formule ne vaut que pour une petite tension drain-source, moins de 0,1 V.",
+    ],
+    start: REGLABLE_START,
+    tray: { resistors: [10000], leds: [], transistors: ["njfet"] },
+    checks: (c) => {
+      const j = fets(c, "njfet")[0], n = nets(c.board);
+      const pose = !!j && n(pins(j).s) === n("f6") && n(pins(j).g) === n("f21");
+      const vds = j ? c.log.filter((m) => m.mode === "V" && m.power && between(c, m, pins(j).d, pins(j).s)).map((m) => m.value) : [];
+      return [
+        { label: "J113 posé : source sur la ligne à 3,3 V, grille sur le curseur", ok: pose && noDead(c) },
+        { label: "Drain relié au rail + par 10 kΩ", ok: pose && resBetween(c, "T+", pins(j).d, 5000) },
+        { label: "Canal ouvert : tension drain-source mesurée sous 0,3 V", ok: pose && vds.some((v) => v > 0 && v < 0.3) },
+        { label: "Canal pincé : tension drain-source mesurée au-dessus de 4 V", ok: pose && vds.some((v) => v > 4) },
+      ];
+    },
+    xpPerStar: 100,
+  },
   {
     id: "n-m-grille", level: 3, chapitre: 7, difficulty: "moyen",
     title: "Une zener sur la grille", client: "Ta radio nomade · interrupteur général",

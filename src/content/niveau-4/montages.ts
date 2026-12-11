@@ -30,6 +30,48 @@ const TRAY = (resistors: number[], opamps: Q8[], extra: Partial<Montage["tray"]>
 
 export const MONTAGES_AOP: Montage[] = [
   {
+    id: "st-m-instru", level: 4, chapitre: 4, difficulty: "difficile",
+    title: "Trois AOP pour un écart", client: FAC,
+    radio: "Le micro de l'invité arrive par deux fils. Ce qui compte, c'est l'écart entre eux. L'amplificateur d'instrumentation le prend sans charger la source, et son gain se règle par une seule résistance. Tu le montes avec deux LM358 : trois AOP servent, le quatrième reste libre.",
+    brief: "Les deux fils sont joués par une chaîne 10 kΩ, 1 kΩ, 10 kΩ entre les rails : A et B sont de part et d'autre du 1 kΩ, environ 0,43 V d'écart. Étage d'entrée, sur le premier LM358 : chaque AOP reçoit un fil sur son entrée +, une résistance R de 10 kΩ de sa sortie à son entrée −, et une seule résistance RG de 10 kΩ relie les deux entrées −. Gain = 1 + 2 × R / RG = 3. Soustracteur, sur le second LM358 : quatre résistances de 10 kΩ. Mesure la sortie : trois fois l'écart.",
+    points: [
+      "Câble la chaîne 10 kΩ, 1 kΩ, 10 kΩ et alimente les deux LM358 (broche 8 au rail +, broche 4 au rail −).",
+      "Étage d'entrée : A sur l'entrée + d'un AOP, B sur l'entrée + de l'autre, R = 10 kΩ de chaque sortie à son entrée −, RG = 10 kΩ entre les deux entrées −.",
+      "Soustracteur : la sortie du côté A va par 10 kΩ sur l'entrée +, elle-même reliée au rail − par 10 kΩ ; la sortie du côté B va par 10 kΩ sur l'entrée −, reliée à la sortie par 10 kΩ.",
+      "Mesure l'écart entre A et B, puis la sortie, pointe noire sur le rail − : l'écart multiplié par 3.",
+    ],
+    lecons: ["4.3E", "4.4E"],
+    tips: [
+      "RG a le fil A d'un côté et le fil B de l'autre : elle ne porte que l'écart.",
+      "Pour changer le gain, on ne change que RG : 4,7 kΩ donnerait un gain de 5,3.",
+      "Le soustracteur est monté sur un LM358 parce que sa sortie doit descendre vers 1 V.",
+    ],
+    start: [],
+    tray: TRAY([1000, 4700, 10000], ["lm358"]),
+    checks: (c) => {
+      const n = nets(c.board);
+      const us = ops(c, "lm358");
+      const chans = us.flatMap((u) => { const q = opPins(u); return [{ out: q.out, inm: q.inm, inp: q.inp }, ...(q.b ? [q.b] : [])]; });
+      const alim = us.length >= 2 && us.every((u) => { const q = opPins(u); return n(q.vp) === n("T+") && n(q.vn) === n("T-"); });
+      // L'étage d'entrée : deux voies non inverseuses dont les entrées − sont reliées par RG.
+      let d = 0, g = 0, pris: typeof chans = [];
+      for (const x of chans) for (const y of chans) {
+        if (x === y || g) continue;
+        const rx = resBetween(c, x.out, x.inm)[0], ry = resBetween(c, y.out, y.inm)[0], rg = resBetween(c, x.inm, y.inm)[0];
+        const e = Math.abs(V(c, x.inp) - V(c, y.inp));
+        if (rx && ry && rg && n(x.inm) !== n(y.inm) && e >= 0.3 && e <= 0.55) { d = e; g = 1 + ((rx.ohms ?? 0) + (ry.ohms ?? 0)) / (rg.ohms ?? 1); pris = [x, y]; }
+      }
+      const sortie = chans.find((o) => !pris.includes(o) && g >= 2 && Math.abs(V(c, o.out) - g * d) <= 0.15 * g * d);
+      return [
+        { label: "Deux LM358 alimentés", ok: alim && noDead(c) },
+        { label: "Étage d'entrée : R de chaque sortie à son entrée −, RG entre les deux entrées −, écart d'entrée de 0,3 à 0,55 V", ok: alim && g >= 2 },
+        { label: "Soustracteur : sa sortie vaut l'écart multiplié par 1 + 2 × R / RG", ok: alim && !!sortie },
+        { label: "Sortie mesurée, pointe noire sur le rail −", ok: alim && !!sortie && anyMeasureIn(c, sortie.out, 0.85 * g * d, 1.15 * g * d) },
+      ];
+    },
+    xpPerStar: 130,
+  },
+  {
     id: "o-m-741", level: 4, chapitre: 4, difficulty: "difficile",
     title: "L'ancêtre et le LM358", client: FAC,
     radio: "Au fond du tiroir du club, un quatrième sachet : des µA741, l'AOP que tout le monde utilisait il y a cinquante ans. Même brochage que le TL071. Peut-il servir dans le studio à pile ? Tu le compares au LM358 sur un signal proche de 0 V.",
