@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 4.125.0 (2026-12-11)
+
+Les cartes de l'établi montrent la plaque câblée, comme les missions montrent leur correction.
+
+- **Étoiles, palier, titre, puis la plaque** : la plaque d'essai vue de dessus, avec le montage réussi (fils, résistances à bandes, LED, condensateurs, transistors, AOP…). Floutée tant que le montage n'est pas réussi, nette dès la première étoile.
+- Les corrections de référence des montages quittent `montages.test.ts` pour `content/corrections/montages.ts` ; le test les importe de là, aucune n'a changé.
+
 ## 4.124.0 (2026-12-11)
 
 La page Cours rejoint le format des autres, une flèche remonte en haut, et les niveaux verrouillés montrent tout.

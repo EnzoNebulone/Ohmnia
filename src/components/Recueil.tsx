@@ -16,6 +16,7 @@ import { Lock } from "./Locked";
 import { ItemCard, MissionVisual, missionItems, type DiffItem } from "./niveau1/Missions";
 import { DefiCard } from "./niveau1/Defis";
 import { montageItems } from "./etabli/Etabli";
+import { MontageVisual } from "./etabli/PlaqueMini";
 import { BossCard } from "./boss/BossFight";
 
 export type RecueilKind = "cours" | "missions" | "defis" | "etabli" | "boss";
@@ -63,7 +64,7 @@ function itemSections(progress: Progress, kind: "mission" | "montage", level: nu
   const secs = groups.filter((g) => g.list.length).map(({ ch, list }) => ({
     level, ch, title: ch ? COURS[level].chapitres[ch - 1] : "Autres épreuves",
     done: list.filter((m) => m.stars >= doneAt).length, total: list.length,
-    cards: list.map((m) => <li key={m.id}><ItemCard m={m} hot={m.id === hot} tags={tagsOf(kind, m)} visual={kind === "mission" ? <MissionVisual id={m.id} stars={m.stars} /> : undefined} /></li>),
+    cards: list.map((m) => <li key={m.id}><ItemCard m={m} hot={m.id === hot} tags={tagsOf(kind, m)} visual={kind === "mission" ? <MissionVisual id={m.id} stars={m.stars} /> : <MontageVisual id={m.id} stars={m.stars} />} /></li>),
   }));
   const certif = finale && (
     <section className="rc-sec rc-certif" data-sec={`${level}-c`} id={`s${level}-c`}>
