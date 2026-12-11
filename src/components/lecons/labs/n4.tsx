@@ -202,14 +202,15 @@ export function LabCasque({ but, onGoal }: LabProps) {
   const [amp, setAmp] = useState(1);
   const [booster, setBooster] = useState<"non" | "oui">("non");
   const [f, setF] = useState(1000);
-  const RL = 32, IMAX = 0.025, SR = 0.5e6;
+  const RL = 32, IMAX = 0.025, SR = 0.3e6;
   const ipk = amp / RL;
-  const limite = booster === "oui" ? 10.5 : Math.min(10.5, IMAX * RL);
+  // Sur batterie : repos à 6 V, AOP de 1,5 à 10,5 V, 0,65 V perdus dans le push-pull.
+  const limite = booster === "oui" ? 3.85 : Math.min(4.5, IMAX * RL);
   const pente = 2 * Math.PI * f * amp;
   const triangle = pente > SR;
   const ecrete = amp > limite;
   const pw = (Math.min(amp, limite) ** 2) / (2 * RL);
-  useGoal(but === "fort" ? booster === "oui" && amp >= 2 && !ecrete && !triangle : false, onGoal);
+  useGoal(but === "fort" ? booster === "oui" && amp >= 2 && !ecrete && !triangle : but === "aigus" ? booster === "oui" && f === 20000 && amp >= 2 && !ecrete && !triangle : false, onGoal);
   return (
     <LabBox view={
       <div>

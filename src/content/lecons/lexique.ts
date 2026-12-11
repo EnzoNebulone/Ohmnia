@@ -333,6 +333,9 @@ export const LEXIQUE: Terme[] = [
   t4("4.5D", "masse du signal", "Sur une seule alimentation, ligne tenue à mi-tension (6 V) qui sert de référence à tous les modules.", re("masses? du signal")),
   t4("4.5F", "plage d'entrée", "Tensions pour lesquelles les entrées d'un AOP fonctionnent correctement. Hors de cette plage, la sortie n'est plus fiable.", re("plages? d'entrée")),
   t4("4.5G", "référence de tension", "Tension fixe, donnée ici par une zener, qu'un régulateur recopie ou amplifie."),
+  t4("4.6E", "vitesse de balayage", "Pente maximale de la sortie d'un AOP, en volts par microseconde. Au-delà, une sinusoïde devient un triangle.", re("vitesses? de balayage")),
+  t4("4.6F", "bande passante", "Plage de fréquences dans laquelle un montage tient son gain.", re("bandes? passantes?")),
+  t4("4.6F", "produit gain-bande (fT)", "Gain × bande passante d'un AOP, constant : la fréquence où son gain propre tombe à 1.", re("produits? gain-bande")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

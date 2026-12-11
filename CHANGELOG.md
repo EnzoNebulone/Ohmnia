@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.87.0 (2026-12-11)
+
+- **Niveau 4, section 6 réécrite pour un débutant complet** : les 4 leçons de l'ampli casque deviennent 8, une idée neuve chacune. S'écouter au casque, la limite de courant d'un AOP, des transistors pour le courant, le push-pull dans la boucle, la vitesse de balayage, le gain propre qui baisse avec la fréquence, répartir le gain sur deux étages et le projet de l'ampli casque.
+- **Le problème d'abord** : un son qui s'écrase dès qu'on monte le volume, un son haché à faible volume, des aigus qui grincent, un préampli qui perd ses aigus.
+- **Tout le cours est réutilisé** : le push-pull et la zone morte du niveau 2, la valeur efficace et la puissance du niveau 1, le ballast dans la boucle et le repos à 6 V de la section 5, la liaison de la section 2.
+- **L'ampli casque vit sur la batterie** : repos à 6 V, liaison de 470 µF vers le casque, 3,85 V de crête au plus. Le schéma et le labo suivent (LM358 à 0,3 V/µs, nouveau but à 20 kHz).
+- **Moins de mathématiques** : la pente d'une sinusoïde s'écrit 6,28 × f × crête ; le produit gain-bande se résume à « bande passante = fT / G ».
+- **Lexique** : 3 mots de plus (vitesse de balayage, bande passante, produit gain-bande).
+
 ## 4.86.0 (2026-12-11)
 
 - **Niveau 4, section 5 réécrite pour un débutant complet** : les 4 leçons de l'alimentation deviennent 8, une idée neuve chacune. Le studio part en reportage, vivre autour de 6 V, ne pas amplifier les 6 V, une masse du signal pour tout le studio, un suiveur pour la tenir, des AOP à l'aise sur une seule tension, un 9 V propre pour le préampli et le projet du studio sur batterie.

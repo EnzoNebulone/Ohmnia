@@ -136,13 +136,13 @@ export const S5 = {
     </Frame>
   ),
   "aop-bode": () => (
-    <Frame w={600} h={285} label="Gain en boucle ouverte et produit gain-bande : gain × bande ≈ constante">
+    <Frame w={600} h={285} label="Gain propre et produit gain-bande : gain × bande passante = fT">
       <Axes x={60} y={20} w={500} h={210} yl="gain (dB)" />
-      <T at={[310, 272]} c={MUT} size={12}>fréquence (Hz, échelle logarithmique)</T>
+      <T at={[310, 272]} c={MUT} size={12}>fréquence (Hz) : × 10 à chaque graduation</T>
       <Plot x={60} y={20} w={500} h={210} from={0} to={7} min={0} max={120} f={(t) => openLoopDb(10 ** t)} c={ACC} n={200} />
       <Plot x={60} y={20} w={500} h={210} from={0} to={7} min={0} max={120} f={(t) => Math.min(40, openLoopDb(10 ** t))} c={MUT} n={200} dash />
       <Plot x={60} y={20} w={500} h={210} from={0} to={7} min={0} max={120} f={(t) => Math.min(20, openLoopDb(10 ** t))} c={OK} n={200} dash />
-      <T at={[130, 40]} c={ACC} size={12}>boucle ouverte : 106 dB</T>
+      <T at={[270, 38]} c={ACC} size={12}>gain propre : 200 000 (106 dB)</T>
       <T at={[200, 150]} c={MUT} size={12}>gain 100 (40 dB) : jusqu'à 30 kHz</T>
       <T at={[200, 185]} c={OK} size={12}>gain 10 (20 dB) : jusqu'à 300 kHz</T>
       <T at={[520, 220]} c={INK} size={12}>3 MHz</T>
@@ -154,8 +154,8 @@ export const S5 = {
       <Axes x={50} y={20} w={480} h={180} xl="t" zero={110} />
       <Plot x={50} y={30} w={480} h={160} from={0} to={2} min={-1.1} max={1.1} f={(t) => Math.sin(2 * Math.PI * t)} c={MUT} dash />
       <Plot x={50} y={30} w={480} h={160} from={0} to={2} min={-1.1} max={1.1} f={(t) => { const ph = (t + 0.25) % 1; return ph < 0.5 ? 0.62 - 2.48 * ph : -0.62 + 2.48 * (ph - 0.5); }} c={ACC} />
-      <T at={[150, 40]} c={MUT} size={12}>sortie attendue</T><T at={[150, 176]} c={ACC} size={12}>sortie réelle : pente maximale</T>
-      <T at={[290, 228]} c={ACC} bold>sans déformation : 2π × f × Vcrête &lt; SR</T>
+      <T at={[230, 40]} c={MUT} size={12}>sortie attendue</T><T at={[150, 176]} c={ACC} size={12}>sortie réelle : pente maximale</T>
+      <T at={[290, 228]} c={ACC} bold>sans déformation : 6,28 × f × crête &lt; vitesse de balayage</T>
     </Frame>
   ),
   "aop-unique": () => (
