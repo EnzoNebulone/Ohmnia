@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 4.97.0 (2026-12-11)
+
+- **Des schémas dans les défis du niveau 1, de la section 2 à la section 10** : une centaine de modèles de questions s'ouvrent maintenant sur leur schéma, comme un sujet de travaux dirigés.
+- **Douze nouvelles figures** : LED et sa résistance, contacts en série ou en parallèle, potentiomètre, signal coté (crête, crête à crête, période), écran d'oscilloscope à lire en divisions, cellule RC, CR ou RL, condensateurs associés, transformateur, redresseur, relais et sa diode, circuit d'accord, chaîne de blocs en décibels.
+- **L'écran d'oscilloscope se lit pour de vrai** : la trace est dessinée à l'échelle, le calibre ou la base de temps à côté.
+- Un test vérifie que chaque défi du niveau 1 porte un schéma sur un tiers de ses modèles au moins (hors conversions d'unités et code couleur).
+
 ## 4.96.0 (2026-12-11)
 
 - **Niveau 1, sections 7 à 10 alignées sur leurs leçons** : chaque mission de schéma et chaque montage reçoit sa fiche de sujet (situation, mission, points à traiter, leçons utiles). Tout le niveau 1 suit maintenant la même règle.
