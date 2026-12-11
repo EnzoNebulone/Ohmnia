@@ -1,5 +1,6 @@
 "use client";
 
+import { Fig } from "../schemas/td";
 import Link from "next/link";
 import { hubOrigine, useOrigine } from "@/lib/origine";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -206,6 +207,7 @@ export function DefiRun({ d }: { d: DefiDef }) {
               </div>
             )}
             {d.mode === "serie" && q.palier && <p className="palier">Palier {q.palier} · {PALIERS[q.palier]}</p>}
+            {q.fig && <Fig fig={q.fig} />}
             <p className="question">{q.text}</p>
             {q.options ? (
               <div className="qopts choice">

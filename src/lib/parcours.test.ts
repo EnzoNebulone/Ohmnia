@@ -32,7 +32,7 @@ describe("fil conducteur", () => {
     expect(PARCOURS.at(-1)!.kind).toBe("certif");
   });
   it("verrouille ce qui n'est pas atteint et dit ce qui le débloque", () => {
-    const a = access(EMPTY_PROGRESS, "mission", "veilleuse");
+    const a = access(EMPTY_PROGRESS, "mission", "sch-courant-voulu");
     expect(a.open).toBe(false);
     if (!a.open) expect(a.after.id).toBe("defi-ohm");
     expect(access(EMPTY_PROGRESS, "cours", "1").open).toBe(true);
@@ -75,8 +75,8 @@ describe("arbre", () => {
     const p = { ...upTo(4), defiRecords: d2 };
     const a = access(p, "mission", "diviseur-charge");
     expect(a.open).toBe(false);
-    if (!a.open) expect(a.reason).toMatch(/Encore 1 étape facile/);
-    const q = { ...p, missions: { veilleuse: 2 } };
+    if (!a.open) expect(a.reason).toMatch(/Encore 2 étapes faciles/);
+    const q = { ...p, missions: { "sch-courant-voulu": 2, "deux-lampes": 2 } };
     expect(access(q, "mission", "diviseur-charge").open).toBe(true);
     expect(access(q, "mission", "pont-mesure").open).toBe(false);
   });

@@ -152,11 +152,8 @@ const SOL: Record<string, (v: Variant) => P[]> = {
       place(S, [20, 0], [22, 0]), place(R(ledR(v)), [22, 0], [24, 0]), place({ kind: "led", color: "rouge" }, [24, 0], [24, 2]), wire([24, 2], [24, 8]), wire([20, 8], [24, 8]),
     ];
   },
-  "sch-plan-club": (v) => {
-    const r = best(E12, (x) => Math.abs((v.volts - LEDS.jaune.forwardVolts) / x * 1000 - (v.min + v.max) / 2));
-    return [...G, place(S, [0, 0], [2, 0]), { kind: "amperemetre", a: [2, 0], b: [4, 0] }, place(R(r), [4, 0], [6, 0]), { kind: "led", color: "jaune", a: [6, 0], b: [6, 2] }, wire([6, 2], [6, 8]), wire([0, 8], [6, 8]),
-      wire([6, 0], [8, 0]), { kind: "voltmetre", a: [8, 0], b: [8, 2] }, wire([8, 2], [6, 2])];
-  },
+  "sch-plan-club": () => [...G, place(S, [0, 0], [2, 0]), { kind: "amperemetre", a: [2, 0], b: [4, 0] }, { kind: "lampe", a: [4, 0], b: [6, 0] }, wire([6, 0], [6, 8]), wire([0, 8], [6, 8]),
+    wire([4, 0], [4, 2]), { kind: "voltmetre", a: [4, 2], b: [6, 2] }, wire([6, 2], [6, 0])],
   "niveau-ligne": (v) => {
     const g = 10 ** (v.p!.db / 20);
     const [r1, r2] = best(pairs(E12, E12).filter(([a, b]) => (v.p!.vin / (a + b)) * 1000 <= v.p!.imax * 0.9), ([a, b]) => Math.abs(Math.log10(b / (a + b) / g)));

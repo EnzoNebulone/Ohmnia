@@ -26,3 +26,12 @@ export function parseCoursRef(ref: string): [level: number, ch: number] {
   const [a, b] = ref.split(".");
   return b === undefined ? [1, Number(a)] : [Number(a), Number(b)];
 }
+
+/** Une leçon retrouvée par son repère (« 1B », « 2.3C ») : son niveau, son titre et son lien. */
+export function leconDe(ref: string): { level: number; ref: string; title: string; href: string } | null {
+  const level = ref.includes(".") ? Number(ref.split(".")[0]) : 1;
+  const c = COURS[level];
+  const i = c?.fiches.findIndex((f) => f.ref === ref) ?? -1;
+  if (i < 0) return null;
+  return { level, ref, title: c.fiches[i].title, href: `/niveau/${level}/cours?f=${c.order.indexOf(i) + 1}` };
+}

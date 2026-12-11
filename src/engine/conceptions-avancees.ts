@@ -437,21 +437,23 @@ export const AVANCEES: ConceptionMission[] = [
   // ——— v4.4 : épreuves de module et missions qui prolongent la radio ———
   {
     id: "sch-plan-club", title: "Le schéma faux du club", client: "Radio-club", difficulty: "difficile", chapitre: 1,
-    brief: (v) => `Le plan du voyant de la radio, dessiné par un ancien du club, est faux. Sur ${v.volts} V, la LED jaune doit s'allumer avec l'interrupteur, l'ampèremètre doit lire son courant et le voltmètre la tension à ses bornes. Il y a quatre erreurs : trouve-les et corrige le schéma.`,
-    specs: (v) => [`Interrupteur fermé : la LED jaune s'allume, entre ${v.min} et ${v.max} mA.`, "Interrupteur ouvert : elle s'éteint.", "L'ampèremètre lit le courant de la LED : il est en série.", "Le voltmètre est aux bornes de la LED : il est en parallèle."],
-    palette: { led: ["jaune"], inter: 1, amperemetre: true, voltmetre: true, resistances: 2 }, need: { "led:jaune": 1, inter: 1, amperemetre: 1, voltmetre: 1 }, range: true, amp: "led",
-    logics: [(s) => ({ "led:jaune": s[0] })],
-    variants: [{ volts: 9, min: 10, max: 15 }, { volts: 12, min: 10, max: 15 }, { volts: 5, min: 8, max: 12 }],
+    brief: (v) => `Le plan de la lampe d'établi, dessiné par un ancien du club, est faux. Sur ${v.volts} V, l'ampoule doit s'allumer avec l'interrupteur, l'ampèremètre doit lire son courant et le voltmètre sa tension. Il y a quatre erreurs : trouve-les et corrige le schéma.`,
+    specs: () => ["Interrupteur fermé : l'ampoule éclaire.", "Interrupteur ouvert : elle s'éteint.", "L'ampèremètre lit le courant de l'ampoule : il est dans la boucle.", "Le voltmètre a une pointe sur chaque borne de l'ampoule."],
+    palette: { lampe: 1, inter: 1, amperemetre: true, voltmetre: true, resistances: 0 }, need: { lampe: 1, inter: 1, amperemetre: 1, voltmetre: 1 }, amp: "pile",
+    logics: [(s) => ({ lampe: s[0] })],
+    hint: "Suis le chemin du courant avec le doigt, de la borne + à la borne − : il doit passer par l'interrupteur, l'ampèremètre et l'ampoule, sans raccourci ni coupure.",
+    variants: [{ volts: 9, min: 0, max: 0 }, { volts: 12, min: 0, max: 0 }, { volts: 6, min: 0, max: 0 }],
     start: () => [
       { kind: "pile", a: [0, 2], b: [0, 6] }, fil([0, 0], [0, 2]), fil([0, 6], [0, 8]),
-      { kind: "inter", a: [0, 0], b: [2, 0] }, { kind: "resistance", ohms: 47, a: [2, 0], b: [4, 0] }, { kind: "voltmetre", a: [4, 0], b: [6, 0] },
-      { kind: "led", color: "jaune", a: [6, 2], b: [6, 0] }, fil([6, 2], [6, 8]), fil([0, 8], [6, 8]),
-      fil([6, 0], [8, 0]), { kind: "amperemetre", a: [8, 0], b: [8, 2] }, fil([8, 2], [6, 2]),
+      { kind: "inter", a: [0, 0], b: [2, 0] }, fil([0, 2], [2, 2]), fil([2, 2], [2, 0]),
+      { kind: "voltmetre", a: [2, 0], b: [4, 0] }, { kind: "lampe", a: [4, 0], b: [6, 0] },
+      fil([4, 0], [4, 2]), { kind: "amperemetre", a: [4, 2], b: [6, 2] }, fil([6, 2], [6, 0]),
+      fil([6, 0], [8, 0]), fil([8, 0], [8, 8]), fil([0, 8], [6, 8]),
     ],
     extra: (c) => {
-      const led = c.of("led")[0], vm = c.of("voltmetre")[0];
-      const ok = !!led && !!vm && ((c.node(vm.a) === c.node(led.a) && c.node(vm.b) === c.node(led.b)) || (c.node(vm.a) === c.node(led.b) && c.node(vm.b) === c.node(led.a)));
-      return [chk(ok, "Le voltmètre est aux bornes de la LED.", "Le voltmètre doit être branché aux deux bornes de la LED, en parallèle.")];
+      const la = c.of("lampe")[0], vm = c.of("voltmetre")[0];
+      const ok = !!la && !!vm && ((c.node(vm.a) === c.node(la.a) && c.node(vm.b) === c.node(la.b)) || (c.node(vm.a) === c.node(la.b) && c.node(vm.b) === c.node(la.a)));
+      return [chk(ok, "Le voltmètre est aux bornes de l'ampoule.", "Le voltmètre doit avoir une pointe sur chaque borne de l'ampoule.")];
     },
     xpPerStar: XP.difficile,
   },

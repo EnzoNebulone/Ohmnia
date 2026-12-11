@@ -18,8 +18,20 @@ export type DefiKind = "courant" | "resistance" | "tension" | "led" | "puissance
 export type Palier = 1 | 2 | 3;
 export const PALIERS: Record<Palier, string> = { 1: "Échauffement", 2: "Application", 3: "Situation" };
 
+/** Le schéma d'une question, façon travaux dirigés : dessiné par components/schemas/td.tsx. */
+export type DefiFig = { q?: string; legende?: string } & (
+  /** Une pile, une charge, et au besoin un interrupteur et un appareil de mesure. */
+  | { t: "boucle"; u: string; charge: "lampe" | "r"; nom?: string; on?: boolean; sw?: "ouvert" | "ferme"; app?: "v-charge" | "v-pile" | "v-inter" | "a" | "a-court"; i?: string }
+  | { t: "serie"; u: string; r: string[]; i?: string; fleche?: 0 | 1 }
+  | { t: "parallele"; u: string; r: string[]; i?: string; branches?: boolean }
+  | { t: "diviseur"; u: string; r1: string; r2: string; charge?: string; vs?: string }
+  | { t: "mixte"; u: string; r1: string; r2: string; r3: string }
+);
+
 export interface DefiQuestion {
   text: string;
+  /** Schéma affiché au-dessus de la question. */
+  fig?: DefiFig;
   /** Unité de la réponse attendue (vide pour une question à choix). */
   unit: string;
   /** Réponse numérique, ou indice de la bonne option pour une question à choix. */
@@ -107,6 +119,8 @@ export function choice(c: Ctx, text: string, good: string, wrong: string[], expl
   return { text, unit: "", answer: order.indexOf(0), options: order.map((k) => opts[k]), explain };
 }
 export const numq = (text: string, unit: string, answer: number, explain: string): DefiQuestion => ({ text, unit, answer, explain });
+/** La même question, avec son schéma. */
+export const avec = (fig: DefiFig, q: DefiQuestion): DefiQuestion => ({ ...q, fig });
 
 const LED3: LedColor[] = ["rouge", "vert", "bleu"];
 const ledOf = (color: LedColor) => ({ name: LEDS[color].name.toLowerCase(), uf: LEDS[color].forwardVolts });
@@ -124,7 +138,7 @@ const T: Record<DefiKind, Tpl[]> = {
     } },
     { id: "i-direct", palier: 1, make: ({ pick }) => {
       const u = pick([5, 9, 12, 24]), r = pick([100, 220, 470, 1000, 2200]);
-      return numq(`Une résistance de ${om(r)} est branchée sur ${u} V. Quel courant la traverse ?`, "mA", (u / r) * 1000, `I = U / R = ${u} / ${r} = ${fr(u / r * 1000)} mA.`);
+      return avec({ t: "boucle", u: `${u} V`, charge: "r", nom: om(r), app: "a", q: "A = ?" }, numq(`Une résistance de ${om(r)} est branchée sur ${u} V. Quel courant la traverse ?`, "mA", (u / r) * 1000, `I = U / R = ${u} / ${r} = ${fr(u / r * 1000)} mA.`));
     } },
     { id: "i-kohm", palier: 2, make: ({ pick }) => {
       const u = pick([3.3, 4.5, 6, 15]), r = pick([1.5, 2.2, 3.3, 4.7, 6.8]);
@@ -132,7 +146,7 @@ const T: Record<DefiKind, Tpl[]> = {
     } },
     { id: "i-serie", palier: 3, make: ({ pick }) => {
       const u = pick([9, 12]), a = pick([220, 330, 470]), b = pick([680, 1000, 1500]);
-      return numq(`Pile de ${u} V, ${om(a)} et ${om(b)} en série. Quel courant circule ?`, "mA", (u / (a + b)) * 1000, `En série, on additionne d'abord : ${a + b} Ω. Puis I = ${u} / ${a + b} = ${fr(u / (a + b) * 1000)} mA.`);
+      return avec({ t: "serie", u: `${u} V`, r: [om(a), om(b)], q: "I = ?" }, numq(`Pile de ${u} V, ${om(a)} et ${om(b)} en série. Quel courant circule ?`, "mA", (u / (a + b)) * 1000, `En série, on additionne d'abord : ${a + b} Ω. Puis I = ${u} / ${a + b} = ${fr(u / (a + b) * 1000)} mA.`));
     } },
     { id: "i-led", palier: 3, make: ({ pick }) => {
       const u = pick([5, 9, 12]), col = pick(LED3), r = pick([220, 330, 470, 680]);
@@ -141,6 +155,19 @@ const T: Record<DefiKind, Tpl[]> = {
     } },
   ],
   resistance: [
+    { id: "un-k", palier: 1, make: ({ pick }) => {
+      const [code, v] = pick([["4k7", 4700], ["2k2", 2200], ["1M5", 1500000], ["470R", 470]] as const);
+      return numq(`Que vaut une résistance marquée « ${code} », en Ω ?`, "Ω", v, `La lettre remplace la virgule et donne le multiplicateur : ${code} = ${fr(v)} Ω.`);
+    } },
+    { id: "un-r", palier: 1, make: ({ pick }) => {
+      const [code, v] = pick([["2R2", 2.2], ["4R7", 4.7], ["0R5", 0.5]] as const);
+      return numq(`Que vaut une résistance marquée « ${code} », en Ω ?`, "Ω", v, `R tient la place de la virgule, sans multiplicateur : ${code} = ${fr(v)} Ω.`);
+    } },
+    { id: "un-sig", palier: 2, make: (c) => choice(c, "Ta calculatrice donne 4 683,27 Ω pour une résistance. Que retiens-tu pour choisir le composant ?", "Environ 4,7 kΩ : deux ou trois chiffres significatifs suffisent", ["4 683,27 Ω exactement", "4 683 Ω, à l'ohm près", "5 kΩ, on arrondit toujours au millier"], "Les composants ont des tolérances de 1 à 10 % : on vise la valeur normalisée la plus proche, 4,7 kΩ.") },
+    { id: "sc-m", palier: 2, make: ({ pick }) => {
+      const [code, k] = pick([["1M5", 1500], ["2M2", 2200], ["3M3", 3300]] as const);
+      return numq(`Une résistance est notée « ${code} » sur le schéma. Sa valeur en kΩ ?`, "kΩ", k, `M tient la place de la virgule et vaut un million : ${code} = ${fr(k / 1000)} MΩ = ${k} kΩ.`);
+    } },
     { id: "r-lampe", palier: 1, make: ({ pick }) => {
       const [u, i] = pick([[12, 0.5], [12, 2], [6, 0.3], [24, 1.5]]);
       return numq(`Une lampe ${u} V absorbe ${fr(i)} A. Quelle est sa résistance à chaud ?`, "Ω", u / i, `R = U / I = ${u} / ${fr(i)} = ${fr(u / i)} Ω.`);
@@ -155,7 +182,7 @@ const T: Record<DefiKind, Tpl[]> = {
     } },
     { id: "r-direct", palier: 1, make: ({ pick }) => {
       const u = pick([5, 9, 12, 24]), i = pick([5, 10, 20, 40, 50]);
-      return numq(`Sous ${u} V, on mesure ${i} mA. Quelle est la résistance ?`, "Ω", u / (i / 1000), `R = U / I = ${u} / ${fr(i / 1000, 3)} = ${fr(u / (i / 1000))} Ω. Convertis les mA en A avant de diviser.`);
+      return avec({ t: "boucle", u: `${u} V`, charge: "r", nom: "R = ?", app: "a", q: `A lit ${i} mA` }, numq(`Sous ${u} V, on mesure ${i} mA. Quelle est la résistance ?`, "Ω", u / (i / 1000), `R = U / I = ${u} / ${fr(i / 1000, 3)} = ${fr(u / (i / 1000))} Ω. Convertis les mA en A avant de diviser.`));
     } },
     { id: "r-e12", palier: 2, make: (c) => {
       const u = c.pick([5, 9, 12, 24]), i = c.pick([7, 15, 25, 35]);
@@ -169,6 +196,7 @@ const T: Record<DefiKind, Tpl[]> = {
     } },
   ],
   tension: [
+    { id: "sc-fleche", palier: 2, make: (c) => choice(c, "Une flèche de tension notée U1 pointe vers le haut de la résistance. Le voltmètre doit avoir :", "Sa borne rouge (V) en haut, la COM en bas", ["Sa borne COM en haut", "Une borne de chaque côté de la pile", "Ses deux bornes au même point"], "La pointe de la flèche indique le point le plus positif quand U1 est positive : c'est là que va la borne V.") },
     { id: "u-ampere", palier: 1, make: ({ pick }) => {
       const r = pick([2, 4, 6, 10]), i = pick([0.5, 1, 1.5, 2]);
       return numq(`Un courant de ${fr(i)} A traverse un élément chauffant de ${r} Ω. Tension à ses bornes ?`, "V", r * i, `U = R × I = ${r} × ${fr(i)} = ${fr(r * i)} V.`);
@@ -192,7 +220,7 @@ const T: Record<DefiKind, Tpl[]> = {
     } },
     { id: "u-serie", palier: 3, make: ({ pick }) => {
       const u = pick([9, 12, 24]), [a, b] = pick([[1000, 2000], [1000, 3000], [2200, 2200], [1000, 4000]]);
-      return numq(`${om(a)} puis ${om(b)} en série sur ${u} V. Tension aux bornes de la ${om(b)} ?`, "V", (u * b) / (a + b), `I = ${u} / ${a + b} ; U = ${b} × I = ${fr(u * b / (a + b))} V. La plus grande résistance prend la plus grande part.`);
+      return avec({ t: "serie", u: `${u} V`, r: [om(a), om(b)], fleche: 1, q: "U = ?" }, numq(`${om(a)} puis ${om(b)} en série sur ${u} V. Tension aux bornes de la ${om(b)} ?`, "V", (u * b) / (a + b), `I = ${u} / ${a + b} ; U = ${b} × I = ${fr(u * b / (a + b))} V. La plus grande résistance prend la plus grande part.`));
     } },
   ],
   led: [
@@ -229,6 +257,10 @@ const T: Record<DefiKind, Tpl[]> = {
     } },
   ],
   puissance: [
+    { id: "un-mw", palier: 2, make: ({ pick }) => {
+      const u = pick([5, 9, 12]), i = pick([10, 20, 40]);
+      return numq(`Un module consomme ${i} mA sous ${u} V. Puissance, en mW ?`, "mW", u * i, `P = U × I = ${u} × ${fr(i / 1000, 3)} = ${fr(u * i / 1000, 3)} W = ${u * i} mW.`);
+    } },
     { id: "p-lampe", palier: 1, make: ({ pick }) => {
       const u = pick([12, 230]), i = pick([0.5, 1, 2]);
       return numq(`Un appareil ${u} V absorbe ${fr(i)} A. Puissance ?`, "W", u * i, `P = U × I = ${u} × ${fr(i)} = ${fr(u * i)} W.`);
@@ -289,22 +321,22 @@ const T: Record<DefiKind, Tpl[]> = {
   serie: [
     { id: "s-2", palier: 1, make: ({ pick }) => {
       const a = pick([100, 220, 330, 470, 1000]), b = pick([150, 220, 680, 1000, 2200]);
-      return numq(`${om(a)} et ${om(b)} en série. Résistance équivalente ?`, "Ω", a + b, `En série, on additionne : ${a} + ${b} = ${a + b} Ω.`);
+      return avec({ t: "serie", u: "9 V", r: [om(a), om(b)], q: "Req = ?" }, numq(`${om(a)} et ${om(b)} en série. Résistance équivalente ?`, "Ω", a + b, `En série, on additionne : ${a} + ${b} = ${a + b} Ω.`));
     } },
     { id: "s-3", palier: 2, make: ({ pick }) => {
       const a = pick([1, 2.2, 4.7]), b = pick([1.5, 3.3]), c2 = pick([470, 680, 820]);
       const t = a * 1000 + b * 1000 + c2;
-      return numq(`${fr(a)} kΩ, ${fr(b)} kΩ et ${c2} Ω en série. Résistance équivalente ?`, "Ω", t, `Tout en ohms puis on additionne : ${a * 1000} + ${b * 1000} + ${c2} = ${t} Ω.`);
+      return avec({ t: "serie", u: "9 V", r: [`${fr(a)} kΩ`, `${fr(b)} kΩ`, `${c2} Ω`], q: "Req = ?" }, numq(`${fr(a)} kΩ, ${fr(b)} kΩ et ${c2} Ω en série. Résistance équivalente ?`, "Ω", t, `Tout en ohms puis on additionne : ${a * 1000} + ${b * 1000} + ${c2} = ${t} Ω.`));
     } },
     { id: "s-mixte", palier: 3, make: ({ pick }) => {
       const a = pick([100, 220, 470]), b = pick([1000, 2200, 4700]);
-      return numq(`${om(a)} en série avec deux ${om(b)} montées en parallèle. Résistance équivalente ?`, "Ω", a + b / 2, `D'abord le parallèle : deux ${om(b)} égales = ${fr(b / 2)} Ω. Puis la série : ${a} + ${fr(b / 2)} = ${fr(a + b / 2)} Ω.`);
+      return avec({ t: "mixte", u: "9 V", r1: om(a), r2: om(b), r3: om(b), q: "Req = ?" }, numq(`${om(a)} en série avec deux ${om(b)} montées en parallèle. Résistance équivalente ?`, "Ω", a + b / 2, `D'abord le parallèle : deux ${om(b)} égales = ${fr(b / 2)} Ω. Puis la série : ${a} + ${fr(b / 2)} = ${fr(a + b / 2)} Ω.`));
     } },
   ],
   parallele: [
     { id: "par-2", palier: 1, make: ({ pick }) => {
       const [a, b] = pick([[100, 100], [220, 220], [1000, 1000], [300, 600], [1000, 4000], [2200, 2200], [600, 1200]]);
-      return numq(`${om(a)} et ${om(b)} en parallèle. Résistance équivalente ?`, "Ω", (a * b) / (a + b), `Produit sur somme : ${a} × ${b} / ${a + b} = ${fr(a * b / (a + b))} Ω.`);
+      return avec({ t: "parallele", u: "9 V", r: [om(a), om(b)], q: "Req = ?" }, numq(`${om(a)} et ${om(b)} en parallèle. Résistance équivalente ?`, "Ω", (a * b) / (a + b), `Produit sur somme : ${a} × ${b} / ${a + b} = ${fr(a * b / (a + b))} Ω.`));
     } },
     { id: "par-n", palier: 2, make: ({ pick }) => {
       const n = pick([3, 4, 5]), r = pick([1000, 2200, 4700, 10000]);
@@ -313,17 +345,17 @@ const T: Record<DefiKind, Tpl[]> = {
     { id: "par-courant", palier: 3, make: ({ pick }) => {
       const u = pick([5, 9, 12]), a = pick([100, 220, 470]), b = pick([1000, 2200]);
       const i = (u / a + u / b) * 1000;
-      return numq(`${om(a)} et ${om(b)} en parallèle sur ${u} V. Courant total fourni par la pile ?`, "mA", i, `Chaque branche a ${u} V : ${fr(u / a * 1000)} mA + ${fr(u / b * 1000)} mA = ${fr(i)} mA (loi des nœuds).`);
+      return avec({ t: "parallele", u: `${u} V`, r: [om(a), om(b)], branches: true, q: "I total = ?" }, numq(`${om(a)} et ${om(b)} en parallèle sur ${u} V. Courant total fourni par la pile ?`, "mA", i, `Chaque branche a ${u} V : ${fr(u / a * 1000)} mA + ${fr(u / b * 1000)} mA = ${fr(i)} mA (loi des nœuds).`));
     } },
   ],
   diviseur: [
     { id: "d-ur1", palier: 1, make: ({ pick }) => {
       const ve = pick([9, 12]), [r1, r2] = pick([[1000, 2000], [2000, 1000], [3300, 6600], [1000, 3000]]);
-      return numq(`Pont diviseur sur ${ve} V, R1 = ${om(r1)} côté +, R2 = ${om(r2)}. Tension aux bornes de R1 ?`, "V", (ve * r1) / (r1 + r2), `UR1 = Ve × R1 / (R1 + R2) = ${ve} × ${r1} / ${r1 + r2} = ${fr(ve * r1 / (r1 + r2))} V.`);
+      return avec({ t: "diviseur", u: `${ve} V`, r1: om(r1), r2: om(r2), q: "UR1 = ?" }, numq(`Pont diviseur sur ${ve} V, R1 = ${om(r1)} côté +, R2 = ${om(r2)}. Tension aux bornes de R1 ?`, "V", (ve * r1) / (r1 + r2), `UR1 = Ve × R1 / (R1 + R2) = ${ve} × ${r1} / ${r1 + r2} = ${fr(ve * r1 / (r1 + r2))} V.`));
     } },
     { id: "d-i", palier: 2, make: ({ pick }) => {
       const ve = pick([5, 12]), [r1, r2] = pick([[1000, 1000], [4700, 3300], [10000, 10000]]);
-      return numq(`Pont de ${om(r1)} et ${om(r2)} sur ${ve} V. Courant qui traverse le pont ?`, "mA", (ve / (r1 + r2)) * 1000, `I = Ve / (R1 + R2) = ${ve} / ${r1 + r2} = ${fr(ve / (r1 + r2) * 1000)} mA. Ce courant est perdu en permanence.`);
+      return avec({ t: "diviseur", u: `${ve} V`, r1: om(r1), r2: om(r2), q: "I = ?" }, numq(`Pont de ${om(r1)} et ${om(r2)} sur ${ve} V. Courant qui traverse le pont ?`, "mA", (ve / (r1 + r2)) * 1000, `I = Ve / (R1 + R2) = ${ve} / ${r1 + r2} = ${fr(ve / (r1 + r2) * 1000)} mA. Ce courant est perdu en permanence.`));
     } },
     { id: "d-pot", palier: 3, make: ({ pick }) => {
       const ve = pick([5, 9, 12]), pct = pick([20, 25, 40, 75]);
@@ -331,16 +363,16 @@ const T: Record<DefiKind, Tpl[]> = {
     } },
     { id: "d-vs", palier: 1, make: ({ pick }) => {
       const ve = pick([5, 9, 12, 24]), [r1, r2] = pick([[1000, 1000], [2200, 1000], [10000, 4700], [6800, 3300], [4700, 4700], [3300, 1000]]);
-      return numq(`Pont diviseur sur ${ve} V : R1 = ${om(r1)} côté +, R2 = ${om(r2)} côté −. Tension au point milieu ?`, "V", (ve * r2) / (r1 + r2), `Vs = Ve × R2 / (R1 + R2) = ${ve} × ${r2} / ${r1 + r2} = ${fr(ve * r2 / (r1 + r2))} V.`);
+      return avec({ t: "diviseur", u: `${ve} V`, r1: om(r1), r2: om(r2), vs: "Vs = ?" }, numq(`Pont diviseur sur ${ve} V : R1 = ${om(r1)} côté +, R2 = ${om(r2)} côté −. Tension au point milieu ?`, "V", (ve * r2) / (r1 + r2), `Vs = Ve × R2 / (R1 + R2) = ${ve} × ${r2} / ${r1 + r2} = ${fr(ve * r2 / (r1 + r2))} V.`));
     } },
     { id: "d-r2", palier: 2, make: ({ pick }) => {
       const [ve, vs] = pick([[12, 4], [9, 3], [12, 6], [10, 2], [15, 5]]), r1 = pick([1000, 2000, 10000]);
-      return numq(`On veut ${vs} V à partir de ${ve} V avec R1 = ${om(r1)} côté +. Quelle valeur pour R2 ?`, "Ω", (r1 * vs) / (ve - vs), `R1 prend ${ve - vs} V et R2 ${vs} V : les tensions sont dans le rapport des résistances. R2 = ${r1} × ${vs} / ${ve - vs} = ${fr(r1 * vs / (ve - vs))} Ω.`);
+      return avec({ t: "diviseur", u: `${ve} V`, r1: om(r1), r2: "R2 = ?", vs: `${vs} V` }, numq(`On veut ${vs} V à partir de ${ve} V avec R1 = ${om(r1)} côté +. Quelle valeur pour R2 ?`, "Ω", (r1 * vs) / (ve - vs), `R1 prend ${ve - vs} V et R2 ${vs} V : les tensions sont dans le rapport des résistances. R2 = ${r1} × ${vs} / ${ve - vs} = ${fr(r1 * vs / (ve - vs))} Ω.`));
     } },
     { id: "d-charge", palier: 3, make: ({ pick }) => {
       const ve = pick([12, 9]), r = pick([1000, 10000]), rl = r;
       const vs = (ve * (r / 2)) / (r + r / 2);
-      return numq(`Pont de deux ${om(r)} sur ${ve} V. On branche une charge de ${om(rl)} sur la sortie. Nouvelle tension de sortie ?`, "V", vs, `R2 et la charge en parallèle : ${fr(r / 2)} Ω. Vs = ${ve} × ${fr(r / 2)} / ${fr(r * 1.5)} = ${fr(vs)} V au lieu de ${fr(ve / 2)} V : le pont s'écroule sous la charge.`);
+      return avec({ t: "diviseur", u: `${ve} V`, r1: om(r), r2: om(r), charge: om(rl), vs: "Vs = ?" }, numq(`Pont de deux ${om(r)} sur ${ve} V. On branche une charge de ${om(rl)} sur la sortie. Nouvelle tension de sortie ?`, "V", vs, `R2 et la charge en parallèle : ${fr(r / 2)} Ω. Vs = ${ve} × ${fr(r / 2)} / ${fr(r * 1.5)} = ${fr(vs)} V au lieu de ${fr(ve / 2)} V : le pont s'écroule sous la charge.`));
     } },
   ],
   autonomie: [
@@ -397,6 +429,11 @@ const T: Record<DefiKind, Tpl[]> = {
     } },
   ],
   signal: [
+    { id: "un-khz", palier: 3, make: ({ pick }) => {
+      const f = pick([10700, 19300, 1500000]);
+      return numq(`Une station émet à ${fr(f, 0)} Hz. En kHz ?`, "kHz", f / 1000, `1 kHz = 1 000 Hz : ${fr(f / 1000)} kHz.`);
+    } },
+    { id: "sc-sens-lecture", palier: 3, make: (c) => choice(c, "Sur un schéma bien dessiné, où chercher l'entrée du signal ?", "À gauche, la sortie à droite", ["À droite, la sortie à gauche", "En bas, près de la masse", "N'importe où, il n'y a pas de règle"], "Convention : le signal circule de gauche à droite, les tensions les plus hautes en haut, la masse en bas.") },
     { id: "sig-t", palier: 1, make: ({ pick }) => {
       const f = pick([50, 100, 250, 500, 1000]);
       return numq(`Un signal a une fréquence de ${f} Hz. Quelle est sa période ?`, "ms", 1000 / f, `T = 1 / f = 1 / ${f} = ${fr(1000 / f)} ms.`);
@@ -510,53 +547,81 @@ const T: Record<DefiKind, Tpl[]> = {
       return numq(`Condensateur variable de ${cmin} à ${cmax} pF. Rapport entre la plus haute et la plus basse fréquence d'accord ?`, "", r, `f varie comme 1/√C : rapport = √(${cmax} / ${cmin}) = ${fr(r)}.`);
     } },
   ],
+  // Section 1 du niveau 1 : volts, ampères et préfixes (leçons 1C à 1E), façon travaux dirigés.
   unites: [
     { id: "un-ma", palier: 1, make: ({ pick }) => {
       const x = pick([0.0047, 0.022, 0.15]);
       return numq(`Combien font ${fr(x, 4)} A, en mA ?`, "mA", x * 1000, `1 A = 1 000 mA : ${fr(x, 4)} × 1 000 = ${fr(x * 1000)} mA.`);
     } },
-    { id: "un-k", palier: 1, make: ({ pick }) => {
-      const [code, v] = pick([["4k7", 4700], ["2k2", 2200], ["1M5", 1500000], ["470R", 470]] as const);
-      return numq(`Que vaut une résistance marquée « ${code} », en Ω ?`, "Ω", v, `La lettre remplace la virgule et donne le multiplicateur : ${code} = ${fr(v)} Ω.`);
+    { id: "un-kv", palier: 1, make: ({ pick }) => {
+      const x = pick([20, 63, 0.4]);
+      return numq(`Une ligne électrique est à ${fr(x)} kV. Combien cela fait-il en volts ?`, "V", x * 1000, `Kilo veut dire mille : ${fr(x)} × 1 000 = ${fr(x * 1000, 0)} V.`);
     } },
-    { id: "un-r", palier: 1, make: ({ pick }) => {
-      const [code, v] = pick([["2R2", 2.2], ["4R7", 4.7], ["0R5", 0.5]] as const);
-      return numq(`Que vaut une résistance marquée « ${code} », en Ω ?`, "Ω", v, `R tient la place de la virgule, sans multiplicateur : ${code} = ${fr(v)} Ω.`);
+    { id: "un-mv", palier: 1, make: ({ pick }) => {
+      const x = pick([0.3, 0.045, 1.5]);
+      return numq(`Un voltmètre lit ${fr(x, 3)} V. Écris cette tension en millivolts.`, "mV", x * 1000, `1 V = 1 000 mV : on décale la virgule de trois rangs vers la droite, ${fr(x * 1000)} mV.`);
+    } },
+    { id: "un-a", palier: 1, make: ({ pick }) => {
+      const x = pick([300, 25, 1500]);
+      return numq(`L'ampoule fait passer ${fr(x, 0)} mA. Combien cela fait-il en ampères ?`, "A", x / 1000, `1 mA = 0,001 A : on décale la virgule de trois rangs vers la gauche, ${fr(x / 1000, 3)} A.`);
     } },
     { id: "un-uv", palier: 2, make: ({ pick }) => {
       const x = pick([0.00035, 0.0012, 0.000047]);
-      return numq(`Le signal d'antenne fait ${fr(x, 6)} V. En µV ?`, "µV", x * 1e6, `1 V = 1 000 000 µV : ${fr(x * 1e6)} µV.`);
+      return numq(`L'antenne du club fournit ${fr(x, 6)} V. En µV ?`, "µV", x * 1e6, `1 V = 1 000 000 µV : ${fr(x * 1e6)} µV.`);
     } },
-    { id: "un-mw", palier: 2, make: ({ pick }) => {
-      const u = pick([5, 9, 12]), i = pick([10, 20, 40]);
-      return numq(`Un module consomme ${i} mA sous ${u} V. Puissance, en mW ?`, "mW", u * i, `P = U × I = ${u} × ${fr(i / 1000, 3)} = ${fr(u * i / 1000, 3)} W = ${u * i} mW.`);
+    { id: "un-ua", palier: 2, make: ({ pick }) => {
+      const x = pick([150, 2500, 40]);
+      return numq(`En veille, la radio fait passer ${fr(x, 0)} µA. Combien cela fait-il en milliampères ?`, "mA", x / 1000, `Micro est mille fois plus petit que milli : ${fr(x, 0)} µA = ${fr(x / 1000, 3)} mA.`);
     } },
-    { id: "un-sig", palier: 2, make: (c) => choice(c, "Ta calculatrice donne 4 683,27 Ω pour une résistance. Que retiens-tu pour choisir le composant ?", "Environ 4,7 kΩ : deux ou trois chiffres significatifs suffisent", ["4 683,27 Ω exactement", "4 683 Ω, à l'ohm près", "5 kΩ, on arrondit toujours au millier"], "Les composants ont des tolérances de 1 à 10 % : on vise la valeur normalisée la plus proche, 4,7 kΩ.") },
-    { id: "un-nf", palier: 3, make: ({ pick }) => {
-      const x = pick([0.000000047, 0.0000022, 0.00000000033]);
-      return numq(`Un condensateur vaut ${x.toExponential(1).replace(".", ",")} F. En nF ?`, "nF", x * 1e9, `1 F = 10⁹ nF : ${fr(x * 1e9)} nF.`);
+    { id: "un-comp", palier: 2, make: (c) => {
+      const [good, ...wrong] = c.pick([["0,5 A", "50 mA", "5 000 µA", "0,05 A"], ["2 A", "200 mA", "20 000 µA", "0,02 A"], ["0,3 A", "30 mA", "300 µA", "0,03 A"]] as const);
+      return choice(c, "Quatre ampèremètres, quatre lectures. Laquelle est le plus grand courant ?", good, [...wrong], "Ramène tout à la même unité, par exemple en milliampères, puis compare les nombres.");
     } },
-    { id: "un-point", palier: 3, make: (c) => choice(c, "Sur un schéma, « le point A est à 5 V » veut dire :", "A est à 5 V au-dessus de la masse", ["Il passe 5 A au point A", "A et la masse sont reliés par 5 Ω", "A consomme 5 W"], "Une tension se mesure toujours entre deux points ; sans autre précision, le second est la masse.") },
-    { id: "un-khz", palier: 3, make: ({ pick }) => {
-      const f = pick([10700, 19300, 1500000]);
-      return numq(`Une station émet à ${fr(f, 0)} Hz. En kHz ?`, "kHz", f / 1000, `1 kHz = 1 000 Hz : ${fr(f / 1000)} kHz.`);
+    { id: "un-pile", palier: 2, make: (c) => {
+      const u = c.pick([9, 4.5, 12]);
+      return choice(c, `Au dos d'un appareil, l'étiquette indique ${fr(u)} V. Quelle pile lui convient ?`, `Une pile de ${fr(u)} V`, ["Une pile de 1,5 V : plus petite, donc sans danger", `Une pile de ${fr(u * 2)} V : il marchera mieux`, "N'importe laquelle : seule la taille compte"], "La tension de la pile doit être celle prévue pour l'appareil : trop faible, il ne marche pas ; trop forte, il peut être détruit.");
     } },
+    { id: "un-point", palier: 3, make: (c) => choice(c, "Sur un schéma, « le point A est à 5 V » veut dire :", "A est à 5 V au-dessus de la masse", ["Il passe 5 A au point A", "A est relié à la borne − de la pile", "5 charges passent en A chaque seconde"], "Une tension se mesure toujours entre deux points ; sans autre précision, le second est la masse.") },
+    { id: "un-meme-i", palier: 3, make: ({ pick }) => {
+      const i = pick([300, 250, 120]);
+      return avec({ t: "boucle", u: "9 V", charge: "lampe", on: true, sw: "ferme", app: "a", q: `A lit ${i} mA` },
+        numq(`L'ampèremètre, placé avant l'ampoule, lit ${i} mA. On le déplace après l'ampoule, sur le fil de retour. Que lit-il alors, en ampères ?`, "A", i / 1000, `Le courant est le même tout le long d'une boucle : ${i} mA, soit ${fr(i / 1000, 3)} A. L'ampoule ne « consomme » pas de charges.`));
+    } },
+    { id: "un-ordre", palier: 3, make: (c) => choice(c, "Ton calcul annonce 250 A pour l'ampoule d'une lampe de poche. Que faut-il en penser ?", "C'est mille fois trop : il s'agit sûrement de 250 mA", ["C'est normal pour une ampoule", "Il faut changer de pile", "L'ampoule est en court-circuit"], "Une lampe de poche fait passer quelques dixièmes d'ampère. Vérifier l'ordre de grandeur rattrape une erreur de préfixe.") },
   ],
+  // Section 1 du niveau 1 : lire un schéma (leçons 1B à 1F), chaque question sur un schéma dessiné.
   schemas: [
-    { id: "sc-croise", palier: 1, make: (c) => choice(c, "Deux fils se croisent sur le schéma, sans point au croisement. Ils sont :", "Isolés l'un de l'autre", ["Reliés", "Reliés seulement en alternatif", "En court-circuit"], "Sans point, les fils se croisent sans contact. Une connexion se marque toujours d'un point.") },
-    { id: "sc-noeud", palier: 1, make: (c) => choice(c, "Trois fils partent d'un même point noir. Que peut-on dire de leurs tensions ?", "Ils sont tous au même potentiel", ["Les courants y sont égaux", "Leurs tensions s'additionnent", "Rien, il faut mesurer chacun"], "Un point marque un nœud : un seul potentiel, même si les courants qui en partent diffèrent.") },
-    { id: "sc-masse", palier: 1, make: (c) => choice(c, "Le petit symbole en râteau en bas du schéma, c'est :", "La masse, référence des 0 V", ["Une antenne", "Un fusible", "La borne + de la pile"], "La masse est la référence commune : les tensions du schéma se lisent par rapport à elle.") },
+    { id: "sc-croise", palier: 1, make: (c) => choice(c, "Deux fils se croisent sur le schéma, sans point au croisement. Ils sont :", "Isolés l'un de l'autre", ["Reliés", "Reliés seulement si le trait est épais", "En court-circuit"], "Sans point, les fils se croisent sans contact. Une connexion se marque toujours d'un point.") },
+    { id: "sc-noeud", palier: 1, make: (c) => choice(c, "Sur un schéma, trois fils se rejoignent en un gros point noir. Que dit ce point ?", "Les trois fils sont reliés : ils forment un seul nœud", ["Les fils se croisent sans se toucher", "Il y a une pièce cachée à cet endroit", "Le courant s'arrête là"], "Un gros point marque une liaison. Tous les fils qui s'y rejoignent forment un seul et même point électrique : un nœud.") },
+    { id: "sc-masse", palier: 1, make: (c) => choice(c, "Le petit symbole en râteau en bas du schéma, c'est :", "La masse, référence des 0 V", ["Une antenne", "Un interrupteur", "La borne + de la pile"], "La masse est la référence commune : les tensions du schéma se lisent par rapport à elle.") },
+    { id: "sc-ouvert", palier: 1, make: (c) => avec({ t: "boucle", u: "9 V", charge: "lampe", sw: "ouvert" },
+      choice(c, "Lis ce schéma : l'interrupteur K est dessiné ouvert. L'ampoule est :", "Éteinte : la boucle est coupée", ["Allumée faiblement", "Allumée normalement", "En court-circuit"], "Une boucle ouverte en un seul point ne laisse passer aucun courant.")) },
+    { id: "sc-symbole", palier: 1, make: (c) => avec({ t: "boucle", u: "9 V", charge: "lampe", on: true, sw: "ferme" },
+      choice(c, "Sur ce schéma, quel symbole est la pile ?", "Le trait long et le trait court, à gauche", ["Le cercle barré d'une croix", "Le petit pont marqué K", "Le fil du bas"], "La pile se dessine avec un trait long (la borne +) et un trait court (la borne −). Le cercle barré est l'ampoule, K l'interrupteur.")) },
     { id: "sc-sens", palier: 2, make: (c) => choice(c, "Hors de la pile, le courant conventionnel circule :", "De la borne + vers la borne −", ["De la borne − vers la borne +", "Dans les deux sens à la fois", "Seulement dans la masse"], "Par convention, le courant sort du + et revient au −. Les électrons vont en sens inverse, mais les schémas suivent la convention.") },
-    { id: "sc-m", palier: 2, make: ({ pick }) => {
-      const [code, k] = pick([["1M5", 1500], ["2M2", 2200], ["3M3", 3300]] as const);
-      return numq(`Une résistance est notée « ${code} » sur le schéma. Sa valeur en kΩ ?`, "kΩ", k, `M tient la place de la virgule et vaut un million : ${code} = ${fr(k / 1000)} MΩ = ${k} kΩ.`);
+    { id: "sc-vm", palier: 2, make: (c) => {
+      const u = c.pick([9, 6, 12]);
+      return avec({ t: "boucle", u: `${u} V`, charge: "lampe", on: true, sw: "ferme", app: "v-charge", q: "V = ?" },
+        numq("L'interrupteur est fermé, l'ampoule brille. Que lit le voltmètre, en volts ?", "V", u, `Le voltmètre a une pointe sur chaque borne de l'ampoule. Boucle fermée, l'ampoule reçoit toute la tension de la pile : ${u} V.`));
     } },
-    { id: "sc-fleche", palier: 2, make: (c) => choice(c, "Une flèche de tension notée U1 pointe vers le haut de la résistance. Le voltmètre doit avoir :", "Sa borne rouge (V) en haut, la COM en bas", ["Sa borne COM en haut", "Une borne de chaque côté de la pile", "Ses deux bornes au même point"], "La pointe de la flèche indique le point le plus positif quand U1 est positive : c'est là que va la borne V.") },
+    { id: "sc-vm-ouvert", palier: 2, make: (c) => {
+      const u = c.pick([9, 6, 12]);
+      return avec({ t: "boucle", u: `${u} V`, charge: "lampe", sw: "ouvert", app: "v-charge", q: "V = ?" },
+        choice(c, "L'interrupteur est ouvert. Que lit le voltmètre posé sur l'ampoule ?", "0 V", [`${u} V`, `${fr(u / 2)} V`, "Une valeur négative"], "Boucle ouverte : aucun courant, l'ampoule ne reçoit rien. Le voltmètre lit 0 V."));
+    } },
+    { id: "sc-am", palier: 2, make: (c) => avec({ t: "boucle", u: "9 V", charge: "lampe", on: true, sw: "ferme", app: "a" },
+      choice(c, "Sur ce schéma, que mesure l'appareil marqué A ?", "Le courant qui traverse l'ampoule", ["La tension de la pile", "La tension de l'ampoule", "Rien : il coupe la boucle"], "L'ampèremètre est dans la boucle : tout le courant de l'ampoule le traverse.")) },
     { id: "sc-plan", palier: 3, make: (c) => choice(c, "Deux composants dessinés côte à côte sur le schéma doivent-ils l'être sur la plaque d'essai ?", "Non, seules les liaisons comptent", ["Oui, toujours", "Oui, sinon le circuit change de fonction", "Seulement s'ils sont dans le même nœud"], "Un schéma dit QUI est relié à QUI, pas OÙ poser les pièces. Le plan de câblage, c'est autre chose.") },
-    { id: "sc-sens-lecture", palier: 3, make: (c) => choice(c, "Sur un schéma bien dessiné, où chercher l'entrée du signal ?", "À gauche, la sortie à droite", ["À droite, la sortie à gauche", "En bas, près de la masse", "N'importe où, il n'y a pas de règle"], "Convention : le signal circule de gauche à droite, les tensions les plus hautes en haut, la masse en bas.") },
     { id: "sc-zero", palier: 3, make: ({ pick }) => {
       const u = pick([5, 9, 12]);
       return numq(`Un fil relie la borne + (${u} V) à un point A, puis un voltmètre mesure entre A et la masse. Il affiche, en V ?`, "V", u, `Un fil (supposé parfait) ne fait chuter aucune tension : A est au même potentiel que le +, soit ${u} V.`);
+    } },
+    { id: "sc-court", palier: 3, make: (c) => avec({ t: "boucle", u: "9 V", charge: "lampe", sw: "ferme", app: "a-court" },
+      choice(c, "Un débutant a posé l'ampèremètre sur les deux bornes de l'ampoule, comme un voltmètre. Que se passe-t-il ?", "Un court-circuit : le courant passe par l'appareil au lieu de l'ampoule", ["Il lit le courant de l'ampoule", "Il lit 0 A", "L'ampoule brille plus fort"], "Un ampèremètre laisse passer le courant comme un fil. Posé sur les bornes de l'ampoule, il offre un raccourci : court-circuit.")) },
+    { id: "sc-vpile", palier: 3, make: (c) => {
+      const u = c.pick([9, 4.5, 12]);
+      return avec({ t: "boucle", u: `${fr(u)} V`, charge: "lampe", sw: "ouvert", app: "v-pile", q: "V = ?" },
+        numq("L'interrupteur est ouvert, l'ampoule est éteinte. Que lit le voltmètre posé sur la pile, en volts ?", "V", u, `La tension existe entre les bornes de la pile même si rien ne circule : ${fr(u)} V.`));
     } },
   ],
   magnetisme: [
@@ -625,6 +690,10 @@ const T: Record<DefiKind, Tpl[]> = {
     } },
   ],
   condos: [
+    { id: "un-nf", palier: 3, make: ({ pick }) => {
+      const x = pick([0.000000047, 0.0000022, 0.00000000033]);
+      return numq(`Un condensateur vaut ${x.toExponential(1).replace(".", ",")} F. En nF ?`, "nF", x * 1e9, `1 F = 10⁹ nF : ${fr(x * 1e9)} nF.`);
+    } },
     { id: "co-q", palier: 1, make: ({ pick }) => {
       const c = pick([1, 10, 100]), u = pick([5, 9, 12]);
       return numq(`Condensateur de ${c} µF chargé sous ${u} V. Charge stockée, en µC ?`, "µC", c * u, `Q = C × U = ${c} µF × ${u} V = ${c * u} µC.`);

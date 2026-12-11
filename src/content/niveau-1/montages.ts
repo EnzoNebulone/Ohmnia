@@ -8,6 +8,7 @@ import type { LedColor } from "@/engine/leds";
 import type { LiveEvents, ScopeStats } from "@/engine/live";
 import { MONTAGES_BJT } from "../niveau-2/montages";
 import { MONTAGES_RADIO, RETIRES } from "./fil-rouge";
+import { SUJETS_MONTAGES } from "../sujets";
 import { MONTAGES_FET } from "../niveau-3/montages";
 import { MONTAGES_AOP } from "../niveau-4/montages";
 
@@ -39,6 +40,10 @@ export interface Montage {
   /** Fil rouge : à quoi sert l'épreuve pour la radio du niveau 1. */
   radio?: string;
   brief: string;
+  /** Fiche de sujet : les points à traiter, dans l'ordre. */
+  points?: string[];
+  /** Repères des leçons utiles (« 1C », « 2.3C »). */
+  lecons?: string[];
   /** Conseils de méthode, affichés repliés. */
   tips: string[];
   start: Part[];
@@ -138,14 +143,13 @@ export const MONTAGES: Montage[] = [
     ],
     start: [
       { id: "s1", kind: "wire", a: "T+:3", b: "a3", wire: "#d33" },
-      { id: "s2", kind: "resistor", a: "b3", b: "b8", ohms: 470 },
-      { id: "s3", kind: "led", a: "c8", b: "c12", color: "rouge" },
-      { id: "s4", kind: "wire", a: "d12", b: "T-:13", wire: "#222" },
+      { id: "s2", kind: "resistor", role: "lampe", rating: 9, ohms: 90, a: "b3", b: "b8" },
+      { id: "s4", kind: "wire", a: "d8", b: "T-:9", wire: "#222" },
     ],
-    tray: { resistors: [470], leds: ["rouge"] },
+    tray: { resistors: [], leds: [] },
     checks: (c) => [
-      { label: "Circuit ouvert pour insérer l'appareil", ok: c.log.some((m) => m.mode === "A") },
-      { label: "Courant mesuré en série (13 à 16 mA)", ok: c.log.some((m) => m.mode === "A" && m.power && m.value > 12 && m.value < 17) },
+      { label: "Boucle ouverte pour y insérer l'appareil", ok: c.log.some((m) => m.mode === "A") },
+      { label: "Courant de l'ampoule mesuré dans la boucle (90 à 110 mA)", ok: c.log.some((m) => m.mode === "A" && m.power && m.value > 88 && m.value < 112) },
     ],
     xpPerStar: 50,
   },
@@ -351,7 +355,7 @@ export const MONTAGES: Montage[] = [
   },
   {
     id: "mailles",
-    difficulty: "moyen",
+    difficulty: "facile",
     title: "Vérifier la loi des mailles",
     client: "TP de physique",
     brief: "Le montage est câblé. Mesure la tension aux bornes de la résistance, puis celle de la LED. Leur somme doit retrouver la tension de la pile.",
@@ -362,17 +366,17 @@ export const MONTAGES: Montage[] = [
     ],
     start: [
       { id: "l1", kind: "wire", a: "T+:4", b: "a4", wire: "#d33" },
-      { id: "l2", kind: "resistor", a: "b4", b: "b9", ohms: 470 },
-      { id: "l3", kind: "led", a: "c9", b: "c13", color: "rouge" },
+      { id: "l2", kind: "resistor", a: "b4", b: "b9", ohms: 1000 },
+      { id: "l3", kind: "resistor", a: "c9", b: "c13", ohms: 2200 },
       { id: "l4", kind: "wire", a: "d13", b: "T-:13", wire: "#222" },
     ],
-    tray: { resistors: [470], leds: ["rouge"] },
+    tray: { resistors: [1000, 2200], leds: [] },
     checks: (c) => {
       const r = part(c, "l2"), d = part(c, "l3");
       return [
         { label: "Tension de la pile mesurée", ok: volt(c, "T+", "T-", 8.5, 9.2) },
-        { label: "Tension de la résistance mesurée (6,5 à 7,3 V)", ok: !!r && volt(c, stripOf(r.a), stripOf(r.b), 6.5, 7.3) },
-        { label: "Tension de la LED mesurée (1,8 à 2,3 V)", ok: !!d && volt(c, stripOf(d.a), stripOf(d.b), 1.8, 2.3) },
+        { label: "Tension de la résistance de 1 kΩ mesurée (2,6 à 3 V)", ok: !!r && volt(c, stripOf(r.a), stripOf(r.b), 2.6, 3) },
+        { label: "Tension de la résistance de 2,2 kΩ mesurée (5,9 à 6,5 V)", ok: !!d && volt(c, stripOf(d.a), stripOf(d.b), 5.9, 6.5) },
       ];
     },
     xpPerStar: 60,
@@ -404,7 +408,7 @@ export const MONTAGES: Montage[] = [
   // ——— Difficiles ———
   {
     id: "noeuds",
-    difficulty: "difficile",
+    difficulty: "moyen",
     title: "Vérifier la loi des nœuds",
     client: "TP de physique",
     brief: "Deux branches en parallèle sont câblées. Mesure le courant total fourni par la pile, puis celui d'une branche. Le total est la somme des branches. Remets tout en ordre à la fin.",
@@ -416,19 +420,17 @@ export const MONTAGES: Montage[] = [
     start: [
       { id: "n1", kind: "wire", a: "T+:2", b: "a2", wire: "#d33" },
       { id: "n2", kind: "resistor", a: "b2", b: "b7", ohms: 470 },
-      { id: "n3", kind: "led", a: "c7", b: "c11", color: "rouge" },
-      { id: "n4", kind: "wire", a: "d11", b: "T-:11", wire: "#222" },
-      { id: "n5", kind: "resistor", a: "e2", b: "f16", ohms: 330 },
-      { id: "n6", kind: "led", a: "g16", b: "g20", color: "vert" },
-      { id: "n7", kind: "wire", a: "h20", b: "T-:20", wire: "#222" },
+      { id: "n4", kind: "wire", a: "d7", b: "T-:7", wire: "#222" },
+      { id: "n5", kind: "resistor", a: "e2", b: "f16", ohms: 1000 },
+      { id: "n7", kind: "wire", a: "h16", b: "T-:16", wire: "#222" },
     ],
-    tray: { resistors: [330, 470], leds: ["rouge", "vert"] },
+    tray: { resistors: [470, 1000], leds: [] },
     checks: (c) => {
       const amps = c.log.filter((m) => m.mode === "A" && m.power);
       return [
-        { label: "Courant total mesuré (30 à 40 mA)", ok: amps.some((m) => m.value >= 30 && m.value <= 40) },
-        { label: "Courant d'une branche mesuré (12 à 23 mA)", ok: amps.some((m) => m.value >= 12 && m.value <= 23) },
-        { label: "Montage remis en état : deux LED allumées", ok: litLeds(c).length >= 2 },
+        { label: "Courant total mesuré (26 à 30 mA)", ok: amps.some((m) => m.value >= 26 && m.value <= 30) },
+        { label: "Courant d'une branche mesuré (environ 19 mA ou 9 mA)", ok: amps.some((m) => (m.value >= 18 && m.value <= 20.5) || (m.value >= 8.4 && m.value <= 9.6)) },
+        { label: "Montage remis en état : les deux branches sont alimentées", ok: c.board.power && c.sim.sourceCurrent >= 0.026 && c.sim.sourceCurrent <= 0.030 },
       ];
     },
     xpPerStar: 90,
@@ -1011,7 +1013,7 @@ export const MONTAGES: Montage[] = [
   },
   // ——— v4.6 : les composants passifs du cours sur l'établi ———
   {
-    id: "ctn-etabli", difficulty: "moyen", chapitre: 2,
+    id: "ctn-etabli", difficulty: "difficile", chapitre: 2,
     title: "Le thermomètre à CTN", client: "Radio-club",
     brief: "Monte un pont avec la thermistance CTN (10 kΩ à 25 °C) et une résistance du bac, sur la pile 9 V. La sortie doit MONTER quand il fait chaud : au moins 1,5 V d'écart entre 25 °C et 60 °C. Mesure la sortie au voltmètre (masse sur T−) ; clique la CTN mains libres pour la chauffer.",
     tips: ["Une CTN perd de la résistance quand elle chauffe : environ 2,5 kΩ à 60 °C.", "Pour que la sortie monte, la CTN va côté +, la résistance fixe côté −.", "Une résistance fixe proche de la CTN donne le plus grand écart."],
@@ -1260,7 +1262,7 @@ function selectivite(board: Board, tip: HoleId, gnd: HoleId) {
 
 
 // Le fil rouge du niveau 1 : chaque montage sert la radio, son titre et son client le disent.
-for (const m of MONTAGES) { const f = MONTAGES_RADIO[m.id]; if (f) Object.assign(m, f); }
+for (const m of MONTAGES) { const f = MONTAGES_RADIO[m.id]; if (f) Object.assign(m, f); Object.assign(m, SUJETS_MONTAGES[m.id]); }
 // Épreuves retirées en v4.5 : on les enlève de la liste.
 for (const id of RETIRES.montages) { const i = MONTAGES.findIndex((m) => m.id === id); if (i >= 0) MONTAGES.splice(i, 1); }
 MONTAGES.push(...MONTAGES_BJT, ...MONTAGES_FET, ...MONTAGES_AOP);

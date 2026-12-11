@@ -143,8 +143,8 @@ export const MONTAGES_RADIO: Record<string, FilRouge> = {
  * Elles ne sont plus proposées ; leur contenu est repris ailleurs.
  */
 export const RETIRES = {
-  missions: ["cabane", "temoin", "sch-reference", "resistance-puissance", "piles-serie", "piles-parallele", "anti-inversion", "usb", "escalier", "sch-deux-mains", "sch-sonnette", "deux-commandes", "moteur-temoin", "marche-arret", "feu-bicolore", "presse-pret", "led-24v"],
-  montages: ["rails-bas", "deux-serie", "blanches-serie"],
+  missions: ["ventilo", "mesure-courant", "cabane", "temoin", "sch-reference", "resistance-puissance", "piles-serie", "piles-parallele", "anti-inversion", "usb", "escalier", "sch-deux-mains", "sch-sonnette", "deux-commandes", "moteur-temoin", "marche-arret", "feu-bicolore", "presse-pret", "led-24v"],
+  montages: ["rails-bas", "deux-serie", "blanches-serie", "parallele"],
   /** Fondus dans « La loi d'Ohm dans tous les sens ». */
   defis: ["courant", "resistance", "tension", "puissance"],
 };

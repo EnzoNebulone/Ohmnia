@@ -4,6 +4,7 @@
  * pour chaque position des interrupteurs ; la correction est commune à toutes.
  */
 import { MISSIONS_RADIO, RETIRES } from "@/content/niveau-1/fil-rouge";
+import { SUJETS_MISSIONS } from "@/content/sujets";
 import { MISSIONS_AMPLI } from "@/content/niveau-2/fil-rouge";
 import { MISSIONS_NOMADE } from "@/content/niveau-3/fil-rouge";
 import { MISSIONS_STUDIO } from "@/content/niveau-4/fil-rouge";
@@ -137,6 +138,10 @@ export interface ConceptionMission {
   brief: (v: Variant) => string;
   /** Les exigences, en clair. */
   specs: (v: Variant) => string[];
+  /** Fiche de sujet : les points à traiter, dans l'ordre (calculer, choisir, câbler, prouver). */
+  points?: (v: Variant) => string[];
+  /** Repères des leçons utiles (« 1B », « 2.3C »). */
+  lecons?: string[];
   palette: Palette;
   variants: Variant[];
   /** Ce qu'il faut poser, exactement. */
@@ -420,13 +425,81 @@ const BASE: ConceptionMission[] = [
   },
   {
     id: "sch-torche", title: "Lampe de poche", client: "Nora, randonneuse", difficulty: "facile",
-    brief: (v) => `Une lampe de poche sur pile de ${v.volts} V : une LED blanche, commandée par un interrupteur.`,
-    specs: (v) => [`Interrupteur fermé : la LED blanche s'allume, ${plage(v)}.`, "Interrupteur ouvert : elle s'éteint."],
-    palette: { led: ["blanc"], inter: 1, resistances: 2 }, need: { "led:blanc": 1, inter: 1 }, range: true,
-    logics: [(s) => ({ "led:blanc": s[0] })],
-    hint: "L'interrupteur doit être sur le chemin du courant de la LED.",
-    variants: [{ volts: 9, min: 15, max: 20 }, { volts: 6, min: 10, max: 15 }, { volts: 12, min: 12, max: 18 }, { volts: 5, min: 10, max: 20 }],
+    brief: (v) => `Une lampe de poche sur pile de ${v.volts} V : une ampoule, commandée par un interrupteur.`,
+    specs: () => ["Interrupteur fermé : l'ampoule éclaire.", "Interrupteur ouvert : elle s'éteint.", "Aucun fil ne relie directement les deux bornes de la pile."],
+    palette: { lampe: 1, inter: 1, resistances: 0 }, need: { lampe: 1, inter: 1 },
+    logics: [(s) => ({ lampe: s[0] })],
+    hint: "L'interrupteur doit être sur le chemin du courant de l'ampoule : une seule boucle, de la borne + à la borne −.",
+    variants: [{ volts: 9, min: 0, max: 0 }, { volts: 6, min: 0, max: 0 }, { volts: 12, min: 0, max: 0 }],
     xpPerStar: xp("facile"),
+  },
+  {
+    id: "sch-tension", title: "La tension de l'ampoule", client: "Radio-club · contrôle", difficulty: "moyen", chapitre: 1,
+    brief: (v) => `Sur la lampe frontale (pile de ${v.volts} V, ampoule, interrupteur), ajoute un voltmètre qui lit la tension de l'ampoule.`,
+    specs: (v) => [`Interrupteur fermé : l'ampoule éclaire et le voltmètre lit ${v.volts} V.`, "Interrupteur ouvert : l'ampoule s'éteint et le voltmètre lit 0 V.", "Le voltmètre a une pointe sur chaque borne de l'ampoule."],
+    palette: { lampe: 1, inter: 1, voltmetre: true, resistances: 0 }, need: { lampe: 1, inter: 1, voltmetre: 1 },
+    logics: [(s) => ({ lampe: s[0] })],
+    hint: "Un voltmètre placé dans la boucle la coupe : il se pose à côté, une pointe sur chaque borne de l'ampoule.",
+    variants: [{ volts: 9, min: 0, max: 0 }, { volts: 12, min: 0, max: 0 }, { volts: 6, min: 0, max: 0 }],
+    extra: (c) => {
+      const vm = c.of("voltmetre")[0], sw = c.of("inter")[0];
+      const on = Math.abs(c.dc({ closed: { [sw.id]: true } }).volts[vm.id] ?? 0);
+      const off = Math.abs(c.dc({ closed: { [sw.id]: false } }).volts[vm.id] ?? 0);
+      const ok = Math.abs(on - c.v.volts) <= 0.05 * c.v.volts && off < 0.5;
+      return [{ ok, hard: true, text: ok ? `Le voltmètre lit ${fV(on)} sur l'ampoule allumée, et 0 V quand elle est éteinte.` : on < 0.5 * c.v.volts ? "Le voltmètre ne lit pas la tension de l'ampoule allumée : pose une pointe sur chacune de ses deux bornes." : "Le voltmètre lit encore une tension quand l'ampoule est éteinte : il est sur la pile, pas sur l'ampoule." }];
+    },
+    xpPerStar: xp("moyen"),
+  },
+  {
+    id: "sch-deux-boucles", title: "Deux ampoules, deux interrupteurs", client: "Radio-club · pour aller plus loin", difficulty: "difficile", chapitre: 1,
+    brief: (v) => `Une seule pile de ${v.volts} V pour deux ampoules : chacune a son interrupteur et s'allume sans l'autre. Un ampèremètre lit tout le courant que fournit la pile.`,
+    specs: () => ["Chaque interrupteur allume son ampoule, et elle seule.", "Les deux fermés : les deux ampoules éclairent normalement.", "L'ampèremètre lit le courant total fourni par la pile."],
+    palette: { lampe: 2, inter: 2, amperemetre: true, resistances: 0 }, need: { lampe: 2, inter: 2, amperemetre: 1 }, amp: "pile",
+    logics: [],
+    hint: "Dessine deux boucles qui passent toutes les deux par la pile : chaque boucle a son interrupteur et son ampoule.",
+    variants: [{ volts: 9, min: 0, max: 0 }, { volts: 12, min: 0, max: 0 }, { volts: 6, min: 0, max: 0 }],
+    extra: (c) => {
+      const sw = c.of("inter"), la = c.of("lampe");
+      if (sw.length !== 2 || la.length !== 2) return [];
+      const run = (a: boolean, b: boolean) => { const s = c.dc({ closed: { [sw[0].id]: a, [sw[1].id]: b } }); return la.map((l) => s.loads.find((x) => x.id === l.id)?.on ?? false); };
+      const off = run(false, false), un = run(true, false), deux = run(false, true), tous = run(true, true);
+      const seule = (r: boolean[]) => r.filter(Boolean).length === 1;
+      const ok = !off[0] && !off[1] && seule(un) && seule(deux) && un[0] !== deux[0] && tous[0] && tous[1];
+      const text = ok ? "Chaque interrupteur commande son ampoule, sans toucher à l'autre."
+        : off[0] || off[1] ? "Une ampoule reste allumée quand les deux interrupteurs sont ouverts : chaque boucle doit passer par son interrupteur."
+        : !un.some(Boolean) && !deux.some(Boolean) ? "Un seul interrupteur fermé n'allume rien : les deux ampoules sont sur la même boucle. Il en faut une par ampoule."
+        : !tous[0] || !tous[1] ? "Les deux interrupteurs fermés, une ampoule n'éclaire pas normalement : chacune doit recevoir toute la tension de la pile."
+        : "Un interrupteur allume les deux ampoules, ou la mauvaise : chaque boucle doit avoir son interrupteur et son ampoule.";
+      return [{ ok, hard: true, text }];
+    },
+    xpPerStar: xp("difficile"),
+  },
+  {
+    id: "sch-courant-voulu", title: "Un courant sur commande", client: "Ta radio · cadran", difficulty: "facile", chapitre: 2,
+    brief: (v) => `Sur la pile de ${v.volts} V, fais passer ${plage(v)} dans une résistance, et montre-le à l'ampèremètre.`,
+    specs: (v) => [`L'ampèremètre lit ${plage(v)}.`, "Il est dans la boucle, avec la résistance.", "Une seule résistance suffit."],
+    palette: { amperemetre: true, resistances: 1 }, need: { amperemetre: 1 }, minR: 1, amp: "pile", logics: [],
+    hint: "R = U / I : divise la tension de la pile par le courant voulu, puis prends la valeur la plus proche dans le tiroir.",
+    variants: [{ volts: 9, min: 1.8, max: 2.2 }, { volts: 12, min: 5, max: 6 }, { volts: 6, min: 0.55, max: 0.65 }],
+    extra: (c) => {
+      const i = c.dc().sourceMA, ok = i >= c.v.min && i <= c.v.max;
+      return [{ ok, hard: true, text: ok ? `Il passe ${fmA(i)} : c'est le courant demandé.` : i < 0.01 ? "Aucun courant ne passe : la boucle doit aller de la borne + à la borne −, à travers la résistance et l'ampèremètre." : `Il passe ${fmA(i)} au lieu de ${plage(c.v)}. ${i > c.v.max ? "Trop de courant : il faut une résistance plus grande." : "Pas assez de courant : il faut une résistance plus petite."}` }];
+    },
+    xpPerStar: xp("facile"),
+  },
+  {
+    id: "sch-valeur-introuvable", title: "La valeur qui n'existe pas", client: "Radio-club · pour aller plus loin", difficulty: "difficile", chapitre: 2,
+    brief: (v) => `Le plan exige ${fmA(v.target!)} sous ${v.volts} V, à 1,5 % près. Aucune résistance du tiroir ne tombe juste : fabrique la bonne valeur avec deux résistances.`,
+    specs: (v) => [`L'ampèremètre lit ${fmA(v.target!)} à 1,5 % près : c'est tout le courant de la pile.`, "Deux résistances, en série ou en parallèle."],
+    palette: { amperemetre: true, resistances: 2 }, need: { amperemetre: 1 }, minR: 2, amp: "pile", logics: [],
+    hint: "En série, une petite résistance ajoute quelques ohms. En parallèle, une grande résistance en retire quelques-uns.",
+    variants: [{ volts: 9, min: 0, max: 0, target: 2 }, { volts: 12, min: 0, max: 0, target: 5 }, { volts: 6, min: 0, max: 0, target: 0.8 }],
+    extra: (c) => {
+      const i = c.dc().sourceMA, t = c.v.target!, ok = Math.abs(i - t) <= 0.015 * t;
+      const req = c.v.volts / t;
+      return [{ ok, hard: true, text: ok ? `Il passe ${fmA(i)} : ta résistance équivalente tombe juste.` : `Il passe ${i.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} mA au lieu de ${fmA(t)}. Il faut ${req.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} kΩ au total : ${i > t ? "ta combinaison est trop faible." : "ta combinaison est trop forte."}` }];
+    },
+    xpPerStar: xp("difficile"),
   },
   {
     id: "cabane", title: "Éclairage de cabane", client: "Hugo, cabane au fond du jardin", difficulty: "facile",
@@ -617,7 +690,8 @@ const BASE: ConceptionMission[] = [
 ];
 
 /** Le fil rouge du niveau 1 : chaque mission sert la radio, son titre et son client le disent. */
-const radio = (m: ConceptionMission): ConceptionMission => {
+const radio = (m: ConceptionMission): ConceptionMission => ({ ...filRouge(m), ...SUJETS_MISSIONS[m.id] });
+const filRouge = (m: ConceptionMission): ConceptionMission => {
   if ((m.level ?? 1) === 1) return MISSIONS_RADIO[m.id] ? { ...m, ...MISSIONS_RADIO[m.id] } : m;
   if (m.level === 3) return MISSIONS_NOMADE[m.id] ? { ...m, ...MISSIONS_NOMADE[m.id] } : m;
   if (m.level === 4) return MISSIONS_STUDIO[m.id] ? { ...m, ...MISSIONS_STUDIO[m.id] } : m;

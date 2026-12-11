@@ -88,7 +88,7 @@ export interface SceneInput {
   /** Oscilloscope sur la table : où sont la pointe et la pince de masse. */
   scope?: { tip: HoleId | null; gnd: HoleId | null } | null;
   /** Contenu de la fiche de contrôle posée sur la table. */
-  sheet: { title: string; radio?: string; brief: string; checks: { label: string; ok: boolean }[]; footer: string; canValidate: boolean; done: number | null };
+  sheet: { title: string; radio?: string; brief: string; points?: string[]; lecons?: string[]; checks: { label: string; ok: boolean }[]; footer: string; canValidate: boolean; done: number | null };
 }
 
 export interface SceneEvents {
@@ -1599,39 +1599,65 @@ export class EtabliScene {
     const x = c.getContext("2d")!;
     x.setTransform(2, 0, 0, 2, 0, 0); // dessinée en 600 × 792, stockée en double définition
     x.textAlign = "left";
+    /** Pose la fiche à l'échelle k ; `draw` faux : on mesure seulement la hauteur. */
+    const lay = (k: number, draw: boolean): number => {
+      const f = (px: number, style = "") => { x.font = `${style} ${Math.round(px * k)}px sans-serif`.trim(); };
+      const text = (t: string, left: number, y: number) => { if (draw) x.fillText(t, left, y); };
+      const head = (t: string, y: number) => { f(19, "bold"); x.fillStyle = "#8a6a00"; text(t, 30, y); return y + 26 * k; };
+      x.fillStyle = "#1a1a1c";
+      f(40, "bold");
+      let y = 30 + 50 * k;
+      for (const line of wrap(x, s.title, 540)) { text(line, 30, y); y += 46 * k; }
+      y += 6 * k;
+      if (s.radio) {
+        if (s.points) y = head("LA SITUATION", y + 6 * k);
+        f(22, "italic");
+        x.fillStyle = "#8a6a00";
+        for (const line of wrap(x, s.radio, 540)) { text(line, 30, y); y += 28 * k; }
+        y += 10 * k;
+      }
+      if (s.points) y = head("TA MISSION", y + 6 * k);
+      f(24);
+      x.fillStyle = "#444";
+      for (const line of wrap(x, s.brief, 540)) { text(line, 30, y); y += 32 * k; }
+      if (s.points) {
+        y = head("POINTS À TRAITER", y + 16 * k);
+        for (const [i, p] of s.points.entries()) {
+          f(24, "bold"); x.fillStyle = "#8a6a00"; text(`${i + 1}.`, 30, y);
+          f(24); x.fillStyle = "#333";
+          const lines = wrap(x, p, 500);
+          for (const [j, line] of lines.entries()) text(line, 64, y + j * 30 * k);
+          y += 30 * k * lines.length + 8 * k;
+        }
+      }
+      y += 20 * k;
+      x.fillStyle = "#1a1a1c";
+      f(26, "bold");
+      text("CONTRÔLES", 30, y);
+      y += 40 * k;
+      f(26);
+      for (const ch of s.checks) {
+        const lines = wrap(x, ch.label, 490);
+        x.fillStyle = ch.ok ? "#1f8a4c" : "#888";
+        text(ch.ok ? "✔" : "☐", 30, y);
+        x.fillStyle = ch.ok ? "#1f8a4c" : "#333";
+        for (const [j, line] of lines.entries()) text(line, 70, y + j * 32 * k);
+        y += 32 * k * lines.length + 12 * k;
+      }
+      return y;
+    };
+    const footer = s.lecons?.length ? `${s.footer} Leçons utiles : ${s.lecons.join(", ")}.` : s.footer;
+    x.font = "22px sans-serif";
+    const fl = wrap(x, footer, 540);
+    const fy = Math.min(700, 776 - 28 * (fl.length - 1));
+    let k = 1;
+    while (k > 0.5 && lay(k, false) > fy - 10) k -= 0.04;
     x.fillStyle = "#f4f1e8";
     x.fillRect(0, 0, 600, 792);
-    x.fillStyle = "#1a1a1c";
-    x.font = "bold 40px sans-serif";
-    let y = 80;
-    for (const line of wrap(x, s.title, 540)) { x.fillText(line, 30, y); y += 46; }
-    y += 6;
-    if (s.radio) {
-      x.font = "italic 22px sans-serif";
-      x.fillStyle = "#8a6a00";
-      for (const line of wrap(x, s.radio, 540)) { x.fillText(line, 30, y); y += 28; }
-      y += 10;
-    }
-    x.font = "24px sans-serif";
-    x.fillStyle = "#444";
-    for (const line of wrap(x, s.brief, 540)) { x.fillText(line, 30, y); y += 32; }
-    y += 20;
-    x.fillStyle = "#1a1a1c";
-    x.font = "bold 26px sans-serif";
-    x.fillText("CONTRÔLES", 30, y);
-    y += 40;
-    x.font = "26px sans-serif";
-    for (const ch of s.checks) {
-      x.fillStyle = ch.ok ? "#1f8a4c" : "#888";
-      x.fillText(ch.ok ? "✔" : "☐", 30, y);
-      x.fillStyle = ch.ok ? "#1f8a4c" : "#333";
-      for (const [k, line] of wrap(x, ch.label, 490).entries()) { x.fillText(line, 70, y + k * 32); }
-      y += 32 * wrap(x, ch.label, 490).length + 12;
-    }
+    lay(k, true);
     x.fillStyle = "#555";
     x.font = "22px sans-serif";
-    y = Math.max(y + 10, 700);
-    for (const line of wrap(x, s.footer, 540)) { x.fillText(line, 30, y); y += 28; }
+    for (const [i, line] of fl.entries()) x.fillText(line, 30, fy + 28 * i);
     if (s.done !== null) {
       x.save();
       x.translate(400, 620);

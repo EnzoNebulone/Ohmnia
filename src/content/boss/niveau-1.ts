@@ -25,58 +25,81 @@ export function capCode(farads: number): string {
 export const BOSS_1: BossContent[] = [
   // ——— 1.1 Démarrer : mesurer, lire et dessiner ———
   {
-    level: 1, chapter: 1, name: "Le Contrôleur", pitch: "Il ne croit que ce qu'on mesure : chaque grandeur doit être prouvée, au bon calibre et au bon endroit.",
+    level: 1, chapter: 1, name: "Le Contrôleur", pitch: "Il ne croit que ce qu'on mesure : chaque grandeur doit être prouvée, avec le bon appareil, posé au bon endroit.",
     quiz: [
-      { question: "Un multimètre en calibre 200 mA a une résistance de shunt de 1 Ω. Il mesure 150 mA dans un circuit alimenté en 3 V. Quelle tension « vole »-t-il au circuit ?", options: ["0,15 V", "1,5 V", "15 mV", "3 V"], answer: 0, explain: "U = R × I = 1 × 0,15 = 0,15 V : 5 % de l'alimentation, ce qui fausse déjà la mesure." },
-      { question: "Un voltmètre de 10 MΩ mesure le milieu d'un pont de deux résistances de 10 MΩ sur 10 V. Que lit-il ?", options: ["5 V", "3,33 V", "6,67 V", "10 V"], answer: 1, explain: "Le voltmètre se met en parallèle sur la résistance du bas : 10 MΩ ∥ 10 MΩ = 5 MΩ. 10 × 5 / 15 = 3,33 V au lieu de 5 V." },
-      { question: "Sur une breadboard, une résistance est posée dans les trous a5 et e5. Que se passe-t-il ?", options: ["Elle est court-circuitée : les deux pattes sont dans la même bande", "Elle fonctionne normalement", "Elle est en série avec le rail", "Elle relie les deux moitiés de la plaque"], answer: 0, explain: "a5 à e5 forment une seule bande de contact : les deux pattes sont au même potentiel, la résistance ne sert à rien." },
-      { question: "1,5 mA traversent une résistance de 4,7 kΩ. Quelle puissance dissipe-t-elle ?", options: ["10,6 mW", "7 mW", "1,06 W", "0,33 mW"], answer: 0, explain: "P = R × I² = 4 700 × (0,0015)² = 0,0106 W, soit 10,6 mW." },
-      { question: "Un ohmmètre affiche « OL » entre les deux pattes d'un fusible. Le fusible est :", options: ["Coupé", "Parfait", "En court-circuit", "Mal calibré"], answer: 0, explain: "OL (overload) : résistance trop grande pour l'appareil, donc circuit ouvert. Un bon fusible mesure presque 0 Ω." },
-      { question: "Quel préfixe manque : 0,000 047 F = 47 … ?", options: ["µF", "nF", "mF", "pF"], answer: 0, explain: "47 × 10⁻⁶ F = 47 µF." },
-      { question: "On mesure 4,98 V au calibre 20 V d'un multimètre « ±(0,5 % + 2 digits) » qui affiche 2 décimales. Quel est l'encadrement de la vraie valeur ?", options: ["4,93 à 5,03 V", "4,96 à 5,00 V", "4,73 à 5,23 V", "4,975 à 4,985 V"], answer: 0, explain: "0,5 % de 4,98 ≈ 0,025 V, plus 2 digits de 0,01 V : ±0,045 V. Donc environ 4,93 à 5,03 V." },
-      { question: "Pourquoi coupe-t-on l'alimentation avant de mesurer une résistance au multimètre ?", options: ["L'ohmmètre injecte son propre courant : une tension extérieure fausse la mesure et peut l'abîmer", "Pour économiser la pile", "Parce que la résistance change avec la tension", "Ce n'est pas nécessaire"], answer: 0, explain: "L'ohmmètre mesure U / I avec sa propre petite source : toute autre source dans le circuit rend la lecture fausse." },
-      { question: "Deux nœuds d'un schéma portent la même étiquette « +5V » sans fil dessiné entre eux. Ils sont :", options: ["Reliés électriquement", "Isolés", "Reliés seulement si un point est dessiné", "Reliés par une résistance"], answer: 0, explain: "Une étiquette de net identique vaut un fil : c'est la convention des schémas." },
-      { question: "Une LED rouge (2 V) et sa résistance sur 9 V tirent 14 mA. Quelle résistance a été posée ?", options: ["500 Ω", "640 Ω", "143 Ω", "357 Ω"], answer: 0, explain: "R = (9 − 2) / 0,014 = 500 Ω." },
-      { question: "L'ampèremètre se branche en série. S'il est placé par erreur aux bornes de la pile :", options: ["Il la court-circuite : le fusible fond", "Il lit la tension de la pile", "Il lit zéro", "Rien de grave"], answer: 0, explain: "Un ampèremètre est presque un fil : aux bornes d'une source, il fait un court-circuit." },
+      { question: "L'ampoule reste éteinte. Le voltmètre lit 9 V sur la pile, 0 V sur l'ampoule et 9 V entre les deux bornes de l'interrupteur. Que conclus-tu ?", options: ["L'interrupteur est ouvert : la boucle est coupée à cet endroit", "La pile est vide", "L'ampoule est grillée", "Le voltmètre est en panne"], answer: 0, explain: "La pile pousse bien ses 9 V. Ils se retrouvent là où la boucle est coupée : aux bornes de l'interrupteur ouvert. Aucun courant, donc rien sur l'ampoule." },
+      { question: "Un ampèremètre lit 0,35 A. En milliampères ?", options: ["350 mA", "35 mA", "3,5 mA", "3 500 mA"], answer: 0, explain: "1 A = 1 000 mA : 0,35 × 1 000 = 350 mA." },
+      { question: "Il sort 200 mA par la borne + de la pile d'une lampe frontale. Combien rentre par sa borne − ?", options: ["200 mA", "0 mA : l'ampoule a tout consommé", "100 mA", "Un peu moins de 200 mA"], answer: 0, explain: "Dans une boucle, le courant est le même partout : l'ampoule prend de l'énergie, pas du courant." },
+      { question: "Par erreur, l'ampèremètre est posé comme un voltmètre : une pointe sur chaque borne de l'ampoule allumée. Que se passe-t-il ?", options: ["Le courant passe par l'ampèremètre et évite l'ampoule : elle s'éteint, c'est un court-circuit", "Il lit le courant de l'ampoule", "Il lit 0 A, sans conséquence", "L'ampoule brille plus fort"], answer: 0, explain: "Un ampèremètre laisse passer le courant presque comme un fil. Posé à côté de l'ampoule, il lui vole tout le courant, et la pile débite sans limite." },
+      { question: "Par erreur, le voltmètre est placé dans la boucle, entre l'interrupteur et l'ampoule. Interrupteur fermé :", options: ["L'ampoule reste éteinte : un voltmètre ne laisse presque rien passer", "L'ampoule éclaire normalement", "Le voltmètre grille", "La pile est en court-circuit"], answer: 0, explain: "Un voltmètre est fait pour être posé à côté du circuit : il ne laisse passer qu'un courant infime. Dans la boucle, il la coupe presque." },
+      { question: "Sur le schéma, l'ampoule est dessinée à droite de la pile. Sur la table, elle est posée à gauche. Le montage :", options: ["Marche pareil : un schéma montre les liaisons, pas les positions", "Ne marche pas : il faut respecter le dessin", "Marche à l'envers", "Marche, mais moins fort"], answer: 0, explain: "Un schéma dit qui est relié à qui. La place des composants sur la table est libre, tant que les liaisons sont les mêmes." },
+      { question: "Un voltmètre affiche 4 700 mV. En volts ?", options: ["4,7 V", "47 V", "0,47 V", "470 V"], answer: 0, explain: "1 V = 1 000 mV : 4 700 / 1 000 = 4,7 V." },
+      { question: "Pointe rouge sur la borne −, pointe noire sur la borne + d'une pile de 9 V. Le voltmètre affiche :", options: ["−9 V", "9 V", "0 V", "Rien : il est détruit"], answer: 0, explain: "Le voltmètre compare la pointe rouge à la noire. Inversées, il affiche la même valeur avec un signe moins. Rien ne casse." },
+      { question: "On mesure 120 mA juste avant l'ampoule. Juste après elle, dans la même boucle, on mesure :", options: ["120 mA", "0 mA", "60 mA", "Cela dépend de l'ampoule"], answer: 0, explain: "Une seule boucle, un seul courant : les charges qui entrent dans l'ampoule en ressortent toutes." },
+      { question: "Pour mesurer le courant de l'ampoule, que fais-tu ?", options: ["J'ouvre la boucle et j'y insère l'ampèremètre", "Je pose une pointe sur chaque borne de l'ampoule", "Je pose une pointe sur chaque borne de la pile", "Je touche un seul fil avec la pointe rouge"], answer: 0, explain: "Le courant doit traverser l'ampèremètre : on ouvre la boucle et l'appareil prend la place du fil retiré." },
+      { question: "Un courant de 2,5 µA, en milliampères ?", options: ["0,0025 mA", "0,25 mA", "2 500 mA", "0,025 mA"], answer: 0, explain: "Un microampère est mille fois plus petit qu'un milliampère : 2,5 / 1 000 = 0,0025 mA." },
+      { question: "La même ampoule est branchée sur une pile de 4,5 V, puis sur une pile de 9 V. Avec 9 V :", options: ["La tension pousse plus fort : le courant est plus grand", "Le courant est le même, seule la tension change", "Le courant est plus faible", "Il ne passe plus de courant"], answer: 0, explain: "La tension est ce qui pousse les charges. Plus de tension sur la même ampoule, c'est plus de courant, et plus de lumière." },
     ],
     mission: {
       id: "boss-1-1-m", level: 1, title: "Le banc de contrôle", client: "Le Contrôleur", difficulty: "difficile", chapitre: 1,
-      brief: (v) => `Le Contrôleur veut voir, sur un seul schéma, une LED rouge réglée entre ${v.min} et ${v.max} mA, avec un ampèremètre qui mesure son courant et un voltmètre qui mesure sa tension. Pile de ${v.volts} V.`,
-      specs: (v) => [`LED rouge allumée, courant entre ${v.min} et ${v.max} mA.`, "L'ampèremètre lit le courant de la LED : il est en série.", "Le voltmètre est aux bornes de la LED, et seulement d'elle.", "Une seule résistance."],
-      palette: { led: ["rouge"], resistances: 1, voltmetre: true, amperemetre: true },
-      need: { "led:rouge": 1, voltmetre: 1, amperemetre: 1 }, minR: 1, range: true, amp: "led",
-      variants: [{ volts: 9, min: 12, max: 15 }, { volts: 12, min: 4, max: 6 }, { volts: 5, min: 14, max: 18 }],
+      radio: "Le Contrôleur ne valide un circuit que s'il peut tout y lire d'un seul coup d'œil : le courant, la tension de l'ampoule, et où part la tension quand tout est éteint.",
+      brief: (v) => `Sur un seul schéma, pile de ${v.volts} V : une ampoule et son interrupteur, un ampèremètre qui lit le courant de l'ampoule, un voltmètre sur l'ampoule, et un second voltmètre sur l'interrupteur.`,
+      points: () => [
+        "Dessine la boucle : pile, interrupteur, ampèremètre, ampoule.",
+        "Pose le premier voltmètre à côté de l'ampoule, une pointe sur chacune de ses bornes.",
+        "Pose le second de la même façon sur l'interrupteur.",
+        "Ouvre et ferme l'interrupteur : regarde quel voltmètre récupère la tension de la pile dans chaque cas.",
+      ],
+      lecons: ["1B", "1C", "1D", "1F"],
+      specs: (v) => ["Interrupteur fermé : l'ampoule éclaire, ouvert : elle s'éteint.", "L'ampèremètre est dans la boucle : il lit le courant de l'ampoule.", `Fermé : le voltmètre de l'ampoule lit ${v.volts} V, celui de l'interrupteur 0 V.`, `Ouvert : c'est l'inverse, les ${v.volts} V sont sur l'interrupteur.`],
+      palette: { lampe: 1, inter: 1, voltmetre: 2, amperemetre: true, resistances: 0 },
+      need: { lampe: 1, inter: 1, voltmetre: 2, amperemetre: 1 }, amp: "pile", logics: [(s) => ({ lampe: s[0] })],
+      hint: "Un voltmètre se pose toujours à côté du composant qu'il mesure, jamais dans la boucle.",
+      variants: [{ volts: 9, min: 0, max: 0 }, { volts: 12, min: 0, max: 0 }, { volts: 6, min: 0, max: 0 }],
       extra: (c) => {
-        const vm = c.of("voltmetre")[0], d = c.of("led")[0];
-        const on = (c.node(vm.a) === c.node(d.a) && c.node(vm.b) === c.node(d.b)) || (c.node(vm.a) === c.node(d.b) && c.node(vm.b) === c.node(d.a));
-        const u = Math.abs(c.dc().volts[vm.id] ?? 0);
-        return [chk(on && u > 1.7 && u < 2.4, `Le voltmètre lit ${fV(u)} aux bornes de la LED.`, on ? `Le voltmètre lit ${fV(u)} : la LED n'est pas passante.` : "Le voltmètre doit être branché aux deux bornes de la LED, et pas ailleurs.")];
+        const sw = c.of("inter")[0], vms = c.of("voltmetre");
+        if (!sw || vms.length < 2) return [];
+        const on = c.dc({ closed: { [sw.id]: true } }).volts, off = c.dc({ closed: { [sw.id]: false } }).volts;
+        const u = c.v.volts, rd = (r: Record<string, number>, id: string) => Math.abs(r[id] ?? 0);
+        const surLampe = vms.find((p) => rd(on, p.id) > 0.9 * u && rd(off, p.id) < 0.1 * u);
+        const surInter = vms.find((p) => rd(on, p.id) < 0.1 * u && rd(off, p.id) > 0.9 * u);
+        return [
+          chk(!!surLampe, `Un voltmètre lit ${fV(u)} sur l'ampoule allumée, et 0 V quand elle est éteinte.`, "Aucun voltmètre ne suit la tension de l'ampoule : pose une pointe sur chacune de ses deux bornes."),
+          chk(!!surInter, `L'autre lit 0 V sur l'interrupteur fermé, et ${fV(u)} quand il est ouvert.`, "Aucun voltmètre ne suit la tension de l'interrupteur : pose une pointe sur chacune de ses deux bornes."),
+        ];
       },
       xpPerStar: XP.difficile,
     },
     montage: {
       id: "boss-1-1-e", level: 1, difficulty: "difficile", chapitre: 1,
       title: "La fiche de contrôle complète", client: "Le Contrôleur",
-      brief: "Le montage est câblé : résistance inconnue et LED jaune. Remplis la fiche : tension de la pile, tension de la résistance, courant de la LED, puis valeur de la résistance mesurée hors tension. Remets tout en état à la fin, LED allumée.",
+      radio: "La lampe d'établi est câblée, interrupteur ouvert. Le Contrôleur te tend une fiche à quatre lignes : il veut quatre mesures, chacune prise au bon endroit.",
+      brief: "Remplis la fiche : tension de la pile, tension aux bornes de l'interrupteur ouvert, tension de l'ampoule allumée, puis courant de l'ampoule. Remets tout en état à la fin, ampoule allumée.",
+      points: [
+        "Mets sous tension et mesure la pile sur les rails, pointe rouge au +.",
+        "Interrupteur ouvert, mesure la tension entre ses deux bornes.",
+        "Ferme l'interrupteur et mesure la tension de l'ampoule.",
+        "Ouvre la boucle pour y insérer l'ampèremètre, lis le courant, puis remets le fil.",
+      ],
+      lecons: ["1C", "1D"],
       tips: [],
       start: [
         { id: "s1", kind: "wire", a: "T+:3", b: "a3", wire: "#d33" },
-        { id: "s2", kind: "resistor", a: "b3", b: "b8", ohms: 1000 },
-        { id: "s3", kind: "led", a: "c8", b: "c12", color: "jaune" },
-        { id: "s4", kind: "wire", a: "d12", b: "T-:11", wire: "#222" },
+        { id: "s5", kind: "resistor", role: "inter", closed: false, a: "b3", b: "b5" },
+        { id: "s2", kind: "resistor", role: "lampe", rating: 9, ohms: 90, a: "c5", b: "c9" },
+        { id: "s4", kind: "wire", a: "d9", b: "T-:9", wire: "#222" },
       ],
-      tray: { resistors: [1000], leds: ["jaune"], hideValues: true },
+      tray: { resistors: [], leds: [] },
       checks: (c) => {
         const net = nets(c.board);
-        const r = c.board.parts.find((p) => p.id === "s2");
-        const rn = r ? [net(r.a), net(r.b)] : [];
-        const d = litLeds(c).find((p) => p.color === "jaune");
+        const lamp = c.board.parts.find((p) => p.id === "s2"), sw = c.board.parts.find((p) => p.id === "s5");
+        const ln = lamp ? [net(lamp.a), net(lamp.b)] : [], sn = sw ? [net(sw.a), net(sw.b)] : [];
         return [
           mc("Tension de la pile mesurée (8,5 à 9,2 V, rouge sur +)", measured(c, "V", (v, a, b, p) => p && a === net("T+") && b === net("T-") && v >= 8.5 && v <= 9.2)),
-          mc("Tension de la résistance mesurée (6,5 à 7,2 V)", measured(c, "V", (v, a, b, p) => p && rn.includes(a) && rn.includes(b) && a !== b && v >= 6.5 && v <= 7.2)),
-          mc("Courant de la LED mesuré en série (6,3 à 7,3 mA)", measured(c, "A", (v, _a, _b, p) => p && v >= 6.3 && v <= 7.3)),
-          mc("Résistance mesurée hors tension (950 à 1 050 Ω)", measured(c, "ohm", (v, a, b, p) => !p && rn.includes(a) && rn.includes(b) && v >= 950 && v <= 1050)),
-          mc("Montage remis en état, LED jaune allumée", c.board.power && !!d && mA(c, d.id) >= 6 && noDead(c)),
+          mc("Tension de l'interrupteur ouvert mesurée (plus de 8 V)", measured(c, "V", (v, a, b, p) => p && sn.includes(a) && sn.includes(b) && a !== b && Math.abs(v) > 8)),
+          mc("Tension de l'ampoule allumée mesurée (plus de 8 V)", measured(c, "V", (v, a, b, p) => p && ln.includes(a) && ln.includes(b) && a !== b && Math.abs(v) > 8)),
+          mc("Courant de l'ampoule mesuré dans la boucle (88 à 112 mA)", measured(c, "A", (v, _a, _b, p) => p && v >= 88 && v <= 112)),
+          mc("Montage remis en état, ampoule allumée", c.board.power && !!lamp && !!c.sim.parts[lamp.id]?.lit && noDead(c)),
         ];
       },
       xpPerStar: 90,
@@ -97,12 +120,20 @@ export const BOSS_1: BossContent[] = [
       { question: "Une pile de 2 400 mAh alimente un montage de 30 mA. Autonomie théorique ?", options: ["80 h", "72 h", "8 h", "800 h"], answer: 0, explain: "2 400 / 30 = 80 heures." },
       { question: "Dans un nœud entrent 12 mA et 5 mA ; deux branches sortent, l'une porte 9 mA. L'autre ?", options: ["8 mA", "26 mA", "2 mA", "4 mA"], answer: 0, explain: "Loi des nœuds : 12 + 5 = 9 + I, donc I = 8 mA." },
       { question: "Une résistance 0,25 W sur 12 V : quelle valeur minimale pour ne pas dépasser sa puissance ?", options: ["576 Ω", "48 Ω", "3 kΩ", "144 Ω"], answer: 0, explain: "P = U² / R ≤ 0,25 donc R ≥ 144 / 0,25 = 576 Ω." },
-      { question: "Deux LED rouges (2 V) en série avec une résistance sur 9 V, 10 mA visés. R ?", options: ["500 Ω", "700 Ω", "900 Ω", "250 Ω"], answer: 0, explain: "R = (9 − 2 − 2) / 0,01 = 500 Ω." },
+      { question: "Deux témoins de 2 V, 10 mA, en série avec une résistance sur 9 V. Quelle résistance ?", options: ["500 Ω", "700 Ω", "900 Ω", "250 Ω"], answer: 0, explain: "Loi des mailles : la résistance prend 9 − 2 − 2 = 5 V. R = 5 / 0,01 = 500 Ω." },
       { question: "Le transfert de puissance d'une source de résistance interne 50 Ω est maximal pour une charge de :", options: ["50 Ω", "0 Ω", "Infinie", "100 Ω"], answer: 0, explain: "La puissance dans la charge est maximale quand la charge égale la résistance interne (adaptation)." },
       { question: "Un pont 22 kΩ en haut, 10 kΩ en bas, sur 9 V. Tension au milieu (sans charge) ?", options: ["2,81 V", "6,19 V", "4,09 V", "3,6 V"], answer: 0, explain: "9 × 10 / 32 = 2,81 V." },
     ],
     mission: {
       id: "boss-1-2-m", level: 1, title: "Trois résistances, deux tensions", client: "Le Diviseur", difficulty: "difficile", chapitre: 2,
+      radio: "Le Diviseur veut deux tensions de référence pour régler ses appareils, tirées de la même pile, et il compte chaque milliampère.",
+      points: () => [
+        "Dessine trois résistances en série sur la pile : chaque point entre deux résistances est une prise.",
+        "Calcule la part de chaque résistance : les tensions se partagent comme les valeurs.",
+        "Choisis l'ordre de grandeur des résistances pour tenir le courant demandé.",
+        "Pose un voltmètre entre chaque prise et la borne −.",
+      ],
+      lecons: ["2F", "2I"],
       brief: (v) => `Une seule chaîne de trois résistances sur la pile de ${v.volts} V doit fournir deux tensions de référence : ${fV(v.p!.a)} et ${fV(v.p!.b)}, chacune lue par un voltmètre. La pile ne doit pas fournir plus de ${v.total} mA.`,
       specs: (v) => [`Un voltmètre lit ${fV(v.p!.a)}, l'autre ${fV(v.p!.b)}, à 3 % près (par rapport au −).`, `Courant de la pile : ${v.total} mA au plus.`, "Trois résistances en série : chaque prise donne une fraction de la pile."],
       palette: { resistances: 3, voltmetre: 2 },
@@ -119,6 +150,14 @@ export const BOSS_1: BossContent[] = [
     montage: {
       id: "boss-1-2-e", level: 1, difficulty: "difficile", chapitre: 2,
       title: "Le pont sans la bonne valeur", client: "Le Diviseur",
+      radio: "Le Diviseur exige 3 V tout rond. Dans le bac, aucun couple de résistances ne donne ce rapport : il faudra en associer plusieurs.",
+      points: [
+        "Trouve le rapport qu'il faut : 3 V sur 9 V, c'est un tiers, donc le haut du pont vaut deux fois le bas.",
+        "Fabrique ce rapport avec les valeurs du bac, en mettant des résistances en série ou en parallèle.",
+        "Vérifie par le calcul que la pile fournit moins de 3,5 mA.",
+        "Câble le pont et mesure la sortie, pointe noire sur le rail −.",
+      ],
+      lecons: ["2F", "2G", "2I"],
       brief: "Fabrique exactement 3 V (±0,1 V) à partir de la pile de 9 V, avec un pont de résistances. Aucun couple du bac ne tombe juste : combine-les. La pile ne doit pas fournir plus de 3,5 mA. Prouve la tension au voltmètre.",
       tips: [],
       start: [],
