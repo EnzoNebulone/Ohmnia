@@ -70,8 +70,21 @@ export const S8 = {
       <T at={[470, 120]} c={OK} size={13}>J1 et J2 appariés : VGS1 = 0</T>
     </Frame>
   ),
+  "jfet-voyant-simple": () => (
+    <Frame w={560} h={250} label="Le JFET, grille reliée à la source : une source de courant à deux pattes">
+      <W p={[[300, 20], [300, 40]]} /><T at={[300, 14]} c={INK}>batterie 9 à 14 V</T>
+      <D a={[300, 40]} b={[300, 100]} led={ACC} label="voyant" labelSide={1} />
+      <W p={[[300, 100], [300, 110]]} />
+      <F at={[288, 150]} type="njfet" />
+      <W p={[[300, 190], [300, 222]]} /><Dot at={[300, 210]} />
+      <W p={[[258, 160], [230, 160], [230, 210], [300, 210]]} />
+      <Gnd at={[300, 222]} />
+      <T at={[450, 120]} c={ACC} bold>courant = IDSS</T>
+      <T at={[450, 146]} c={INK} size={13}>de 9 V à 14 V</T>
+    </Frame>
+  ),
   "jfet-diode-courant": () => (
-    <Frame w={560} h={260} label="Le JFET grille à la source : un « régulateur de courant » à deux pattes">
+    <Frame w={560} h={260} label="Source de courant à JFET : RS sous la source règle le courant">
       <W p={[[300, 20], [300, 40]]} /><T at={[300, 14]} c={INK}>batterie 9 à 14 V</T>
       <D a={[300, 40]} b={[300, 100]} led={ACC} label="voyant" labelSide={1} />
       <W p={[[300, 100], [300, 110]]} />
@@ -79,7 +92,7 @@ export const S8 = {
       <R a={[300, 190]} b={[300, 240]} label="RS" labelSide={1} />
       <W p={[[258, 160], [230, 160], [230, 240], [300, 240]]} /><Dot at={[300, 240]} />
       <W p={[[300, 240], [300, 248]]} /><Gnd at={[300, 248]} />
-      <T at={[450, 110]} c={ACC} bold>ID ne suit pas la batterie</T>
+      <T at={[450, 110]} c={ACC} bold>le courant ne suit pas la batterie</T>
       <T at={[450, 140]} c={INK} size={13}>RS = 0 : ID = IDSS</T>
       <T at={[450, 165]} c={INK} size={13}>RS &gt; 0 : ID &lt; IDSS</T>
     </Frame>

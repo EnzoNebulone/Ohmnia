@@ -281,6 +281,7 @@ export const LEXIQUE: Terme[] = [
   t3("3.2F", "suiveur de source", "Suiveur à FET : drain au +, résistance sous la source, sortie sur la source.", re("suiveurs? de source")),
   t3("3.2F", "autopolarisation", "Montage où la résistance de source rend la grille négative et règle seule le courant du JFET.", re("autopolaris\\p{L}*")),
   t3("3.2G", "pente (gm)", "De combien de milliampères le courant d'un FET change quand sa grille bouge d'un volt. En mA/V.", re("gm", false)),
+  t3("3.3F", "courant de fuite de grille", "Minuscule courant qui traverse la grille d'un JFET. Il double à peu près tous les 10 °C."),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

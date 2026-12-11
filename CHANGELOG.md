@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 4.74.0 (2026-12-11)
+
+- **Niveau 3, section 3 réécrite pour un débutant complet** : les 4 leçons du voyant de marche deviennent 7, une idée neuve chacune. Un voyant qui pâlit avec la batterie, le JFET seul en source de courant à deux pattes, régler le courant avec RS, régler sur l'établi, mesurer IDSS et Vp, les limites de la source, puis le projet du voyant.
+- **Le problème d'abord** : 12 mA batterie pleine, 7 mA batterie vide ; la section se termine sur le coût en autonomie du voyant à JFET (une demi-heure) face à celui de la résistance (trois heures).
+- **Pas à pas** : la méthode de calcul de RS est donnée en trois pas, avec un exemple aux nombres ronds avant le calcul du voyant.
+- **Schémas** : nouveau schéma du JFET seul, sans résistance, pour la leçon qui le présente.
+
 ## 4.73.0 (2026-12-11)
 
 - **Niveau 3, section 2 réécrite pour un débutant complet** : les 4 leçons de l'antenne active deviennent 9, une idée neuve chacune. Un fouet à la place du grand fil, le diviseur caché, tenir la grille par 10 MΩ, la loi du JFET, deux JFET jamais pareils, le suiveur de source, un suiveur qui perd du signal, un second JFET à la place de la résistance, puis le projet de l'antenne active.
