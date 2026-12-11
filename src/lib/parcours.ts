@@ -183,7 +183,7 @@ export const SECTIONS_3: Section1[] = [
   { ch: 5, defis: ["f-select"], missions: ["f-analog", "n-selecteur"], montages: ["n-m-selecteur", "n-m-voie-haute", "n-m-reglable", "n-m-memoire"], module: "n-selecteur" },
   { ch: 6, defis: ["f-com"], missions: ["f-lampe", "f-mli"], montages: ["f-m-bandeau", "f-m-grille-faible"], module: "f-mli" },
   { ch: 7, defis: ["f-general"], missions: ["f-high-side", "f-protection", "n-general"], montages: ["f-m-high", "n-m-grille", "n-m-np"], module: "n-general" },
-  { ch: 8, defis: ["f-veille"], missions: ["f-cmos", "n-nand"], montages: ["f-m-cmos", "f-m-nand"], module: "n-nand" },
+  { ch: 8, defis: ["f-veille"], missions: ["f-cmos", "n-nand"], montages: ["f-m-cmos", "n-m-rebonds", "f-m-nand"], module: "n-nand" },
   { ch: 9, defis: ["f-puiss"], missions: ["f-gache", "f-pont-h"], montages: ["n-m-moteur", "n-m-logique", "n-m-accord"], module: "f-pont-h" },
   { ch: 10, defis: ["f-soa", "f-eclair"], missions: ["n-panne", "f-puits"], montages: ["n-m-controle", "n-m-chaleur", "n-m-puits", "n-m-limite"], module: "f-puits" },
 ];

@@ -550,13 +550,13 @@ function isolement(r: Rand, u: Set<string>, d: number): Gen | null {
   };
   const gen: Generator = { wave: { shape: "square", peak, freq: 20000, offset: 4.5 }, ohms: 50, label: `Signal de test · carré de ${fNum(peak * 2, 1)} V autour de 4,5 V · 20 kHz`, at: ENTREE, points: 1000 };
   const solution: Board = { ...faire(iso), gen };
-  const propre = sur(solution, { mesure: "pp", cible: "ecouteur", periodes: 5 });
-  const direct = sur({ ...faire(null), gen }, { mesure: "pp", cible: "ecouteur", periodes: 5 });
+  const propre = sur(solution, { mesure: "pp", cible: "ecouteur", periodes: 3 });
+  const direct = sur({ ...faire(null), gen }, { mesure: "pp", cible: "ecouteur", periodes: 3 });
   if (propre === null || direct === null) return null;
   const lo = floorTo(propre * 0.9, 0.01), hi = ceilTo(propre * 1.1, 0.01);
   // Sans la résistance, le dépassement sort nettement de la plage : c'est ce qui la rend obligatoire.
   if (direct < hi * 1.25) return null;
-  const dyn: Dyn[] = [{ mesure: "pp", cible: "ecouteur", periodes: 5, plage: [lo, hi], texte: `Au bout du câble, l'écouteur reçoit entre ${fNum(lo, 2)} et ${fNum(hi, 2)} V crête à crête : le carré arrive presque sans dépassement` }];
+  const dyn: Dyn[] = [{ mesure: "pp", cible: "ecouteur", periodes: 3, plage: [lo, hi], texte: `Au bout du câble, l'écouteur reçoit entre ${fNum(lo, 2)} et ${fNum(hi, 2)} V crête à crête : le carré arrive presque sans dépassement` }];
   const client = pick(r, CLIENTS);
   const challenge: Challenge = {
     id: "vs", level: 4, title: "Le câble qui fait sonner", client,
@@ -643,10 +643,10 @@ function instrumentation(r: Rand, u: Set<string>, d: number): Gen | null {
     .add(cap(LIAISON), "H16", "H26").add(ear, "H26", "B-");
   const gen: Generator = { wave: sine(peak, f, 4.5), ohms: 50, label: `Fil A du micro · ${fNum(peak * 2000, 0)} mV crête à crête autour de 4,5 V · ${fHz(f)}`, at: ENTREE };
   const solution: Board = { ...p.board(), gen };
-  const pp = sur(solution, { mesure: "pp", cible: "ecouteur", periodes: 30 });
+  const pp = sur(solution, { mesure: "pp", cible: "ecouteur", periodes: 12 });
   if (pp === null || pp < 0.3 || pp < peak * 2 * gain * 0.8) return null;
   const lo = floorTo(pp * 0.88, 0.01), hi = ceilTo(pp * 1.12, 0.01);
-  const dyn: Dyn[] = [{ mesure: "pp", cible: "ecouteur", periodes: 30, plage: [lo, hi], texte: `L'écouteur reçoit entre ${fNum(lo, 2)} et ${fNum(hi, 2)} V crête à crête : l'écart entre les deux fils est amplifié environ ${fNum(gain, 1)} fois` }];
+  const dyn: Dyn[] = [{ mesure: "pp", cible: "ecouteur", periodes: 12, plage: [lo, hi], texte: `L'écouteur reçoit entre ${fNum(lo, 2)} et ${fNum(hi, 2)} V crête à crête : l'écart entre les deux fils est amplifié environ ${fNum(gain, 1)} fois` }];
   const client = pick(r, CLIENTS);
   const challenge: Challenge = {
     id: "vs", level: 4, title: "L'amplificateur d'instrumentation", client,

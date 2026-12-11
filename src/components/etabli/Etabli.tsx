@@ -121,7 +121,7 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
         const vmax = Math.max(0.05, ...v.map(Math.abs));
         const vdiv = NICE_V.find((x) => x * 4 >= vmax) ?? 50;
         const tdiv = b.window(board) / 10;
-        setScopeView({ v, vdiv, info: scopeP.tip && scopeP.gnd ? `${fmtNum(vdiv)} V/div · ${fmtT(tdiv)}/div${st ? ` · ${fmtNum(st.pp)} V cc · moy. ${fmtNum(st.mean)} V` : ""}` : "" });
+        setScopeView({ v, vdiv, info: scopeP.tip && scopeP.gnd ? `${fmtNum(vdiv)} V/div · ${fmtT(tdiv)}/div${st ? ` · ${fmtNum(st.pp)} V cc · moy. ${fmtNum(st.mean)} V` : ""}${b.events.fronts !== undefined ? ` · ${b.events.fronts} front${b.events.fronts > 1 ? "s" : ""} depuis l'appui` : ""}` : "" });
       }
     };
     run();

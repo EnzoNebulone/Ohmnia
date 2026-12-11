@@ -69,3 +69,27 @@ describe("défauts des AOP et échauffement (v4.113)", () => {
     expect(measure(b, "ohm", "c10", "c11").value).toBeCloseTo(22000, -2);
   });
 });
+
+describe("rebonds de contact (v4.115)", () => {
+  const vieux: Part = { id: "sw", kind: "resistor", role: "inter", closed: false, rebondit: true, a: "T+:8", b: "f8" };
+  const base: Part[] = [vieux, { id: "rp", kind: "resistor", a: "g8", b: "T-:8", ohms: 10000 }];
+  const appui = (extra: Part[], tip: string) => {
+    const bench = new LiveBench();
+    let b: Board = { parts: [...base, ...extra], power: true, volts: 9, supply: true };
+    const run = () => { for (let k = 0; k < 2; k++) bench.tick(b, { scope: { tip, gnd: "T-:20" }, span: 0.06, maxSteps: 5000 }); };
+    run();
+    b = { ...b, parts: b.parts.map((p) => (p.id === "sw" ? { ...p, closed: true } : p)) };
+    run();
+    return bench.events;
+  };
+  it("sans filtre, un appui donne quatre fronts", () => {
+    const e = appui([], "i8");
+    expect(e.fronts).toBe(4);
+    expect(e.rebonds).toBe(true);
+  });
+  it("47 kΩ et 220 nF n'en laissent qu'un ; 10 nF les laisse passer", () => {
+    const filtre = (farads: number): Part[] => [{ id: "rf", kind: "resistor", a: "h8", b: "h14", ohms: 47000 }, { id: "cf", kind: "capacitor", a: "i14", b: "T-:14", farads }];
+    expect(appui(filtre(220e-9), "j14").fronts).toBe(1);
+    expect(appui(filtre(10e-9), "j14").fronts).toBeGreaterThan(1);
+  });
+});
