@@ -40,8 +40,8 @@ export const AMPLI_CONCEPTIONS: ConceptionMission[] = [
   // ——— Section 2 · L'interrupteur : sourdine et anti-ploc ———
   {
     id: "a-sourdine", level: 2, chapitre: 2, title: "Le bouton marche du préampli", client: "Ton ampli · sourdine", difficulty: "moyen",
-    radio: "Le préampli ne doit être alimenté que quand tu appuies sur « marche ». Un PNP côté haut coupe le + sans toucher à la masse commune de l'ampli.",
-    brief: (v) => `Le préampli (module de ${v.load} Ω) ne reçoit la pile de ${v.volts} V que quand le bouton est fermé. Un PNP BC557 côté haut : émetteur au +, le module dans son collecteur. Le bouton tire la base vers la masse à travers une résistance ; une autre résistance, entre base et émetteur, bloque le PNP au repos.`,
+    radio: "Le préampli ne doit être alimenté que quand tu appuies sur « marche ». Un PNP côté + coupe le + sans toucher à la masse commune de l'ampli.",
+    brief: (v) => `Le préampli (module de ${v.load} Ω) ne reçoit la pile de ${v.volts} V que quand le bouton est fermé. Un PNP BC557 côté + : émetteur au +, le module dans son collecteur. Le bouton tire la base vers la masse à travers une résistance ; une autre résistance, entre base et émetteur, bloque le PNP au repos.`,
     specs: (v) => [`Bouton fermé : le module reçoit au moins ${fV(v.volts - 0.4, 1)}.`, "Bouton ouvert : le module reçoit moins de 0,2 V.", "Le bouton porte 5 mA au plus.", "Une résistance entre la base et l'émetteur du PNP."],
     palette: { charge: true, voltmetre: true, pnp: 1, pnpRef: "BC557", inter: 1, resistances: 2 }, need: { pnp: 1, inter: 1, charge: 1 }, minR: 2, logics: [() => ({})],
     hint: "Un PNP conduit quand sa base est tirée sous son émetteur de 0,65 V.",

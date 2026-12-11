@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.98.0 (2026-12-11)
+
+- **Niveau 2 aligné sur ses leçons** : les 19 missions de schéma, les 17 montages et les 20 épreuves de boss reçoivent leur fiche de sujet (situation, points à traiter, leçons utiles), dans le fil rouge de l'ampli.
+- **Difficulté croissante** : un câblage guidé ouvre les sections 4 à 8 (source de courant, préampli, paire équilibrée, deux transistors en cascade, repos qui se corrige). La section 2 suit l'ordre des leçons : la lampe, le relais, puis le PNP qui coupe le fil du +.
+- **Pour aller plus loin** : le ventilateur du radiateur, le tampon et le volume, le miroir de courant sur la plaque, le push-pull sur deux piles et l'alimentation qui survit au court-circuit deviennent des sujets facultatifs.
+- **Histoires d'avant retirées** : la lampe frontale, le capteur, le micro et le train miniature laissent la place au voyant, au détecteur de la radio et au moteur d'antenne du club.
+- **Boss du niveau 2** : six questions hors cours (pente gm, cascode, effet Miller, bande passante) remplacées par des questions sur les leçons de la section ; « côté haut » et « alimentation symétrique », expliqués plus tard, ne sont plus employés.
+
 ## 4.97.0 (2026-12-11)
 
 - **Des schémas dans les défis du niveau 1, de la section 2 à la section 10** : une centaine de modèles de questions s'ouvrent maintenant sur leur schéma, comme un sujet de travaux dirigés.

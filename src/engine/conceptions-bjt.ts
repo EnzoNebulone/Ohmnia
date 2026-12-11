@@ -85,7 +85,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "b-suiveur", level: 2, chapitre: 3, title: "Un pont qui ne s'écroule pas", client: "Club de robotique", difficulty: "facile",
-    brief: (v) => `Le capteur (module de ${v.load} Ω) veut ${fV(v.target!, 1)}. Un pont seul s'écroulerait sous une charge aussi lourde : le pont fixe la tension d'une base, et un suiveur d'émetteur fournit le courant.`,
+    brief: (v) => `L'étage suivant (module de ${v.load} Ω) veut ${fV(v.target!, 1)}. Un pont seul s'écroulerait sous une charge aussi lourde : le pont fixe la tension d'une base, et un suiveur d'émetteur fournit le courant.`,
     specs: (v) => [`Tension sur le module : ${fV(v.target!, 1)} à 6 % près.`, "Le module est dans l'émetteur du transistor, le collecteur au +.", "Rappel : VE = VB − 0,65 V. Le pont vise donc la tension voulue + 0,65 V.", "La pile ne fournit pas plus de 25 % en plus du courant du module : le pont reste léger."],
     palette: { charge: true, voltmetre: true, npn: 1, resistances: 2 }, need: { npn: 1, charge: 1 }, minR: 2, logics: [() => ({})],
     variants: [{ volts: 12, min: 0, max: 0, load: 220, target: 5 }, { volts: 9, min: 0, max: 0, load: 100, target: 3.3 }, { volts: 15, min: 0, max: 0, load: 330, target: 6 }],
@@ -103,7 +103,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "b-source", level: 2, chapitre: 4, title: "Une LED qui ignore la pile", client: "Fabricant de lampes frontales", difficulty: "moyen",
-    brief: (v) => `La lampe frontale doit garder la même lumière que la pile soit neuve ou fatiguée. Fais passer ${v.min}–${v.max} mA dans la LED blanche avec une source de courant à transistor, et que le courant ne bouge presque pas si la pile monte de 3 V.`,
+    brief: (v) => `Le voyant de l'ampli doit garder la même lumière que la pile soit neuve ou fatiguée. Fais passer ${v.min}–${v.max} mA dans la LED blanche avec une source de courant à transistor, et que le courant ne bouge presque pas si la pile monte de 3 V.`,
     specs: (v) => [`LED entre ${v.min} et ${v.max} mA, sur ${v.volts} V.`, `Sur ${v.volts + 3} V, le courant de la LED varie de moins de 10 %.`, "La LED est dans le collecteur ; IC ≈ (VB − 0,65) / RE.", "Pour que VB ne dépende pas de la pile, une zener la fixe."],
     palette: { led: ["blanc"], npn: 1, zener: 1, resistances: 3 }, need: { "led:blanc": 1, npn: 1 }, minR: 2, range: true,
     hint: "Une zener polarisée par une résistance fixe la tension de base ; RE fixe le courant.",
@@ -119,7 +119,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "b-ec", level: 2, chapitre: 5, title: "Préampli de micro", client: "Radio associative", difficulty: "moyen",
-    brief: (v) => `Le micro donne ${fV(v.p!.vin)} crête. Il faut un gain de ${v.p!.gain} avec un seul transistor en émetteur commun, sur la pile de ${v.volts} V. Le micro passe par un condensateur de liaison, qui bloque le continu.`,
+    brief: (v) => `Le détecteur de la radio donne ${fV(v.p!.vin)} crête. Il faut un gain de ${v.p!.gain} avec un seul transistor en émetteur commun, sur la pile de ${v.volts} V. Le signal passe par un condensateur de liaison, qui bloque le continu.`,
     specs: (v) => [`Gain mesuré à l'oscilloscope : ${v.p!.gain} à 20 % près (G ≈ RC / RE).`, "Sortie non écrêtée : collecteur au repos vers le milieu de sa plage.", "Pont de base raide (environ 10 fois le courant de base).", "Oscilloscope : pointe sur le collecteur, pince à la masse."],
     palette: { secteur: ampSource("Micro"), piles: 1, npn: 1, resistances: 4, condensateur: 1, oscillo: 1 },
     need: { pile: 1, gbf: 1, npn: 1, condensateur: 1, oscillo: 1 }, minR: 4,
@@ -179,7 +179,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
   // ——— 2.4 · Blocs d'amplification ———
   {
     id: "b-darlington", level: 2, chapitre: 7, title: "Un moteur au bout d'un fil fin", client: "Maquettiste ferroviaire", difficulty: "moyen",
-    brief: (v) => `Le moteur (${v.volts} V · 3 W) doit être commandé par un contact qui ne fournit que ${fr(v.p!.ib, 1)} mA. Un seul transistor ne suffit pas : multiplie les gains.`,
+    brief: (v) => `Le moteur d'antenne (${v.volts} V · 3 W) doit être commandé par un contact qui ne fournit que ${fr(v.p!.ib, 1)} mA. Un seul transistor ne suffit pas : multiplie les gains.`,
     specs: (v) => ["Interrupteur fermé : le moteur tourne. Ouvert : arrêté.", `L'interrupteur porte ${fr(v.p!.ib, 1)} mA au plus.`, "Darlington : l'émetteur du premier transistor attaque la base du second, collecteurs reliés."],
     palette: { moteur: 1, inter: 1, npn: 2, resistances: 1 }, need: { moteur: 1, inter: 1, npn: 2 }, minR: 1,
     logics: [(s) => ({ moteur: s[0] })],
@@ -194,7 +194,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "b-pushpull", level: 2, chapitre: 7, title: "Étage de sortie audio", client: "Fablab musique", difficulty: "difficile",
-    brief: (v) => `Le haut-parleur (module de ${v.load} Ω) doit recevoir le signal de ${fV(v.p!.vin)} crête sans déformation. Alimentation symétrique : deux piles de ${v.volts} V, le point milieu est la masse. Un NPN pousse, un PNP tire.`,
+    brief: (v) => `Le haut-parleur (module de ${v.load} Ω) doit recevoir le signal de ${fV(v.p!.vin)} crête sans déformation. Deux alimentations : deux piles de ${v.volts} V, le point milieu est la masse. Un NPN pousse, un PNP tire.`,
     specs: (v) => ["Le signal passe dans le haut-parleur (au moins 50 % de l'amplitude).", "Sans distorsion de croisement : au moins 90 % de l'amplitude d'entrée.", "Deux diodes pré-polarisent les bases ; deux résistances les alimentent depuis +V et −V.", `Oscilloscope aux bornes du haut-parleur. Entrée : ${fV(v.p!.vin)} crête.`],
     palette: { secteur: ampSource("Signal"), piles: 2, npn: 1, pnp: 1, diode: 2, resistances: 2, charge: true, oscillo: 1 },
     need: { pile: 2, gbf: 1, npn: 1, pnp: 1, charge: 1, oscillo: 1 },
@@ -214,7 +214,7 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "b-miroir", level: 2, chapitre: 4, title: "Recopier un courant", client: "Laboratoire de capteurs", difficulty: "difficile",
-    brief: (v) => `Une seule résistance programme un courant de ${v.min}–${v.max} mA dans un transistor monté en diode ; un second transistor, base et émetteur communs, le recopie dans la LED rouge.`,
+    brief: (v) => `Une seule résistance programme un courant de ${v.min}–${v.max} mA dans un transistor monté en diode ; un second transistor, base et émetteur reliés à ceux du premier, le recopie dans la LED rouge.`,
     specs: (v) => [`LED entre ${v.min} et ${v.max} mA.`, "Les deux transistors conduisent le même courant, à 15 % près.", "Transistor de référence : collecteur relié à sa base. Iprog ≈ (V − 0,65) / Rprog."],
     palette: { led: ["rouge"], npn: 2, resistances: 2 }, need: { "led:rouge": 1, npn: 2 }, minR: 1, range: true,
     variants: [{ volts: 9, min: 9, max: 11.5 }, { volts: 12, min: 4.5, max: 5.8 }, { volts: 5, min: 13.5, max: 17 }],
