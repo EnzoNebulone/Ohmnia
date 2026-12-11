@@ -97,14 +97,7 @@ export interface BossHooks {
   exit: string;
 }
 
-/** Le schéma joué comme phase d'un challenge : grande feuille, retour vers la page Challenges. */
-export interface ChallengeHooks {
-  exit: string;
-  /** Après chaque mise sous tension : les étoiles obtenues. */
-  onGrade?: (stars: number) => void;
-}
-
-export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; boss?: BossHooks; challenge?: ChallengeHooks }) {
+export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossHooks }) {
   const { progress, update, award, badge, bump, erreur, corrige, decouvre } = useProgress();
   const origine = useOrigine(hubOrigine("missions", m.level ?? 1));
   const [sheet, setSheet] = useState<Sheet>({ parts: [] });
@@ -332,7 +325,6 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
     setPowered(true);
     setSelected(null);
     if (boss) { boss.onPower(g.stars >= 2); return; }
-    challenge?.onGrade?.(g.stars);
     const key = `mission:${m.id}`;
     if (g.stars >= 1) corrige(key);
     else {
@@ -340,12 +332,12 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
       erreur(key, {
         kind: "mission", titre: m.title,
         detail: fails.filter((c) => c.hard).map((c) => c.text).join(" ") || fails.map((c) => c.text).join(" "),
-        fix: m.hint, href: challenge?.exit ?? `/niveau/${m.level ?? 1}/missions?m=${m.id}`,
+        fix: m.hint, href: `/niveau/${m.level ?? 1}/missions?m=${m.id}`,
       });
     }
     const prev = progress.missions[m.id] ?? 0;
     update((p) => ({ ...p, tries: { ...p.tries, [m.id]: (p.tries[m.id] ?? 0) + 1 }, missions: { ...p.missions, [m.id]: Math.max(p.missions[m.id] ?? 0, g.stars) } }));
-    if (g.stars > prev) award((g.stars - prev) * m.xpPerStar, `schéma ${m.title}`, challenge ? "challenge" : "mission");
+    if (g.stars > prev) award((g.stars - prev) * m.xpPerStar, `schéma ${m.title}`, "mission");
     if (g.stars >= 1) badge("lumiere");
     if (g.stars === 3) badge("parfait");
     const missions = { ...progress.missions, [m.id]: Math.max(prev, g.stars) };
@@ -364,7 +356,7 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
 
   const same = CONCEPTIONS.filter((x) => x.difficulty === m.difficulty);
   const idx = same.findIndex((x) => x.id === m.id);
-  const next = challenge ? undefined : CONCEPTIONS.slice(CONCEPTIONS.indexOf(m) + 1).find((x) => (x.level ?? 1) === (m.level ?? 1) && access(progress, "mission", x.id).open && (progress.missions[x.id] ?? 0) < 2);
+  const next = CONCEPTIONS.slice(CONCEPTIONS.indexOf(m) + 1).find((x) => (x.level ?? 1) === (m.level ?? 1) && access(progress, "mission", x.id).open && (progress.missions[x.id] ?? 0) < 2);
   const kindOf = (t: Tool): SKind => (t.startsWith("led:") ? "led" : (t as SKind));
   const hint = msg ?? (tool === "select" ? "Clique un composant pour le régler. Un clic sur un interrupteur ou un inverseur le manœuvre."
     : tool === "gomme" ? "Clique un élément pour l'effacer."
@@ -399,9 +391,9 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
 
       {/* En-tête flottant : retour, mission, plein écran. */}
       <div className="hud hud-top">
-        <Link href={boss?.exit ?? challenge?.exit ?? origine.href} className="hud-btn" aria-label={boss ? "Abandonner le combat" : challenge ? "Retour au challenge" : `Retour : ${origine.label}`} title={boss ? undefined : challenge ? undefined : `Retour : ${origine.label}`}>←</Link>
+        <Link href={boss?.exit ?? origine.href} className="hud-btn" aria-label={boss ? "Abandonner le combat" : `Retour : ${origine.label}`} title={boss ? undefined : `Retour : ${origine.label}`}>←</Link>
         <button className="hud-title" onClick={() => setBrief(!briefOpen)} aria-expanded={briefOpen}>
-          {boss ? <span className="diff diff-difficile">Boss · manche 2</span> : challenge ? <span className="diff diff-difficile">Challenge · schéma</span> : <span className={`diff diff-${m.difficulty}`}>{DIFFICULTES[m.difficulty].label} {idx + 1}/{same.length}</span>}
+          {boss ? <span className="diff diff-difficile">Boss · manche 2</span> : <span className={`diff diff-${m.difficulty}`}>{DIFFICULTES[m.difficulty].label} {idx + 1}/{same.length}</span>}
           <b>{m.title}</b>
           {!boss && <Stars n={progress.missions[m.id] ?? 0} />}
           <span className="muted small">{boss ? "" : `essai ${run.n} · `}{briefOpen ? "masquer" : "cahier des charges"}</span>
@@ -573,8 +565,7 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
               {grade.stars < 2 && <button className="btn pri" onClick={() => { setGrade(null); setPowered(false); }}>Corriger le schéma</button>}
             </div>
           ) : <div className="hud-actions">
-            {challenge ? <Link className="btn pri" href={challenge.exit}>{grade.stars >= 2 ? "Retour au challenge : place au câblage →" : "Revoir le cahier des charges"}</Link>
-              : <button className={`btn${grade.stars < 3 ? " pri" : ""}`} onClick={replay}>{grade.stars < 3 ? "Autres valeurs, pour les 3 étoiles" : "Rejouer, autres valeurs"}</button>}
+            <button className={`btn${grade.stars < 3 ? " pri" : ""}`} onClick={replay}>{grade.stars < 3 ? "Autres valeurs, pour les 3 étoiles" : "Rejouer, autres valeurs"}</button>
             {grade.stars >= 2 && next && <Link className="btn pri" href={`/niveau/${next.level ?? 1}/missions?m=${next.id}`}>Suivante : {next.title} →</Link>}
           </div>}
         </div>

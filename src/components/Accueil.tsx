@@ -9,7 +9,7 @@ import { useProgress } from "./ProgressProvider";
 import { LEVELS, levelProgress, streak, titleOf } from "@/lib/progress";
 import { currentLevel } from "@/lib/parcours";
 import { nextStep, sectionStatus } from "@/lib/nextStep";
-import { challengeStars, starsOfLevel } from "@/lib/recompenses";
+import { starsOfLevel } from "@/lib/recompenses";
 import { bossCount } from "@/lib/boss";
 import { COURS } from "@/content/cours";
 import { courseOf } from "@/lib/progress";
@@ -31,15 +31,6 @@ function IcoFil() {
       <circle className="ic-node done" cx="52" cy="40" r="7" />
       <circle className="ic-node live" cx="82" cy="22" r="8" />
       <path className="ic-flag" d="M110 30V4" /><path className="ic-star" d="M110 4h-18l4 6-4 6h18z" />
-    </svg>
-  );
-}
-function IcoChallenge() {
-  return (
-    <svg viewBox="0 0 120 90" aria-hidden="true">
-      <rect className="ic-sheet" x="22" y="8" width="60" height="74" rx="6" />
-      <path className="ic-line" d="M32 24h40M32 36h32M32 48h36" />
-      <path className="ic-star" d="M88 44l6 12 13 2-9.5 9 2.3 13L88 74l-11.8 6 2.3-13-9.5-9 13-2z" />
     </svg>
   );
 }
@@ -377,7 +368,6 @@ export function Accueil() {
   const step = nextStep(progress);
   const days = streak(progress.activeDays);
   const name = progress.profile?.name;
-  const ch = challengeStars(progress);
   const rev = revisionFaite(progress);
   const err = nbOuvertes(progress);
   const vs = progress.versus;
@@ -398,8 +388,7 @@ export function Accueil() {
     { href: "/missions", kicker: nv, title: "Missions", stat: <>{mis.label.replace(" ★", "")}<em> ★</em></>, line: "Un cahier des charges, une feuille blanche, ton schéma.", icon: <IcoMissions /> },
     { href: "/defis", kicker: nv, title: "Défis", stat: <>{def.stars}<em>/{def.total} ★</em></>, line: "Calculs et réflexes, en série ou contre la montre.", icon: <IcoDefis /> },
     { href: "/etabli", kicker: nv, title: "Établi 3D", stat: <>{eta.label.replace(" ★", "")}<em> ★</em></>, line: "Les pièces dans les bacs, la plaque, le multimètre.", icon: <IcoEtabli /> },
-    { href: "/boss", kicker: nv, title: "Boss", stat: <>{bo.beaten}<em>/{bo.total} battus</em></>, line: "Quiz, schéma et établi, trois vies pour tout.", icon: <IcoBoss /> },
-    { href: "/challenges", kicker: "Cahiers des charges", title: "Challenges", stat: <>{ch.stars}<em>/{ch.total} ★</em></>, line: "Un vrai client, un schéma, puis le câblage en bac libre.", icon: <IcoChallenge /> },
+    { href: "/boss", kicker: nv, title: "Boss", stat: <>{bo.beaten}<em>/{bo.total} battus</em></>, line: "Quiz, schéma et établi, trois vies pour tout.", icon: <IcoBoss />, big: true },
   ];
   const versus: TileProps[] = [
     { href: "/versus", kicker: `Rang ${rg.nom}`, title: "Contre un bot", stat: <>{rg.points.toLocaleString("fr-FR")}<em> pts · {vs?.gagnes ?? 0}/{vs?.joues ?? 0} gagnés</em></>, line: "Câblage, dépannage, mesure ou optimisation, contre un adversaire à ton rang.", icon: <RangEmblem rang={rg} size={44} /> },

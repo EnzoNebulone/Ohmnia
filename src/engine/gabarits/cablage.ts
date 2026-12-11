@@ -189,7 +189,7 @@ function pupitre(r: Rand, u: Set<string>, d: number): Gen | null {
   return { famille: "pupitre", challenge, solution };
 }
 
-/** L'alarme de chaleur : thermistance, relais et diodes, sans transistor (le modèle du challenge du local radio). */
+/** L'alarme de chaleur : thermistance, relais et diodes, sans transistor (sur le modèle de l'alarme d'un local radio). */
 function alarme(r: Rand, d: number): Gen | null {
   const reds = Math.min(4, 2 + Math.floor(r() * 2 + d * 1.5));
   const p = alim(new Plaque("b"), true).relay(20, 9)

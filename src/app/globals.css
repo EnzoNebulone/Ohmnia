@@ -922,35 +922,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text
 .sommet-wrap.locked,.porte-wrap.locked,.hex-wrap.sommet-final.locked{opacity:1}
 .hex-wrap.locked{opacity:.7}
 
-/* ——— Challenges ——— */
-.ch-lead{max-width:78ch}
-.ch-level .lnum{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--c3);color:var(--on-acc);font-weight:800}
-.ch-soon{display:flex;gap:8px;align-items:center;margin:0 0 8px}
-.ch-phases{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.ch-phases>span{display:inline-flex;gap:6px;align-items:center}
-.ch-fiche{max-width:1240px}
-.ch-back{display:inline-block;margin-bottom:14px;color:var(--mut);text-decoration:none}
-.ch-back:hover{color:var(--acc-ink)}
-.ch-story{max-width:80ch;font-size:18px;line-height:1.55;margin:8px 0 22px}
-.ch-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
-@media (max-width:900px){.ch-grid{grid-template-columns:1fr}}
-.ch-specs{padding:20px 22px;border-radius:16px;background:var(--pan);border:1px solid var(--line)}
-.ch-specs h2{font-size:22px;margin:0 0 10px}
-.ch-specs ol{margin:0 0 14px;padding-left:22px;display:grid;gap:8px;line-height:1.5}
-.ch-specs ol li::marker{color:var(--acc-ink);font-weight:800}
-.ch-tips summary{cursor:pointer;color:var(--acc-ink);font-weight:600}
-.ch-tips ul{margin:10px 0 0;padding-left:20px;display:grid;gap:6px;color:var(--mut)}
-.ch-phase-list{display:grid;gap:12px}
-.ch-phase{display:flex;gap:14px;align-items:center;padding:18px;border-radius:16px;background:var(--pan);border:1px solid var(--line);color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s}
-a.ch-phase:hover{border-color:var(--c3);transform:translateY(-2px)}
-.ch-phase.hot{box-shadow:inset 0 0 0 1px var(--c3);border-color:var(--c3)}
-.ch-phase.is-locked{opacity:.55}
-.ch-phase-num{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--c3);color:var(--on-acc);font:800 22px/1 var(--font-title),sans-serif}
-.ch-phase.is-locked .ch-phase-num{background:var(--line);color:var(--mut)}
-.ch-phase-body{display:grid;gap:4px;flex:1}
-.ch-phase-body b{font-size:19px}
-.ch-warn{margin:0;padding:10px 14px;border-radius:12px;border:1px solid var(--c3);color:var(--acc-ink)}
-
 /* v4.10 : le cahier des charges se masque, un onglet le rouvre. */
 .hud-brief-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .hud-brief-top .hud-btn{flex:none;margin:-4px -6px 0 0}

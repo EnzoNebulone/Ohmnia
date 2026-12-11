@@ -1,12 +1,10 @@
 /**
- * Les challenges : un gros cahier des charges, une feuille blanche puis une plaque vide.
- * Aucun schéma n'est imposé : la correction pose le montage dans chaque situation du client
- * (froid ou chaud, jour ou nuit) et vérifie ce qu'il fait, quelle que soit la façon de le câbler.
- * Les mêmes exigences valent pour le schéma (éditeur) et pour le câblage (établi 3D).
+ * Le moteur des cahiers des charges du versus : aucun schéma n'est imposé, la correction pose le montage
+ * dans chaque situation du client (froid ou chaud, jour ou nuit, pile neuve ou usée) et vérifie ce qu'il fait,
+ * quelle que soit la façon de le câbler. Les épreuves (dépannage, mesure, optimisation) s'en servent aussi.
  */
 import { LEDS, type LedColor } from "./leds";
 import { BUZZER_MIN_V } from "./passifs";
-import { nodesOf, simulate as simSheet, type SKind, type Sheet } from "./schema";
 import { CIBLE_NOM, fmtDyn, mesurer, type Dyn } from "./dynamique";
 import { MOTEUR, opPins, relayPins, simulate as simBoard, stripOf, type Board, type Part } from "./breadboard";
 
@@ -36,7 +34,7 @@ export const NEED_NAMES: Record<Need, [string, string]> = {
 
 export interface Challenge {
   id: string;
-  /** Niveau dont il faut connaître les composants (le challenge s'ouvre avec ce niveau). */
+  /** Niveau dont il faut connaître les composants. */
   level: number;
   title: string;
   client: string;
@@ -77,7 +75,7 @@ export interface Challenge {
   /** Ordre de grandeur, pour annoncer la taille du montage. */
   size: { parts: number; wires: number };
   tips: string[];
-  /** XP par étoile, pour chacune des deux phases. */
+  /** XP par étoile. */
   xpPerStar: number;
 }
 
@@ -244,46 +242,6 @@ export function gradeChallenge(ch: Challenge, rig: Rig): CCheck[] {
   return out;
 }
 
-/** ★ ça marche · ★★ tout le cahier des charges · ★★★ (schéma) du premier coup ou (câblage) sans incident. */
-export function starsOf(checks: CCheck[]): 0 | 1 | 2 {
-  if (!checks.filter((c) => c.hard).every((c) => c.ok)) return 0;
-  return checks.every((c) => c.ok) ? 2 : 1;
-}
-
-// ——— Le schéma de l'éditeur ———
-
-const SHEET_NEED: Record<Need, SKind> = { npn: "npn", pnp: "pnp", nmos: "nmos", pmos: "pmos", aop: "aop", relais: "relais", ctn: "ctn", ldr: "ldr", fusible: "fusible", zener: "zener", inter: "inter", inverseur: "inverseur", condensateur: "condensateur", bobine: "bobine", ecouteur: "ecouteur", hp: "ecouteur", schottky: "schottky", pot: "pot", njfet: "njfet" };
-
-export function sheetRig(sheet: Sheet, volts: number, labels: Record<string, string>): Rig {
-  const node = nodesOf(sheet);
-  const run = (e: Env, o: { without?: string[]; blowFuses?: boolean } = {}) => simSheet(sheet, e.volts ?? volts, {
-    temp: e.hot ? TEMP.chaud : TEMP.froid, lux: e.dark ? LUX.nuit : LUX.jour, without: o.without,
-    blown: o.blowFuses ? sheet.parts.filter((p) => p.kind === "fusible").map((p) => p.id) : undefined,
-  });
-  return {
-    observe: (e, o) => {
-      const s = run(e, o);
-      return {
-        leds: s.leds.map((l) => ({ id: l.id, color: l.color, mA: l.mA, lit: l.lit, burnt: l.burnt })),
-        buzzers: Object.entries(s.buzz).map(([id, on]) => ({ id, on })),
-        sourceMA: s.sourceMA, short: s.short,
-        dead: [...s.leds.filter((l) => l.burnt).map((l) => l.id), ...s.bjts.filter((q) => q.burnt).map((q) => q.id), ...s.fets.filter((q) => q.burnt).map((q) => q.id), ...(o?.blowFuses ? [] : s.blown)],
-        hot: s.overloaded,
-        aops: Object.fromEntries(s.aops.map((a) => [a.id, a.vout])),
-      };
-    },
-    count: (n) => sheet.parts.filter((p) => p.kind === SHEET_NEED[n]).length,
-    fuses: sheet.parts.filter((p) => p.kind === "fusible").length,
-    bareCoils: (envs) => sheet.parts.filter((p) => p.kind === "relais").filter((k) => {
-      const ends = [node(k.a), node(k.b)];
-      const diodes = sheet.parts.filter((d) => (d.kind === "diode" || d.kind === "schottky") && ends.includes(node(d.a)) && ends.includes(node(d.b)) && node(d.a) !== node(d.b));
-      // En inverse : elle ne conduit jamais en marche normale.
-      return !diodes.some((d) => envs.every((e) => (run(e).currents[d.id] ?? 0) < 1));
-    }).map((k) => k.id),
-    name: (id) => labels[id] ?? id,
-  };
-}
-
 // ——— La plaque de l'établi ———
 
 /** Les bandes reliées par des fils forment un même nœud. */
@@ -377,4 +335,17 @@ export function boardRig(board: Board): Rig {
     name: (id) => { const p = board.parts.find((x) => x.id === id); return p ? boardPartName(p) : id; },
     dyn: (d) => mesurer({ ...board, parts: alive }, d),
   };
+}
+
+// La correction de l'établi repasse à chaque image : on garde le dernier résultat tant que la plaque ne change pas.
+const memo = new Map<string, { key: string; checks: { label: string; ok: boolean }[] }>();
+export function boardChecks(c: Challenge, board: Board) {
+  const key = JSON.stringify([board.parts, board.supply]);
+  const hit = memo.get(c.id);
+  if (hit && hit.key === key) return hit.checks;
+  const checks = !board.parts.some((p) => p.kind !== "wire")
+    ? [{ label: "Plaque vide : câble ton schéma", ok: false }]
+    : gradeChallenge(c, boardRig(board)).map((x) => ({ label: x.text, ok: x.ok }));
+  memo.set(c.id, { key, checks });
+  return checks;
 }

@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.119.0 (2026-12-11)
+
+La page Challenges est retirée.
+
+- **Plus de page Challenges** : la page `/challenges`, ses quatre cahiers des charges du niveau 1, sa carte sur l'accueil, ses trois badges, ses lignes de statistiques et son test disparaissent.
+- **Accueil** : la tuile Boss s'élargit pour garder la grille du parcours pleine.
+- **Rien d'autre ne bouge** : les défis des niveaux, le versus, les boss et les missions restent tels quels. Le moteur de correction des cahiers des charges (`engine/challenge.ts`) reste, puisque le versus et ses épreuves s'en servent.
+- **Progression gardée** : rien n'est effacé du stockage. Les étoiles, l'XP et les badges déjà gagnés en challenge restent enregistrés ; l'XP apparaît sur le profil sous « Anciens challenges » quand il y en a, et le compteur de badges ne compte plus que les badges qui existent encore.
+
 ## 4.118.0 (2026-12-11)
 
 Neuf composants n'avaient qu'une mission de schéma : chacun en reçoit une seconde.

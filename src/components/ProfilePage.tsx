@@ -133,7 +133,7 @@ function ProfileView() {
                 <dl className="kpis">
                   <div><dt>XP total</dt><dd>{fr(progress.xp)}</dd></div>
                   <div><dt>Série</dt><dd>{days} jour{days > 1 ? "s" : ""}</dd></div>
-                  <div><dt>Badges</dt><dd>{progress.badges.length}/{allBadges(progress).length}</dd></div>
+                  <div><dt>Badges</dt><dd>{allBadges(progress).filter((b) => progress.badges.includes(b.id)).length}/{allBadges(progress).length}</dd></div>
                   <div><dt>Certifications</dt><dd>{Object.keys(progress.certificates).length}/{LEVELS.length}</dd></div>
                 </dl>
                 <Link href="/versus" className="prang" title="Lancer un match de versus">
@@ -313,7 +313,7 @@ function TestMode() {
   return (
     <div className="testmode">
       <p className="muted">
-        Tout est débloqué et fini à 3 étoiles : cours, missions, défis, établis, boss, challenges, certificats de tous les niveaux,
+        Tout est débloqué et fini à 3 étoiles : cours, missions, défis, établis, boss, certificats de tous les niveaux,
         tous les badges, toute la collection, tous les articles de la boutique et 1 000 000 de crédits.
         Rien n&apos;est enregistré : en quittant le mode test, ta vraie progression revient telle quelle.
       </p>
@@ -455,7 +455,7 @@ function TitleLadder({ xp }: { xp: number }) {
 /** L'XP gagnée par famille d'épreuves (suivie depuis la v4.11). */
 function XpSources({ p }: { p: Progress }) {
   const by = p.xpBy ?? {};
-  const entries = (Object.keys(XP_SOURCES) as XpSource[]).map((k) => [k, by[k] ?? 0] as const);
+  const entries = (Object.keys(XP_SOURCES) as XpSource[]).map((k) => [k, by[k] ?? 0] as const).filter(([k, v]) => k !== "challenge" || v > 0);
   const tracked = entries.reduce((s, [, v]) => s + v, 0);
   const max = Math.max(1, ...entries.map(([, v]) => v));
   const before = p.xp - tracked;

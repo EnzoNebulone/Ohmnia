@@ -1701,7 +1701,7 @@ export class EtabliScene {
     this.tools = this.tools.filter((t) => !this.trayGroup.children.includes(t));
     this.clear(this.trayGroup);
     const items = tray.leds.length + (tray.caps?.length ?? 0) + (tray.inductors?.length ?? 0) + (tray.zeners?.length ?? 0) + (tray.diodes ? 1 : 0) + (tray.transistors?.length ?? 0) + (tray.opamps?.length ?? 0) + (tray.extras?.length ?? 0);
-    // Un grand bac (challenges, versus) : la 1re rangée suit les bobines de fil, les suivantes prennent toute la largeur,
+    // Un grand bac (versus) : la 1re rangée suit les bobines de fil, les suivantes prennent toute la largeur,
     // avec un pas fixe pour que chaque étiquette reste lisible ; les résistances reculent d'autant.
     const PAS = 2.6, first = items <= 7 ? items : 7, wide = 12;
     const rows = items <= 10 ? (items > 7 ? 2 : 1) : 1 + Math.ceil((items - first) / wide);
