@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 4.130.0 (2026-12-11)
+
+- **Cartes de boss illustrées.** Trophée, nom, étoiles, meilleur temps et vies restent ; en dessous, une image coupée en diagonale par un éclair jaune : le schéma du boss d'un côté, son montage sur l'établi 3D de l'autre. Floutée dans l'image tant que le boss n'est pas battu, nette ensuite.
+- Images dans `public/boss/vignettes/` (`node scripts/vignettes.cjs boss`, page d'outil `/capture-boss` en développement seulement, d'après les solutions de référence des boss).
+
+## 4.129.0 (2026-12-11)
+
+- **Flou impossible à retirer dans le navigateur.** Avant la réussite, les cartes de mission et d'établi ne reçoivent plus l'image nette avec un filtre CSS par-dessus : elles reçoivent une image déjà floutée, grise et réduite (`public/missions/flou/`, `public/etabli/vignettes/flou/`). Retirer un style dans l'inspecteur ne montre rien de plus. La correction nette n'est dessinée qu'après la réussite.
+- Un seul script pour toutes les vignettes : `node scripts/vignettes.cjs` (avec `npm run dev`), ou `etabli [id]` / `missions`. Page d'outil `/capture-missions`, en développement seulement. Test : chaque montage et chaque mission corrigés ont leurs images.
+
+## 4.128.0 (2026-12-11)
+
+- **Vignettes de l'établi : toujours le même plan.** Chaque photo est prise avec la caméra de la vue « plaque » de l'établi : toute la table est visible (pile, plaque, multimètre, fiche, pince, bac de pièces), et seul le montage change d'une carte à l'autre. Images en 640 × 400.
+
 ## 4.127.0 (2026-12-11)
 
 Les cartes des pages Cours et Défis ont leur image.

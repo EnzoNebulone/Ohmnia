@@ -28,9 +28,10 @@ export function MontageVisual({ id, stars }: { id: string; stars: number }) {
   const done = stars >= 1;
   return (
     <span className={`card-sch card-plaque${done ? " is-done" : ""}`}>
-      {/* Photo de la scène 3D de l'établi, rendue d'avance par scripts/vignettes-etabli.cjs. */}
+      {/* Photo de la scène 3D de l'établi, rendue d'avance par scripts/vignettes.cjs. Avant la réussite, la version
+          déjà floutée dans l'image : rien à retirer dans l'inspecteur du navigateur. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="mini-3d" src={`/etabli/vignettes/${id}.jpg`} alt="" loading="lazy" draggable={false} />
+      <img className={done ? "mini-3d" : "mini-flou"} src={`/etabli/vignettes/${done ? "" : "flou/"}${id}.jpg`} alt="" loading="lazy" draggable={false} />
     </span>
   );
 }

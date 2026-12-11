@@ -97,7 +97,7 @@ export function MissionList({ level = 1 }: { level?: number }) {
 
 const PARTS = new Map<string, Omit<SPart, "id">[] | null>();
 /** La feuille de correction d'une mission (première variante), gardée une fois calculée. */
-function correctionOf(id: string): Omit<SPart, "id">[] | null {
+export function correctionOf(id: string): Omit<SPart, "id">[] | null {
   if (!PARTS.has(id)) {
     const m = CONCEPTIONS.find((x) => x.id === id);
     let parts: Omit<SPart, "id">[] | null = null;
@@ -115,7 +115,11 @@ export function MissionVisual({ id, stars }: { id: string; stars: number }) {
   const done = stars >= 1;
   return (
     <span className={`card-sch${done ? " is-done" : ""}`} title={done ? "La correction" : "La correction se dévoile quand tu réussis la mission"}>
-      <CorrectionMini parts={parts} volts={m.variants[0].volts} revealed={done} />
+      {done
+        ? <CorrectionMini parts={parts} volts={m.variants[0].volts} revealed />
+        : /* Avant la réussite, seulement une image déjà floutée (scripts/vignettes.cjs) : rien à retirer dans l'inspecteur. */
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="mini-flou" src={`/missions/flou/${id}.jpg`} alt="" loading="lazy" draggable={false} />}
     </span>
   );
 }

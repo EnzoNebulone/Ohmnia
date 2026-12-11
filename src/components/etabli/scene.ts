@@ -333,23 +333,18 @@ export class EtabliScene {
   }
 
   /**
-   * Une photo fixe de la plaque pour les vignettes de la page Établi 3D (script scripts/vignettes-etabli.cjs) :
-   * caméra posée d'un coup au-dessus des trous occupés, une image rendue, renvoyée en JPEG.
+   * Une photo fixe de la table pour les vignettes de la page Établi 3D (script scripts/vignettes.cjs) :
+   * toujours le même plan, celui de la vue « plaque », posé d'un coup (sans glissement de caméra).
    */
-  shoot(holes: HoleId[], quality = 0.74): string {
-    const ps = holes.map(holePos);
-    if (!ps.length) ps.push(holePos("a10"), holePos("j20"));
-    const box = new THREE.Box3().setFromPoints(ps);
-    const c = box.getCenter(new THREE.Vector3());
-    const halfW = Math.max((box.max.x - box.min.x) / 2 + 3, 8);
-    const halfD = Math.max((box.max.z - box.min.z) / 2 + 3, 6);
-    const fov = (this.camera.fov * Math.PI) / 180;
-    const dist = Math.max(halfW / Math.tan(fov / 2) / Math.max(this.camera.aspect, 0.4), (halfD * 1.1) / Math.tan(fov / 2));
-    const pos = new THREE.Vector3(0, 0.85, 0.53).normalize().multiplyScalar(dist).add(c);
-    this.camGoal = null;
-    this.camera.clearViewOffset();
-    this.camera.position.copy(pos);
-    this.controls.target.copy(c);
+  shoot(quality = 0.74): string {
+    this.setInset(0);
+    this.view("board");
+    const g = this.camGoal;
+    if (g) {
+      this.camera.position.copy(g.pos);
+      this.controls.target.copy(g.target);
+      this.camGoal = null;
+    }
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
     return this.renderer.domElement.toDataURL("image/jpeg", quality);

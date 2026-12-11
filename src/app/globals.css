@@ -965,6 +965,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text
 /* Cartes de boss : le texte en colonne, sans le filet de .card-meta qui soulignait le nom. */
 .boss-card a > span:last-child{display:grid;gap:4px;justify-items:start}
 .boss-card .card-meta{border-top:0;padding-top:0;margin-top:0}
+.boss-card a:has(.boss-sch){display:grid;grid-template-columns:48px 1fr;align-items:center}
+.boss-card a:has(.boss-sch) > .boss-sch,.boss-card a:has(.boss-sch) > .card-meta{grid-column:1 / -1}
+.boss-sch{margin-top:0}
 
 /* v4.12 · Carnet d'erreurs */
 .lpct.hot{color:var(--acc-ink);font-weight:700}
@@ -1608,7 +1611,6 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .card-fig .schema svg{width:100%;height:100%;max-height:154px}
 .card-fig figcaption{display:none}
 .card-fig.is-grey .schema{filter:grayscale(1) brightness(.75);opacity:.7}
-.card-sch:not(.is-done) .mini-sch{filter:grayscale(1) brightness(.7) blur(10px);opacity:.8;transform:scale(1.08)}
 .card-sch.is-done{border-color:color-mix(in srgb,var(--c3) 40%,var(--line))}
 .rc-locked-note{display:flex;align-items:center;gap:8px;margin:-4px 0 16px;font-size:14px}
 .rc-level .card.is-locked{opacity:.75}
@@ -1619,4 +1621,4 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .en-haut svg{width:24px;height:24px}
 @media(max-width:760px){.en-haut{width:44px;height:44px}}
 .card-sch .mini-3d{display:block;width:100%;height:100%;object-fit:cover}
-.card-plaque:not(.is-done) .mini-3d{filter:grayscale(1) brightness(.6) blur(10px);opacity:.85;transform:scale(1.12)}
+.card-sch .mini-flou{display:block;width:100%;height:100%;object-fit:cover}
