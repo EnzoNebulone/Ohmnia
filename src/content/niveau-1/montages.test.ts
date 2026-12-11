@@ -47,6 +47,7 @@ const SOLUTIONS: Record<string, Step[]> = {
   "pot-etabli": [{ parts: add(W("w1", "T+:2", "a2"), { id: "p", kind: "resistor", role: "pot", ohms: 10000, ratio: 0.5, a: "b2", b: "b4" }, R("r", "c3", "c8", 470), L("d", "d8", "d12", "rouge"), W("w2", "e12", "T-:14")), power: true }],
   "fusible-etabli": [{ parts: add({ id: "f", kind: "resistor", role: "fusible", rating: 0.1, a: "T+:3", b: "a3" }, { id: "bz", kind: "resistor", role: "buzzer", a: "b3", b: "T-:4" }, R("r", "c3", "c8", 470), L("d", "d8", "d12", "rouge"), W("w2", "e12", "T-:14")), power: true }],
   ohmmetre: [{ m: ["ohm", "a4", "a9"] }, { m: ["ohm", "j14", "j20"] }],
+  "testeur-pile": [{ power: true, m: ["V", "T+:2", "T-:2"] }, { parts: add(R("r", "T+:5", "a5", 330), W("w", "b5", "T-:5")) }, { m: ["V", "T+:2", "T-:2"] }, { parts: del("w") }, { m: ["A", "c5", "T-:5"] }, { parts: add(W("w", "b5", "T-:5")) }],
   courant: [{ power: true, parts: del("s4") }, { m: ["A", "e8", "T-:14"] }],
   diviseur: [{ parts: add(W("w1", "T+:2", "a2"), R("r1", "b2", "b8", 2200), R("r2", "c8", "c14", 1000), W("w2", "d14", "T-:14")), power: true }, { m: ["V", "e8", "T-:15"] }],
   "deux-serie": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 470), L("d1", "c7", "c11", "rouge"), L("d2", "d11", "d15", "rouge"), W("w2", "e15", "T-:15")), power: true }],
@@ -146,7 +147,7 @@ const SOLUTIONS: Record<string, Step[]> = {
 
 function play(id: string) {
   const mo = MONTAGES.find((x) => x.id === id)!;
-  let board: Board = { parts: mo.start.map((p) => ({ ...p })), power: false, volts: 9, supply: true, gen: mo.gen };
+  let board: Board = { parts: mo.start.map((p) => ({ ...p })), power: false, volts: 9, supply: true, gen: mo.gen, pileOhms: mo.pileOhms };
   const log: Measure[] = [];
   const bench = new LiveBench();
   const scope: ScopeProbes = { tip: null, gnd: null };

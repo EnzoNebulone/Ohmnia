@@ -229,6 +229,8 @@ export interface Board {
   /** Température vue par les thermistances (°C, 25 par défaut) et lumière vue par les photorésistances (lux, 100 par défaut). */
   temp?: number;
   lux?: number;
+  /** Résistance interne de la pile, en ohms (1,5 Ω par défaut : une pile neuve). */
+  pileOhms?: number;
 }
 
 export interface Generator {
@@ -253,7 +255,7 @@ export function netlist(board: Board, opts: { withSource?: boolean; /** Contacts
   if (withSource && board.supply) {
     comps.push(board.gen && !board.gen.at
       ? { kind: "source", id: "pile", plus: "T+", minus: "T-", volts: 0, internalOhms: board.gen.ohms, wave: board.gen.wave }
-      : { kind: "source", id: "pile", plus: "T+", minus: "T-", volts: board.volts, internalOhms: 1.5 });
+      : { kind: "source", id: "pile", plus: "T+", minus: "T-", volts: board.volts, internalOhms: board.pileOhms ?? 1.5 });
     if (board.gen?.at) comps.push({ kind: "source", id: "gen", plus: stripOf(board.gen.at), minus: "T-", volts: 0, internalOhms: board.gen.ohms, wave: board.gen.wave });
   }
   for (const p of board.parts) {

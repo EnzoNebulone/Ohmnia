@@ -20,7 +20,7 @@ const fails = (mi: ConceptionMission, parts: Omit<SPart, "id">[], v: Variant) =>
 // ——— Établi ———
 
 function play(mo: Montage, steps: Step[]) {
-  let board: Board = { parts: mo.start.map((p) => ({ ...p })), power: false, volts: 9, supply: true, gen: mo.gen };
+  let board: Board = { parts: mo.start.map((p) => ({ ...p })), power: false, volts: 9, supply: true, gen: mo.gen, pileOhms: mo.pileOhms };
   const log: Measure[] = [];
   const bench = new LiveBench();
   const scope: ScopeProbes = { tip: null, gnd: null };

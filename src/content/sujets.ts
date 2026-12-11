@@ -157,6 +157,95 @@ export const SUJETS_MISSIONS: Record<string, SujetMission> = {
     ],
     lecons: ["2I", "1C", "1D"],
   },
+  // ——— Niveau 1 · section 3 : interrupteurs, logique des contacts, LED, potentiomètre ———
+  veilleuse: {
+    title: "Dépanne le voyant de veille", client: "Ta radio · dépannage",
+    radio: "Le voyant de veille de ta radio, câblé par un débutant, reste noir. Deux erreurs sur son schéma : une LED n'a qu'un sens, et elle ne supporte pas n'importe quel courant.",
+    brief: (v) => `Répare le schéma sur la pile de ${v.volts} V : la LED rouge doit s'allumer, entre ${v.min} et ${v.max} mA.`,
+    points: () => [
+      "Vérifie le sens de la LED : sur le schéma, son triangle pointe dans le sens du courant, du + vers le −.",
+      "Regarde la résistance : quel courant laisse-t-elle passer ?",
+      "Calcule la bonne valeur : la LED rouge garde environ 2 V, la résistance prend le reste. Choisis une valeur normalisée.",
+      "Mets sous tension et vérifie le courant.",
+    ],
+    lecons: ["3D", "2C"],
+    specs: (v) => [`La LED rouge s'allume, entre ${v.min} et ${v.max} mA.`, "Rien ne grille, rien ne chauffe."],
+  },
+  "voyant-radio": {
+    title: "Le voyant de marche", client: "Ta radio · façade",
+    radio: "La façade de ta radio reçoit ses deux premières pièces : l'interrupteur de marche et son voyant rouge. Un voyant n'a pas besoin de briller fort : quelques milliampères suffisent, et la pile dure plus longtemps.",
+    brief: (v) => `Dessine l'interrupteur de marche et le voyant rouge sur la pile de ${v.volts} V : la LED s'allume quand la radio est en marche, entre ${v.min} et ${v.max} mA.`,
+    points: () => [
+      "Place l'interrupteur de marche dans la boucle.",
+      "Ajoute la LED dans le bon sens, et sa résistance en série.",
+      "Calcule la résistance : la LED rouge garde environ 2 V, la résistance prend le reste.",
+      "Essaie les deux positions de l'interrupteur.",
+    ],
+    lecons: ["3A", "3D"],
+    hint: "Pile, interrupteur, résistance et LED dans la même boucle. La résistance prend la tension de la pile moins les 2 V de la LED.",
+  },
+  "alarme-portiere": {
+    title: "Le voyant « PRÊT » du banc", client: "Banc d'essai · logique de contacts",
+    radio: "Le banc d'essai du club ne doit donner le feu vert que si tout est en place. Un bouton de test permet quand même de vérifier que le voyant n'est pas grillé.",
+    brief: (v) => `Sur ${v.volts} V, le voyant rouge « PRÊT » s'allume si le capot est fermé ET le câble branché, OU si l'on appuie sur le bouton test. Trois contacts : capot, câble, test. LED entre ${v.min} et ${v.max} mA.`,
+    points: () => [
+      "Dresse la table de vérité : trois contacts, huit lignes.",
+      "Un ET se câble avec deux contacts en série, un OU avec deux contacts en parallèle.",
+      "Assemble : capot et câble en série, le bouton test en parallèle sur cet ensemble.",
+      "Ajoute la LED et sa résistance, puis essaie les combinaisons de ta table.",
+    ],
+    lecons: ["3B", "3D"],
+    specs: (v) => ["Capot ET câble fermés : le voyant s'allume.", "Bouton test fermé : le voyant s'allume, quels que soient les deux autres.", "Un seul des contacts capot ou câble, sans test : voyant éteint.", `Courant de la LED entre ${v.min} et ${v.max} mA.`],
+    hint: "Série = ET, parallèle = OU : capot et câble en série, le bouton test en parallèle sur cet ensemble.",
+  },
+  "va-et-vient": {
+    title: "Le va-et-vient du local", client: "Radio-club · installation",
+    radio: "Le local du club a deux portes. Entrer par l'une et devoir traverser dans le noir pour éteindre à l'autre : pas question.",
+    brief: (v) => `Une lampe ${v.volts} V commandée depuis les deux portes : basculer l'un ou l'autre des deux inverseurs change toujours son état.`,
+    points: () => [
+      "Pose deux inverseurs : chacun a un commun et deux sorties.",
+      "Relie les deux sorties de l'un aux deux sorties de l'autre : ce sont les navettes.",
+      "Relie le commun du premier à la borne +, et le commun du second à la lampe.",
+      "Essaie les quatre positions : chaque bascule doit changer l'état de la lampe.",
+    ],
+    lecons: ["3A", "3B"],
+  },
+  "couloir-temoin": {
+    title: "Va-et-vient avec témoin", client: "Pour aller plus loin · facultatif",
+    radio: "Le va-et-vient du local fonctionne. Le club veut en plus un témoin vert, toujours allumé, qui montre que le tableau est sous tension même quand la lampe est éteinte.",
+    brief: (v) => `Sur ${v.volts} V : la lampe en va-et-vient depuis deux inverseurs, plus une LED verte toujours allumée, entre ${v.min} et ${v.max} mA.`,
+    points: () => [
+      "Redessine le va-et-vient : deux inverseurs, deux navettes.",
+      "Ajoute une branche pour la LED verte et sa résistance. Où la brancher pour qu'elle ne dépende d'aucun inverseur ?",
+      "Calcule sa résistance : la LED verte garde environ 2,2 V.",
+      "Essaie les quatre positions : la LED ne doit jamais s'éteindre.",
+    ],
+    lecons: ["2G", "3B", "3D"],
+  },
+  "sch-guirlande": {
+    title: "La barre de niveau", client: "Pour aller plus loin · facultatif",
+    radio: "Ta radio aura une barre de trois LED rouges. L'alimentation est comptée : si chaque LED a sa propre branche, tu paies le courant trois fois. Il y a plus malin.",
+    brief: (v) => `Allume trois LED rouges sur ${v.volts} V, chacune avec au moins 8 mA, sans que l'alimentation fournisse plus de ${v.total} mA en tout.`,
+    points: () => [
+      "Compte le courant total si chaque LED a sa branche : tient-il dans le budget ?",
+      "Essaie en série : le même courant traverse les trois LED, et leurs tensions s'ajoutent (3 × 2 V).",
+      "Calcule la résistance avec la tension qui reste.",
+      "Vérifie le courant de chaque LED et le courant total.",
+    ],
+    lecons: ["2F", "2H", "3D"],
+  },
+  "trois-postes": {
+    title: "Trois postes d'écoute", client: "Épreuve du module · La façade",
+    radio: "Le club installe trois postes d'écoute. Chacun a son interrupteur et son voyant (rouge, jaune, vert), sur la même alimentation, qui ne peut pas tout donner.",
+    brief: (v) => `Sur ${v.volts} V : trois LED, une par poste, chacune avec son interrupteur et entre ${v.min} et ${v.max} mA. Les trois allumées, l'alimentation fournit ${v.total} mA au plus.`,
+    points: () => [
+      "Dessine trois branches en parallèle : dans chacune, un interrupteur, une résistance et une LED.",
+      "Calcule une résistance par couleur : rouge 2 V, jaune 2,1 V, vert 2,2 V.",
+      "Additionne les trois courants (loi des nœuds) et compare au budget.",
+      "Essaie chaque interrupteur seul, puis les trois ensemble.",
+    ],
+    lecons: ["2G", "2H", "3A", "3D"],
+  },
 };
 
 export const SUJETS_MONTAGES: Record<string, SujetMontage> = {
@@ -277,6 +366,105 @@ export const SUJETS_MONTAGES: Record<string, SujetMontage> = {
     tips: [
       "Vs = U × R du bas / (R du haut + R du bas) : refais le calcul avec 10 kΩ, puis avec 2,5 kΩ.",
       "Une résistance fixe proche de celle de la CTN donne le plus grand écart.",
+    ],
+  },
+  // ——— Niveau 1 · section 3 ———
+  "voyant-radio": {
+    title: "Le voyant de ta radio", client: "Ta radio · façade",
+    radio: "Le voyant de marche de ta radio passe du schéma à la plaque d'essai. Sur pile, chaque milliampère compte : un voyant trop gourmand, et tu changes de pile deux fois plus souvent.",
+    brief: "Câble une LED rouge et sa résistance sur la pile 9 V : entre 3 et 8 mA, pas plus.",
+    points: [
+      "Calcule la résistance pour 3 mA, puis pour 8 mA : tu obtiens la fourchette des valeurs possibles.",
+      "Choisis dans le bac une valeur de cette fourchette. Les autres sont des pièges.",
+      "Câble dans l'ordre : rail +, résistance, LED (patte longue côté +), rail −.",
+      "Mets sous tension : la fiche affiche le courant.",
+    ],
+    lecons: ["3D", "2C"],
+    tips: [
+      "La LED rouge garde environ 2 V : la résistance reçoit 9 − 2 = 7 V.",
+      "Les 5 trous d'une demi-colonne sont reliés entre eux. Une résistance posée dans une seule demi-colonne est court-circuitée.",
+      "Une LED a un sens : la patte longue va vers le +.",
+    ],
+  },
+  "led-verte": {
+    title: "Le voyant vert « accord »", client: "Ta radio · façade",
+    radio: "Le voyant vert « accord » doit consommer 10 mA. Problème : le bac est en vrac, et plus aucune résistance n'a son étiquette.",
+    brief: "Câble une LED verte qui consomme entre 9 et 11 mA. Lis les anneaux de couleur pour trouver la bonne résistance, puis prouve le courant à l'ampèremètre.",
+    points: [
+      "Calcule la résistance : la LED verte garde environ 2,2 V.",
+      "Traduis cette valeur en anneaux de couleur, et trouve-la dans le bac.",
+      "Câble le voyant, patte longue de la LED côté +.",
+      "Ouvre la boucle et mesure le courant à l'ampèremètre, puis remets le fil.",
+    ],
+    lecons: ["2C", "3D", "3G"],
+    tips: [
+      "Pour 10 mA : (9 − 2,2) / 0,010 ≈ 680 Ω, soit bleu, gris, marron.",
+      "L'ampèremètre se branche en série : il prend la place d'un fil de la boucle.",
+    ],
+  },
+  "led-bleue": {
+    title: "L'éclairage du cadran", client: "Ta radio · façade",
+    radio: "Derrière le cadran, une LED bleue bien vive. Elle garde environ 3 V, plus qu'une rouge, et le calcul donne une résistance que le bac ne propose pas.",
+    brief: "Fais briller la LED bleue entre 17 et 22 mA, sans qu'aucune résistance dépasse 0,25 W.",
+    points: [
+      "Calcule la résistance : (9 − 3) / 0,020 = 300 Ω.",
+      "Cherche dans le bac : une valeur seule peut-elle convenir ? Sinon, associes-en deux, en série ou en parallèle.",
+      "Vérifie la puissance de chaque résistance : P = U × I.",
+      "Câble et mets sous tension.",
+    ],
+    lecons: ["2E", "2F", "2G", "3D"],
+    tips: [
+      "Deux résistances en série s'additionnent ; deux résistances égales en parallèle valent la moitié.",
+      "La patte longue de la LED va côté +.",
+    ],
+  },
+  "pot-etabli": {
+    title: "Le variateur du voyant", client: "Ta radio · façade",
+    radio: "La façade veut un voyant rouge dont on règle la lumière. Un potentiomètre seul est un piège : en bout de course il ne vaut plus rien, et la LED reçoit toute la pile.",
+    brief: "Avec un potentiomètre monté en résistance variable et une résistance de butée : jamais plus de 20 mA, au moins 12 mA au plus fort, et moins de 3 mA au plus faible.",
+    points: [
+      "Monte le potentiomètre en résistance variable : une extrémité et le curseur.",
+      "Calcule la résistance de butée : entre (9 − 2) / 0,020 et (9 − 2) / 0,012.",
+      "Vérifie le plus faible : butée et potentiomètre ensemble doivent dépasser (9 − 2) / 0,003.",
+      "Clique le potentiomètre, mains libres, pour tourner l'axe d'un bout à l'autre.",
+    ],
+    lecons: ["3D", "3E"],
+    tips: [
+      "En bout de course, le potentiomètre ne vaut plus rien : seule la résistance fixe protège la LED.",
+      "Au plus faible, il faut au moins 2,3 kΩ en tout : un potentiomètre de 1 kΩ ne suffit pas.",
+    ],
+  },
+  "ventilo-etabli": {
+    title: "Ventilateur ou lumière", client: "Radio-club · la baie",
+    radio: "Dans la baie du club, la pile ne peut pas tout alimenter à la fois : c'est le ventilateur ou la lampe, jamais les deux. Un seul bouton doit choisir.",
+    brief: "Câble un inverseur qui envoie la pile soit vers le moteur, soit vers l'ampoule 9 V. Puis mesure le courant de l'ampoule.",
+    points: [
+      "Pose l'inverseur et repère son commun : la patte du milieu.",
+      "Relie le commun au rail +, une sortie au moteur, l'autre à l'ampoule.",
+      "Ramène le moteur et l'ampoule au rail −.",
+      "Bascule l'inverseur, puis ouvre le fil de retour de l'ampoule pour y mesurer son courant.",
+    ],
+    lecons: ["1D", "3A"],
+    tips: [
+      "L'inverseur a trois pattes sur une rangée : clique la patte gauche, puis le trou deux colonnes plus loin. Le commun tombe au milieu.",
+      "Chaque patte est dans sa propre bande : relie la bande du milieu au rail +.",
+      "Ne mesure pas le courant du moteur : il est trop fort pour l'ampèremètre.",
+    ],
+  },
+  "va-et-vient-etabli": {
+    title: "Le va-et-vient, pour de vrai", client: "Pour aller plus loin · facultatif",
+    radio: "Tu as dessiné le va-et-vient du local. Reste à le câbler : six pattes, deux navettes, et sur la plaque un fil mal placé ne pardonne pas.",
+    brief: "Câble un va-et-vient avec deux inverseurs et l'ampoule 9 V. Quelle que soit la position de l'un, basculer l'autre doit changer l'état de la lampe.",
+    points: [
+      "Pose les deux inverseurs, assez loin l'un de l'autre pour passer les fils.",
+      "Tire les deux navettes : chaque sortie du premier va à une sortie du second.",
+      "Relie le commun du premier au rail +, le commun du second à l'ampoule, et l'ampoule au rail −.",
+      "Essaie les quatre positions.",
+    ],
+    lecons: ["3A", "3B"],
+    tips: [
+      "Le commun d'un inverseur est sa patte du milieu.",
+      "La lampe doit changer d'état à chaque bascule, de l'un comme de l'autre.",
     ],
   },
 };

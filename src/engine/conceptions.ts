@@ -614,7 +614,7 @@ const BASE: ConceptionMission[] = [
   },
   // ——— Difficile ———
   {
-    id: "va-et-vient", title: "Va-et-vient", client: "Maison Durand, couloir", difficulty: "difficile",
+    id: "va-et-vient", title: "Va-et-vient", client: "Maison Durand, couloir", difficulty: "moyen",
     brief: (v) => `Une lampe ${v.volts} V au milieu d'un couloir. On doit pouvoir l'allumer et l'éteindre depuis chaque bout, avec deux inverseurs.`,
     specs: () => ["Changer la position de K1 ou de K2 change toujours l'état de la lampe.", "Les deux sorties d'un inverseur se relient aux deux sorties de l'autre : ce sont les navettes."],
     palette: { lampe: 1, inverseur: 2, resistances: 0 }, need: { lampe: 1, inverseur: 2 },

@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.93.0 (2026-12-11)
+
+- **Niveau 1, section 3 rééquilibrée** : 7 missions de schéma et 6 montages au lieu de 8 et 8, dans l'ordre des leçons (interrupteurs, logique des contacts, LED, potentiomètre). Chaque épreuve reçoit sa fiche de sujet : situation, mission, points à traiter, leçons utiles.
+- **Difficulté croissante** : le voyant à dépanner et le voyant de marche (faciles), le voyant « PRÊT » et le va-et-vient (moyens), les trois postes d'écoute (épreuve du module). Pour aller plus loin : le va-et-vient avec témoin, la barre de niveau, et le va-et-vient câblé pour de vrai.
+- **Nouveau montage « Le testeur de pile »** (section 2) : une pile fatiguée sur l'établi 3D, à mesurer à vide puis en charge pour chiffrer sa résistance interne, comme dans les leçons 2K et 2L.
+- **Boss 3 « Le Commutateur »** : fiches de sujet ajoutées, vocabulaire aligné sur la section.
+- **Retirés** (doublons) : les deux voyants indépendants, le premier voyant sur la plaque et l'indicateur à trois LED de l'établi. La progression acquise est conservée.
+
 ## 4.92.0 (2026-12-11)
 
 - **Des sujets d'épreuve façon énoncé de travaux pratiques** : chaque mission de schéma et chaque montage de l'établi 3D repris présente la situation, la mission, les points à traiter dans l'ordre, ce qui est vérifié, et des liens vers les leçons utiles. La fiche de l'établi 3D suit le même plan.
