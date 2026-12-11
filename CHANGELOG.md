@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 4.95.0 (2026-12-11)
+
+- **Niveau 1, sections 5 et 6 alignées sur leurs leçons** : chaque mission de schéma et chaque montage reçoit sa fiche de sujet (situation, mission, points à traiter, leçons utiles).
+- **Section 5 en difficulté croissante** : elle n'avait aucune épreuve facile. La mise sous tension en douceur et l'extinction en douceur ouvrent la section, « Voir la charge d'un condensateur » devient moyenne, et « Du carré au triangle » devient le sujet facultatif.
+- **Section 6** : les histoires d'avant le fil rouge (jardin, serre, sonnette) laissent la place à l'alimentation secteur de la radio. Pour aller plus loin : recentrer le signal, le doubleur de tension et la protection de l'entrée.
+- **Boss 5 et 6** : fiches de sujet ajoutées, mots d'une section suivante retirés (MLI, ondulation, écrêter, filtrer).
+
 ## 4.94.0 (2026-12-11)
 
 - **Niveau 1, section 4 alignée sur ses leçons** : 5 missions de schéma et 5 montages, chacun avec sa fiche de sujet (situation, mission, points à traiter, leçons utiles). Du signal de test au carré de contrôle, de l'atténuateur prouvé à l'oscilloscope aux niveaux logiques, puis l'épreuve du module en décibels.

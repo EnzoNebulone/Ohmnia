@@ -11,8 +11,10 @@ export interface SujetMission {
   client: string;
   /** La situation : le problème concret, dans le fil rouge. */
   radio: string;
-  /** Ta mission : le résultat attendu, sans dicter le schéma. */
-  brief: (v: Variant) => string;
+  /** Ta mission : le résultat attendu, sans dicter le schéma (celle d'origine si elle convient). */
+  brief?: (v: Variant) => string;
+  /** Palier dans la section, s'il change. */
+  difficulty?: "facile" | "moyen" | "difficile";
   /** Les points à traiter, dans l'ordre. */
   points: (v: Variant) => string[];
   /** Repères des leçons utiles. */
@@ -26,7 +28,8 @@ export interface SujetMontage {
   title: string;
   client: string;
   radio: string;
-  brief: string;
+  brief?: string;
+  difficulty?: "facile" | "moyen" | "difficile";
   points: string[];
   lecons: string[];
   /** Conseils de méthode, s'ils changent avec le sujet. */
@@ -321,6 +324,144 @@ export const SUJETS_MISSIONS: Record<string, SujetMission> = {
       "Mesure la sortie à l'oscilloscope, voie 1 sur la résistance du bas.",
     ],
     lecons: ["2I", "4F", "4J"],
+  },
+  // ——— Niveau 1 · section 5 : condensateur, constante de temps, pointes et lissage ———
+  "rc-tau": {
+    title: "La mise sous tension en douceur", client: "Ta radio · alimentation", difficulty: "facile",
+    radio: "À l'allumage, la tension arrive d'un coup sur l'étage audio de ta radio, et le haut-parleur fait « ploc ». Une résistance et un condensateur la font monter en douceur.",
+    points: () => [
+      "Dessine la résistance en série, puis le condensateur vers la borne −.",
+      "Choisis R et C pour que leur produit donne la constante de temps demandée.",
+      "Pose la voie 1 de l'oscilloscope sur le condensateur.",
+      "Mets sous tension : au bout d'une constante de temps, la tension doit être à 63 % de la pile.",
+    ],
+    lecons: ["5B", "5H", "5I"],
+  },
+  "retard-logique": {
+    title: "Le retard de mise en route", client: "Ta radio · alimentation",
+    radio: "Dans ta radio, l'étage audio ne doit démarrer qu'un instant après l'alimentation. Le signal de mise en marche passe donc par un RC : il n'atteint le seuil du module suivant qu'avec du retard.",
+    points: () => [
+      "Place la résistance en série et le condensateur vers la masse.",
+      "Le seuil est à la moitié de la tension : il est franchi au bout de 0,7 × R × C. Calcule le produit R × C qu'il te faut.",
+      "Choisis une résistance et un condensateur qui donnent ce produit.",
+      "Mesure le retard à l'oscilloscope, voie 1 sur le condensateur.",
+    ],
+    lecons: ["4I", "5H", "5I", "5J"],
+  },
+  derivateur: {
+    title: "Un top à chaque front", client: "Radio-club · banc d'essai",
+    radio: "Le banc du club veut un top bref à chaque fois que son signal carré change d'état. Un condensateur en série ne laisse passer que les changements : c'est exactement ce qu'il faut.",
+    points: () => [
+      "Place le condensateur en série et la résistance vers la masse.",
+      "Choisis une constante de temps bien plus courte que la demi-période du carré.",
+      "Pose la voie 1 sur la résistance.",
+      "Vérifie à l'écran : une pointe à chaque front, puis retour à zéro avant le front suivant.",
+    ],
+    lecons: ["5E", "5H", "5K"],
+  },
+  integrateur: {
+    title: "Du carré au triangle", client: "Pour aller plus loin · facultatif",
+    radio: "Avec le condensateur à la masse, un RC lisse un carré. Et si la constante de temps est bien plus longue que la période, le condensateur n'a le temps que de commencer sa charge : le carré devient un triangle.",
+    points: () => [
+      "Place la résistance en série et le condensateur vers la masse.",
+      "Choisis une constante de temps bien plus longue que la période du carré.",
+      "Trop longue, le triangle devient minuscule : vise la fourchette demandée.",
+      "Mesure le triangle à l'oscilloscope, voie 1 sur le condensateur.",
+    ],
+    lecons: ["4H", "5D", "5L"],
+  },
+  minuterie: {
+    title: "Le voyant qui s'efface", client: "Épreuve du module · La liaison RC",
+    radio: "Quand tu coupes ta radio, son voyant rouge doit rester allumé quelques secondes, le temps de montrer que l'arrêt est bien pris en compte, puis s'éteindre tout seul. Un condensateur fera le réservoir.",
+    points: () => [
+      "Dessine le voyant : interrupteur, résistance, LED.",
+      "Ajoute le condensateur de réserve : il se charge quand l'interrupteur est fermé, et se vide dans la LED quand il s'ouvre.",
+      "Respecte le sens du condensateur polarisé.",
+      "Règle R et C pour la durée demandée, sans dépasser le courant de la LED en marche.",
+    ],
+    lecons: ["3D", "5E", "5G", "5I"],
+  },
+  // ——— Niveau 1 · section 6 : transformateur, diodes, redressement, zener ———
+  "transfo-lampe": {
+    title: "Le transformateur secteur", client: "Ta radio · alimentation secteur",
+    radio: "Ta radio doit pouvoir se brancher sur le secteur. Pas question d'y faire entrer 230 V : un transformateur abaisse la tension et isole l'appareil de la prise. Premier essai sur une simple lampe.",
+    brief: (v) => `Alimente une lampe ${v.nominal} V depuis le secteur 230 V, à travers un transformateur. Choisis le bon rapport.`,
+    points: () => [
+      "Relie le secteur au primaire du transformateur.",
+      "Calcule le rapport de transformation qui donne la tension de la lampe.",
+      "Relie la lampe au secondaire : aucun fil ne doit relier les deux côtés.",
+      "Mets sous tension et vérifie que la lampe éclaire normalement.",
+    ],
+    lecons: ["4E", "6A"],
+  },
+  redresseur: {
+    title: "Du transformateur au continu", client: "Ta radio · alimentation secteur",
+    radio: "Le transformateur de ta radio donne 12 V alternatifs, soit 17 V crête. Ses modules, eux, veulent du continu : il faut couper l'alternance négative, puis combler les creux.",
+    brief: (v) => `Le module (${v.load} Ω) veut du continu à partir du transformateur 12 V : redresse avec une diode et lisse avec un condensateur, pour une ondulation de ${String(v.p!.ripple).replace(".", ",")} V au plus.`,
+    points: () => [
+      "Place la diode en série : elle ne laisse passer que l'alternance positive.",
+      "Ajoute le condensateur réservoir en parallèle sur le module, dans le bon sens.",
+      "Choisis sa capacité : plus elle est grande, moins la tension redescend entre deux crêtes.",
+      "Mesure l'ondulation à l'oscilloscope sur le module.",
+    ],
+    lecons: ["6B", "6E", "6G"],
+  },
+  "zener-5v": {
+    title: "La tension stable du préampli", client: "Ta radio · préampli",
+    radio: "Le préampli de ta radio veut une tension qui ne bouge pas, même quand la pile s'use. Une diode zener, montée à l'envers, garde la même tension à ses bornes tant qu'un peu de courant la traverse.",
+    brief: (v) => `Le préampli (${v.load} Ω) veut ${String(v.p!.vz).replace(".", ",")} V stables à partir de la pile de ${v.volts} V. Une zener et sa résistance en série.`,
+    points: () => [
+      "Place la zener en parallèle sur le préampli, cathode vers le +.",
+      "La résistance en série prend la différence entre la pile et la zener.",
+      "Calcule-la pour le courant du préampli plus quelques milliampères dans la zener.",
+      "Vérifie la tension du préampli et le courant de la zener.",
+    ],
+    lecons: ["2H", "6I"],
+    specs: (v) => [`Tension du préampli : ${String(v.p!.vz).replace(".", ",")} V à 6 % près.`, "La zener garde au moins 2 mA, et au plus 40 mA.", "La zener se monte en inverse : cathode vers le +, en parallèle sur le préampli."],
+  },
+  "secours-schottky": {
+    title: "La protection qui ne coûte rien", client: "Ta radio · alimentation",
+    radio: "Une alimentation branchée à l'envers, et un module de ta radio est détruit. Une diode en série l'en protège, mais elle prélève son péage de tension. Toutes les diodes ne prélèvent pas le même.",
+    points: () => [
+      "Place une diode en série avec le module, dans le sens passant.",
+      "Calcule la tension qui reste au module avec une diode ordinaire, puis avec une Schottky.",
+      "Garde celle qui laisse assez de tension.",
+      "Vérifie les deux cas : alimentation à l'endroit, puis à l'envers.",
+    ],
+    lecons: ["6B", "6C", "6D"],
+  },
+  "restauration-continu": {
+    title: "Recentrer le signal", client: "Pour aller plus loin · facultatif",
+    radio: "Un signal qui oscille autour de 0 V passe la moitié de son temps en négatif, et le module suivant ne le supporte pas. Un condensateur en série et une diode vers la masse le remontent tout entier au-dessus de zéro.",
+    points: () => [
+      "Place le condensateur en série avec le signal.",
+      "Ajoute la diode entre la sortie et la masse : dans quel sens, pour qu'elle conduise quand la sortie veut descendre sous zéro ?",
+      "Ajoute une résistance de charge entre la sortie et la masse.",
+      "Vérifie à l'oscilloscope : le bas du signal est posé près de 0 V.",
+    ],
+    lecons: ["5E", "6B", "6J"],
+  },
+  "pont-graetz": {
+    title: "Le pont de diodes", client: "Épreuve du module · L'alimentation",
+    radio: "Avec une seule diode, l'alimentation de ta radio ne se recharge que 50 fois par seconde, et un ronflement s'entend dans le son. Quatre diodes redressent les deux alternances : deux fois plus de recharges, deux fois moins de creux.",
+    points: () => [
+      "Dessine le pont : quatre diodes, deux entrées pour le transformateur, une sortie + et une sortie −.",
+      "Suis le courant pour chaque alternance : il traverse toujours deux diodes et sort du même côté.",
+      "Ajoute le condensateur réservoir sur le module, dans le bon sens.",
+      "Mesure l'ondulation à l'oscilloscope : elle bat à 100 Hz.",
+    ],
+    lecons: ["6F", "6G"],
+  },
+  doubleur: {
+    title: "Le doubleur de tension", client: "Pour aller plus loin · facultatif",
+    radio: "Le transformateur du banc ne donne que 6 V crête, et il en faudrait presque le double. Deux diodes et deux condensateurs y parviennent, sans changer de transformateur.",
+    points: () => [
+      "Premier étage : un condensateur en série et une diode vers la masse remontent le signal au-dessus de zéro.",
+      "Second étage : une diode charge le condensateur de sortie sur la crête du signal remonté.",
+      "Respecte le sens des diodes et des condensateurs.",
+      "Mesure la tension continue de sortie et son ondulation, voie 1 sur le condensateur de sortie.",
+    ],
+    lecons: ["6E", "6G", "6L"],
   },
 };
 
@@ -621,5 +762,73 @@ export const SUJETS_MONTAGES: Record<string, SujetMontage> = {
     tips: [
       "Trop faible, la résistance fixe ne laisse pas la sortie descendre à la lumière ; trop forte, elle l'empêche de monter dans le noir.",
     ],
+  },
+  // ——— Niveau 1 · section 5 ———
+  "condo-remanence": {
+    title: "L'extinction en douceur", client: "Ta radio · façade", difficulty: "facile",
+    radio: "Quand on coupe la pile, le voyant de ta radio s'éteint net. Avec un condensateur de réserve à côté de lui, il s'efface doucement.",
+    points: [
+      "Câble le voyant : résistance et LED entre les rails.",
+      "Ajoute le condensateur électrolytique entre les deux rails, patte longue côté +.",
+      "Mets sous tension, puis coupe la pile et regarde la LED s'éteindre peu à peu.",
+    ],
+    lecons: ["5A", "5E", "5G"],
+  },
+  "derivateur-oscillo": {
+    title: "Les fronts à l'oscilloscope", client: "Radio-club · banc d'essai",
+    radio: "Tu as dessiné le montage qui repère les fronts. Sur le banc, il faut trouver dans le bac la résistance et le condensateur qui donnent des pointes bien nettes.",
+    points: [
+      "Calcule le produit R × C qu'il te faut, entre 0,05 et 0,2 ms.",
+      "Choisis une résistance et un condensateur du bac qui le donnent.",
+      "Câble le condensateur depuis le rail +, puis la résistance vers le rail −.",
+      "Regarde la tension de la résistance à l'oscilloscope : une pointe à chaque front.",
+    ],
+    lecons: ["5C", "5H", "5K"],
+  },
+  "rc-oscillo": {
+    title: "Voir la charge d'un condensateur", client: "Radio-club · banc d'essai", difficulty: "moyen",
+    radio: "La courbe de charge, tu l'as vue dans le cours. Sur le banc, tu peux la regarder se dessiner pour de vrai, à condition de choisir une constante de temps assez lente pour l'œil.",
+    points: [
+      "Choisis R et C pour une constante de temps entre 0,5 et 3 s.",
+      "Câble la résistance depuis le rail +, puis le condensateur vers le rail −, dans le bon sens.",
+      "Pose l'oscilloscope sur le condensateur.",
+      "Mets sous tension et regarde la tension monter : vite d'abord, puis de plus en plus lentement.",
+    ],
+    lecons: ["5H", "5I"],
+  },
+  // ——— Niveau 1 · section 6 ———
+  "zener-etabli": {
+    title: "La tension de référence", client: "Ta radio · alimentation",
+    radio: "Le préampli de ta radio veut 5 V stables, tirés de la pile 9 V. Dans le bac, plusieurs zeners se ressemblent, et une diode ordinaire s'y est glissée.",
+    points: [
+      "Repère dans le bac la zener de la bonne tension.",
+      "Calcule la résistance en série pour un courant de 5 à 20 mA dans la zener.",
+      "Câble la résistance depuis le rail +, puis la zener vers le rail −, cathode côté +.",
+      "Mesure la tension aux bornes de la zener.",
+    ],
+    lecons: ["6D", "6I"],
+  },
+  "redresseur-oscillo": {
+    title: "Redresser et lisser", client: "Ta radio · alimentation secteur",
+    radio: "L'alimentation secteur de ta radio prend forme sur la plaque : le transformateur est branché sur les rails, il reste à fabriquer du continu.",
+    points: [
+      "Place la diode en série depuis le rail +.",
+      "Ajoute la charge de 1 kΩ vers le rail −.",
+      "Ajoute le condensateur de lissage en parallèle sur la charge, dans le bon sens.",
+      "Regarde à l'oscilloscope : plus d'alternance négative, et une ondulation sous 1 V.",
+    ],
+    lecons: ["6E", "6G"],
+  },
+  "ecreteur-etabli": {
+    title: "Protéger l'entrée", client: "Pour aller plus loin · facultatif",
+    brief: "Le générateur sort une sinusoïde de 10 V crête à crête à 1 kHz : trop fort pour l'entrée de la radio. Limite-la à environ ± 0,7 V avec une résistance en série et deux diodes tête-bêche vers le rail −. À l'écran : entre 1,1 et 1,8 V crête à crête, centré sur 0, sans griller de diode (30 mA au plus).",
+    radio: "Un signal dix fois trop fort arrive sur l'entrée de ta radio. Deux diodes montées tête-bêche vers la masse coupent tout ce qui dépasse leur seuil, dans les deux sens.",
+    points: [
+      "Place une résistance en série avec le signal : c'est elle qui encaisse la tension en trop.",
+      "Ajoute deux diodes entre la sortie et le rail −, l'une dans un sens, l'autre dans l'autre.",
+      "Vérifie le courant des diodes : 30 mA au plus.",
+      "Regarde à l'oscilloscope le signal aplati des deux côtés.",
+    ],
+    lecons: ["6C", "6J"],
   },
 };
