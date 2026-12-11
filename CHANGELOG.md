@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.80.0 (2026-12-11)
+
+- **Niveau 3, section 9 réécrite pour un débutant complet** : les 4 leçons de l'accord motorisé deviennent 8, une idée neuve chacune. Un moteur dans la radio, le pont en H, le court-circuit interdit, quatre diodes déjà là, ralentir le moteur, une grille qui doit aller vite, freiner pile sur la station, puis le projet.
+- **Le problème d'abord** : le moteur ne tourne que dans un sens, puis un MOSFET brûlant à chaque inversion, puis l'accord qui dépasse la station.
+- **Tout le cours est réutilisé** : la surtension et la diode de roue libre du niveau 1, le push-pull du niveau 2, la diode interne, la MLI et les pertes de commutation de la section 6.
+- **Moins de mathématiques** : plus de charge de grille en nanocoulombs ni d'énergie ½ L I² ; le freinage s'explique par « un moteur qui tourne est un générateur ».
+- **Lexique** : 4 mots de plus (pont en H, conduction croisée, temps mort, driver de grille).
+
 ## 4.79.0 (2026-12-11)
 
 - **Niveau 3, section 8 réécrite pour un débutant complet** : les 4 leçons du bouton marche/veille deviennent 9, une idée neuve chacune. Une veille qui vide la batterie, l'inverseur à deux MOSFET, le courant des transitions, la porte NON-ET, la porte NON-OU, ce que consomme une logique qui travaille, la bascule, les rebonds du bouton, puis le projet.

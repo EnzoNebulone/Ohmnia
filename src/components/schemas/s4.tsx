@@ -162,7 +162,7 @@ export const S4 = {
       <Axes x={60} y={20} w={440} h={170} xl="temps" yl="VGS" />
       <Plot x={60} y={20} w={440} h={170} from={0} to={1} min={0} max={12} f={(t) => 10 * (1 - Math.exp(-t / 0.05))} c={OK} />
       <Plot x={60} y={20} w={440} h={170} from={0} to={1} min={0} max={12} f={(t) => 10 * (1 - Math.exp(-t / 0.3))} c={RED} />
-      <T at={[160, 50]} c={OK} bold>commande forte</T><T at={[380, 110]} c={RED} bold>commande faible : lente, ça chauffe</T>
+      <T at={[230, 70]} c={OK} bold>commande forte : rapide</T><T at={[380, 110]} c={RED} bold>commande faible : lente, ça chauffe</T>
     </Frame>
   ),
   "fet-protection": () => (

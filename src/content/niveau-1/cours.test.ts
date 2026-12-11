@@ -532,10 +532,28 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     const fiches3 = COURS[3].fiches;
     expect(p.courses?.[3]?.read.map((i) => fiches3[i].ref).sort()).toEqual(["3.1A", "3.8D", "3.8E", "3.8F", "3.9A"]);
     expect(p.lecons).toEqual({ "3.8D": 3, "3.8E": 3, "3.8F": 2, "3.9A": 1 });
-    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:3.7A#1", "lecon:3.9A#1"]);
+    // v4.80 : les erreurs de la section 9 partent avec sa réécriture.
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:3.7A#1"]);
     const q = migrate({ ...EMPTY_PROGRESS, coursV: 73, courses: { 3: { read: [60, 61, 62, 63], quiz: {}, passed: [8] } } });
     expect(q.courses?.[3]?.acquis).toEqual([8]);
     expect(chapterDone(q, 3, 8)).toBe(true);
+  });
+
+  it("v4.80 : la section 9 du niveau 3, réécrite, reprend la lecture et les étoiles des anciennes leçons", () => {
+    // v4.79, niveau 3 : positions 69 à 72 = anciennes 3.9A à 3.9D ; 73 = 3.10A.
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 74, lecons: { "3.9B": 3, "3.9D": 2, "3.10A": 1 },
+      courses: { 3: { read: [0, 70, 72, 73], quiz: {}, passed: [] } },
+      erreurs: { "lecon:3.9B#2": { n: 1 } as never, "lecon:3.10A#1": { n: 1 } as never, "lecon:3.8A#1": { n: 1 } as never },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    const fiches3 = COURS[3].fiches;
+    expect(p.courses?.[3]?.read.map((i) => fiches3[i].ref).sort()).toEqual(["3.10A", "3.1A", "3.9B", "3.9C", "3.9D", "3.9G", "3.9H"]);
+    expect(p.lecons).toEqual({ "3.9B": 3, "3.9C": 3, "3.9D": 3, "3.9G": 2, "3.9H": 2, "3.10A": 1 });
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:3.10A#1", "lecon:3.8A#1"]);
+    const q = migrate({ ...EMPTY_PROGRESS, coursV: 74, courses: { 3: { read: [69, 70, 71, 72], quiz: {}, passed: [9] } } });
+    expect(q.courses?.[3]?.acquis).toEqual([9]);
+    expect(chapterDone(q, 3, 9)).toBe(true);
   });
 
   it("niveaux 2 et 3 : chaque table de reprise suit l'ordre de lecture, section par section", () => {

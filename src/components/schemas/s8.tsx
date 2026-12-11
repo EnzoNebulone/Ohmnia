@@ -236,7 +236,7 @@ export const S8 = {
       <F at={[288, 160]} />
       <W p={[[300, 200], [300, 214]]} /><Gnd at={[300, 214]} />
       <T at={[140, 120]} c={RED} bold>sans diode :</T>
-      <T at={[140, 145]} c={INK} size={13}>V = L × di/dt</T>
+      <T at={[140, 145]} c={INK} size={13}>une forte surtension</T>
       <T at={[140, 170]} c={MUT} size={12}>des centaines de volts</T>
     </Frame>
   ),

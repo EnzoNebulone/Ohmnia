@@ -303,6 +303,10 @@ export const LEXIQUE: Terme[] = [
   t3("3.8G", "bascule", "Circuit à mémoire : sa sortie change d'état sur commande, puis le garde."),
   t3("3.8H", "rebonds", "Contacts d'un bouton qui s'ouvrent et se ferment plusieurs fois pendant quelques millisecondes à chaque appui.", re("rebonds?|rebondi\\p{L}*")),
   t3("3.8H", "hystérésis", "Propriété d'une porte qui bascule franchement à un seuil et ne revient pas en arrière pour une petite hésitation.", re("hystérésis")),
+  t3("3.9B", "pont en H", "Quatre transistors autour d'un moteur, en deux branches : il fait tourner le moteur dans les deux sens.", re("ponts? en H", false)),
+  t3("3.9C", "conduction croisée", "Court instant où le haut et le bas d'une même branche conduisent ensemble : un court-circuit.", re("conductions? croisées?")),
+  t3("3.9C", "temps mort", "Attente entre le blocage d'un transistor d'une branche et la mise en conduction de l'autre.", re("temps morts?")),
+  t3("3.9F", "driver de grille", "Petit étage push-pull qui charge et vide très vite la grille d'un MOSFET de puissance.", re("drivers?")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
