@@ -12,10 +12,10 @@ import { difficulte, rangOf } from "@/lib/rang";
 import { boardRig, gradeChallenge, type Challenge, type DynCible } from "./challenge";
 import type { LedColor } from "./leds";
 import type { Board, Generator, Part, Q3, Q8 } from "./breadboard";
-import { pick, rngOf, VS_RESISTORS, type Famille, type Rand } from "./gabarits/outils";
+import { acquis, pick, rngOf, sait, VS_RESISTORS, type Famille, type Rand } from "./gabarits/outils";
 import { GABARITS } from "./gabarits";
 
-export { rngOf, VS_RESISTORS, type Famille, type Rand };
+export { acquis, rngOf, sait, VS_RESISTORS, type Famille, type Rand };
 
 export interface Tray {
   resistors: number[]; leds: LedColor[]; diodes?: boolean; zeners?: number[]; extras?: string[]; transistors?: Q3[];
@@ -87,6 +87,8 @@ export interface Sujet {
   /** Le corrigé, que le bot câble dans cet ordre. */
   solution: Board;
   tray: Tray;
+  /** Les leçons qui préparent ce sujet (celles du gabarit, et celles de la variante tirée). */
+  lecons: string[];
   /** Multiplicateur de prime selon la difficulté du sujet. */
   bonus: number;
   /** L'épreuve (v4.41) : câblage par défaut ; voir engine/epreuves.ts. */
@@ -118,7 +120,7 @@ export function famillesOf(u: Set<string>, d = 0): Famille[] {
 function poidsOf(u: Set<string>, d: number): Partial<Record<Famille, number>> {
   if (!canPlay(u)) return {};
   const w: Partial<Record<Famille, number>> = {};
-  for (const g of GABARITS) { const x = g.poids(u, d); if (x > 0) w[g.famille] = x; }
+  for (const g of GABARITS) { const x = g.lecons.every((l) => sait(u, l)) ? g.poids(u, d) : 0; if (x > 0) w[g.famille] = x; }
   return w;
 }
 
@@ -159,12 +161,12 @@ export function genererSujet(unlocked: Set<string>, seed: number, opts: SujetOpt
     const f = tirer();
     const g = GABARITS.find((x) => x.famille === f)!;
     const s = g.gen(r, unlocked, d);
-    if (!s) continue;
+    if (!s || s.lecons?.some((l) => !sait(unlocked, l))) continue;
     const checks = gradeChallenge(s.challenge, boardRig(s.solution));
     if (checks.some((c) => !c.ok)) continue;
     // L'oscilloscope s'ajoute au cahier des charges (la fiche de l'établi le vérifie).
     if (s.scope) s.challenge = { ...s.challenge, specs: [...s.challenge.specs, s.scope.texte] };
-    const sujet = { ...s, seed, tray: { ...trayOf(unlocked, !!g.signaux), ...g.bac?.(unlocked) }, bonus: Math.round(g.bonus * (1 + d) * 100) / 100 };
+    const sujet = { ...s, lecons: [...new Set([...g.lecons, ...(s.lecons ?? [])])], seed, tray: { ...trayOf(unlocked, !!g.signaux), ...g.bac?.(unlocked) }, bonus: Math.round(g.bonus * (1 + d) * 100) / 100 };
     if (!avoid.has(signature(sujet))) return sujet;
     repli ??= sujet;
   }

@@ -13,13 +13,14 @@ import { etoilesMax } from "@/lib/mur";
 import type { Montage } from "@/content/niveau-1/montages";
 import { boardChecks } from "@/content/challenges";
 import { simulate } from "@/engine/breadboard";
-import { FAMILLES, botBoard, botPlan, botProgress, canPlay, genererBot, primeOf, signature, VS_MIN, type Bot, type Epreuve, type Step, type Sujet } from "@/engine/versus";
+import { FAMILLES, acquis, botBoard, botPlan, botProgress, canPlay, famillesOf, genererBot, primeOf, signature, VS_MIN, type Bot, type Epreuve, type Step, type Sujet } from "@/engine/versus";
 import { EPREUVES, genererMatch, tacheFaite } from "@/engine/epreuves";
 import { nets, type Check, type MontageCtx } from "@/content/niveau-1/montages";
 import { ciblesOf } from "@/engine/dynamique";
 import { crediter, fmtCr } from "@/lib/credits";
 import { addXpTo, dayKey } from "@/lib/progress";
 import { carteNom } from "@/lib/collection";
+import { leconDe } from "@/content/cours";
 import { monLook } from "@/lib/boutique";
 import { conclure, difficulte, engager, enjeuOf, rangOf, rangState, solderAbandon, type Bilan } from "@/lib/rang";
 import { RangEmblem } from "./Rang";
@@ -39,8 +40,12 @@ export function VersusArene() {
   const { progress, loaded, update, toast } = useProgress();
   const [match, setMatch] = useState<{ seed: number; points: number; serie: number; vus: string[] } | null>(null);
   const unlocked = useMemo(() => new Set(Object.keys(progress.composants ?? {})), [progress.composants]);
-  const jeu = useMemo(() => (progress.sandbox ? new Set([...unlocked, ...SANDBOX_CARTES]) : unlocked), [unlocked, progress.sandbox]);
-  const ok = canPlay(jeu);
+  // v4.106 : seuls comptent les composants et les notions déjà vus en cours (le mode test sait tout).
+  const jeu = useMemo(
+    () => (progress.sandbox ? new Set([...unlocked, ...SANDBOX_CARTES]) : acquis(unlocked, Object.entries(progress.lecons ?? {}).filter(([, n]) => n > 0).map(([ref]) => ref))),
+    [unlocked, progress.sandbox, progress.lecons],
+  );
+  const ok = canPlay(jeu) && famillesOf(jeu).length > 0;
   const progRef = useRef(progress);
   progRef.current = progress;
 
@@ -63,9 +68,9 @@ export function VersusArene() {
     return (
       <main className="band"><div className="wrap">
         <div className="carnet-empty" style={{ marginTop: 18 }}>
-          <b>Il te faut d&apos;abord des cartes.</b>
-          <p className="muted">Le versus se joue avec tes composants : débloque au moins {VS_MIN.map(carteNom).join(" et ")} en les posant dans une mission ou sur l&apos;établi.</p>
-          <div className="seg"><Link className="btn pri" href="/collection">Voir ma collection</Link><Link className="btn" href="/">Accueil</Link></div>
+          <b>Encore un peu de cours avant ton premier match.</b>
+          <p className="muted">Le versus ne tire que des sujets faits de composants et de notions que tu as déjà vus. Pour le premier, il te faut les cartes {VS_MIN.map(carteNom).join(" et ")} (pose-les dans une mission ou sur l&apos;établi) et le cours du niveau 1 jusqu&apos;à la leçon 3D, « La LED et sa résistance ». Chaque leçon suivante ouvre de nouveaux sujets.</p>
+          <div className="seg"><Link className="btn pri" href="/niveau/1/cours">Ouvrir le cours</Link><Link className="btn" href="/collection">Voir ma collection</Link><Link className="btn" href="/">Accueil</Link></div>
         </div>
       </div></main>
     );
@@ -214,7 +219,7 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
 
   const montage = useMemo<Montage | null>(() => sujet && ({
     id: `vs-${seed}`, level: 1, difficulty: "difficile", title: sujet.challenge.title, client: sujet.challenge.client,
-    brief: `${sujet.challenge.story} Cahier des charges : ${sujet.challenge.specs.join(" ")}`,
+    radio: sujet.challenge.story, brief: EPREUVES[sujet.epreuve ?? "cablage"].verbe, points: sujet.challenge.etapes, lecons: sujet.lecons,
     tips: sujet.challenge.tips, start: sujet.start ?? [], tray: sujet.tray,
     checks: checksOf(sujet), xpPerStar: 1, gen: sujet.gen, scope: !!sujet.scope,
   }), [sujet, seed]);
@@ -274,17 +279,29 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
                 <p className={`vs-epreuve e-${epreuve}`}>{EPREUVES[epreuve].verbe}</p>
                 <h2>{sujet.challenge.title}</h2>
                 <p className="muted">{sujet.challenge.story}</p>
-                <ul className="vs-specs">{sujet.challenge.specs.map((s, i) => <li key={i}>{s}</li>)}</ul>
+                <div className="vs-cols">
+                  {!!sujet.challenge.etapes?.length && <div>
+                    <p className="vs-titre">Ce que tu dois faire</p>
+                    <ol className="vs-etapes">{sujet.challenge.etapes.map((s, i) => <li key={i}>{s}</li>)}</ol>
+                  </div>}
+                  <div>
+                    <p className="vs-titre">La fiche de contrôle vérifiera</p>
+                    <ul className="vs-specs">{sujet.challenge.specs.map((s, i) => <li key={i}>{s}</li>)}</ul>
+                  </div>
+                </div>
+                {!!sujet.lecons.length && <p className="muted small">Leçons utiles : {sujet.lecons.map((ref) => leconDe(ref)).filter((l) => l).map((l) => `${l!.ref} ${l!.title}`).join(" · ")}</p>}
+                <div className="vs-pied">
                 <div className="vs-stakes">
                   <span><small>Victoire</small><b className="vs-plus">{pts(enjeu.gain)}</b>{enjeu.gain > moi.palier.gain && <em>bonus de série</em>}</span>
                   <span><small>Défaite ou abandon</small><b className="vs-minus">{pts(-enjeu.perte)}</b></span>
                   <span><small>Prime</small><b>{fmtCr(prime)}</b><em>+{VS_XP_WIN} XP</em></span>
                 </div>
-                <div className="seg center">
+                <div className="seg">
                   <button className="btn pri big" onClick={go} autoFocus>Prêt · lancer le match</button>
                   <Link className="btn big" href="/">Quitter</Link>
                 </div>
-                <p className="muted small">La fiche de contrôle sur la table vérifie tout en direct ; tamponne-la dès qu&apos;elle est toute verte. Quitter une fois le match lancé compte comme une défaite.</p>
+                </div>
+                <p className="muted small vs-note">Quitter une fois le match lancé compte comme une défaite.</p>
               </div>
             </div>
           )}

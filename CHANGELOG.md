@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.106.0 (2026-12-11)
+
+- **Versus : rien que tu n'aies vu en cours.** Un sujet n'est tiré que si les leçons qui enseignent ses composants et ses notions sont faites (LED en série, pile usée, diode de roue libre, transistor côté +…). Une carte de la collection ne compte en versus qu'une fois sa leçon terminée, et les relevés de l'épreuve de mesure suivent la même règle (voltmètre, ampèremètre, ohmmètre). Le mode test garde tout.
+- **Des énoncés qui disent quoi faire.** Chaque sujet des quatre épreuves (câblage, dépannage, mesure, optimisation) porte maintenant « Ce que tu dois faire », étape par étape, à côté de « La fiche de contrôle vérifiera », et rappelle les leçons utiles. Les mêmes étapes restent sur la fiche de l'établi pendant le match.
+- **Plus de sujets, surtout au début** : quatre gabarits nouveaux (25 en tout) : l'éclairage (interrupteur, une ou deux ampoules, témoin ou veilleuse), le signal à deux états (inverseur), le relais télécommandé (ampoule ou moteur, avec ou sans diode de roue libre selon les leçons faites) et le transistor en interrupteur. Les variantes plus dures des gabarits existants (PNP, veilleuse de nuit, voyant de veille, pile usée) n'apparaissent qu'après leur leçon.
+- La fiche de présentation du match tient sur un écran, en deux colonnes.
+- Tests nouveaux : à chaque étape du parcours, les quatre épreuves ne tirent que des pièces et des leçons déjà vues, et chaque sujet a ses étapes.
+
 ## 4.105.0 (2026-12-11)
 
 - **Défis des niveaux 2 à 4 : des schémas dans les questions**, comme au niveau 1. Huit nouvelles figures de travaux dirigés : étage à transistor (bipolaire, MOSFET, JFET), paire différentielle, push-pull, ampli bouclé, MOSFET P sur le fil du +, inverseur CMOS, montages à AOP. Un tiers au moins des modèles de chaque défi porte son schéma.

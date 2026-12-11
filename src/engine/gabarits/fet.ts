@@ -7,7 +7,7 @@
 import { boardRig, type Challenge, type Env } from "../challenge";
 import type { LedColor } from "../leds";
 import { Plaque } from "../plaque";
-import { alim, budget, CLIENTS, COLOR_NAME, moteur, pick, PILES, plural, resistorFor, sizeOf, SW, voyant, type Gabarit, type Gen, type Rand } from "./outils";
+import { ALIM, FIN, sait, alim, budget, CLIENTS, COLOR_NAME, moteur, pick, PILES, plural, resistorFor, sizeOf, SW, voyant, type Gabarit, type Gen, type Rand } from "./outils";
 
 const COULEURS: LedColor[] = ["rouge", "jaune", "vert", "blanc"];
 const nmos = { kind: "transistor", fet: "nmos" } as const;
@@ -17,10 +17,10 @@ const inter = { kind: "resistor", role: "inter", closed: false } as const;
  * Marche / veille : un interrupteur commande des LED par un 2N7000, grille tenue au − par 10 kΩ.
  * Rangs hauts : un second 2N7000 inverse le premier pour allumer un voyant de veille quand tout est éteint.
  */
-function veille(r: Rand, d: number): Gen | null {
+function veille(r: Rand, u: Set<string>, d: number): Gen | null {
   const n = 1 + Math.floor(r() * (1 + 2 * d));
   const c = pick(r, COULEURS);
-  const inverse = d > 0.4 && r() < 0.3 + 0.6 * d;
+  const inverse = sait(u, "3.8A") && d > 0.4 && r() < 0.3 + 0.6 * d;
   const c2 = pick(r, COULEURS.filter((x) => x !== c));
   const ohms = resistorFor([c], [8, 18], [9]);
   const ohms2 = resistorFor([c2], [6, 16], [9]);
@@ -45,6 +45,14 @@ function veille(r: Rand, d: number): Gen | null {
   const challenge: Challenge = {
     id: "vs", level: 3, title: inverse ? "Le bouton marche / veille" : "La commande sans courant", client,
     pitch: "Un interrupteur qui ne fournit aucun courant : la grille suffit.",
+    etapes: [
+      ALIM(),
+      "Pose le 2N7000 (face plate vers toi : source, grille, drain) : la source au rail −.",
+      `Monte ${n > 1 ? "les LED, chacune avec sa résistance," : "la LED et sa résistance"} entre le rail + et le drain, pour 8 à 18 mA.`,
+      "L'interrupteur relie le rail + à la grille ; une résistance de 10 kΩ entre la grille et le rail − la ramène à 0 V quand il s'ouvre.",
+      ...(inverse ? [`Voyant de veille (${nom2}) : un second 2N7000, dont la grille est reliée au drain du premier, tiré au rail + par 10 kΩ. Quand le premier conduit, le second se bloque.`] : []),
+      FIN,
+    ],
     story: inverse
       ? `${client} veut un vrai bouton marche / veille : en marche, ${label} ; en veille, un seul voyant (${nom2}). Le bouton ne doit porter aucun courant de LED, ce sont des MOSFET qui commutent.`
       : `${client} veut commander ${label} par un minuscule interrupteur qui ne supporte presque aucun courant : il ne doit attaquer qu'une grille de MOSFET.`,
@@ -66,7 +74,7 @@ function veille(r: Rand, d: number): Gen | null {
     ],
     xpPerStar: 0,
   };
-  return { famille: "veille", challenge, solution };
+  return { famille: "veille", challenge, solution, lecons: inverse ? ["3.8A"] : [] };
 }
 
 /**
@@ -94,6 +102,14 @@ function general(r: Rand, d: number): Gen | null {
   const challenge: Challenge = {
     id: "vs", level: 3, title: "L'interrupteur général côté +", client,
     pitch: "Le − reste commun à tout le boîtier : on coupe le +.",
+    etapes: [
+      ALIM(),
+      "Pose le BS250 (face plate vers toi : source, grille, drain) : la source au rail +.",
+      `Monte ${n > 1 ? "une branche par LED, résistance puis LED," : "la LED et sa résistance"} entre le drain et le rail −, pour ${range[0]} à ${range[1]} mA.`,
+      "Mets 10 kΩ entre la grille et le rail + : au repos, le MOSFET P est bloqué.",
+      "L'interrupteur relie la grille au rail − : fermé, il fait conduire le MOSFET P.",
+      FIN,
+    ],
     story: `${client} a un boîtier où toutes les LED partagent le même fil −, impossible à couper. L'interrupteur général doit donc agir sur le + : un MOSFET canal P fait le travail, l'interrupteur ne fait que basculer sa grille.`,
     specs: [
       `Interrupteur fermé : ${[...outs].map(([c, k]) => plural(k, c)).join(", ")} ${n > 1 ? "allumées, chacune sur sa branche," : "allumée,"} entre ${range[0]} et ${range[1]} mA.`,
@@ -145,6 +161,14 @@ function constant(r: Rand, d: number): Gen | null {
   const challenge: Challenge = {
     id: "vs", level: 3, title: "Le voyant qui ne faiblit pas", client,
     pitch: "La pile s'use, le voyant garde le même éclat.",
+    etapes: [
+      ALIM(),
+      "Pose le J113 (face plate vers toi : source, grille, drain) : le drain au rail +.",
+      `Mets la ${nom} entre la source et le rail −. Relie la grille à la source : le JFET laisse passer un courant presque fixe.`,
+      `Si ce courant sort de la plage (${fr(plage[0])} à ${fr(plage[1])} mA), glisse une petite résistance entre la source et la grille : 100 à 330 Ω le font baisser.`,
+      ...(avecVoyant ? [`Ajoute le voyant de marche (${COLOR_NAME[c2][0]}) sur sa propre branche, pour 6 à 16 mA.`] : []),
+      FIN,
+    ],
     story: `${client} veut un voyant de station (${nom}) dont l'éclat ne bouge pas pendant toute la vie de la batterie, de 9,6 V neuve à 7,5 V usée. Une simple résistance ne tient pas : son courant chute de plus d'un quart.`,
     specs: [
       `Batterie neuve (9,6 V) comme usée (7,5 V) : la ${nom} reçoit entre ${fr(plage[0])} et ${fr(plage[1])} mA.`,
@@ -187,6 +211,14 @@ function accord(r: Rand, d: number): Gen | null {
   const challenge: Challenge = {
     id: "vs", level: 3, title: "Le moteur d'accord", client,
     pitch: "Une grille, six cents milliampères : choisis le bon MOSFET.",
+    etapes: [
+      ALIM(),
+      "Pose l'IRLZ44N (face imprimée vers toi : grille, drain, source) : la source au rail −. Le 2N7000 ne tient que 200 mA, il grillerait.",
+      "Branche le moteur entre le rail + et le drain, avec sa diode de roue libre à ses bornes, bague au rail +.",
+      "L'interrupteur relie le rail + à la grille ; 10 kΩ entre la grille et le rail − la tiennent à 0 V quand il s'ouvre.",
+      temoin ? `Ajoute le témoin (${COLOR_NAME[c][0]}) avec sa résistance, en parallèle sur le moteur.` : `Ajoute le voyant (${COLOR_NAME[c][0]}) avec sa résistance, directement entre les deux rails.`,
+      FIN,
+    ],
     story: `${client} motorise le cadran d'une radio : un petit moteur fait tourner l'aiguille quand on appuie. Il tire plus d'un demi-ampère, et l'interrupteur ne doit attaquer qu'une grille.`,
     specs: [
       "Interrupteur fermé : le moteur tourne. Ouvert : il s'arrête, grille tenue au −.",
@@ -208,11 +240,11 @@ function accord(r: Rand, d: number): Gen | null {
 }
 
 export const GABARITS_FET: Gabarit[] = [
-  { famille: "veille", nom: "Marche / veille", bonus: 1.4, gen: (r, u, d) => veille(r, d), poids: (u, d) => (u.has("2n7000") && u.has("inter") ? 0.4 + 0.5 * d : 0) },
-  { famille: "general", nom: "Interrupteur côté +", bonus: 1.5, gen: (r, u, d) => general(r, d), poids: (u, d) => (u.has("bs250") && u.has("inter") ? 0.3 + 0.6 * d : 0) },
-  { famille: "constant", nom: "Voyant à courant constant", bonus: 1.5, gen: (r, u, d) => constant(r, d), poids: (u, d) => (u.has("j113") ? 0.3 + 0.6 * d : 0) },
+  { famille: "veille", lecons: ["3.1D", "3.1E"], nom: "Marche / veille", bonus: 1.4, gen: (r, u, d) => veille(r, u, d), poids: (u, d) => (u.has("2n7000") && u.has("inter") ? 0.4 + 0.5 * d : 0) },
+  { famille: "general", lecons: ["3.7A", "3.7B"], nom: "Interrupteur côté +", bonus: 1.5, gen: (r, u, d) => general(r, d), poids: (u, d) => (u.has("bs250") && u.has("inter") ? 0.3 + 0.6 * d : 0) },
+  { famille: "constant", lecons: ["3.3B", "3.3C"], nom: "Voyant à courant constant", bonus: 1.5, gen: (r, u, d) => constant(r, d), poids: (u, d) => (u.has("j113") ? 0.3 + 0.6 * d : 0) },
   {
-    famille: "accord-fet", nom: "Moteur d'accord", bonus: 1.6, gen: (r, u, d) => accord(r, d),
+    famille: "accord-fet", lecons: ["3.6B", "3.6C", "3.6D"], nom: "Moteur d'accord", bonus: 1.6, gen: (r, u, d) => accord(r, d),
     poids: (u, d) => (u.has("irlz44n") && u.has("inter") && u.has("moteur") && u.has("diode") ? 0.3 + 0.6 * d : 0),
   },
 ];

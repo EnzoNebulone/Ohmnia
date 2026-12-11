@@ -83,3 +83,71 @@ describe("épreuves du versus", () => {
     expect(dep).toBeGreaterThan(3);
   });
 });
+
+// ——— v4.106 : le versus ne tire que ce que le joueur a vu, et dit quoi faire ———
+import { acquis, canPlay, famillesOf } from "./versus";
+import { CARTE_LECON } from "./gabarits/outils";
+import { GABARITS } from "./gabarits";
+import { LECONS_1 } from "@/content/lecons/niveau-1";
+import { LECONS_2 } from "@/content/lecons/niveau-2";
+import { LECONS_3 } from "@/content/lecons/niveau-3";
+import { LECONS_4 } from "@/content/lecons/niveau-4";
+import type { Part } from "./breadboard";
+
+describe("versus : rien que le joueur n'ait vu (v4.106)", () => {
+  const REFS = [LECONS_1, LECONS_2, LECONS_3, LECONS_4].flatMap((ls, i) => ls.map((l) => (i === 0 || l.ref.includes(".") ? l.ref : `${i + 1}.${l.ref}`)));
+  const CARTES = ["pile", "ctn", "ldr", "buzzer", ...Object.keys(CARTE_LECON)];
+  const FET = { nmos: "2n7000", pmos: "bs250", njfet: "j113" } as Record<string, string>;
+  /** La carte de collection d'une pièce posée. */
+  const carteDe = (p: Part): string | null => {
+    const q = p as Part & { fet?: string; fetModel?: string; op?: string; zener?: number; schottky?: boolean };
+    if (p.kind === "wire") return null;
+    if (p.kind === "led") return "led";
+    if (p.kind === "relay") return "relais";
+    if (p.kind === "capacitor") return "condensateur";
+    if (p.kind === "inductor") return "bobine";
+    if (p.kind === "opamp") return q.op ?? null;
+    if (p.kind === "diode") return q.zener ? "zener" : q.schottky ? "schottky" : "diode";
+    if (p.kind === "transistor") return q.fetModel ?? p.model ?? FET[q.fet ?? ""] ?? null;
+    return p.role ?? "resistance";
+  };
+
+  it("les leçons exigées existent toutes", () => {
+    for (const r of Object.values(CARTE_LECON)) expect(REFS, r).toContain(r);
+    for (const g of GABARITS) { expect(g.lecons.length, g.famille).toBeGreaterThan(0); for (const r of g.lecons) expect(REFS, `${g.famille} ${r}`).toContain(r); }
+  });
+
+  it("à chaque étape du parcours, les quatre épreuves ne tirent que des pièces et des leçons déjà vues", () => {
+    const familles = new Set<string>();
+    let premier = -1;
+    for (let n = 4; n <= REFS.length; n += n < 90 ? 3 : 9) {
+      const vues = new Set(REFS.slice(0, n));
+      const jeu = acquis(CARTES, vues);
+      if (!canPlay(jeu) || !famillesOf(jeu).length) continue;
+      if (premier < 0) premier = n;
+      for (let seed = 1; seed <= 6; seed++) for (const epreuve of ["cablage", "depannage", "mesure", "optimisation"] as const) {
+        const s = genererMatch(jeu, seed * 17 + n, { diff: (seed % 3) / 2, epreuve });
+        if (!s) continue;
+        familles.add(s.famille);
+        const ou = `${s.famille} (${s.epreuve}) après ${REFS[n - 1]}`;
+        for (const l of s.lecons) expect(vues.has(l), `${ou} : leçon ${l}`).toBe(true);
+        for (const p of [...s.solution.parts, ...(s.start ?? [])]) {
+          const c = carteDe(p);
+          if (c && CARTE_LECON[c]) expect(vues.has(CARTE_LECON[c]), `${ou} : ${c}`).toBe(true);
+        }
+        expect(s.challenge.etapes?.length ?? 0, `${ou} : étapes`).toBeGreaterThanOrEqual(4);
+        for (const e of s.challenge.etapes!) expect(e.length, `${ou} : « ${e} »`).toBeGreaterThan(25);
+      }
+    }
+    // Le versus s'ouvre dès la leçon de la LED, et tous les gabarits finissent par sortir.
+    expect(REFS[premier - 1].startsWith("3")).toBe(true);
+    for (const g of GABARITS) expect(familles, g.famille).toContain(g.famille);
+  }, 120_000);
+
+  it("juste après la leçon de la LED, le joueur a déjà plusieurs sujets, sans transistor ni condensateur", () => {
+    const jeu = acquis(CARTES, REFS.slice(0, REFS.indexOf("3D") + 1));
+    const f = famillesOf(jeu);
+    for (const k of ["feux", "guirlande", "eclairage", "selecteur", "telecommande"]) expect(f, k).toContain(k);
+    for (const k of ["commande", "crepuscule", "protection", "regulee", "minuterie", "veille", "antenne"]) expect(f, k).not.toContain(k);
+  });
+});

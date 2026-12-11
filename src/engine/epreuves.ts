@@ -9,7 +9,8 @@ import { boardRig, gradeChallenge } from "./challenge";
 import { simulate, stripOf, type Board, type Part } from "./breadboard";
 import { Plaque } from "./plaque";
 import type { LedColor } from "./leds";
-import { genererSujet, rngOf, signature, VS_RESISTORS, type Epreuve, type Rand, type Sujet, type SujetOpts, type Tache } from "./versus";
+import { FIN } from "./gabarits/outils";
+import { genererSujet, rngOf, sait, signature, VS_RESISTORS, type Epreuve, type Rand, type Sujet, type SujetOpts, type Tache } from "./versus";
 
 export const EPREUVES: Record<Epreuve, { nom: string; verbe: string }> = {
   cablage: { nom: "Câblage", verbe: "Câble le montage sur la plaque vide." },
@@ -27,7 +28,7 @@ const COLOR: Record<LedColor, string> = { rouge: "rouge", jaune: "jaune", vert: 
 // ——— Dépannage ———
 
 /** Glisse 1 à 3 pannes dans le corrigé. Une pièce fautive prend l'id de la bonne suivi de « f ». */
-export function depannage(s: Sujet, r: Rand, d: number): Sujet | null {
+export function depannage(s: Sujet, r: Rand, d: number, u: Set<string> = new Set()): Sujet | null {
   const n = Math.min(3, 1 + Math.floor(d * 2.2 + r() * 0.8));
   const leds = s.solution.parts.filter((p) => p.kind === "led");
   const rs = s.solution.parts.filter((p) => p.kind === "resistor" && !p.role && p.ohms);
@@ -60,8 +61,16 @@ export function depannage(s: Sujet, r: Rand, d: number): Sujet | null {
     ...s.challenge,
     title: `Dépannage : ${s.challenge.title.replace(/^L[ae'] ?/i, "").replace(/^./, (c) => c.toLowerCase())}`,
     pitch: "Le montage est livré, mais il ne passe pas la fiche.",
+    etapes: [
+      "Ne démonte pas tout : la plaque est déjà câblée, seules quelques pièces sont fautives.",
+      "Mets sous tension et lis la fiche de contrôle : les lignes rouges disent ce qui ne marche pas.",
+      "Coupe la pile, puis inspecte la branche en cause : le sens de chaque LED (patte longue du côté +), la valeur de chaque résistance (ses anneaux), et le fil qui ramène la branche au rail −.",
+      "Corrige la pièce fautive : retourne-la, remplace-la par la bonne valeur, ou repose le fil qui manque.",
+      cache ? "Remets sous tension et recommence tant qu'une ligne de la fiche reste rouge : le nombre de pannes n'est pas donné." : `Remets sous tension et recommence jusqu'à avoir réparé ${pannes > 1 ? `les ${pannes} pannes` : "la panne"}.`,
+      "Tamponne la fiche dès qu'elle est toute verte.",
+    ],
     story: `${s.challenge.client} a reçu ce montage d'un sous-traitant : il ne respecte pas le cahier des charges. ${cache ? "Il y a au moins une panne." : `Il y a ${pannes} panne${pannes > 1 ? "s" : ""}.`} Trouve-${pannes > 1 && !cache ? "les" : "la"} et répare sans tout recâbler. Attention : mettre sous tension un montage en panne peut griller une LED.`,
-    tips: ["Coupe l'alimentation et inspecte chaque branche : sens des LED (patte longue côté +), anneaux des résistances, fils de retour.", "À l'ohmmètre, hors tension, une résistance se vérifie sans la retirer."],
+    tips: ["Coupe l'alimentation et inspecte chaque branche : sens des LED (patte longue côté +), anneaux des résistances, fils de retour.", ...(sait(u, "4K") ? ["À l'ohmmètre, hors tension, une résistance se vérifie sans la retirer."] : [])],
   };
   return { ...s, epreuve: "depannage", start, challenge, bonus: Math.round(s.bonus * (1.1 + 0.1 * pannes) * 100) / 100 };
 }
@@ -69,7 +78,10 @@ export function depannage(s: Sujet, r: Rand, d: number): Sujet | null {
 // ——— Mesure ———
 
 /** Le montage est posé ; on demande 2 à 4 relevés tirés parmi tensions, courants et résistances. */
-export function mesure(s: Sujet, r: Rand, d: number): Sujet | null {
+/** La leçon qui apprend chaque relevé : voltmètre (1C), ampèremètre (1D), ohmmètre (4K). */
+const LECON_RELEVE = { V: "1C", A: "1D", ohm: "4K" } as const;
+
+export function mesure(s: Sujet, r: Rand, d: number, u: Set<string> = new Set()): Sujet | null {
   // Relais, et montages jugés dans le temps (générateur, condensateurs) : pas de relevé à l'arrêt.
   if (s.solution.parts.some((p) => p.kind === "relay") || s.challenge.dyn || s.gen) return null;
   const board: Board = { ...s.solution, power: true, volts: 9 };
@@ -89,7 +101,7 @@ export function mesure(s: Sujet, r: Rand, d: number): Sujet | null {
   });
   // Les courants de même valeur sont indiscernables : on n'en garde qu'un par valeur.
   const vus = new Set<string>();
-  const uniques = possibles.filter((t) => { const k = `${t.mode}${t.attendu.toFixed(1)}`; if (vus.has(k)) return false; vus.add(k); return true; });
+  const uniques = possibles.filter((t) => sait(u, LECON_RELEVE[t.mode])).filter((t) => { const k = `${t.mode}${t.attendu.toFixed(1)}`; if (vus.has(k)) return false; vus.add(k); return true; });
   const nb = Math.min(uniques.length, 2 + Math.floor(d * 2 + r()));
   // Toujours au moins un courant quand c'est possible : c'est le relevé le plus délicat (il faut ouvrir le circuit).
   const melange = shuffle(r, uniques);
@@ -100,11 +112,19 @@ export function mesure(s: Sujet, r: Rand, d: number): Sujet | null {
     ...s.challenge,
     title: `Relevés : ${s.challenge.title.replace(/^L[ae'] ?/i, "").replace(/^./, (c) => c.toLowerCase())}`,
     pitch: "Le montage marche ; il faut le prouver au multimètre.",
+    etapes: [
+      "Ne modifie pas le montage : il est juste. Repère les résistances R1, R2… en les comptant de gauche à droite sur la plaque.",
+      ...(taches.some((t) => t.mode === "V") ? ["Tension : multimètre sur V, montage sous tension, une pointe de chaque côté de la résistance. Rien à débrancher."] : []),
+      ...(taches.some((t) => t.mode === "A") ? ["Courant : multimètre sur A. Ouvre la branche (retire le fil qui la ramène au rail −) et ferme-la avec les deux pointes, montage sous tension."] : []),
+      ...(taches.some((t) => t.mode === "ohm") ? ["Résistance : coupe la pile, multimètre sur Ω, une pointe de chaque côté de la résistance."] : []),
+      "Chaque relevé juste se coche tout seul sur la fiche.",
+      "Remets les fils retirés en place, mets sous tension et tamponne la fiche : le montage doit toujours marcher.",
+    ],
     story: `${s.challenge.client} veut le procès-verbal de mesure de son montage. Fais les ${taches.length} relevés de la fiche, puis rends la plaque en état de marche.`,
     specs: [...taches.map((t) => t.texte + "."), "À la fin, le montage fonctionne toujours."],
     tips: ["Voltmètre : en parallèle, sous tension. Ampèremètre : en série, il faut ouvrir la branche. Ohmmètre : hors tension.", "Les résistances R1, R2… sont numérotées de gauche à droite sur la plaque."],
   };
-  return { ...s, epreuve: "mesure", start: s.solution.parts.map((p) => ({ ...p })), taches, challenge, bonus: Math.round(s.bonus * 1.1 * 100) / 100 };
+  return { ...s, lecons: [...new Set([...s.lecons, ...taches.map((t) => LECON_RELEVE[t.mode])])], epreuve: "mesure", start: s.solution.parts.map((p) => ({ ...p })), taches, challenge, bonus: Math.round(s.bonus * 1.1 * 100) / 100 };
 }
 
 /** Un relevé du carnet de mesures correspond-il à la tâche ? */
@@ -152,6 +172,14 @@ export function optimisation(s: Sujet, r: Rand, d: number): Sujet | null {
     ...s.challenge,
     title: `Optimisation : ${s.challenge.title.replace(/^L[ae'] ?/i, "").replace(/^./, (c) => c.toLowerCase())}`,
     pitch: "Ça marche, mais ça vide la pile.",
+    etapes: [
+      "Le montage livré allume tout, avec une résistance par LED : il tire trop de courant et compte trop de pièces.",
+      "Repère les LED de même couleur : mises en série, l'une derrière l'autre, elles partagent le même courant et une seule résistance.",
+      "Démonte ces branches et refais-les en série. Recalcule la résistance : R = (tension de la pile − somme des seuils) / courant.",
+      "Laisse sur sa propre branche toute LED que la fiche veut indépendante.",
+      `Compte tes pièces : ${maxParts} composants au plus, fils non comptés.`,
+      FIN,
+    ],
     story: `${s.challenge.client} a un prototype qui allume tout, mais la pile ne tient pas une soirée et la nomenclature coûte trop cher. Refais-le pour tenir le cahier des charges avec au plus ${maxParts} composants (fils non comptés).`,
     specs: [...s.challenge.specs, `Au plus ${maxParts} composants sur la plaque, fils non comptés.`],
     tips: ["Des LED de même couleur en série partagent une seule résistance et un seul courant.", ...s.challenge.tips.slice(1)],
@@ -188,7 +216,7 @@ export function genererMatch(unlocked: Set<string>, seed: number, o: MatchOpts =
       const famille = e === "optimisation" ? (o.famille ?? pick(r, ["guirlande", "pupitre"] as const)) : o.famille;
       const base = genererSujet(unlocked, seed + k * 7919, { ...o, famille, avoid });
       if (!base) break;
-      const s = e === "depannage" ? depannage(base, r, d) : e === "mesure" ? mesure(base, r, d) : optimisation(base, r, d);
+      const s = e === "depannage" ? depannage(base, r, d, unlocked) : e === "mesure" ? mesure(base, r, d, unlocked) : optimisation(base, r, d);
       if (s && !avoid.has(signature(s))) return s;
     }
   }

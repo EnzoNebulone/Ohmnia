@@ -8,7 +8,7 @@
 import type { Challenge, Env } from "../challenge";
 import type { LedColor } from "../leds";
 import { Plaque } from "../plaque";
-import { alim, budget, CLIENTS, COLOR_NAME, pick, plural, resistorFor, sizeOf, SW, type Gabarit, type Gen, type Rand } from "./outils";
+import { ALIM, FIN, alim, budget, CLIENTS, COLOR_NAME, pick, plural, resistorFor, sizeOf, SW, type Gabarit, type Gen, type Rand } from "./outils";
 
 const COULEURS: LedColor[] = ["rouge", "jaune", "vert", "blanc"];
 const inter = { kind: "resistor", role: "inter", closed: false } as const;
@@ -52,6 +52,15 @@ function antenne(r: Rand, d: number): Gen | null {
   const challenge: Challenge = {
     id: "vs", level: 4, title: coupe ? "Micro ouvert, micro coupé" : "Le voyant « À l'antenne »", client,
     pitch: "Un comparateur : sans contre-réaction, la sortie part franchement d'un rail à l'autre.",
+    etapes: [
+      ALIM(),
+      "Pose le LM358 à cheval sur la rainure et alimente-le : broche 8 au rail +, broche 4 au rail −.",
+      "Seuil : deux résistances de 10 kΩ en pont entre les rails ; leur point milieu (4,5 V) va sur l'entrée − (broche 2).",
+      "Bouton du micro : l'interrupteur relie le rail + à l'entrée + (broche 3) ; une 10 kΩ ramène cette entrée au rail − quand il est ouvert.",
+      `${n > 1 ? "Les LED, chacune avec sa résistance, vont" : "La LED et sa résistance vont"} de la sortie (broche 1) au rail − : compte 7,5 V en sortie haute.`,
+      ...(coupe ? [`Voyant « micro coupé » (${nom2}) : sur l'autre moitié du LM358, avec les entrées croisées (seuil sur l'entrée +, bouton sur l'entrée −).`] : []),
+      FIN,
+    ],
     story: coupe
       ? `${client} équipe son studio : quand on ouvre le micro, ${label} « À l'antenne » ${n > 1 ? "s'allument" : "s'allume"} ; micro fermé, un voyant ${nom2.replace("LED ", "")} « micro coupé » prend le relais. Un AOP compare la tension du bouton à un seuil, l'autre moitié du boîtier fait l'inverse.`
       : `${client} veut un voyant « À l'antenne » au-dessus de la porte du studio. Le bouton du micro ne doit rien alimenter : il donne une tension à un AOP monté en comparateur, et c'est la sortie de l'AOP qui allume ${label}.`,
@@ -108,6 +117,14 @@ function vumetre(r: Rand, d: number): Gen | null {
   const challenge: Challenge = {
     id: "vs", level: 4, title: "Le VU-mètre à deux LED", client,
     pitch: "Deux comparateurs, une échelle de seuils : le niveau se lit d'un coup d'œil.",
+    etapes: [
+      ALIM(),
+      "Pose le LM358 à cheval sur la rainure : broche 8 au rail +, broche 4 au rail −.",
+      "Potentiomètre de niveau : une extrémité à chaque rail, le curseur sur les deux entrées + (broches 3 et 5).",
+      `Échelle de seuils : trois résistances en série entre les rails (${ra / 1000} kΩ, ${rb / 1000} kΩ, ${rc / 1000} kΩ en partant du +). Le point du haut (${fr(sHaut)} V) va sur une entrée −, celui du bas (${fr(sBas)} V) sur l'autre.`,
+      "Chaque sortie (broches 1 et 7) allume sa LED à travers une résistance, vers le rail −.",
+      FIN,
+    ],
     story: `${client} veut surveiller le niveau de sa table de mixage. Un potentiomètre de 10 kΩ joue le niveau du signal (patte de gauche au −, patte de droite au +). ${nb.replace("LED", "La LED")} s'allume au-dessus de ${fr(sBas)} V, ${nh.replace("LED", "la LED")} au-dessus de ${fr(sHaut)} V.`,
     specs: [
       `Potentiomètre au minimum : tout est éteint.`,
@@ -134,6 +151,6 @@ function vumetre(r: Rand, d: number): Gen | null {
 const aopJouable = (u: Set<string>) => u.has("lm358");
 
 export const GABARITS_AOP: Gabarit[] = [
-  { famille: "antenne", nom: "Voyant « À l'antenne »", bonus: 1.5, gen: (r, u, d) => antenne(r, d), poids: (u, d) => (aopJouable(u) && u.has("inter") ? 0.3 + 0.6 * d : 0) },
-  { famille: "vumetre", nom: "VU-mètre à deux LED", bonus: 1.6, gen: (r, u, d) => vumetre(r, d), poids: (u, d) => (aopJouable(u) && u.has("pot") ? 0.3 + 0.6 * d : 0) },
+  { famille: "antenne", lecons: ["4.1E", "4.1F"], nom: "Voyant « À l'antenne »", bonus: 1.5, gen: (r, u, d) => antenne(r, d), poids: (u, d) => (aopJouable(u) && u.has("inter") ? 0.3 + 0.6 * d : 0) },
+  { famille: "vumetre", lecons: ["4.1E", "4.1H"], nom: "VU-mètre à deux LED", bonus: 1.6, gen: (r, u, d) => vumetre(r, d), poids: (u, d) => (aopJouable(u) && u.has("pot") ? 0.3 + 0.6 * d : 0) },
 ];
