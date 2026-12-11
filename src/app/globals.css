@@ -1622,3 +1622,34 @@ a.hub-lvl:hover{border-color:var(--c3)}
 @media(max-width:760px){.en-haut{width:44px;height:44px}}
 .card-sch .mini-3d{display:block;width:100%;height:100%;object-fit:cover}
 .card-sch .mini-flou{display:block;width:100%;height:100%;object-fit:cover}
+
+/* v4.131 : chargement progressif. Écran d'attente des scènes 3D et vignettes en attente (jaune et noir). */
+.load3d{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;padding:20px;text-align:center;color:var(--ink);background:radial-gradient(var(--c2) 1px,transparent 1.6px) 0 0/22px 22px,radial-gradient(circle at 50% 44%,#202024,var(--c0) 72%);transition:opacity .4s ease;opacity:1}
+.load3d.off{opacity:0;pointer-events:none}
+.load3d strong{font:700 clamp(20px,2.2vw,28px)/1.1 var(--font-title),sans-serif;letter-spacing:.01em;margin-top:10px}
+.load3d small{color:var(--mut);font-size:14px;max-width:34ch}
+.load3d-mark{position:relative;width:92px;height:92px;display:grid;place-items:center}
+.load3d-mark b{font:700 40px/1 var(--font-title),sans-serif;color:var(--c3);animation:load3d-pulse 1.6s ease-in-out infinite;will-change:opacity,transform}
+.load3d-ring{position:absolute;inset:0;border-radius:50%;border:3px solid var(--c2);border-top-color:var(--c3);animation:load3d-spin .9s linear infinite;will-change:transform}
+.load3d-ring.b{inset:11px;border-width:2px;border-color:transparent;border-bottom-color:rgba(255,199,0,.45);animation-duration:1.5s;animation-direction:reverse}
+.load3d-bar{position:relative;width:min(220px,60%);height:4px;margin-top:12px;border-radius:2px;background:var(--c2);overflow:hidden}
+.load3d-bar i{position:absolute;inset:0;width:38%;border-radius:2px;background:linear-gradient(90deg,transparent,var(--c3),transparent);animation:load3d-sweep 1.25s ease-in-out infinite;will-change:transform}
+.load3d.compact .load3d-mark{width:60px;height:60px}.load3d.compact .load3d-mark b{font-size:26px}.load3d.compact .load3d-ring.b{inset:8px}
+@keyframes load3d-spin{to{transform:rotate(360deg)}}
+@keyframes load3d-pulse{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes load3d-sweep{0%{transform:translateX(-110%)}100%{transform:translateX(275%)}}
+/* Vignette 3D pas encore dessinée : un reflet jaune balaie la case ; l'image arrive en fondu. */
+.portrait{position:relative}
+.portrait.wait::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,199,0,.16) 50%,transparent 70%);transform:translateX(-100%);animation:skel-sweep 1.3s ease-in-out infinite;will-change:transform}
+.portrait img{animation:skel-in .3s ease both}
+@keyframes skel-sweep{to{transform:translateX(100%)}}
+@keyframes skel-in{from{opacity:0}to{opacity:1}}
+/* Cases d'attente génériques (listes, panneaux chargés à la demande). */
+.skel{position:relative;overflow:hidden;border-radius:12px;background:var(--pan);border:1px solid var(--line)}
+.skel::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,199,0,.1) 50%,transparent 70%);transform:translateX(-100%);animation:skel-sweep 1.3s ease-in-out infinite;will-change:transform}
+.etabli-stage .load3d{z-index:0}
+.bq-stage .load3d,.ed-stage .load3d{z-index:1}
+/* Aperçu de la boutique : l'article essayé se prépare (modèle de coiffure, shaders) sans figer l'image. */
+.bq-busy{position:absolute;z-index:2;right:12px;top:12px;width:26px;height:26px;border-radius:50%;border:3px solid var(--c2);border-top-color:var(--c3);animation:load3d-spin .8s linear infinite;opacity:0;transition:opacity .2s;pointer-events:none}
+.bq-busy.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.load3d-ring,.load3d-mark b,.load3d-bar i,.portrait.wait::after,.skel::after,.bq-busy{animation-duration:4s}.portrait img{animation:none}}

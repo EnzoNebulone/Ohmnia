@@ -4,16 +4,19 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { animate, buildCharacter, type Character } from "../etabli/opponent";
+import { animate, buildCharacter, disposeCharacter, type Character } from "../etabli/opponent";
+import { loadMeches } from "../etabli/perso/mesh";
 import { HEAD_Y, statureOf } from "../etabli/perso/corps";
 import { HIP } from "../etabli/perso/tenue";
 import type { Look } from "@/content/boutique";
 
 export type Plan = "visage" | "corps";
 
-export function Studio({ look, plan }: { look: Look; plan: Plan }) {
+export function Studio({ look, plan, onReady }: { look: Look; plan: Plan; /** La première image est affichée. */ onReady?: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<{ setLook: (l: Look) => void; frame: (p: Plan) => void } | null>(null);
+  const ready = useRef(onReady);
+  useEffect(() => { ready.current = onReady; });
 
   useEffect(() => {
     const el = host.current!;
@@ -49,12 +52,29 @@ export function Studio({ look, plan }: { look: Look; plan: Plan }) {
     let key = "";
     let plan: Plan = "corps";
     let timer = 0;
+    let lance = false, mort = false, tour = 0;
+    // Le nouveau personnage est préparé hors de la scène (mèches chargées, shaders compilés en tâche de fond), puis
+    // échangé d'un coup ; l'ancien est libéré de la mémoire vidéo.
     const build = (l: Look) => {
+      const moi = ++tour;
       const next = buildCharacter(l, "", "");
       next.tag.visible = false;
-      if (char) scene.remove(char.root);
-      char = next;
-      scene.add(char.root);
+      void (async () => {
+        await next.ready;
+        await Promise.race([loadMeches(next.meches), new Promise((ok) => setTimeout(ok, 6000))]);
+        if (lance) { try { await renderer.compileAsync(next.root, cam, scene); } catch { /* compilés au rendu */ } }
+        if (mort || moi !== tour) { disposeCharacter(next); return; }
+        if (char) disposeCharacter(char);
+        char = next;
+        scene.add(char.root);
+        if (!lance) {
+          try { await renderer.compileAsync(scene, cam); } catch { /* compilés au rendu */ }
+          if (mort) return;
+          lance = true;
+          loop();
+          ready.current?.();
+        }
+      })();
     };
     // Un curseur qu'on fait glisser reconstruit le personnage au plus une fois toutes les 90 ms.
     const setLook = (l: Look) => {
@@ -94,8 +114,7 @@ export function Studio({ look, plan }: { look: Look; plan: Plan }) {
       controls.update();
       renderer.render(scene, cam);
     };
-    loop();
-    return () => { cancelAnimationFrame(raf); window.clearTimeout(timer); ro.disconnect(); controls.dispose(); renderer.dispose(); pmrem.dispose(); el.removeChild(renderer.domElement); api.current = null; };
+    return () => { mort = true; if (char) disposeCharacter(char); cancelAnimationFrame(raf); window.clearTimeout(timer); ro.disconnect(); controls.dispose(); renderer.dispose(); pmrem.dispose(); el.removeChild(renderer.domElement); api.current = null; };
   }, []);
 
   useEffect(() => { api.current?.setLook(look); }, [look]);

@@ -80,7 +80,7 @@ export function VersusArene() {
 }
 
 /** L'écran de recherche : ton emblème au centre, des ondes, une trace d'oscilloscope et des adversaires qui défilent. */
-function Recherche({ points, name, found }: { points: number; name?: string; found?: Bot | null }) {
+function Recherche({ points, name, found, prepare }: { points: number; name?: string; found?: Bot | null; /** L'adversaire est trouvé, l'établi finit de se préparer. */ prepare?: boolean }) {
   const r = rangOf(points);
   const [t, setT] = useState(0);
   const [k, setK] = useState(0);
@@ -107,7 +107,7 @@ function Recherche({ points, name, found }: { points: number; name?: string; fou
         <small>{r.nom} · {r.points.toLocaleString("fr-FR")} pts</small>
       </div>
       <div className="vs-search-txt">
-        <p className="kicker">{found ? "Adversaire trouvé" : "Recherche d'un adversaire"}</p>
+        <p className="kicker">{found ? "Adversaire trouvé" : prepare ? "Adversaire trouvé · préparation de l'établi" : "Recherche d'un adversaire"}</p>
         <p className="vs-search-name">{found ? found.nom : <span className="flick">{cur.nom} · {cur.titre}</span>}</p>
         <p className="muted small">{found ? found.titre : `Fourchette ${lo === hi ? lo : `${lo} – ${hi}`} · ${fmtClock(t)}`}</p>
       </div>
@@ -148,12 +148,17 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
     return () => { document.body.style.overflow = prev; };
   }, []);
 
-  // La recherche : courte, le temps que l'établi se charge derrière.
+  // La recherche dure le temps que l'établi se prépare derrière (modèles, shaders compilés en tâche de fond) :
+  // au moins 1,5 s pour l'animation, au plus 12 s si la 3D ne répond pas. Rien ne gèle quand l'adversaire apparaît.
+  const [scenePrete, setScenePrete] = useState(false);
+  const [duree, setDuree] = useState(false);
   useEffect(() => {
-    if (phase !== "search") return;
-    const t = setTimeout(() => setPhase("found"), 1500 + (seed % 1300));
-    return () => clearTimeout(t);
-  }, [phase, seed]);
+    const t = setTimeout(() => setDuree(true), 1500 + (seed % 700));
+    const max = setTimeout(() => setScenePrete(true), 12000);
+    return () => { clearTimeout(t); clearTimeout(max); };
+  }, [seed]);
+  useEffect(() => { if (phase === "search" && duree && scenePrete) setPhase("found"); }, [phase, duree, scenePrete]);
+  const onScene = useCallback(() => setScenePrete(true), []);
 
   const go = useCallback(() => {
     if (!sujet) return;
@@ -231,7 +236,7 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
   const prog = botProgress(plan, phase === "race" || phase === "won" || phase === "lost" || phase === "review" ? elapsed : 0);
   const epreuve = sujet.epreuve ?? "cablage";
   const unite = epreuve === "mesure" ? "relevés" : epreuve === "depannage" ? "réparations" : "pièces";
-  const versus: MontageVersus = { opp, over: phase === "won" || phase === "lost" || phase === "review" };
+  const versus: MontageVersus = { opp, over: phase === "won" || phase === "lost" || phase === "review", couvert: phase === "search" || phase === "found" };
   const hud = (
     <div className="vs-hud" role="status">
       <span className="vs-side me"><RangEmblem rang={moi} size={30} /><b>Toi</b></span>
@@ -249,12 +254,12 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
 
   return (
     <div className="vs-arena">
-      <MontageView m={montage} versus={versus} boss={{ hud, exit: "/", onIncident: () => {}, onDone: () => { if (phase === "race") finish(true); } }} />
+      <MontageView m={montage} versus={versus} onReady={onScene} boss={{ hud, exit: "/", onIncident: () => {}, onDone: () => { if (phase === "race") finish(true); } }} />
       {(phase === "search" || phase === "found") && (
         <div className={`vs-mm${phase === "found" ? " found" : ""}`}>
           {phase === "search" ? (
             <>
-              <Recherche points={points} name={myName} />
+              <Recherche points={points} name={myName} prepare={duree && !scenePrete} />
               <Link className="btn vs-mm-cancel" href="/">Annuler</Link>
             </>
           ) : (

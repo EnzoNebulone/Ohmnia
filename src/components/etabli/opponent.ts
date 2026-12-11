@@ -10,7 +10,7 @@ import { buildHead } from "./perso/tete";
 import { BODY_Z, FLOOR, HIP, buildBody } from "./perso/tenue";
 import { dressHand, handGeometry } from "./perso/mains";
 import { stepFx, type Fx } from "./perso/fx";
-import { HIDDEN, addStrands, armLengths, buildMeshRig, loadPerso, persoReady, poseLegs, poseMeshRig, restBone, type Band, type MeshRig } from "./perso/mesh";
+import { HIDDEN, addStrands, armLengths, buildMeshRig, loadPerso, mechesDe, persoReady, poseLegs, poseMeshRig, restBone, type Band, type MeshRig } from "./perso/mesh";
 
 export { BODY_Z, FLOOR, HIP };
 
@@ -36,6 +36,8 @@ export interface Character {
   body: THREE.Group;
   /** Se résout quand le personnage a son vrai modèle (ou tout de suite s'il ne peut pas l'avoir). */
   ready: Promise<void>;
+  /** Les mèches qu'il porte (coiffure, barbe, sourcils), chargées à la demande. */
+  meches: string[];
 }
 
 /** Distance du poignet au creux de la main (la main en primitives est placée par son centre). */
@@ -147,7 +149,7 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
   tag.visible = !!name;
   inner.add(tag);
   root.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
-  const c: Character = { root, torso, head: h.head, arms, tag, fx, mesh: null, forme, body: inner, feet, ready: Promise.resolve() };
+  const c: Character = { root, torso, head: h.head, arms, tag, fx, mesh: null, forme, body: inner, feet, ready: Promise.resolve(), meches: mechesDe(it) };
   const upgrade = () => {
     const g = persoReady();
     setForme(forme);
@@ -202,6 +204,28 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
   if (persoReady()) upgrade();
   else c.ready = loadPerso().then(upgrade);
   return c;
+}
+
+/**
+ * Libère la mémoire vidéo d'un personnage retiré de la scène : ses géométries, ses matières et ses textures propres
+ * (yeux, motifs, étiquette). Les textures communes à tous (mèches, brins) restent. Sans ça, chaque essai en
+ * boutique et chaque match laissaient un personnage entier dans la carte graphique.
+ */
+export function disposeCharacter(c: Character, garderShaders = false) {
+  const mats = new Set<THREE.Material>();
+  c.root.traverse((o) => {
+    const m = o as THREE.Mesh | THREE.Sprite;
+    if (!(m as THREE.Mesh).isMesh && !(m as THREE.Sprite).isSprite) return;
+    (m as THREE.Mesh).geometry?.dispose();
+    for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && mt !== HIDDEN) mats.add(mt);
+  });
+  for (const mt of mats) {
+    for (const v of Object.values(mt)) if (v instanceof THREE.Texture && !v.userData.partage) v.dispose();
+    // Libérer une matière libère son shader s'il n'a plus d'autre usage : les vignettes, rendues une à une, le
+    // recompileraient à chaque fois. Elles gardent donc leurs shaders (garderShaders).
+    if (!garderShaders) mt.dispose();
+  }
+  c.root.removeFromParent();
 }
 
 /** Profils (rayon, position le long du segment de −0.5 à 0.5) du bras et de l'avant-bras. */
