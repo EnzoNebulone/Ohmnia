@@ -5,6 +5,7 @@
 import { formatFarads, formatHz, measureSignal } from "@/engine/schema";
 import { formatOhms } from "@/engine/e12";
 import { nets } from "../niveau-1/montages";
+import { simulate as simulateBoard } from "@/engine/breadboard";
 import type { BossContent } from "./types";
 import { GEN, V0, XP, alive, chk, fV, fW, fmA, fs, gainAt, litLeds, mA, mc, measured, near, needScope, noDead, noHot, rcPairs, scope, scopeStats, scopeTip } from "./kit";
 
@@ -466,18 +467,19 @@ export const BOSS_1: BossContent[] = [
     montage: {
       id: "boss-1-6-e", level: 1, difficulty: "difficile", chapitre: 6,
       title: "Le doubleur de tension", client: "Le Clapet",
-      radio: "Le Clapet ne te donne que 4 V crête et en réclame plus de 6 en continu. Pas de transformateur en plus : seulement des diodes et des condensateurs.",
+      radio: "Le Clapet ne te donne que 4 V crête et en réclame presque 7 en continu. Pas de transformateur en plus : seulement des diodes et des condensateurs, et chaque seuil de diode compte.",
       points: [
+        "Choisis tes diodes : chacune retire son seuil à la tension finale, et le doubleur en traverse deux.",
         "Premier étage : un condensateur en série et une diode vers le rail − remontent le signal au-dessus de zéro.",
         "Second étage : une diode charge le condensateur de sortie sur la crête du signal remonté.",
         "Ajoute une résistance de charge sur la sortie.",
         "Mesure à l'oscilloscope la moyenne et l'ondulation de la sortie.",
       ],
-      lecons: ["6E", "6G", "6L"],
-      brief: "Le GBF ne donne que 4 V crête (1 kHz), et il faut plus de 6 V continus. Monte un doubleur : deux diodes et deux condensateurs. Charge-le avec une résistance et prouve à l'oscilloscope une moyenne d'au moins 6 V et moins de 0,6 V d'ondulation.",
+      lecons: ["6D", "6E", "6G", "6L"],
+      brief: "Le GBF ne donne que 4 V crête (1 kHz), et il faut au moins 6,9 V continus. Monte un doubleur : deux diodes et deux condensateurs. Le bac propose des diodes ordinaires et des Schottky : le doubleur perd deux seuils, choisis celles qui en perdent le moins. Charge-le avec une résistance et prouve à l'oscilloscope une moyenne d'au moins 6,9 V et moins de 0,6 V d'ondulation.",
       tips: [],
       start: [],
-      tray: { resistors: [10000, 100000], leds: [], caps: [100e-9, 470e-9], diodes: true },
+      tray: { resistors: [10000, 100000], leds: [], caps: [100e-9, 470e-9], diodes: true, extras: ["schottky"] },
       gen: GEN("sine", 4, 1000, "GBF ∿ 1 kHz · 4 V crête"),
       scope: true,
       checks: (c) => {
@@ -488,7 +490,7 @@ export const BOSS_1: BossContent[] = [
         return [
           mc("Deux diodes et deux condensateurs", alive(c, "diode").length >= 2 && alive(c, "capacitor").length >= 2),
           mc("Une charge entre la sortie et T−", load),
-          mc("Moyenne d'au moins 6 V à l'écran", load && c.board.power && !!st && st.mean >= 6),
+          mc("Moyenne d'au moins 6,9 V à l'écran (deux Schottky)", load && c.board.power && !!st && st.mean >= 6.9),
           mc("Ondulation sous 0,6 V", load && !!st && st.pp < 0.6),
         ];
       },
@@ -628,18 +630,19 @@ export const BOSS_1: BossContent[] = [
     montage: {
       id: "boss-1-8-e", level: 1, difficulty: "difficile", chapitre: 9,
       title: "Le détecteur d'enveloppe", client: "La Porteuse",
-      radio: "La Porteuse envoie 5 V crête à 10 kHz. Ton détecteur doit tenir la crête sans la lâcher, et rester assez vif pour suivre un son.",
+      radio: "La Porteuse envoie 5 V crête à 10 kHz. Ton détecteur doit tenir la crête sans la lâcher, rester assez vif pour suivre un son, et le faire entendre dans un écouteur.",
       points: [
-        "Câble la diode depuis le rail +, puis le condensateur et la résistance vers le rail −.",
+        "Câble la diode depuis le rail +, puis le condensateur vers le rail −.",
+        "La charge, c'est l'écouteur : branche-le en parallèle du condensateur. Le bac en a deux, un seul convient.",
         "Choisis une constante de temps longue devant la période de la porteuse.",
         "Pas trop longue : il doit encore suivre un son.",
         "Mesure à l'oscilloscope la moyenne et l'ondulation.",
       ],
       lecons: ["6G", "6K"],
-      brief: "Le GBF joue la porteuse : 5 V crête à 10 kHz. Monte un détecteur crête (diode, condensateur, résistance) qui donne au moins 3,8 V de moyenne avec moins de 0,6 V d'ondulation, mais assez vif pour suivre un son de 500 Hz : R × C ne doit pas dépasser 1,2 ms.",
+      brief: "Le GBF joue la porteuse : 5 V crête à 10 kHz. Monte un détecteur crête : une diode, un condensateur, et l'écouteur du poste comme charge (pas de résistance à sa place). Il doit donner au moins 3,3 V de moyenne avec moins de 0,6 V d'ondulation, mais rester assez vif pour suivre un son de 500 Hz : R × C ne doit pas dépasser 1,2 ms, R étant la résistance de l'écouteur.",
       tips: [],
       start: [],
-      tray: { resistors: [1000, 4700, 10000, 100000], leds: [], caps: [10e-9, 100e-9, 1e-6], diodes: true },
+      tray: { resistors: [1000, 10000], leds: [], caps: [10e-9, 100e-9, 470e-9, 1e-6], extras: ["ecouteur:2000", "ecouteur:32"], diodes: true },
       gen: GEN("sine", 5, 10000, "Porteuse ∿ 10 kHz · 5 V crête"),
       scope: true,
       checks: (c) => {
@@ -648,9 +651,11 @@ export const BOSS_1: BossContent[] = [
         const st = c.scope?.stats;
         const onCap = !!tip && alive(c, "capacitor").some((k) => [net(k.a), net(k.b)].includes(tip)) && alive(c, "diode").some((d) => net(d.b) === tip);
         const taus = rcPairs(c);
+        const casque = !!tip && alive(c, "resistor").some((r) => r.role === "ecouteur" && [net(r.a), net(r.b)].includes(tip) && [net(r.a), net(r.b)].includes(net("T-")));
         return [
           mc("Sonde sur la sortie du détecteur (cathode et condensateur)", onCap),
-          mc("Au moins 3,8 V de moyenne", onCap && c.board.power && !!st && st.mean >= 3.8),
+          mc("L'écouteur en charge, de la sortie au rail −", casque),
+          mc("Au moins 3,3 V de moyenne", onCap && casque && c.board.power && !!st && st.mean >= 3.3),
           mc("Ondulation sous 0,6 V", onCap && !!st && st.pp < 0.6),
           mc("R × C de 1,2 ms au plus : il suivra le son", taus.length > 0 && Math.max(...taus) <= 1.2e-3),
         ];
@@ -701,18 +706,26 @@ export const BOSS_1: BossContent[] = [
       points: [
         "Calcule la résistance de la LED rouge pour environ 5 mA : elle reçoit 9 − 2 V.",
         "Calcule celle de la bleue pour le même courant : elle ne reçoit que 9 − 3 V.",
-        "Câble les deux branches en parallèle sur les rails, chaque LED avec sa résistance.",
-        "Mesure la tension aux bornes de la LED bleue.",
+        "Pose le relais de 9 V : l'interrupteur, depuis le rail +, alimente son électroaimant, dont l'autre borne va au rail −.",
+        "Amène le rail + sur le commun du contact. Les deux branches partent de l'autre borne du contact, chaque LED avec sa résistance, vers le rail −.",
+        "Ferme l'interrupteur et mesure la tension aux bornes de la LED bleue.",
       ],
-      lecons: ["2G", "3D"],
-      brief: "La façade a deux voyants en parallèle sur la pile 9 V : un rouge « marche » et un bleu « cadran ». Ils doivent briller pareil : chacun entre 4,3 et 5,5 mA, avec sa propre résistance. Prouve ensuite au voltmètre que la LED bleue a bien sa tension de seuil (2,8 à 3,3 V).",
+      lecons: ["2G", "3C", "3D"],
+      brief: "La façade a deux voyants en parallèle sur la pile 9 V : un rouge « marche » et un bleu « cadran ». Ils doivent briller pareil : chacun entre 4,3 et 5,5 mA, avec sa propre résistance. Le bouton de marche ne les alimente pas lui-même : il commande l'électroaimant d'un relais, et c'est le contact du relais qui amène le + aux deux voyants. Choisis le relais qui tient la pile. Interrupteur fermé, prouve ensuite au voltmètre que la LED bleue a bien sa tension de seuil (2,8 à 3,3 V).",
       tips: [],
       start: [],
-      tray: { resistors: [680, 1000, 1200, 1500, 2200], leds: ["rouge", "bleu"] },
+      tray: { resistors: [680, 1000, 1200, 1500, 2200], leds: ["rouge", "bleu"], extras: ["inter", "relais:5", "relais:9"] },
       checks: (c) => {
         const lit = litLeds(c);
         const ok = (col: string) => lit.some((p) => p.color === col && mA(c, p.id) >= 4.3 && mA(c, p.id) <= 5.5);
+        const sw = alive(c, "resistor").find((p) => p.role === "inter");
+        const k = alive(c, "relay")[0];
+        const ouvert = sw ? simulateBoard({ ...c.board, power: true, parts: c.board.parts.map((p) => (p.id === sw.id ? { ...p, closed: false } : p)) }) : null;
+        const ferme = sw ? simulateBoard({ ...c.board, power: true, parts: c.board.parts.map((p) => (p.id === sw.id ? { ...p, closed: true } : p)) }) : null;
+        const leds = alive(c, "led");
         return [
+          mc("Un interrupteur commande l'électroaimant du relais", !!sw && !!k && !!ferme && !!ouvert && Math.abs(ferme.parts[k.id]?.current ?? 0) > 0.01 && Math.abs(ouvert.parts[k.id]?.current ?? 0) < 0.001),
+          mc("Interrupteur ouvert : les deux voyants sont éteints (ils passent par le contact)", !!ouvert && leds.length >= 2 && leds.every((p) => !ouvert.parts[p.id]?.lit)),
           mc("LED rouge entre 4,3 et 5,5 mA", ok("rouge")),
           mc("LED bleue entre 4,3 et 5,5 mA", ok("bleu")),
           mc("Tension de la LED bleue mesurée sous tension (2,8 à 3,3 V)", measured(c, "V", (v, _a, _b, p) => p && Math.abs(v) >= 2.8 && Math.abs(v) <= 3.3)),
@@ -773,26 +786,33 @@ export const BOSS_1: BossContent[] = [
     montage: {
       id: "boss-1-10-e", level: 1, difficulty: "difficile", chapitre: 10,
       title: "Le bac de pièces anonymes", client: "Le Faussaire",
-      radio: "Le Faussaire te laisse un bac de pièces anonymes et deux LED qui doivent à peine briller.",
+      radio: "Le Faussaire te laisse un bac de pièces anonymes, deux LED qui doivent à peine briller, et une pièce qui se fait passer pour une résistance.",
       points: [
         "Calcule la résistance de chaque LED pour 2 mA environ.",
         "Identifie les résistances du bac par leurs anneaux, ou à l'ohmmètre.",
-        "Câble les deux branches, chacune avec sa résistance.",
+        "Protège le montage : un fusible en tête, depuis le rail +, puis les deux branches derrière lui, chacune avec sa résistance.",
+        "Démasque la thermistance : mesure-la à l'ohmmètre à froid, chauffe-la (clique dessus), mesure encore.",
         "Vérifie les deux courants.",
       ],
       lecons: ["2C", "3D", "4K"],
-      brief: "Les étiquettes ont disparu. Une LED rouge et une LED verte, chacune sur sa propre branche, doivent tirer chacune entre 1,8 et 2,4 mA (un témoin très discret). Identifie les valeurs (code couleur ou ohmmètre hors tension) avant de les poser.",
+      brief: "Les étiquettes ont disparu. Une LED rouge et une LED verte, chacune sur sa propre branche, doivent tirer chacune entre 1,8 et 2,4 mA (un témoin très discret). Identifie les valeurs (code couleur ou ohmmètre hors tension) avant de les poser. Tout le montage passe par un fusible de 0,1 A posé en tête, depuis le rail +. Dernière pièce du bac : une thermistance, une résistance qui baisse quand elle chauffe. Pose-la à l'écart sur la plaque et prouve-le à l'ohmmètre, hors tension : plus de 8 kΩ à froid, moins de 4 kΩ à chaud.",
       tips: [],
       start: [],
-      tray: { resistors: [100, 330, 1000, 3300, 10000], leds: ["rouge", "vert"], hideValues: true },
+      tray: { resistors: [100, 330, 1000, 3300, 10000], leds: ["rouge", "vert"], extras: ["fusible:0.1", "fusible:2", "ctn:10000"], hideValues: true },
       checks: (c) => {
         const r = litLeds(c).find((p) => p.color === "rouge"), g = litLeds(c).find((p) => p.color === "vert");
+        const n = nets(c.board);
+        const fus = alive(c, "resistor").find((p) => p.role === "fusible" && (p.rating ?? 9) <= 0.1 && [n(p.a), n(p.b)].includes(n("T+")));
+        const ctn = alive(c, "resistor").find((p) => p.role === "ctn");
+        const surCtn = (ok: (v: number) => boolean) => !!ctn && measured(c, "ohm", (v, a, b, p) => !p && ok(v) && [a, b].sort().join() === [n(ctn.a), n(ctn.b)].sort().join());
         const ok = (id?: string) => !!id && mA(c, id) >= 1.8 && mA(c, id) <= 2.4;
         return [
           mc("Une valeur identifiée à l'ohmmètre, hors tension", measured(c, "ohm", (v, _a, _b, p) => !p && Number.isFinite(v))),
           mc("LED rouge entre 1,8 et 2,4 mA", ok(r?.id)),
           mc("LED verte entre 1,8 et 2,4 mA", ok(g?.id)),
-          mc("Deux résistances, une par branche", alive(c, "resistor").length >= 2),
+          mc("Deux résistances, une par branche", alive(c, "resistor").filter((p) => !p.role).length >= 2),
+          mc("Fusible de 0,1 A en tête : le courant des deux LED le traverse", !!fus && !!r && !!g && mA(c, fus.id) >= mA(c, r.id) + mA(c, g.id) - 0.2),
+          mc("Thermistance démasquée : plus de 8 kΩ à froid, moins de 4 kΩ à chaud", surCtn((v) => v > 8000) && surCtn((v) => v > 0 && v < 4000)),
         ];
       },
       xpPerStar: 90,

@@ -3,7 +3,7 @@
  * Questions, schémas et montages inédits.
  */
 import { bjtPins, measureSignal, simulate } from "@/engine/schema";
-import { midHole } from "@/engine/breadboard";
+import { bjtHoles, midHole, simulate as simulateBoard } from "@/engine/breadboard";
 import { nets } from "../niveau-1/montages";
 import type { BossContent } from "./types";
 import { XP, alive, allClosed, chk, fV, fmA, fr, groundOf, litLeds, mA, mc, measured, near, noDead, pointVolt, tail, withBeta, withLoad } from "./kit";
@@ -57,27 +57,35 @@ export const BOSS_2: BossContent[] = [
     montage: {
       id: "boss-2-1-e", level: 2, difficulty: "difficile", chapitre: 2,
       title: "Le PNP côté plus", client: "Le Commutateur",
-      radio: "Le Commutateur veut voir un PNP saturé sur la plaque, et il veut la mesure qui le prouve.",
+      radio: "Le Commutateur veut un PNP qui alimente un voyant et un buzzer par le côté +, que la lumière commande, et il veut la mesure qui prouve la saturation.",
       points: [
         "Pique le PNP, émetteur au rail +.",
-        "Câble la LED et sa résistance du collecteur vers le rail −.",
-        "Tire la base vers le rail − par une résistance, sous 1 mA.",
-        "Mesure la tension entre émetteur et collecteur.",
+        "Câble la LED et sa résistance du collecteur vers le rail −, puis le buzzer du collecteur vers le rail −.",
+        "La photorésistance tire la base vers le rail − : à la lumière, sous 1 mA.",
+        "Une résistance entre base et émetteur bloque le PNP dans le noir.",
+        "Mesure la tension entre émetteur et collecteur, puis cache la photorésistance : tout doit s'éteindre.",
       ],
-      lecons: ["2.2B", "2.2G"],
-      brief: "Sur la breadboard, un PNP alimente une LED rouge par le côté + : émetteur au rail +, la LED et sa résistance du collecteur vers le −, une résistance tire la base vers le −. LED entre 10 et 20 mA, courant de base sous 1 mA, et prouve au voltmètre que le PNP est saturé.",
+      lecons: ["2.2B", "2.2C", "2.2G"],
+      brief: "Sur la breadboard, un PNP alimente par le côté + une LED rouge et un buzzer : émetteur au rail +, la LED et sa résistance du collecteur vers le −, le buzzer du collecteur vers le −. C'est une photorésistance (10 kΩ environ à la lumière, 250 kΩ dans le noir) qui tire la base vers le − ; une résistance entre base et émetteur bloque le PNP dans le noir. À la lumière : LED entre 10 et 20 mA, buzzer sous au moins 6 V, courant de base sous 1 mA, et prouve au voltmètre que le PNP est saturé. Dans le noir : LED éteinte, buzzer muet.",
       tips: [],
       start: [],
-      tray: { resistors: [330, 470, 1000, 10000, 47000], leds: ["rouge"], transistors: ["pnp"] },
+      tray: { resistors: [330, 470, 1000, 10000, 47000], leds: ["rouge"], transistors: ["pnp"], extras: ["ldr", "buzzer"] },
       checks: (c) => {
         const q = alive(c, "transistor").find((p) => p.bjt === "pnp");
         const n = nets(c.board);
         const led = litLeds(c)[0];
         const ib = q ? Math.abs(c.sim.parts[q.id]?.ib ?? 0) * 1000 : 0;
         const pe = q ? pins(q) : null;
+        const ldr = alive(c, "resistor").find((p) => p.role === "ldr");
+        const bz = alive(c, "resistor").find((p) => p.role === "buzzer");
+        const nuit = simulateBoard({ ...c.board, power: true, lux: 1 });
+        const uneLed = alive(c, "led")[0];
         return [
           mc("Émetteur du PNP au rail +", !!pe && n(pe.e) === n("T+")),
+          mc("Photorésistance entre la base et le rail −", !!pe && !!ldr && [n(ldr.a), n(ldr.b)].includes(n(pe.b)) && [n(ldr.a), n(ldr.b)].includes(n("T-"))),
           mc("LED rouge entre 10 et 20 mA", !!led && mA(c, led.id) >= 10 && mA(c, led.id) <= 20),
+          mc("Buzzer alimenté par le collecteur : au moins 6 V", !!pe && !!bz && [n(bz.a), n(bz.b)].includes(n(pe.c)) && Math.abs(c.sim.parts[bz.id]?.voltage ?? 0) >= 6),
+          mc("Dans le noir : LED éteinte, buzzer muet", !!ldr && !!bz && !!uneLed && !nuit.parts[uneLed.id]?.lit && Math.abs(nuit.parts[bz.id]?.voltage ?? 0) < 1),
           mc("Courant de base entre 0,05 et 1 mA", ib > 0.05 && ib <= 1),
           mc("VEC mesuré : moins de 0,3 V (saturé)", !!pe && measured(c, "V", (v, a, b, p) => p && a === n(pe.e) && b === n(pe.c) && v >= 0 && v < 0.3)),
           mc("Aucun composant détruit", noDead(c)),
@@ -284,31 +292,37 @@ export const BOSS_2: BossContent[] = [
     },
     montage: {
       id: "boss-2-4-e", level: 2, difficulty: "difficile", chapitre: 7,
-      title: "Le miroir à deux sorties", client: "Le Tandem",
-      radio: "Le Tandem veut un courant recopié deux fois : un transistor donne la référence, deux autres la suivent.",
+      title: "Le push-pull au repos", client: "Le Tandem",
+      radio: "Le Tandem veut l'étage de sortie de ton ampli sur la plaque : deux transistors de puissance qui se relaient, un haut-parleur derrière son condensateur, et rien qui chauffe tant qu'aucun son ne passe.",
       points: [
-        "Monte le premier NPN en diode, et programme son courant par une résistance.",
-        "Relie les trois bases, et les trois émetteurs au rail −.",
-        "Mets une LED dans chacun des deux collecteurs de sortie.",
-        "Compare les deux courants.",
+        "Pose le BD139 (NPN) et le BD140 (PNP) : collecteur du premier au rail +, collecteur du second au rail −.",
+        "Relie les deux émetteurs : c'est la sortie. Relie les deux bases et tiens-les à mi-tension par un pont de deux résistances égales.",
+        "Branche le haut-parleur de 8 Ω entre la sortie et le rail −, à travers le condensateur de liaison.",
+        "Mesure la sortie par rapport au rail − : elle doit rester à mi-tension, et les transistors ne rien consommer.",
       ],
-      lecons: ["2.4F", "2.4G"],
-      brief: "Trois NPN : le premier, monté en diode, reçoit un courant de référence par une seule résistance ; les deux autres le recopient. Une LED rouge et une LED verte, sans résistance, chacune dans un collecteur de sortie. Les deux courants : 8 à 14 mA, égaux à 10 % près.",
+      lecons: ["2.7B", "2.7C"],
+      brief: "Monte l'étage de sortie de l'ampli. Un BD139 et un BD140 : collecteur du BD139 au rail +, collecteur du BD140 au rail −, les deux émetteurs reliés (la sortie), les deux bases reliées et tenues à mi-tension par un pont de deux résistances égales. Le haut-parleur de 8 Ω va de la sortie au rail − à travers un condensateur de liaison : sans lui, le continu traverserait la bobine. Mesure la sortie au repos (3,7 à 5,3 V) ; chaque transistor doit consommer moins de 1 mA.",
       tips: [],
       start: [],
-      tray: { resistors: [470, 820, 1000, 2200], leds: ["rouge", "vert"], transistors: ["npn"] },
+      tray: { resistors: [1000, 10000], leds: [], caps: [100e-9, 220e-6], transistors: ["bd139", "bd140", "npn"], extras: ["ecouteur:8", "ecouteur:2000"] },
       checks: (c) => {
         const n = nets(c.board);
-        const qs = alive(c, "transistor").filter((p) => p.bjt === "npn");
-        const r = litLeds(c).find((p) => p.color === "rouge"), g = litLeds(c).find((p) => p.color === "vert");
-        const ir = r ? mA(c, r.id) : 0, ig = g ? mA(c, g.id) : 0;
-        const ref = qs.find((q) => n(pins(q).b) === n(pins(q).c));
-        const inCollector = (d?: { b: string }) => !!d && qs.some((q) => q !== ref && n(pins(q).c) === n(d.b));
+        const qn = alive(c, "transistor").find((p) => p.model === "bd139"), qp = alive(c, "transistor").find((p) => p.model === "bd140");
+        const a = qn ? bjtHoles(qn) : null, b = qp ? bjtHoles(qp) : null;
+        const out = a ? n(a.e) : "";
+        const rs = alive(c, "resistor").filter((r) => !r.role);
+        const pont = !!a && !!b && n(a.b) === n(b.b) && rs.some((r) => [n(r.a), n(r.b)].includes(n(a.b)) && [n(r.a), n(r.b)].includes(n("T+"))) && rs.some((r) => [n(r.a), n(r.b)].includes(n(a.b)) && [n(r.a), n(r.b)].includes(n("T-")));
+        const hp = alive(c, "resistor").find((r) => r.role === "ecouteur" && (r.ohms ?? 99) <= 16);
+        const autre = (p: { a: string; b: string }, x: string) => (n(p.a) === x ? n(p.b) : n(p.b) === x ? n(p.a) : null);
+        const liaison = !!hp && !!out && alive(c, "capacitor").some((k) => { const x = autre(k, out); return !!x && x !== n("T-") && autre(hp, x) === n("T-"); });
+        const i = (q?: { id: string }) => (q ? Math.abs(c.sim.parts[q.id]?.current ?? 0) * 1000 : 99);
         return [
-          mc("Trois NPN, dont un monté en diode", qs.length >= 3 && !!ref),
-          mc("Chaque LED dans un collecteur de sortie", inCollector(r) && inCollector(g)),
-          mc("Courants entre 8 et 14 mA", ir >= 8 && ir <= 14 && ig >= 8 && ig <= 14),
-          mc("Courants égaux à 10 % près", ir > 0 && ig > 0 && Math.abs(ir - ig) / Math.max(ir, ig) <= 0.1),
+          mc("Un BD139 et un BD140 sur la plaque", !!qn && !!qp),
+          mc("Collecteur du BD139 au rail +, collecteur du BD140 au rail −", !!a && !!b && n(a.c) === n("T+") && n(b.c) === n("T-")),
+          mc("Émetteurs reliés (la sortie), bases reliées et tenues par un pont", !!a && !!b && n(a.e) === n(b.e) && pont),
+          mc("Haut-parleur de 8 Ω de la sortie au rail −, derrière un condensateur", liaison),
+          mc("Sortie mesurée au repos : entre 3,7 et 5,3 V", !!a && measured(c, "V", (v, x, y, p) => p && x === out && y === n("T-") && v >= 3.7 && v <= 5.3)),
+          mc("Au repos, moins de 1 mA dans chaque transistor", c.board.power && i(qn) < 1 && i(qp) < 1),
           mc("Aucun composant détruit", noDead(c)),
         ];
       },

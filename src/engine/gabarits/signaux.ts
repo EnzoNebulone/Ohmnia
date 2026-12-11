@@ -10,7 +10,7 @@ import { simulate, type Board, type Generator } from "../breadboard";
 import type { Wave } from "../circuit";
 import type { LedColor } from "../leds";
 import { Plaque } from "../plaque";
-import { FIN, CLIENTS, COLOR_NAME, pick, SW, VF, VS_RESISTORS, sizeOf, type Gabarit, type Gen, type Rand } from "./outils";
+import { FIN, CLIENTS, COLOR_NAME, pick, sait, SW, VF, VS_RESISTORS, sizeOf, type Gabarit, type Gen, type Rand } from "./outils";
 
 const sine = (peak: number, freq: number, offset?: number): Wave => ({ shape: "sine", peak, freq, ...(offset ? { offset } : {}) });
 const fHz = (f: number) => (f >= 1000 ? `${(f / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kHz` : `${f} Hz`);
@@ -286,10 +286,138 @@ function minuterie(r: Rand, u: Set<string>, d: number): Gen | null {
   return { famille: "minuterie", challenge, solution };
 }
 
+// ——— L'alimentation stabilisée : transformateur, redressement, lissage, zener (v4.116) ———
+
+/**
+ * Le transformateur, une diode, un condensateur réservoir, puis une zener de 4,7 V qui tient la tension du voyant
+ * même quand le secteur faiblit. Variante (carte Schottky, leçon 6D) : un petit transformateur de 7 V crête,
+ * où le seuil de la diode de redressement compte : la Schottky ne perd que 0,3 V.
+ */
+function alimStable(r: Rand, u: Set<string>, d: number): Gen | null {
+  const sch = u.has("schottky") && sait(u, "6D") && r() < 0.35 + 0.3 * d;
+  const vz = 4.7, crete = sch ? 7 : 12, faible = sch ? 6.5 : 10;
+  const c = pick(r, ["rouge", "vert", "jaune", "blanc"] as LedColor[]);
+  const iVise = pick(r, [6, 8, 10]);
+  const R = nearest(VS_RESISTORS, (vz - VF(c)) / (iVise / 1000));
+  const iLed = (vz - VF(c)) / (R + 2);
+  // Au creux du secteur faible, la zener doit garder quelques milliampères.
+  const creux = faible - (sch ? 0.3 : 0.7) - (sch ? 0.5 : 1);
+  const Rz = [...VS_RESISTORS].reverse().find((x) => (creux - vz) / x >= iLed + 0.004);
+  if (!Rz) return null;
+  const C = sch ? 1000e-6 : pick(r, d > 0.5 ? [470e-6] : [470e-6, 1000e-6]);
+  const p = new Plaque("s");
+  p.wire("T-", "B-", "#222").add({ kind: "diode", ...(sch ? { schottky: true } : {}) }, "T+", "L6").add({ kind: "capacitor", farads: C }, "L6", "B-");
+  p.r(Rz, "L6", "L12").add({ kind: "diode", zener: vz }, "B-", "L12").r(R, "L12", "L16").led(c, "L16", "L17").wire("L17", "B-", "#222");
+  const gen: Generator = { wave: sine(crete, 50), ohms: 1, label: `Transfo · ${crete} V crête ∿ 50 Hz` };
+  const solution: Board = { ...p.board(), gen };
+  const bas: Wave = sine(faible, 50);
+  const moy = sur(solution, { mesure: "dc", cible: "led", periodes: 12 });
+  const moyBas = sur(solution, { mesure: "dc", cible: "led", periodes: 12, wave: bas });
+  const lo = sur(solution, { mesure: "min", cible: "led", periodes: 12, wave: bas });
+  if (moy === null || moyBas === null || lo === null || lo < 2 || moyBas < moy * 0.9) return null;
+  const plage: [number, number] = [floorTo(Math.min(moy, moyBas) * 0.88, 0.5), ceilTo(Math.max(moy, moyBas) * 1.12, 0.5)];
+  const min = floorTo(lo * 0.85, 0.5);
+  const nom = COLOR_NAME[c][0];
+  const fP = (a: number, b: number) => `entre ${fNum(a)} et ${fNum(b)} mA`;
+  const dyn: Dyn[] = [
+    { mesure: "dc", cible: "led", periodes: 12, plage, texte: `Secteur normal (${fNum(crete)} V crête) : la ${nom} reçoit en moyenne ${fP(plage[0], plage[1])}` },
+    { mesure: "dc", cible: "led", periodes: 12, wave: bas, plage, texte: `Secteur faible (${fNum(faible)} V crête) : toujours ${fP(plage[0], plage[1])}` },
+    { mesure: "min", cible: "led", periodes: 12, wave: bas, plage: [min, 999], texte: `Elle ne scintille pas : jamais moins de ${fNum(min)} mA, même au creux du secteur faible` },
+  ];
+  const client = pick(r, CLIENTS);
+  const challenge: Challenge = {
+    id: "vs", level: 1, title: sch ? "Le voyant du petit transformateur" : "L'alimentation stabilisée", client,
+    pitch: "Redresser, lisser, puis stabiliser : le voyant ne voit plus les caprices du secteur.",
+    etapes: [
+      `Le transformateur est déjà branché entre T+ et T− (${fNum(crete)} V crête, 50 Hz) : pas de pile dans ce sujet.`,
+      sch
+        ? "Pose la diode Schottky en série depuis T+, bague du côté du montage. Avec si peu de tension, son seuil de 0,3 V laisse plus de marge qu'une diode ordinaire (0,7 V)."
+        : "Pose une diode en série depuis T+, bague du côté du montage : elle ne laisse passer que les alternances positives.",
+      `Derrière la diode, pose le condensateur réservoir de ${fC(C)} vers T−, patte + du côté de la diode.`,
+      `Stabilise : une résistance de ${Rz} Ω depuis le condensateur, puis la zener de 4,7 V vers T−, bague du côté de la résistance.`,
+      `Branche la ${nom} et sa résistance aux bornes de la zener : calcule avec 4,7 V, pour environ ${iVise} mA.`,
+      "Mets en marche : la fiche mesure le courant de la LED avec le secteur normal, puis avec le secteur faible.",
+    ],
+    story: sch
+      ? `${client} récupère un petit transformateur de ${fNum(crete)} V crête pour le voyant de son établi. Il veut une ${nom} dont l'éclat ne bouge pas quand le secteur faiblit. Il reste peu de tension au-dessus de la zener : redresse avec la Schottky, lisse, puis stabilise à 4,7 V.`
+      : `${client} alimente le voyant de son établi par un transformateur de ${fNum(crete)} V crête. Le secteur de l'atelier faiblit dès qu'une machine démarre, et la ${nom} pâlit. Redresse, lisse, puis stabilise à 4,7 V avec une zener : l'éclat ne doit plus bouger.`,
+    specs: dyn.map((x) => `${x.texte}.`),
+    outputs: [{ key: `led:${c}`, count: 1, name: nom }], envs: [vide], want: () => ({}), led: [0, 100],
+    needs: { condensateur: 1, zener: 1, ...(sch ? { schottky: 1 } : {}) }, dyn,
+    size: sizeOf(solution),
+    tips: [
+      sch ? "Schottky depuis T+ : le condensateur se charge à la crête moins 0,3 V." : "Diode depuis T+ : le condensateur se charge à la crête moins 0,7 V.",
+      "La zener, bague vers le +, garde 4,7 V à ses bornes tant qu'il lui reste du courant : sa résistance doit en laisser passer plus que la LED n'en prend.",
+      "La LED se calcule avec 4,7 V, plus avec la tension du transformateur : R = (4,7 − seuil) / courant.",
+    ],
+    xpPerStar: 0,
+  };
+  return { famille: "alim-stable", challenge, solution, gen, lecons: sch ? ["6D"] : [] };
+}
+
+// ——— La self de filtrage : une bobine en série devant l'écouteur (v4.117) ———
+
+/**
+ * Un passe-bas à bobine : elle laisse passer les sons graves et freine les aigus. Seule la bobine de 100 mH coupe
+ * dans la bande audible devant un écouteur de 2 kΩ ; une résistance en parallèle sur l'écouteur abaisse la coupure.
+ */
+function self(r: Rand, u: Set<string>, d: number): Gen | null {
+  const L = 0.1;
+  const [R, paires] = pick(r, [
+    [null, [[800, 15000], [500, 14000], [1000, 16000]]],
+    [2200, [[400, 8000], [500, 9000]]],
+    [1000, [[300, 5000], [250, 6000], [350, 5500]]],
+  ] as [number | null, [number, number][]][]);
+  const [fPass, fStop] = pick(r, paires);
+  const rl = R ? (R * 2000) / (R + 2000) : 2000;
+  const fc = (rl + 50) / (2 * Math.PI * L);
+  const p = new Plaque("s");
+  p.wire("T-", "B-", "#222").add({ kind: "inductor", henries: L }, "T+", "L10").add({ kind: "resistor", role: "ecouteur", ohms: 2000 }, "L10", "B-");
+  if (R) p.r(R, "L10", "B-");
+  const gen: Generator = { wave: { ...sine(2, fPass), others: [sine(2, fStop)] }, ohms: 50, label: `GBF · ${fHz(fPass)} + ${fHz(fStop)}` };
+  const solution: Board = { ...p.board(), gen };
+  const per = (f: number) => Math.max(12, Math.ceil(f / 100));
+  const pass = sur(solution, { mesure: "pp", cible: "ecouteur", wave: sine(2, fPass), periodes: per(fPass) });
+  const stop = sur(solution, { mesure: "pp", cible: "ecouteur", wave: sine(2, fStop), periodes: per(fStop) });
+  if (pass === null || stop === null) return null;
+  const min = floorTo(pass * 0.8, 0.1), max = ceilTo(Math.max(stop * 1.35, 0.05), 0.05);
+  if (min < 1.2 || min < max * 2) return null;
+  const dyn: Dyn[] = [
+    { mesure: "pp", cible: "ecouteur", wave: sine(2, fPass), periodes: per(fPass), plage: [min, 99], texte: `À ${fHz(fPass)} (la voix), l'écouteur reçoit au moins ${fNum(min)} V crête à crête` },
+    { mesure: "pp", cible: "ecouteur", wave: sine(2, fStop), periodes: per(fStop), plage: [0, max], texte: `À ${fHz(fStop)} (le sifflement), il reçoit au plus ${fNum(max, 2)} V crête à crête` },
+  ];
+  const client = pick(r, CLIENTS);
+  const challenge: Challenge = {
+    id: "vs", level: 1, title: "La self contre le sifflement", client,
+    pitch: "Une bobine en série : elle laisse passer les graves et freine les aigus.",
+    etapes: [
+      "Le générateur est déjà branché entre T+ et T− : pas de pile dans ce sujet.",
+      "Pose une bobine en série depuis T+ : plus la fréquence monte, plus elle freine le courant.",
+      "Branche l'écouteur de 2 kΩ derrière la bobine, jusqu'à T−.",
+      R ? `Une résistance de ${R} Ω en parallèle sur l'écouteur abaisse la coupure : fc = R / (6,28 × L), où R est ce que la bobine voit derrière elle.` : "Choisis la bobine pour placer la coupure entre les deux sons : fc = R / (6,28 × L), avec R = 2 kΩ, celle de l'écouteur.",
+      `Vise une coupure entre ${fHz(fPass)} et ${fHz(fStop)}, vers ${fHz(Math.round(fc / 10) * 10)}.`,
+      "Mets en marche : la fiche essaie chaque son seul et mesure ce que reçoit l'écouteur.",
+    ],
+    story: `${client} écoute une voix couverte par un sifflement aigu. Le GBF rejoue les deux à la fois, ${fHz(fPass)} et ${fHz(fStop)}, 4 V crête à crête, entre T+ et T−. Pas de condensateur cette fois : une bobine en série devant l'écouteur de 2 kΩ doit garder la voix et couper le sifflement.`,
+    specs: [`Le GBF joue ${fHz(fPass)} et ${fHz(fStop)} ensemble entre T+ et T− ; l'écouteur de 2 kΩ est la sortie, une bobine le précède.`, ...dyn.map((x) => `${x.texte}.`)],
+    outputs: [], envs: [vide], want: () => ({}), led: [0, 100], needs: { bobine: 1, ecouteur: 1 }, dyn,
+    size: sizeOf(solution),
+    tips: [
+      "La bobine s'oppose aux variations rapides : sa réactance vaut 6,28 × f × L, elle grandit avec la fréquence.",
+      "Coupure d'un filtre à bobine : fc = R / (6,28 × L). Avec 2 kΩ, la bobine de 10 mH couperait à 32 kHz, bien trop haut.",
+      "La fiche essaie chaque son seul et mesure la tension aux bornes de l'écouteur.",
+    ],
+    xpPerStar: 0,
+  };
+  return { famille: "self", challenge, solution, gen, scope: scopeSur(u, "ecouteur", "aux bornes de l'écouteur") };
+}
+
 export const GABARITS_SIGNAUX: Gabarit[] = [
+  { famille: "self", lecons: ["7A", "8B", "8C"], signaux: true, nom: "Self de filtrage", bonus: 1.5, gen: self, poids: (u, d) => (u.has("gbf") && u.has("bobine") && u.has("ecouteur") ? 0.3 + 0.5 * d : 0) },
   { famille: "ecoute", lecons: ["8C", "8E"], signaux: true, nom: "Écoute filtrée", bonus: 1.5, gen: ecoute, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("ecouteur") ? 0.5 + 0.5 * d : 0) },
   { famille: "accord", lecons: ["8G"], signaux: true, nom: "Accord d'une station", bonus: 1.7, gen: accord, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("bobine") ? 0.3 + 0.7 * d : 0) },
   { famille: "liaison", lecons: ["5G", "8E"], signaux: true, nom: "Liaison du haut-parleur", bonus: 1.4, gen: liaison, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("hp8") ? 0.4 + 0.4 * d : 0) },
   { famille: "lissage", lecons: ["6E", "6G"], signaux: true, nom: "Voyant sur transformateur", bonus: 1.4, gen: lissage, poids: (u, d) => (u.has("diode") && u.has("condensateur") ? 0.4 + 0.4 * d : 0) },
+  { famille: "alim-stable", lecons: ["6E", "6G", "6I"], signaux: true, nom: "Alimentation stabilisée", bonus: 1.6, bac: (u) => ({ zeners: [3.3, 4.7, 6.2], ...(u.has("schottky") ? { extras: [...(u.has("ecouteur") ? ["ecouteur:2000", "ecouteur:32"] : []), ...(u.has("hp8") ? ["ecouteur:8"] : []), ...(u.has("inter") ? ["inter"] : []), "schottky"] } : {}) }), gen: alimStable, poids: (u, d) => (u.has("diode") && u.has("condensateur") && u.has("zener") ? 0.3 + 0.5 * d : 0) },
   { famille: "minuterie", lecons: ["5H", "5I"], signaux: true, nom: "Minuterie de couloir", bonus: 1.3, gen: minuterie, poids: (u, d) => (u.has("condensateur") && u.has("inter") ? 0.5 + 0.3 * d : 0) },
 ];

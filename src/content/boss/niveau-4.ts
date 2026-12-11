@@ -61,7 +61,7 @@ const resBetween = (c: MontageCtx, x: string, y: string, lo = 0, hi = Infinity) 
 const vTo0 = (c: MontageCtx, node: string) => { const n = nets(c.board); return c.log.filter((m) => m.mode === "V" && m.power && n(m.red) === n(node) && n(m.black) === n("T-")).map((m) => m.value); };
 const anyIn = (c: MontageCtx, node: string, lo: number, hi: number) => vTo0(c, node).some((v) => v >= lo && v <= hi);
 const sgd = (p: Part) => fetHoles(p);
-const TRAY = (resistors: number[], extra: Partial<{ leds: ("rouge" | "vert" | "jaune")[]; caps: number[]; diodes: boolean; transistors: ("npn" | "nmos")[] }> = {}) => ({ resistors, leds: [], opamps: ["lm358" as const], ...extra });
+const TRAY = (resistors: number[], extra: Partial<{ leds: ("rouge" | "vert" | "jaune")[]; caps: number[]; diodes: boolean; transistors: ("npn" | "nmos")[]; opamps: ("lm358" | "ua741" | "mcp6002")[] }> = {}) => ({ resistors, leds: [], opamps: ["lm358"] as ("lm358" | "ua741" | "mcp6002")[], ...extra });
 
 export const BOSS_4: BossContent[] = [
   // ——— 4.1 Introduction ———
@@ -506,10 +506,10 @@ export const BOSS_4: BossContent[] = [
         "Mesure la sortie.",
       ],
       lecons: ["4.5D", "4.5E"],
-      brief: "LM358 en suiveur d'un pont de deux 10 kΩ : sa sortie est la masse du signal. Charge-la avec 470 Ω vers le rail + (l'AOP doit absorber près de 10 mA). Mesure la sortie : 4,4 à 4,6 V. Un condensateur sur le pont calme la mi-tension.",
+      brief: "LM358 en suiveur d'un pont de deux 10 kΩ : sa sortie est la masse du signal. Charge-la avec 470 Ω vers le rail + (l'AOP doit absorber près de 10 mA). Mesure la sortie : 4,4 à 4,6 V. Un condensateur sur le pont calme la mi-tension. Lis les références du bac : l'AOP rail à rail MCP6002 ne supporte que 6 V.",
       tips: [],
       start: [],
-      tray: TRAY([470, 1000, 10000], { caps: [10e-6, 100e-9] }),
+      tray: TRAY([470, 1000, 10000], { caps: [10e-6, 100e-9], opamps: ["lm358", "mcp6002"] }),
       checks: (c) => {
         const a = amp(c), n = nets(c.board);
         const q = a?.q;
@@ -585,10 +585,10 @@ export const BOSS_4: BossContent[] = [
         "Mesure les deux sorties.",
       ],
       lecons: ["4.2B", "4.2F", "4.4F"],
-      brief: "Utilise les deux AOP du LM358. A est un suiveur de la tension de 3 V tirée de trois 10 kΩ en série. B est un non-inverseur de gain 2 (deux 10 kΩ), dont l'entrée + reçoit la sortie de A. Mesure les deux sorties : 2,8 à 3,2 V, puis 5,7 à 6,3 V.",
+      brief: "Utilise les deux AOP du LM358. A est un suiveur de la tension de 3 V tirée de trois 10 kΩ en série. B est un non-inverseur de gain 2 (deux 10 kΩ), dont l'entrée + reçoit la sortie de A. Mesure les deux sorties : 2,8 à 3,2 V, puis 5,7 à 6,3 V. Lis les références du bac : le µA741 ne contient qu'un seul AOP par boîtier, et sa sortie s'arrête à 2 V de chaque rail.",
       tips: [],
       start: [],
-      tray: TRAY([1000, 10000, 22000]),
+      tray: TRAY([1000, 10000, 22000], { opamps: ["lm358", "ua741"] }),
       checks: (c) => {
         const a = amp(c), n = nets(c.board);
         const q = a?.q;

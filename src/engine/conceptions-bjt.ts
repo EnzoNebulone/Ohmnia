@@ -151,6 +151,24 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
     },
     xpPerStar: XP.moyen,
   },
+  {
+    id: "b-jour", level: 2, chapitre: 2, title: "Le voyant de jour", client: "Ton ampli · façade", difficulty: "moyen",
+    brief: (v) => `Sur ${v.volts} V, une LED rouge doit s'allumer quand la pièce est éclairée et s'éteindre dans le noir. Une photorésistance (10 kΩ environ à la lumière, 250 kΩ dans le noir) mesure la lumière, mais elle ne peut pas alimenter la LED : c'est un transistor qui commute.`,
+    specs: (v) => [`À la lumière : LED entre ${v.min} et ${v.max} mA, transistor saturé.`, "Dans le noir : LED éteinte (moins de 0,5 mA).", "La photorésistance ne porte que le courant de base : moins de 2 mA.", "Une résistance entre base et émetteur tient le transistor bloqué dans le noir."],
+    palette: { led: ["rouge"], npn: 1, ldr: 1, resistances: 2 }, need: { "led:rouge": 1, npn: 1, ldr: 1 }, minR: 2, range: true,
+    hint: "La photorésistance du + vers la base, une résistance de la base à l'émetteur, la LED et sa résistance dans le collecteur.",
+    variants: [{ volts: 9, min: 8, max: 20 }, { volts: 12, min: 10, max: 20 }, { volts: 6, min: 8, max: 20 }],
+    extra: (c) => {
+      const led = c.of("led")[0], ldr = c.of("ldr")[0];
+      const jour = c.dc({ lux: 100 }), nuit = c.dc({ lux: 1 });
+      const iNuit = nuit.currents[led.id] ?? 0, iLdr = jour.currents[ldr.id] ?? 0;
+      return [
+        chk(iNuit < 0.5, `Dans le noir : ${fmA(iNuit)} dans la LED, elle est éteinte.`, `Dans le noir, la LED reçoit encore ${fmA(iNuit)}. La photorésistance laisse passer un peu de courant : une résistance entre base et émetteur le détourne et bloque le transistor.`),
+        chk(iLdr > 0.02 && iLdr < 2, `La photorésistance ne porte que ${fmA(iLdr)} : le courant de base.`, `La photorésistance porte ${fmA(iLdr)}. Elle doit commander la base (moins de 2 mA), pas alimenter la LED.`),
+      ];
+    },
+    xpPerStar: XP.moyen,
+  },
   // ——— 2.3 · Ebers et Moll ———
   {
     id: "b-ec-stable", level: 2, chapitre: 5, title: "Un gain qui ne dépend pas du transistor", client: "Fabricant d'interphones", difficulty: "difficile",

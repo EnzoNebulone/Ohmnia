@@ -882,6 +882,42 @@ export const MONTAGES_BJT: Montage[] = [
     checks: (c) => ecChecks(c, 0.05),
     xpPerStar: 110,
   },
+  {
+    id: "a-m-miroir-double", level: 2, chapitre: 4, difficulty: "difficile",
+    title: "Le miroir à deux sorties", client: "Pour aller plus loin · facultatif",
+    radio: "Ton ampli a deux voyants qui doivent briller exactement pareil, sans une résistance par LED. Un seul courant de référence, recopié deux fois.",
+    brief: "Trois NPN : le premier, monté en diode, reçoit un courant de référence par une seule résistance ; les deux autres le recopient. Une LED rouge et une LED verte, sans résistance, chacune dans un collecteur de sortie. Les deux courants : 8 à 14 mA, égaux à 10 % près.",
+    points: [
+      "Monte le premier transistor en diode (base reliée au collecteur) et programme son courant par une résistance depuis le rail +.",
+      "Relie les trois bases, et les trois émetteurs au rail −.",
+      "Mets une LED dans chacun des deux collecteurs de sortie, depuis le rail +.",
+      "Compare les deux courants.",
+    ],
+    lecons: ["2.4F", "2.4G"],
+    tips: [
+      "Courant de référence ≈ (9 − 0,65) / R : 820 Ω donnent environ 10 mA.",
+      "Les trois transistors ont la même tension base-émetteur : ils conduisent le même courant.",
+      "Les LED n'ont pas de résistance : c'est le transistor de sortie qui fixe leur courant.",
+    ],
+    start: [],
+    tray: { resistors: [470, 820, 1000, 2200], leds: ["rouge", "vert"], transistors: ["npn"] },
+    checks: (c) => {
+      const n = nets(c.board);
+      const ts = qs(c).filter((p) => p.bjt === "npn");
+      const r = litLeds(c).find((p) => p.color === "rouge"), g = litLeds(c).find((p) => p.color === "vert");
+      const ir = r ? Math.abs(ledMA(c, r)) : 0, ig = g ? Math.abs(ledMA(c, g)) : 0;
+      const ref = ts.find((q) => n(pins(q).b) === n(pins(q).c));
+      const inCollector = (d?: Part) => !!d && ts.some((q) => q !== ref && n(pins(q).c) === n(d.b));
+      return [
+        { label: "Trois transistors, dont un monté en diode", ok: ts.length >= 3 && !!ref },
+        { label: "Chaque LED dans un collecteur de sortie", ok: inCollector(r) && inCollector(g) },
+        { label: "Courants entre 8 et 14 mA", ok: ir >= 8 && ir <= 14 && ig >= 8 && ig <= 14 },
+        { label: "Courants égaux à 10 % près", ok: ir > 0 && ig > 0 && Math.abs(ir - ig) / Math.max(ir, ig) <= 0.1 },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 100,
+  },
 ];
 
 for (const m of MONTAGES_BJT) { const f = MONTAGES_AMPLI[m.id]; if (f) Object.assign(m, f); Object.assign(m, SUJETS_MONTAGES[m.id]); }

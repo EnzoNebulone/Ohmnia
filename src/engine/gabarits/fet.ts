@@ -7,7 +7,7 @@
 import { boardRig, type Challenge, type Env } from "../challenge";
 import type { LedColor } from "../leds";
 import { Plaque } from "../plaque";
-import { ALIM, FIN, sait, alim, budget, CLIENTS, COLOR_NAME, moteur, pick, PILES, plural, resistorFor, sizeOf, SW, voyant, type Gabarit, type Gen, type Rand } from "./outils";
+import { ALIM, FIN, FROID_CHAUD, sait, alim, budget, CLIENTS, COLOR_NAME, JOUR_NUIT, moteur, pick, PILES, plural, resistorFor, sizeOf, SW, voyant, type Gabarit, type Gen, type Rand } from "./outils";
 
 const COULEURS: LedColor[] = ["rouge", "jaune", "vert", "blanc"];
 const nmos = { kind: "transistor", fet: "nmos" } as const;
@@ -239,7 +239,122 @@ function accord(r: Rand, d: number): Gen | null {
   return { famille: "accord-fet", challenge, solution };
 }
 
+/**
+ * L'éclairage qui suit le jour (v4.116) : la photorésistance et une 10 kΩ forment un pont sur la grille d'un 2N7000.
+ * Au jour (10 kΩ), la grille est à mi-tension et le MOSFET conduit ; dans le noir (250 kΩ), elle retombe sous le seuil.
+ * Rangs hauts : un second 2N7000 inverse le premier, et les LED s'allument à la tombée de la nuit.
+ */
+function jourNuit(r: Rand, u: Set<string>, d: number): Gen | null {
+  const n = 1 + Math.floor(r() * (1 + 2 * d));
+  const c = pick(r, COULEURS);
+  const nuit = sait(u, "3.8A") && d > 0.3 && r() < 0.35 + 0.5 * d;
+  const ohms = resistorFor([c], [8, 18], [9]);
+  if (!ohms) return null;
+  const ldr = { kind: "resistor", role: "ldr" } as const;
+  const p = alim(new Plaque("m"), false);
+  p.add(ldr, "B+", "H3").r(10000, "H3", "B-");
+  p.tri(nmos, 10, "L").wire("L10", "B-", "#222").wire("H3", "L11");
+  let col = 16;
+  if (nuit) {
+    p.r(10000, "B+", "L12").tri(nmos, 16, "L").wire("L16", "B-", "#222").wire("L12", "L17");
+    col = 22;
+    for (let k = 0; k < n; k++, col += 4) p.r(ohms, "B+", `L${col}`).led(c, `L${col}`, `L${col + 1}`).wire(`L${col + 1}`, "L18");
+  } else for (let k = 0; k < n; k++, col += 4) p.r(ohms, "B+", `L${col}`).led(c, `L${col}`, `L${col + 1}`).wire(`L${col + 1}`, "L12");
+  const solution = p.board();
+  const maxMA = budget(solution, JOUR_NUIT, 1.25);
+  const client = pick(r, CLIENTS);
+  const label = plural(n, c);
+  const challenge: Challenge = {
+    id: "vs", level: 3, title: nuit ? "Le cadran qui s'éclaire la nuit" : "Le voyant de plein jour", client,
+    pitch: "La photorésistance ne fournit qu'une tension : la grille d'un MOSFET ne lui demande aucun courant.",
+    etapes: [
+      ALIM(),
+      "Pont de lumière : la photorésistance du rail + vers un point milieu, puis une résistance de 10 kΩ de ce point au rail −. Au jour ce point est vers 4,5 V, dans le noir presque à 0 V.",
+      "Pose un 2N7000 (face plate vers toi : source, grille, drain) : la source au rail −, la grille sur le point milieu du pont.",
+      ...(nuit
+        ? ["Ce premier MOSFET ne commande pas les LED : relie son drain au rail + par une résistance de 10 kΩ. Ce drain est bas au jour, haut dans le noir.",
+           "Pose un second 2N7000, source au rail −, grille sur le drain du premier : il conduit quand le premier est bloqué, donc la nuit.",
+           `Monte ${n > 1 ? "les LED, chacune avec sa résistance," : "la LED et sa résistance"} entre le rail + et le drain du second MOSFET, pour 8 à 18 mA.`]
+        : [`Monte ${n > 1 ? "les LED, chacune avec sa résistance," : "la LED et sa résistance"} entre le rail + et le drain, pour 8 à 18 mA.`]),
+      FIN,
+    ],
+    story: nuit
+      ? `${client} veut que le cadran de sa radio s'éclaire tout seul quand la nuit tombe : ${label}, ${n > 1 ? "éteintes" : "éteinte"} au jour. Une photorésistance mesure la lumière, deux MOSFET décident.`
+      : `${client} veut un voyant de plein jour sur son poste de mesure : ${label} quand la pièce est éclairée, rien dans le noir. Une photorésistance mesure la lumière, un MOSFET allume.`,
+    specs: [
+      nuit ? `Dans le noir, ${label} ${n > 1 ? "allumées" : "allumée"} ; en plein jour, ${n > 1 ? "éteintes" : "éteinte"}.` : `En plein jour, ${label} ${n > 1 ? "allumées" : "allumée"} ; dans le noir, ${n > 1 ? "éteintes" : "éteinte"}.`,
+      "La photorésistance ne porte pas le courant des LED : elle commande une grille de MOSFET.",
+      "Chaque LED reçoit entre 8 et 18 mA quand elle est allumée.",
+      `La pile ne fournit jamais plus de ${maxMA} mA.`,
+    ],
+    outputs: [{ key: `led:${c}`, count: n, name: COLOR_NAME[c][n > 1 ? 1 : 0] }],
+    envs: JOUR_NUIT, want: (e) => ({ [`led:${c}`]: nuit ? e.dark : !e.dark }),
+    led: [8, 18], maxMA, needs: { ldr: 1, nmos: nuit ? 2 : 1 },
+    size: sizeOf(solution),
+    tips: [
+      "Photorésistance : environ 10 kΩ en plein jour, 250 kΩ dans le noir. Avec 10 kΩ vers le −, le point milieu passe de 4,5 V à 0,3 V.",
+      "Le 2N7000 conduit dès 2 V sur sa grille : au jour il est franchement fermé, dans le noir franchement ouvert.",
+      ...(nuit ? ["Pour inverser : le drain du premier, tiré au + par 10 kΩ, attaque la grille du second."] : []),
+    ],
+    xpPerStar: 0,
+  };
+  return { famille: "jour-nuit", challenge, solution, lecons: nuit ? ["3.8A"] : [] };
+}
+
+/**
+ * Le ventilateur thermostaté (v4.117) : une thermistance et 1 kΩ en pont sur la grille d'un IRLZ44N.
+ * À 25 °C (10 kΩ) la grille reste vers 0,8 V, sous le seuil ; à 60 °C (2,5 kΩ) elle passe 2,5 V et le moteur tourne.
+ */
+function thermostat(r: Rand, d: number): Gen | null {
+  const c = pick(r, ["vert", "rouge", "jaune"] as LedColor[]);
+  const temoin = r() < 0.4 + 0.5 * d;
+  const p = alim(new Plaque("a"), false);
+  p.add({ kind: "resistor", role: "ctn", ohms: 10000 }, "B+", "H3").r(1000, "H3", "B-");
+  p.tri({ kind: "transistor", fet: "nmos", fetModel: "irlz44n" }, 10, "L").wire("H3", "L10").wire("L12", "B-", "#222").add(moteur, "B+", "L11").add({ kind: "diode" }, "L11", "B+");
+  if (temoin) {
+    const ohms = resistorFor([c], [6, 16], [9]);
+    if (!ohms) return null;
+    p.r(ohms, "B+", "L20").led(c, "L20", "L21").wire("L21", "L11");
+  } else if (!voyant(p, c, 20)) return null;
+  const solution = p.board();
+  const maxMA = budget(solution, FROID_CHAUD, 1.2);
+  const client = pick(r, CLIENTS);
+  const nom = COLOR_NAME[c][0];
+  const challenge: Challenge = {
+    id: "vs", level: 3, title: "Le ventilateur thermostaté", client,
+    pitch: "La température décide, un MOSFET de puissance fait tourner le moteur.",
+    etapes: [
+      ALIM(),
+      "Pont de température : la thermistance de 10 kΩ du rail + vers un point milieu, puis une résistance de 1 kΩ de ce point au rail −. À 25 °C ce point est vers 0,8 V ; à 60 °C la thermistance tombe à 2,5 kΩ et il monte à 2,6 V.",
+      "Pose l'IRLZ44N (face imprimée vers toi : grille, drain, source) : la source au rail −, la grille sur le point milieu. Le 2N7000 ne tient que 200 mA, il grillerait.",
+      "Branche le moteur entre le rail + et le drain, avec sa diode de roue libre à ses bornes, bague au rail +.",
+      temoin ? `Ajoute le témoin (${nom}) avec sa résistance, en parallèle sur le moteur.` : `Ajoute le voyant (${nom}) avec sa résistance, directement entre les deux rails.`,
+      FIN,
+    ],
+    story: `${client} veut refroidir le coffret d'une alimentation : un petit ventilateur qui démarre seul quand ça chauffe et s'arrête à froid. Une thermistance mesure la température ; le moteur tire plus d'un demi-ampère, c'est un MOSFET de puissance qui le commute.`,
+    specs: [
+      "À 60 °C le moteur tourne ; à 25 °C il est arrêté.",
+      temoin ? `Une ${nom} s'allume avec le moteur, entre 6 et 16 mA.` : `Un voyant (${nom}) reste allumé à froid comme à chaud, entre 6 et 16 mA.`,
+      "Le moteur tire plus d'un demi-ampère : choisis un MOSFET qui le tient, et une diode de roue libre.",
+      `La pile ne fournit jamais plus de ${maxMA} mA.`,
+    ],
+    outputs: [{ key: "moteur", count: 1, name: "moteur" }, { key: `led:${c}`, count: 1, name: nom }],
+    envs: FROID_CHAUD, want: (e) => ({ moteur: e.hot, [`led:${c}`]: temoin ? e.hot : true }),
+    led: [6, 16], maxMA, needs: { ctn: 1, nmos: 1 },
+    size: sizeOf(solution),
+    tips: [
+      "Thermistance CTN : sa résistance baisse quand elle chauffe. Côté +, elle fait monter le point milieu avec la température.",
+      "L'IRLZ44N s'ouvre vers 1,5 V de grille : 0,8 V à froid le laissent bloqué, 2,6 V à chaud le ferment franchement.",
+      "La thermistance de 100 Ω laisserait la grille haute dès 25 °C : le moteur tournerait tout le temps.",
+    ],
+    xpPerStar: 0,
+  };
+  return { famille: "thermostat", challenge, solution };
+}
+
 export const GABARITS_FET: Gabarit[] = [
+  { famille: "thermostat", lecons: ["3.6B", "3.6C", "7E"], nom: "Ventilateur thermostaté", bonus: 1.7, gen: (r, u, d) => thermostat(r, d), poids: (u, d) => (u.has("irlz44n") && u.has("ctn") && u.has("moteur") && u.has("diode") ? 0.3 + 0.5 * d : 0) },
+  { famille: "jour-nuit", lecons: ["3.1D", "3.1E"], nom: "Éclairage qui suit le jour", bonus: 1.5, gen: (r, u, d) => jourNuit(r, u, d), poids: (u, d) => (u.has("2n7000") && u.has("ldr") ? 0.3 + 0.5 * d : 0) },
   { famille: "veille", lecons: ["3.1D", "3.1E"], nom: "Marche / veille", bonus: 1.4, gen: (r, u, d) => veille(r, u, d), poids: (u, d) => (u.has("2n7000") && u.has("inter") ? 0.4 + 0.5 * d : 0) },
   { famille: "general", lecons: ["3.7A", "3.7B"], nom: "Interrupteur côté +", bonus: 1.5, gen: (r, u, d) => general(r, d), poids: (u, d) => (u.has("bs250") && u.has("inter") ? 0.3 + 0.6 * d : 0) },
   { famille: "constant", lecons: ["3.3B", "3.3C"], nom: "Voyant à courant constant", bonus: 1.5, gen: (r, u, d) => constant(r, d), poids: (u, d) => (u.has("j113") ? 0.3 + 0.6 * d : 0) },
