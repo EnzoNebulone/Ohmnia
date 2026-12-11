@@ -965,6 +965,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text
 /* Cartes de boss : le texte en colonne, sans le filet de .card-meta qui soulignait le nom. */
 .boss-card a > span:last-child{display:grid;gap:4px;justify-items:start}
 .boss-card .card-meta{border-top:0;padding-top:0;margin-top:0}
+.boss-card a:has(.boss-sch){display:grid;grid-template-columns:48px 1fr;align-items:center}
+.boss-card a:has(.boss-sch) > .boss-sch,.boss-card a:has(.boss-sch) > .card-meta{grid-column:1 / -1}
+.boss-sch{margin-top:0}
 
 /* v4.12 · Carnet d'erreurs */
 .lpct.hot{color:var(--acc-ink);font-weight:700}

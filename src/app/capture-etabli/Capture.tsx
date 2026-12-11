@@ -34,6 +34,18 @@ export async function flou(src: string, w = 640, h = 400, light = 0.6): Promise<
   return t.toDataURL("image/jpeg", 0.8);
 }
 
+/** Un dessin SVG de la page, couleurs de la feuille de style recopiées dedans, en image à part. */
+export function svgUrl(svg: SVGSVGElement, w: number, h: number): string {
+  const copy = svg.cloneNode(true) as SVGSVGElement;
+  const src = [svg, ...Array.from(svg.querySelectorAll("*"))], dst = [copy, ...Array.from(copy.querySelectorAll("*"))];
+  src.forEach((n, i) => {
+    const cs = getComputedStyle(n);
+    for (const k of ["fill", "stroke", "stroke-width", "opacity", "font-size", "font-family", "font-weight"]) (dst[i] as SVGElement).style.setProperty(k, cs.getPropertyValue(k));
+  });
+  copy.setAttribute("width", String(w)); copy.setAttribute("height", String(h));
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+}
+
 export default function Capture() {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {

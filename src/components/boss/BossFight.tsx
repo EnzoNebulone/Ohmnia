@@ -252,6 +252,7 @@ export function BossCard({ level, ch, bare }: { level: number; ch: number; bare?
   const t = COURS[level].chapitres[ch - 1];
   const g = bossOpen(progress, level, ch);
   const r = bossRecord(progress, level, ch);
+  const meta = <span className="card-meta">{r ? `Battu · meilleur temps ${fmtClock(r.best)} · ${r.lives} vie${r.lives > 1 ? "s" : ""}` : g.open ? "Ouvert : à toi de jouer" : `${g.done}/${g.total} étapes du chapitre`}</span>;
   return (
     <li className={`card boss-card${r ? " beaten" : ""}${g.open ? "" : " is-locked"}`}>
       <Link href={`/niveau/${level}/boss?c=${ch}`}>
@@ -260,8 +261,16 @@ export function BossCard({ level, ch, bare }: { level: number; ch: number; bare?
           {!bare && <small className="muted">Chapitre {level}.{ch} · {t}</small>}
           <b>{b.name}</b>
           {r && <Stars n={r.lives} />}
-          <span className="card-meta">{r ? `Battu · meilleur temps ${fmtClock(r.best)} · ${r.lives} vie${r.lives > 1 ? "s" : ""}` : g.open ? "Ouvert : à toi de jouer" : `${g.done}/${g.total} étapes du chapitre`}</span>
+          {!bare && meta}
         </span>
+        {bare && (
+          <span className={`card-sch boss-sch${r ? " is-done" : ""}`}>
+            {/* Schéma et établi du boss séparés par un éclair (scripts/vignettes.cjs) ; floutée dans l'image avant la victoire. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className={r ? "mini-3d" : "mini-flou"} src={`/boss/vignettes/${r ? "" : "flou/"}${level}-${ch}.jpg`} alt="" loading="lazy" draggable={false} />
+          </span>
+        )}
+        {bare && meta}
       </Link>
     </li>
   );

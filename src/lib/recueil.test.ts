@@ -55,5 +55,7 @@ describe("vignettes floutées d'avance (scripts/vignettes.cjs)", () => {
       expect(existsSync(`public/etabli/vignettes/flou/${m.id}.jpg`), m.id).toBe(true);
     }
     for (const m of CONCEPTIONS) if (correctionOf(m.id)) expect(existsSync(`public/missions/flou/${m.id}.jpg`), m.id).toBe(true);
+    const { BOSSES } = await import("@/content/boss");
+    for (const b of BOSSES) for (const f of ["", "flou/"]) expect(existsSync(`public/boss/vignettes/${f}${b.level}-${b.chapter}.jpg`), `boss ${b.level}.${b.chapter}`).toBe(true);
   });
 });

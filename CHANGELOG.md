@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 4.130.0 (2026-12-11)
+
+- **Cartes de boss illustrées.** Trophée, nom, étoiles, meilleur temps et vies restent ; en dessous, une image coupée en diagonale par un éclair jaune : le schéma du boss d'un côté, son montage sur l'établi 3D de l'autre. Floutée dans l'image tant que le boss n'est pas battu, nette ensuite.
+- Images dans `public/boss/vignettes/` (`node scripts/vignettes.cjs boss`, page d'outil `/capture-boss` en développement seulement, d'après les solutions de référence des boss).
+
 ## 4.129.0 (2026-12-11)
 
 - **Flou impossible à retirer dans le navigateur.** Avant la réussite, les cartes de mission et d'établi ne reçoivent plus l'image nette avec un filtre CSS par-dessus : elles reçoivent une image déjà floutée, grise et réduite (`public/missions/flou/`, `public/etabli/vignettes/flou/`). Retirer un style dans l'inspecteur ne montre rien de plus. La correction nette n'est dessinée qu'après la réussite.
