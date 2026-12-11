@@ -1614,5 +1614,5 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .en-haut:focus-visible{outline:3px solid #f2f2f2;outline-offset:3px}
 .en-haut svg{width:24px;height:24px}
 @media(max-width:760px){.en-haut{width:44px;height:44px}}
-.card-sch .mini-plaque{width:100%;height:100%;padding:6px}
-.card-plaque:not(.is-done) .mini-plaque{filter:grayscale(1) brightness(.5) blur(10px);opacity:.8;transform:scale(1.08)}
+.card-sch .mini-3d{display:block;width:100%;height:100%;object-fit:cover}
+.card-plaque:not(.is-done) .mini-3d{filter:grayscale(1) brightness(.6) blur(10px);opacity:.85;transform:scale(1.12)}

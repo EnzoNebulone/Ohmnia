@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 4.126.0 (2026-12-11)
+
+Les vignettes de l'établi sont des photos de notre établi 3D.
+
+- **La plaque vue dans l'établi 3D** : chaque carte montre le montage réussi tel qu'il apparaît dans la scène 3D (pile, fils, pièces, LED allumées), à la place du dessin vue de dessus. Floutée tant que le montage n'est pas réussi, nette dès la première étoile.
+- Les images (133, dans `public/etabli/vignettes/`) sont rendues d'avance par `scripts/vignettes-etabli.cjs` : lancer `npm run dev`, puis `node scripts/vignettes-etabli.cjs` (ou avec l'identifiant d'un montage). À relancer quand un montage ou son corrigé change. La page `/capture-etabli` qui sert au rendu n'existe qu'en développement.
+
 ## 4.125.0 (2026-12-11)
 
 Les cartes de l'établi montrent la plaque câblée, comme les missions montrent leur correction.

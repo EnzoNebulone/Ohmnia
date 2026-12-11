@@ -16,7 +16,7 @@ import { Lock } from "./Locked";
 import { ItemCard, MissionVisual, missionItems, type DiffItem } from "./niveau1/Missions";
 import { DefiCard } from "./niveau1/Defis";
 import { montageItems } from "./etabli/Etabli";
-import { MontageVisual } from "./etabli/PlaqueMini";
+import { MontageVisual } from "./etabli/Vignette";
 import { BossCard } from "./boss/BossFight";
 
 export type RecueilKind = "cours" | "missions" | "defis" | "etabli" | "boss";
