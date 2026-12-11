@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.127.0 (2026-12-11)
+
+Les cartes des pages Cours et Défis ont leur image.
+
+- **Cours** : chaque section montre le premier schéma de ses leçons (le même que dans le cours), en gris tant que la section n'est pas finie (leçons lues et quiz réussi), en couleur ensuite. La section 2.10, sans schéma, montre le plan de l'ampli.
+- **Défis** : le schéma façon TD d'une des questions du défi, à la place de la description (gardée en info-bulle sur le titre). Pas de flou : c'est l'énoncé, pas la réponse. Le défi des couleurs montre le code des couleurs du cours.
+- Test : chaque section de cours et chaque défi a son image.
+
 ## 4.126.0 (2026-12-11)
 
 Les vignettes de l'établi sont des photos de notre établi 3D.
