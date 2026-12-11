@@ -37,6 +37,77 @@ const flipped = (c: MontageCtx) => { const sw = c.board.parts.find((p) => p.role
 
 export const MONTAGES_FET: Montage[] = [
   {
+    id: "n-m-grille", level: 3, chapitre: 7, difficulty: "moyen",
+    title: "Une zener sur la grille", client: "Ta radio nomade · interrupteur général",
+    radio: "Sur la radio, la ligne + peut monter au-delà de ce que la grille supporte quand le chargeur est mal branché. Avant de toucher à la radio, tu t'entraînes sur la pile de 9 V : une zener de 6,2 V doit tenir la grille, quoi que fasse la ligne.",
+    brief: "Un 2N7000 allume une LED rouge : résistance de 470 Ω et LED du rail + au drain, source au rail −. Sa grille est reliée au rail + par 10 kΩ. Place la zener de 6,2 V entre la grille et la source, bague du côté de la grille, puis mesure la tension entre grille et source : elle ne doit plus dépasser 6,2 V environ.",
+    points: [
+      "Câble le MOSFET et sa LED : la LED s'allume, la grille est à 9 V.",
+      "Place la zener de 6,2 V entre la grille et la source, bague du côté de la grille.",
+      "Garde la résistance de 10 kΩ entre le rail + et la grille : c'est elle qui limite le courant de la zener.",
+      "Mesure la tension entre grille et source : environ 6,2 V, et la LED reste allumée.",
+    ],
+    lecons: ["3.1E", "3.7F"],
+    tips: [
+      "Sans la résistance, la zener serait branchée directement sur la pile : elle grillerait.",
+      "Courant de la zener : (9 − 6,2) / 10 000, moins de 0,3 mA.",
+      "6,2 V suffisent largement à ouvrir un 2N7000, dont le seuil est à 2 V.",
+    ],
+    start: [],
+    tray: { resistors: [470, 10000], leds: ["rouge"], zeners: [3.3, 6.2], transistors: ["nmos"] },
+    checks: (c) => {
+      const q = fets(c, "nmos")[0], n = nets(c.board);
+      const z = alive(c, "diode").find((d) => d.zener && !!q && n(d.b) === n(pins(q).g) && n(d.a) === n(pins(q).s));
+      const vgs = q ? volt(c, pins(q).g) - volt(c, pins(q).s) : 0;
+      const led = litLeds(c)[0];
+      return [
+        { label: "LED allumée par le MOSFET, entre 5 et 20 mA", ok: !!q && !!led && noDead(c) && ledMA(c, led) >= 5 && ledMA(c, led) <= 20 && idMA(c, q) >= 5 },
+        { label: "Résistance d'au moins 1 kΩ entre le rail + et la grille", ok: !!q && resBetween(c, "T+", pins(q).g, 1000) && n(pins(q).g) !== n("T+") },
+        { label: "Zener entre grille et source, bague du côté de la grille", ok: !!z },
+        { label: "Tension grille-source mesurée : entre 5,6 et 6,6 V", ok: !!q && !!z && vgs >= 5.6 && vgs <= 6.6 && c.log.some((m) => m.mode === "V" && m.power && between(c, m, pins(q).g, pins(q).s) && m.value >= 5.6 && m.value <= 6.6) },
+      ];
+    },
+    xpPerStar: 80,
+  },
+  {
+    id: "n-m-logique", level: 3, chapitre: 9, difficulty: "moyen",
+    title: "Le MOSFET du moteur", client: "Ta radio nomade · accord motorisé",
+    radio: "Le moteur d'accord appelle plus d'un demi-ampère au démarrage : le 2N7000 et ses 200 mA ne conviennent pas. Dans le bac, le MOSFET N niveau logique de la leçon : un IRLZ44N, gros boîtier, pattes dans l'ordre grille, drain, source.",
+    brief: "Commande le moteur avec l'IRLZ44N : moteur entre le rail + et le drain, source au rail −. L'interrupteur va du rail + à la grille, et une résistance de 10 kΩ ramène la grille au rail −. Ajoute la diode de roue libre en parallèle sur le moteur, bague vers le rail +. Mesure enfin la tension entre drain et source, moteur en marche : elle doit rester toute petite.",
+    points: [
+      "Pose l'IRLZ44N : grille, drain, source, dans cet ordre.",
+      "Câble le moteur côté drain, la source au rail −.",
+      "Commande la grille : interrupteur vers le rail +, 10 kΩ vers le rail −.",
+      "Place la diode de roue libre sur le moteur, bague vers le rail +.",
+      "Mesure la tension drain-source, moteur en marche : moins de 0,5 V.",
+    ],
+    lecons: ["3.6C", "3.9A"],
+    tips: [
+      "Le brochage n'est pas celui du 2N7000 : la grille est la première patte.",
+      "Tension drain-source toute petite : le MOSFET ne chauffe presque pas, tout part dans le moteur.",
+      "La diode ne conduit qu'à la coupure, le temps que le courant du bobinage s'éteigne.",
+    ],
+    start: [],
+    tray: { resistors: [10000], leds: [], diodes: true, extras: ["inter", "moteur"], transistors: ["nmos", "irlz44n"] },
+    checks: (c) => {
+      const q = fets(c, "nmos").find((p) => p.fetModel === "irlz44n"), n = nets(c.board);
+      const mot = c.board.parts.find((p) => p.role === "moteur");
+      const sw = c.board.parts.find((p) => p.role === "inter");
+      const spin = (s: typeof c.sim) => !!mot && Math.abs(s.parts[mot.id]?.voltage ?? 0) >= 4;
+      const off = flipped(c);
+      const diode = !!q && !!mot && alive(c, "diode").some((d) => !d.zener && n(d.b) === n("T+") && n(d.a) === n(pins(q).d)) && linked(c, mot, "T+", pins(q).d);
+      const vds = q ? volt(c, pins(q).d) - volt(c, pins(q).s) : 9;
+      return [
+        { label: "IRLZ44N en place, source au rail −", ok: !!q && n(pins(q).s) === n("T-") },
+        { label: "Interrupteur fermé : le moteur tourne", ok: !!q && c.board.power && !!sw?.closed && spin(c.sim) && noDead(c) },
+        { label: "Interrupteur ouvert : il s'arrête", ok: !!q && c.board.power && !!sw?.closed && spin(c.sim) && !!off && !spin(off) },
+        { label: "Diode de roue libre sur le moteur, bague vers le rail +", ok: diode },
+        { label: "Tension drain-source mesurée, moteur en marche : moins de 0,5 V", ok: !!q && !!sw?.closed && spin(c.sim) && vds < 0.5 && c.log.some((m) => m.mode === "V" && m.power && Math.abs(m.value) < 0.5 && (between(c, m, pins(q).d, pins(q).s) || between(c, m, pins(q).s, pins(q).d))) },
+      ];
+    },
+    xpPerStar: 90,
+  },
+  {
     id: "f-m-inter", level: 3, chapitre: 1, difficulty: "facile",
     title: "Premier MOSFET sur la breadboard", client: "Atelier du lycée",
     brief: "Un MOSFET N 2N7000 commande une LED rouge : la LED et sa résistance vont du rail + au drain, la source au rail −. La grille reçoit le + par 10 kΩ, et une 100 kΩ la tire vers le rail − pour qu'elle ne flotte jamais. Puis mesure VDS : passant, il ne reste presque rien entre drain et source.",

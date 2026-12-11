@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.111.0 (2026-12-11)
+
+- **Établi : quatre montages pour des notions et des composants qui n'en avaient aucun.**
+  - Niveau 1, section 2, facultatif : « La boîte noire ». Deux mesures sur un pont déjà câblé (à vide, puis sur une charge de 2,2 kΩ) donnent Eth et Rth : c'est la leçon 2N, Thévenin.
+  - Niveau 3, section 7 : « Une zener sur la grille ». Une zener de 6,2 V et sa résistance de 10 kΩ tiennent la tension grille-source d'un 2N7000 (leçon 3.7F).
+  - Niveau 3, section 9 : « Le MOSFET du moteur ». L'IRLZ44N, le MOSFET N niveau logique de la leçon 3.9A, commande le moteur avec sa diode de roue libre. Ce composant n'était dans aucun montage.
+  - Niveau 4, section 4, facultatif : « L'ancêtre et le LM358 ». Un µA741 et un LM358 montés en suiveur sur la même tension de 0,8 V : le premier ne recopie pas, le second oui (leçon 4.4G). Le µA741 n'était dans aucun montage.
+- Chaque montage a sa fiche (situation, points à traiter, leçons utiles) et son corrigé joué par les tests.
+
 ## 4.110.0 (2026-12-11)
 
 - **Versus : onze gabarits de plus, 48 au total**, un par section de cours qui n'avait encore aucun sujet. Niveau 1 : l'atténuateur (section 4, gain et décibels) et le détecteur de la radio (section 9). Niveau 2 : la paire différentielle (section 6) et l'ampli bouclé à deux transistors (section 8). Niveau 3 : le suiveur de source à JFET (section 2), l'interrupteur de signal à MOSFET (section 5), les portes NON-ET et NON-OU (section 8), le pont en H (section 9) et le chargeur à courant limité (section 10). Niveau 4 : le gain réparti sur deux étages (sections 3 et 6) et le limiteur à diodes (section 8).
