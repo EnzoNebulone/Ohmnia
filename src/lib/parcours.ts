@@ -155,16 +155,16 @@ const NIVEAU_1: PathNode[] = [...NIVEAU_1_ALL, certif(1, "Certification · Ta ra
  * Chaque boss installe un module ; l'assemblage de l'ampli complet vaut certification.
  */
 export const SECTIONS_2: Section1[] = [
-  { ch: 1, defis: ["b-em"], missions: ["b-commande"], montages: ["a-m-brochage", "b-m-beta"], module: "b-m-beta" },
+  { ch: 1, defis: ["b-em"], missions: ["b-commande"], montages: ["a-m-brochage", "b-m-beta", "a-m-regimes"], module: "b-m-beta" },
   { ch: 2, defis: ["b-inter"], missions: ["b-lampe", "b-relais", "a-sourdine", "a-anti-ploc"], montages: ["b-m-inter", "a-m-relais", "a-m-sourdine", "a-m-moteur"], module: "a-anti-ploc" },
   { ch: 3, defis: ["b-suiveur"], missions: ["b-suiveur", "a-tampon"], montages: ["b-m-suiveur", "a-m-tampon"], module: "a-tampon" },
   { ch: 4, defis: ["b-source"], missions: ["b-source", "b-miroir"], montages: ["b-m-source", "b-m-miroir"], module: "b-miroir" },
-  { ch: 5, defis: ["b-ec"], missions: ["b-ec", "b-ec-stable"], montages: ["a-m-preampli"], module: "b-ec-stable" },
-  { ch: 6, defis: ["b-diff"], missions: ["a-diff-repos", "a-diff"], montages: ["a-m-paire"], module: "a-diff" },
+  { ch: 5, defis: ["b-ec"], missions: ["b-ec", "b-ec-stable"], montages: ["a-m-preampli", "a-m-re-deux"], module: "b-ec-stable" },
+  { ch: 6, defis: ["b-diff"], missions: ["a-diff-repos", "a-diff"], montages: ["a-m-paire", "a-m-penche"], module: "a-diff" },
   { ch: 7, defis: ["b-push"], missions: ["b-darlington", "b-pushpull"], montages: ["b-m-darlington", "a-m-sortie"], module: "a-m-sortie" },
-  { ch: 8, defis: ["b-cr"], missions: ["a-boucle"], montages: ["a-m-boucle"], module: "a-boucle" },
-  { ch: 9, defis: ["b-alim"], missions: ["b-regul", "a-limite"], montages: ["a-m-regul"], module: "a-m-regul" },
-  { ch: 10, defis: ["b-panne", "b-eclair"], missions: ["a-panne"], montages: ["a-m-panne"], module: "a-m-panne" },
+  { ch: 8, defis: ["b-cr"], missions: ["a-boucle"], montages: ["a-m-boucle", "a-m-retour"], module: "a-boucle" },
+  { ch: 9, defis: ["b-alim"], missions: ["b-regul", "a-limite"], montages: ["a-m-zener", "a-m-regul"], module: "a-m-regul" },
+  { ch: 10, defis: ["b-panne", "b-eclair"], missions: ["a-panne"], montages: ["a-m-carnet", "a-m-panne"], module: "a-m-panne" },
 ];
 /** L'épreuve finale du niveau 2 : assembler l'ampli. Elle vaut certification. */
 export const AMPLI_FINALE = "ampli-complet";

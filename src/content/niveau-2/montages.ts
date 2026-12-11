@@ -497,6 +497,217 @@ export const MONTAGES_BJT: Montage[] = [
     },
     xpPerStar: 70,
   },
+  // ——— Épreuves ajoutées pour compléter l'échelle des sections courtes ———
+  {
+    id: "a-m-regimes", level: 2, chapitre: 1, difficulty: "difficile",
+    title: "Bloqué, actif, saturé : la preuve", client: "Pour aller plus loin · facultatif",
+    radio: "Le cours annonce trois régimes pour un transistor. Sur la plaque, tu les obtiens l'un après l'autre avec le même montage, en ne changeant que la résistance de base, et tu les reconnais au voltmètre.",
+    brief: "Une LED rouge et sa résistance dans le collecteur d'un NPN, émetteur au rail −. Mesure la tension entre collecteur et émetteur dans les trois régimes : sans courant de base (bloqué, plus de 7 V), avec un courant de base très faible (actif, entre 1 et 6,5 V), puis avec un courant de base franc (saturé, moins de 0,4 V).",
+    points: [
+      "Câble la LED et sa résistance du rail + au collecteur, l'émetteur au rail −.",
+      "Sans résistance de base, mesure la tension entre collecteur et émetteur : le transistor est bloqué.",
+      "Choisis dans le bac la résistance de base qui laisse le transistor en régime actif, et mesure.",
+      "Choisis celle qui le sature, et mesure encore.",
+    ],
+    lecons: ["2.1F", "2.1G"],
+    tips: [
+      "Le courant du collecteur vaut le courant de base multiplié par le gain en courant, tant que la LED et sa résistance le permettent.",
+      "Mesure : sonde rouge dans la bande du collecteur, noire dans celle de l'émetteur.",
+    ],
+    start: [],
+    tray: { resistors: [470, 4700, 47000, 470000], leds: ["rouge"], transistors: ["npn"] },
+    checks: (c) => {
+      const q = qs(c)[0];
+      const v = q ? c.log.filter((m) => m.mode === "V" && m.power && between(c, m, pins(q).c, pins(q).e)).map((m) => m.value) : [];
+      return [
+        { label: "Une LED et sa résistance dans le collecteur, émetteur au rail −", ok: !!q && alive(c, "led").length > 0 && nets(c.board)(pins(q).e) === nets(c.board)("T-") },
+        { label: "Bloqué : plus de 7 V mesurés entre collecteur et émetteur", ok: v.some((x) => x > 7) },
+        { label: "Actif : entre 1 et 6,5 V mesurés", ok: v.some((x) => x >= 1 && x <= 6.5) },
+        { label: "Saturé : moins de 0,4 V mesurés", ok: v.some((x) => x >= 0 && x < 0.4) },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "a-m-re-deux", level: 2, chapitre: 5, difficulty: "difficile",
+    title: "Le préampli ×20", client: "Pour aller plus loin · facultatif",
+    gen: { wave: { shape: "sine", peak: 0.05, freq: 1000 }, ohms: 50, label: "Radio · 50 mV · 1 kHz", at: "j3" },
+    scope: true,
+    radio: "Pour doubler le gain du préampli sans toucher à son point de repos, le cours coupe la résistance d'émetteur en deux morceaux : le signal n'en voit qu'un, grâce à un condensateur posé sur l'autre.",
+    brief: "Le signal de la radio (50 mV crête) arrive sur la bande de l'ENTRÉE. Monte le préampli avec la résistance d'émetteur en deux morceaux, le second court-circuité pour le signal par un gros condensateur. À l'oscilloscope, sur le collecteur : un gain de 15 à 24, sans écrêtage.",
+    points: [
+      "Câble le pont de base et la résistance de collecteur, comme pour le préampli ×10.",
+      "Mets deux résistances en série de l'émetteur au rail − : ensemble, elles gardent le même point de repos.",
+      "Pose le gros condensateur aux bornes de la seconde, borne + vers l'émetteur.",
+      "Fais entrer le signal par le condensateur de liaison, et mesure le gain sur le collecteur.",
+    ],
+    lecons: ["2.5C", "2.5G", "2.5I"],
+    tips: [
+      "Le gain vaut la résistance de collecteur divisée par ce que le signal voit dans l'émetteur : le premier morceau, plus la petite résistance cachée (25 / IC en mA).",
+      "Pont prévu : 47 kΩ en haut, 6,8 kΩ en bas. Environ 1 mA au repos avec 440 Ω en tout dans l'émetteur.",
+    ],
+    start: [],
+    tray: { resistors: [220, 470, 4700, 6800, 47000], leds: [], caps: [1e-5, 1e-4], transistors: ["bc547"] },
+    checks: (c) => {
+      const q = qOf(c, "bc547")[0];
+      const st = c.scope?.stats;
+      const g = st ? st.pp / 0.1 : 0;
+      const onC = !!q && scopeOn(c, pins(q).c);
+      const n = nets(c.board);
+      const rs = alive(c, "resistor");
+      const decouple = !!q && alive(c, "capacitor").some((k) => {
+        const x = n(k.a) === n("T-") ? n(k.b) : n(k.b) === n("T-") ? n(k.a) : null;
+        return !!x && x !== n(pins(q).e) && rs.some((r) => linked(c, r, pins(q).e, x)) && rs.some((r) => linked(c, r, x, "T-"));
+      });
+      return [
+        { label: "BC547 en conduction", ok: !!q && ic(c, q) > 0.2 && ic(c, q) < 5 },
+        { label: "Résistance d'émetteur en deux morceaux, le second sous un condensateur", ok: decouple },
+        { label: "Oscilloscope sur le collecteur, pince sur le rail −", ok: onC },
+        { label: "Gain entre 15 et 24 (1,5 à 2,4 V crête à crête)", ok: onC && g >= 15 && g <= 24 },
+        { label: "Sortie non écrêtée", ok: onC && unclipped(st) },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "a-m-penche", level: 2, chapitre: 6, difficulty: "difficile",
+    title: "Faire pencher la balance", client: "Pour aller plus loin · facultatif",
+    radio: "Une paire différentielle ne regarde que l'écart entre ses deux bases. Quelques dixièmes de volt suffisent à faire passer tout le courant d'un seul côté : tu le montres avec deux LED.",
+    brief: "Deux BC547, émetteurs reliés, une résistance de queue vers le rail −, une résistance et une LED rouge dans chaque collecteur. Cette fois, chaque base a son propre pont. Choisis les ponts pour qu'une seule LED s'allume, puis mesure l'écart entre les deux bases : il doit rester sous 1,5 V.",
+    points: [
+      "Câble la paire : émetteurs reliés, queue vers le rail −, une résistance et une LED par collecteur.",
+      "Tiens la première base à mi-pile par un pont de deux résistances égales.",
+      "Donne à la seconde base un pont légèrement différent.",
+      "Mesure la tension entre les deux bases, et regarde laquelle des deux LED reste allumée.",
+    ],
+    lecons: ["2.6B", "2.6C", "2.6D"],
+    tips: [
+      "La base la plus haute gagne : son transistor prend tout le courant de queue.",
+      "Mesure : une sonde dans la bande de chaque base.",
+    ],
+    start: [],
+    tray: { resistors: [1000, 8200, 10000], leds: ["rouge"], transistors: ["bc547"] },
+    checks: (c) => {
+      const [q1, q2] = qOf(c, "bc547");
+      const n = nets(c.board);
+      const paire = !!q1 && !!q2 && n(pins(q1).e) === n(pins(q2).e) && n(pins(q1).b) !== n(pins(q2).b);
+      const ma = alive(c, "led").map((p) => ledMA(c, p));
+      const ecart = paire && c.log.some((m) => m.mode === "V" && m.power && (between(c, m, pins(q1).b, pins(q2).b) || between(c, m, pins(q2).b, pins(q1).b)) && Math.abs(m.value) >= 0.1 && Math.abs(m.value) <= 1.5);
+      return [
+        { label: "Deux BC547, émetteurs reliés, une base chacun son pont", ok: paire },
+        { label: "Une LED allumée (plus de 2 mA), l'autre éteinte", ok: ma.length === 2 && Math.max(...ma) > 2 && Math.min(...ma) < 0.2 },
+        { label: "Écart entre les deux bases mesuré : 0,1 à 1,5 V", ok: ecart },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "a-m-retour", level: 2, chapitre: 8, difficulty: "moyen",
+    title: "Deux résistances fixent le gain", client: "Ton ampli · contre-réaction",
+    gen: { wave: { shape: "sine", peak: 0.05, freq: 1000 }, ohms: 50, label: "Radio · 50 mV · 1 kHz", at: "j3" },
+    scope: true,
+    radio: "Dans un ampli bouclé, le gain ne dépend presque plus du transistor : deux résistances le fixent. Tu le vérifies avec un seul BC547, une résistance d'entrée et une résistance de retour.",
+    brief: "Le signal de la radio (50 mV crête) arrive sur la bande de l'ENTRÉE. Un BC547, émetteur au rail −, une résistance de collecteur. La base ne reçoit que deux choses : le signal, par un condensateur puis une résistance d'entrée, et le retour du collecteur par une résistance dix fois plus grande. À l'oscilloscope, sur le collecteur : un gain de 6 à 11.",
+    points: [
+      "Câble la résistance de collecteur depuis le rail +, l'émetteur au rail −.",
+      "Relie le collecteur à la base par la résistance de retour.",
+      "Fais entrer le signal par le condensateur, puis la résistance d'entrée, jusqu'à la base.",
+      "Mesure le gain sur le collecteur, et compare-le au rapport des deux résistances.",
+    ],
+    lecons: ["2.8B", "2.8E", "2.8F"],
+    tips: [
+      "Gain ≈ résistance de retour / résistance d'entrée : 220 kΩ et 22 kΩ donnent environ 10.",
+      "La résistance de retour règle aussi le point de repos : c'est la boucle du montage précédent.",
+    ],
+    start: [],
+    tray: { resistors: [4700, 22000, 220000], leds: [], caps: [1e-5], transistors: ["bc547"] },
+    checks: (c) => {
+      const q = qOf(c, "bc547")[0];
+      const st = c.scope?.stats;
+      const g = st ? st.pp / 0.1 : 0;
+      const onC = !!q && scopeOn(c, pins(q).c);
+      return [
+        { label: "BC547 en conduction", ok: !!q && ic(c, q) > 0.2 && ic(c, q) < 5 },
+        { label: "Une résistance de retour du collecteur à la base", ok: !!q && alive(c, "resistor").some((r) => linked(c, r, pins(q).c, pins(q).b)) },
+        { label: "Oscilloscope sur le collecteur, pince sur le rail −", ok: onC },
+        { label: "Gain entre 6 et 11 (0,6 à 1,1 V crête à crête)", ok: onC && g >= 6 && g <= 11 },
+        { label: "Sortie non écrêtée", ok: onC && unclipped(st) },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 80,
+  },
+  {
+    id: "a-m-zener", level: 2, chapitre: 9, difficulty: "facile",
+    title: "La zener, référence de tension", client: "Ton ampli · alimentation",
+    radio: "Avant de construire le régulateur de ton ampli, fais connaissance avec sa référence : une diode zener, montée à l'envers, qui garde presque la même tension quel que soit le courant.",
+    brief: "Une résistance depuis le rail +, puis la zener de 6,8 V vers le rail −, bague côté résistance. Mesure la tension aux bornes de la zener : entre 6,4 et 7,2 V, avec moins de 20 mA dans la zener.",
+    points: [
+      "Câble la résistance du rail + vers une bande libre.",
+      "Pique la zener de cette bande au rail −, bague (cathode) côté résistance.",
+      "Calcule le courant : ce que la résistance porte, divisé par sa valeur.",
+      "Mesure la tension aux bornes de la zener.",
+    ],
+    lecons: ["2.9A", "2.9B"],
+    tips: [
+      "La résistance porte 9 − 6,8 = 2,2 V : avec 470 Ω, il passe moins de 5 mA.",
+      "Mesure : sonde rouge dans la bande de la bague, noire sur le rail −.",
+    ],
+    start: [],
+    tray: { resistors: [47, 470, 1000], leds: [], zeners: [6.8] },
+    checks: (c) => {
+      const z = alive(c, "diode").find((d) => d.zener);
+      const i = z ? Math.abs(c.sim.parts[z.id]?.current ?? 0) * 1000 : 0;
+      return [
+        { label: "Zener en service, bague côté résistance (elle conduit à l'envers)", ok: !!z && i > 0.5 },
+        { label: "Moins de 20 mA dans la zener", ok: !!z && i > 0.5 && i < 20 },
+        { label: "Tension de la zener mesurée : 6,4 à 7,2 V", ok: !!z && c.log.some((m) => m.mode === "V" && m.power && between(c, m, z.b, z.a) && m.value >= 6.4 && m.value <= 7.2) },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "a-m-carnet", level: 2, chapitre: 10, difficulty: "facile",
+    title: "Le carnet des tensions de repos", client: "Ton ampli · contrôle",
+    radio: "Avant d'écouter un ampli, on le contrôle sans signal. Ce préampli est bon : relève ses trois tensions de repos, tu sauras à quoi ressemble un étage en bonne santé le jour où il faudra en dépanner un.",
+    brief: "Le préampli est déjà câblé et il marche. Mets sous tension, puis mesure par rapport au rail − la tension de la base, celle de l'émetteur et celle du collecteur. La base doit être 0,55 à 0,75 V au-dessus de l'émetteur, et le collecteur entre 2 et 7 V.",
+    points: [
+      "Mets sous tension, sans toucher au montage.",
+      "Mesure la tension de la base, sonde noire sur le rail −.",
+      "Mesure la tension de l'émetteur, puis celle du collecteur.",
+      "Compare : la base est-elle environ 0,65 V au-dessus de l'émetteur ?",
+    ],
+    lecons: ["2.10A"],
+    tips: [
+      "Le BC547 se pique collecteur, base, émetteur, face plate vers toi.",
+      "Un transistor qui conduit normalement a toujours 0,65 V environ entre base et émetteur.",
+    ],
+    start: [
+      { id: "q", kind: "transistor", a: "f5", b: "f7", bjt: "npn", model: "bc547" },
+      { id: "r1", kind: "resistor", a: "T+:5", b: "g6", ohms: 47000 },
+      { id: "r2", kind: "resistor", a: "h6", b: "T-:7", ohms: 6800 },
+      { id: "rc", kind: "resistor", a: "T+:4", b: "g5", ohms: 4700 },
+      { id: "re", kind: "resistor", a: "g7", b: "T-:8", ohms: 470 },
+    ],
+    tray: { resistors: [], leds: [] },
+    checks: (c) => {
+      const q = qOf(c, "bc547")[0];
+      const n = nets(c.board);
+      const v = (node: string) => c.log.filter((m) => m.mode === "V" && m.power && n(m.red) === n(node) && n(m.black) === n("T-")).map((m) => m.value);
+      const vb = q ? v(pins(q).b) : [], ve = q ? v(pins(q).e) : [], vc = q ? v(pins(q).c) : [];
+      return [
+        { label: "Tension de la base mesurée", ok: vb.length > 0 },
+        { label: "Tension de l'émetteur mesurée, 0,55 à 0,75 V sous la base", ok: vb.some((b) => ve.some((e) => b - e >= 0.55 && b - e <= 0.75)) },
+        { label: "Tension du collecteur mesurée, entre 2 et 7 V", ok: vc.some((x) => x >= 2 && x <= 7) },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 60,
+  },
 ];
 
 for (const m of MONTAGES_BJT) { const f = MONTAGES_AMPLI[m.id]; if (f) Object.assign(m, f); Object.assign(m, SUJETS_MONTAGES[m.id]); }
