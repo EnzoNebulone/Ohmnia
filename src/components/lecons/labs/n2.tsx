@@ -293,7 +293,7 @@ export function LabBoucle({ but, onGoal }: LabProps) {
     }>
       <Slider label="Gain propre A" value={a} onChange={setA} min={100} max={20000} log fmt={(x) => fr(x, 0)} />
       <Pick label="1 / B (fraction ramenée)" values={[5, 10, 28, 50]} value={inv} onChange={setInv} fmt={(x) => `1/${x}`} />
-      <Readouts items={[["Gain de boucle A B", fr(a * b, 1)], ["Gain bouclé", fr(g, 2), "acc"], ["A exploré (B = 1/28)", `${fr(vu[0], 0)} à ${fr(vu[1], 0)}`], ["Écart de gain", `${fr(ecart * 100, 1)} %`, ecart < 0.05 ? "ok" : "bad"]]} />
+      <Readouts items={[["Gain de boucle A × B", fr(a * b, 1)], ["Gain bouclé", fr(g, 2), "acc"], ["A exploré (B = 1/28)", `${fr(vu[0], 0)} à ${fr(vu[1], 0)}`], ["Écart de gain", `${fr(ecart * 100, 1)} %`, ecart < 0.05 ? "ok" : "bad"]]} />
     </LabBox>
   );
 }

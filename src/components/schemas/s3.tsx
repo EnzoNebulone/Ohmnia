@@ -267,15 +267,14 @@ export const S3 = {
   "bjt-cr": () => (
     <Frame w={560} h={220} label="Contre-réaction : on compare la sortie à l'entrée et on corrige">
       <rect x={220} y={60} width={120} height={70} rx={8} fill="#1a1a1c" stroke={ACC} strokeWidth={2.2} />
-      <T at={[280, 102]} c={ACC} bold>A</T>
-      <circle cx={140} cy={95} r={16} fill="#1a1a1c" stroke={INK} strokeWidth={2.2} /><T at={[140, 100]} c={INK}>Σ</T>
-      <W p={[[60, 95], [124, 95]]} /><T at={[45, 99]} c={INK}>Ve</T>
-      <W p={[[156, 95], [220, 95]]} /><W p={[[340, 95], [470, 95]]} /><T at={[495, 99]} c={INK}>Vs</T>
+      <T at={[280, 92]} c={ACC} bold>A</T><T at={[280, 112]} c={MUT} size={11}>gain propre</T>
+      <circle cx={140} cy={95} r={16} fill="#1a1a1c" stroke={INK} strokeWidth={2.2} /><T at={[140, 100]} c={INK}>−</T>
+      <W p={[[60, 95], [124, 95]]} /><T at={[40, 99]} c={INK}>entrée</T>
+      <W p={[[156, 95], [220, 95]]} /><W p={[[340, 95], [470, 95]]} /><T at={[500, 99]} c={INK}>sortie</T>
       <rect x={240} y={150} width={80} height={44} rx={6} fill="#1a1a1c" stroke={OK} strokeWidth={2} />
-      <T at={[280, 177]} c={OK} bold>B</T>
+      <T at={[280, 170]} c={OK} bold>B</T><T at={[280, 186]} c={MUT} size={10}>fraction</T>
       <W p={[[420, 95], [420, 172], [320, 172]]} /><W p={[[240, 172], [140, 172], [140, 111]]} />
-      <T at={[125, 130]} c={RED} bold>−</T>
-      <T at={[480, 190]} c={ACC} bold>G = A / (1 + AB) ≈ 1 / B</T>
+      <T at={[188, 86]} c={MUT} size={11}>écart</T>
     </Frame>
   ),
   "bjt-regul": () => (

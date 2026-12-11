@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.69.0 (2026-12-11)
+
+- **Niveau 2, section 8 réécrite pour un débutant complet** : les 4 leçons de la contre-réaction deviennent 8, une idée neuve chacune. Un ampli qui se surveille, le gain de l'ampli bouclé, le gain de boucle, ce que la boucle achète, deux résistances fixent le gain, tenir le point milieu et le bon sens, quand la boucle se met à siffler, puis le projet de l'ampli bouclé.
+- **Le problème d'abord** : un gain de 2 000 au lieu de 28, qui change d'un exemplaire à l'autre, ouvre la section ; l'image du conducteur qui surveille son compteur explique la correction avant toute formule.
+- **Labo et schémas** : le labo de la boucle arrive après la définition du gain de boucle ; le schéma de principe parle d'entrée, de sortie, d'écart et de fraction.
+- **Lexique** : 6 mots de plus (contre-réaction, gain propre, gain bouclé, gain de boucle, réaction positive, effet Miller).
+- **Reprise de la progression** : la lecture et les étoiles des anciennes leçons de la section 8 sont reportées sur les nouvelles.
+
 ## 4.68.0 (2026-12-11)
 
 - **Niveau 2, section 7 réécrite pour un débutant complet** : les 5 leçons de l'étage de sortie deviennent 9, une idée neuve chacune. Le gaspillage du suiveur seul, un qui pousse et un qui tire, la zone morte, deux diodes entre les bases, un écart réglable, l'ampli qui s'emballe, deux transistors en cascade, combien ça chauffe, puis le projet de l'étage de sortie.

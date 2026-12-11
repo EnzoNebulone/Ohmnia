@@ -246,6 +246,12 @@ export const LEXIQUE: Terme[] = [
   t2("2.7E", "multiplicateur de VBE", "Un transistor et deux résistances qui fournissent une tension réglable : VBE × (1 + R1 / R2).", re("multiplicateurs? de VBE", false)),
   t2("2.7F", "emballement thermique", "Cercle vicieux : la chaleur fait monter le courant, qui chauffe encore plus.", re("emballements? thermiques?")),
   t2("2.7G", "Darlington", "Deux transistors en cascade, l'émetteur du premier sur la base du second : les gains se multiplient.", re("Darlingtons?", false)),
+  t2("2.8A", "contre-réaction", "Ramener une fraction de la sortie d'un ampli pour la soustraire à son entrée : il n'amplifie plus que l'écart.", re("contre-réactions?")),
+  t2("2.8A", "gain propre (A)", "Gain d'un ampli sans sa boucle de contre-réaction.", re("gains? propres?")),
+  t2("2.8B", "gain bouclé (G)", "Gain d'un ampli dont la boucle est fermée : G = A / (1 + A × B).", re("gains? bouclés?")),
+  t2("2.8C", "gain de boucle", "Le produit A × B. S'il est grand, le gain bouclé vaut environ 1 / B.", re("gains? de boucle")),
+  t2("2.8F", "réaction positive", "Boucle branchée à l'envers : la sortie renforce l'erreur au lieu de la corriger.", re("réactions? positives?")),
+  t2("2.8G", "effet Miller", "Une capacité entre collecteur et base paraît (1 + G) fois plus grande dans un étage de gain G.", re("effets? Miller", false)),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
