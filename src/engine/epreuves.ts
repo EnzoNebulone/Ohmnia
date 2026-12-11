@@ -124,7 +124,10 @@ export function depannage(s: Sujet, r: Rand, d: number, u: Set<string> = new Set
       ...(sait(u, "4K") && present("resistance") ? ["À l'ohmmètre, hors tension, une résistance se vérifie sans la retirer."] : []),
     ],
   };
-  return { ...s, epreuve: "depannage", start, challenge, bonus: Math.round(s.bonus * (1.1 + 0.1 * pannes) * 100) / 100 };
+  // Dépanner, c'est appliquer la méthode des sections de contrôle : on les cite quand le joueur les a faites.
+  const a = (k: Part["kind"]) => s.solution.parts.some((q) => q.kind === k);
+  const methode = ["10D", ...(s.solution.parts.some((q) => q.kind === "transistor" && !q.fet) ? ["2.10C", "2.10E"] : []), ...(a("opamp") ? ["4.10H"] : [])].filter((x) => u.has(`lecon:${x}`));
+  return { ...s, lecons: [...new Set([...s.lecons, ...methode])], epreuve: "depannage", start, challenge, bonus: Math.round(s.bonus * (1.1 + 0.1 * pannes) * 100) / 100 };
 }
 
 // ——— Mesure ———
@@ -228,7 +231,9 @@ export function mesure(s: Sujet, r: Rand, d: number, u: Set<string> = new Set())
       ...(rs.length > 1 ? ["Les résistances R1, R2… sont numérotées de gauche à droite sur la plaque."] : []),
     ],
   };
-  return { ...s, lecons: [...new Set([...s.lecons, ...taches.map((t) => LECON_RELEVE[t.mode])])], epreuve: "mesure", start: parts.map((p) => ({ ...p })), taches, challenge, bonus: Math.round(s.bonus * 1.1 * 100) / 100 };
+  // Relever les tensions de repos d'un étage à transistor : c'est la leçon 2.10A, citée quand le joueur l'a faite.
+  const repos = parts.some((p) => p.kind === "transistor" && !p.fet) && taches.some((t) => t.mode === "V") && u.has("lecon:2.10A") ? ["2.10A"] : [];
+  return { ...s, lecons: [...new Set([...s.lecons, ...repos, ...taches.map((t) => LECON_RELEVE[t.mode])])], epreuve: "mesure", start: parts.map((p) => ({ ...p })), taches, challenge, bonus: Math.round(s.bonus * 1.1 * 100) / 100 };
 }
 
 /** Un relevé du carnet de mesures correspond-il à la tâche ? */

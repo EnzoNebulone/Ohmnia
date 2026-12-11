@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MONTAGES, type Measure } from "./montages";
 import { measure, simulate, type Board, type MeterMode, type Part } from "@/engine/breadboard";
 import { LiveBench, type ScopeProbes } from "@/engine/live";
+import { colorBands } from "@/engine/e12";
 
 type Step = { parts?: (ps: Part[]) => Part[]; power?: boolean; m?: [MeterMode, string, string]; scope?: [string, string]; run?: number };
 const W = (id: string, a: string, b: string): Part => ({ id, kind: "wire", a, b, wire: "#d33" });
@@ -62,7 +63,11 @@ const SOLUTIONS: Record<string, Step[]> = {
     power: true, m: ["V", "e3", "T-:8"] }, { m: ["V", "d10", "T-:8"] }, { m: ["V", "i22", "T-:8"] }],
   "st-m-cable": [{ parts: add(U("u", 10, "tl071"), W("vp", "j11", "T+:11"), W("vn", "a13", "T-:13"), W("fb", "h12", "b11"), W("in", "i3", "b12"), W("cable", "i12", "c20"), C("c", "d20", "T-:20", 10e-9)), scope: ["e20", "T-:22"], power: true }, { run: 0.06 },
     { parts: (ps) => [...ps.filter((p) => p.id !== "cable"), R("iso", "i12", "c20", 47)] }, { run: 0.12 }],
-  "n-m-chaleur": [{ power: true, m: ["V", "i11", "i12"] }, { parts: (ps) => ps.map((p) => (p.role === "pot" ? { ...p, ratio: 0.65 } : p)) }, { m: ["V", "i11", "i12"] }, { parts: (ps) => ps.map((p) => (p.role === "pot" ? { ...p, ratio: 0.3 } : p)) }, { m: ["V", "i11", "i12"] }],
+  "n-m-chaleur": [{ power: true, m: ["V", "i11", "i12"] }, { parts: (ps) => ps.map((p) => (p.role === "pot" ? { ...p, ratio: 0.65 } : p)) }, { m: ["V", "i11", "i12"] }, { parts: (ps) => ps.map((p) => (p.role === "pot" ? { ...p, ratio: 0.3 } : p)) }, { m: ["V", "i11", "i12"] }, { parts: (ps) => ps.map((p) => (p.role === "pot" ? { ...p, ratio: 0.65 } : p.kind === "transistor" ? { ...p, radiateur: true } : p)) }],
+  "a-m-emballement": [{ parts: add(R("re", "j10", "T-:10", 10)), power: true, m: ["V", "i10", "T-:14"] }],
+  "n-m-memoire": [{ parts: add(W("sig", "h4", "h8"), F("m", "g8", "g10", "nmos"), W("g1", "h9", "h14"), SW("sw", "T+:13", "i14", true), R("rg", "j14", "T-:15", 10000), C("c", "h10", "T-:10", 1e-6),
+    F("j", "g20", "g22", "njfet"), W("lg", "i10", "i21"), W("ld", "h22", "T+:22"), R("rs", "h20", "T-:20", 10000)), power: true, run: 0.6 },
+    { parts: (ps) => ps.map((p) => (p.id === "sw" ? { ...p, closed: false } : p)), run: 0.3 }, { parts: (ps) => ps.map((p) => (p.role === "pot" ? { ...p, ratio: 0.9 } : p)), run: 0.6 }],
   "ctn-etabli": [{ parts: add({ id: "t", kind: "resistor", role: "ctn", ohms: 10000, a: "T+:3", b: "a8" }, R("r", "b8", "T-:9", 4700)), power: true, m: ["V", "c8", "T-:14"] }],
   "ldr-etabli": [{ parts: add(R("r", "T+:3", "a8", 47000), { id: "l", kind: "resistor", role: "ldr", a: "b8", b: "T-:9" }), power: true, m: ["V", "c8", "T-:14"] }],
   "relais-etabli": [{ parts: add({ id: "k", kind: "relay", a: "e10", b: "f10", rating: 9 }, W("w1", "T+:2", "a10"), W("w2", "T-:3", "j10"), D("d", "h10", "c10"), W("w3", "T+:4", "a13"), { id: "bz", kind: "resistor", role: "buzzer", a: "j13", b: "T-:13" }), power: true }],
@@ -255,6 +260,9 @@ describe("montages de l'établi", () => {
       expect(SOLUTIONS[m.id], m.id).toBeDefined();
     }
     expect(new Set(MONTAGES.map((m) => m.id)).size).toBe(MONTAGES.length);
+  });
+  it("chaque résistance du bac ou de la plaque de départ a ses anneaux (sinon la page ne se dessine pas)", () => {
+    for (const m of MONTAGES) for (const ohms of [...(Array.isArray(m.tray.resistors) ? m.tray.resistors : []), ...m.start.filter((p) => p.kind === "resistor" && !p.role && p.ohms).map((p) => p.ohms!)]) expect(() => colorBands(ohms), `${m.id} : ${ohms} Ω`).not.toThrow();
   });
   it.each(MONTAGES.map((m) => m.id))("%s se réussit", (id) => {
     const checks = play(id);

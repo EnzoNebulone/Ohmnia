@@ -493,6 +493,93 @@ function limiteur(r: Rand, u: Set<string>, d: number): Gen | null {
   return { famille: "limiteur", challenge, solution, gen, scope: scopeSur(u, "ecouteur", "aux bornes de l'écouteur") };
 }
 
+/** Hacher le courant d'une LED : le générateur ouvre et ferme un 2N7000, l'éclat moyen suit le rapport cyclique. */
+function hacheur(r: Rand, u: Set<string>, d: number): Gen | null {
+  const c = pick(r, ["rouge", "jaune", "vert"] as LedColor[]);
+  const duty = pick(r, d > 0.5 ? [0.2, 0.25, 0.4, 0.6] : [0.25, 0.5, 0.75]);
+  const R = pick(r, [330, 470, 560, 680]);
+  const f = pick(r, [200, 500, 1000]);
+  const p = alim(new Plaque("c"), false);
+  p.tri(nmos, 10, "L").wire(IN, "L11").r(10000, "L11", "B-").wire("L10", "B-").r(R, "B+", "H18").add({ kind: "led", color: c }, "H18", "L12");
+  const wave = { shape: "square" as const, peak: 2.5, freq: f, offset: 2.5, duty };
+  const gen: Generator = { wave, ohms: 50, label: `Commande · carré 0 à 5 V · ${fHz(f)} · en haut ${fNum(duty * 100, 0)} % du temps`, at: ENTREE };
+  const solution: Board = { ...p.board(), gen };
+  const moy = sur(solution, { mesure: "dc", cible: "led" }), crete = sur(solution, { mesure: "max", cible: "led" });
+  if (moy === null || crete === null || crete > 28 || moy < 1.5) return null;
+  const lo = floorTo(moy * 0.88, 0.1), hi = ceilTo(moy * 1.12, 0.1), plafond = Math.min(30, ceilTo(crete * 1.15, 1));
+  const nom = COLOR_NAME[c][0];
+  const dyn: Dyn[] = [
+    { mesure: "dc", cible: "led", plage: [lo, hi], texte: `La ${nom} reçoit en moyenne entre ${fNum(lo, 1)} et ${fNum(hi, 1)} mA` },
+    { mesure: "max", cible: "led", plage: [0, plafond], texte: `Quand elle est allumée, elle ne reçoit jamais plus de ${fNum(plafond, 0)} mA` },
+  ];
+  const client = pick(r, CLIENTS);
+  const challenge: Challenge = {
+    id: "vs", level: 3, title: "L'éclat haché", client,
+    pitch: "Un MOSFET qui s'ouvre et se ferme très vite : l'œil ne voit que la moyenne.",
+    etapes: [
+      ALIM(),
+      "Pose le 2N7000, face plate vers toi : source, grille, drain. La source va au rail −.",
+      `La commande est déjà branchée sur la colonne 3 : un carré de 0 à 5 V, en haut ${fNum(duty * 100, 0)} % du temps. Relie cette colonne à la grille, et ajoute 10 kΩ de la grille au rail − pour qu'elle ne reste jamais en l'air.`,
+      `Branche la charge côté drain : une résistance du rail + à l'anode de la ${nom}, sa cathode sur le drain.`,
+      `Choisis la résistance : courant moyen = courant quand la LED est allumée × ${fNum(duty, 2)}. Vise le courant allumé qui donne la moyenne demandée.`,
+      "Mets sous tension : la fiche mesure le courant moyen de la LED, puis son courant le plus fort.",
+    ],
+    story: `${client} veut baisser l'éclat d'un voyant sans gaspiller dans une grosse résistance : hacher le courant. La commande reste en haut ${fNum(duty * 100, 0)} % du temps, à ${fHz(f)}, bien trop vite pour l'œil. Règle le courant allumé pour obtenir la moyenne voulue.`,
+    specs: [`La commande (${fHz(f)}, 0 à 5 V, en haut ${fNum(duty * 100, 0)} % du temps) entre sur la colonne 3.`, ...dyn.map((x) => `${x.texte}.`)],
+    ...signal(dyn), needs: { nmos: 1 },
+    size: sizeOf(solution),
+    tips: [`Courant moyen = courant allumé × rapport cyclique (${fNum(duty, 2)} ici).`, "Le MOSFET est soit grand ouvert, soit bloqué : il ne chauffe presque pas."],
+    xpPerStar: 0,
+  };
+  return { famille: "hacheur", challenge, solution, gen };
+}
+
+/** Suiveur qui attaque un câble : sans résistance d'isolement, chaque front dépasse. */
+function isolement(r: Rand, u: Set<string>, d: number): Gen | null {
+  if (!u.has("tl071")) return null;
+  const peak = pick(r, [0.2, 0.25, 0.3]);
+  const iso = pick(r, [100, 150]);
+  const c = 22e-9;
+  const faire = (lien: number | null) => {
+    const q = alim(new Plaque("c"), false);
+    const b = poseAop(q, 10, "tl071");
+    q.wire(IN, b.inp).wire(b.out, b.inm);
+    if (lien) q.r(lien, b.out, "H26"); else q.wire(b.out, "H26");
+    q.add(cap(c), "H26", "B-").add(ear, "H24", "B-").wire("H24", "H26");
+    return q.board();
+  };
+  const gen: Generator = { wave: { shape: "square", peak, freq: 20000, offset: 4.5 }, ohms: 50, label: `Signal de test · carré de ${fNum(peak * 2, 1)} V autour de 4,5 V · 20 kHz`, at: ENTREE, points: 1000 };
+  const solution: Board = { ...faire(iso), gen };
+  const propre = sur(solution, { mesure: "pp", cible: "ecouteur", periodes: 5 });
+  const direct = sur({ ...faire(null), gen }, { mesure: "pp", cible: "ecouteur", periodes: 5 });
+  if (propre === null || direct === null) return null;
+  const lo = floorTo(propre * 0.9, 0.01), hi = ceilTo(propre * 1.1, 0.01);
+  // Sans la résistance, le dépassement sort nettement de la plage : c'est ce qui la rend obligatoire.
+  if (direct < hi * 1.25) return null;
+  const dyn: Dyn[] = [{ mesure: "pp", cible: "ecouteur", periodes: 5, plage: [lo, hi], texte: `Au bout du câble, l'écouteur reçoit entre ${fNum(lo, 2)} et ${fNum(hi, 2)} V crête à crête : le carré arrive presque sans dépassement` }];
+  const client = pick(r, CLIENTS);
+  const challenge: Challenge = {
+    id: "vs", level: 4, title: "Le câble qui fait sonner", client,
+    pitch: "Un câble est un condensateur : il retarde la sortie de l'AOP et mange sa marge de phase.",
+    etapes: [
+      ALIM(),
+      brochage("tl071"),
+      "Monte le TL071 en suiveur : le signal de test, déjà branché sur la colonne 3, va sur l'entrée + ; un fil relie la sortie à l'entrée −.",
+      `Le câble : un condensateur de ${fC(c)} entre une colonne libre et le rail −, et l'écouteur de 2 kΩ en parallèle sur lui.`,
+      `Entre la sortie de l'AOP et cette colonne, pose une résistance d'isolement de ${fOhm(iso)}. Un simple fil laisserait le carré dépasser à chaque front.`,
+      "La contre-réaction se prend avant la résistance, directement sur la broche de sortie.",
+      FIN,
+    ],
+    story: `${client} envoie un signal par un long câble blindé, et chaque front arrive avec un dépassement suivi d'oscillations. Vu de l'AOP, le câble est un condensateur de ${fC(c)}. Sépare-les par une petite résistance d'isolement.`,
+    specs: [`Le signal de test (carré, 20 kHz, ${fNum(peak * 2, 1)} V crête à crête) entre sur la colonne 3 ; le câble est un condensateur de ${fC(c)} en parallèle sur l'écouteur de 2 kΩ.`, `${dyn[0].texte}.`],
+    ...signal(dyn), needs: { aop: 1, ecouteur: 1, condensateur: 1 },
+    size: sizeOf(solution),
+    tips: ["Marge de phase trop faible : la sortie dépasse, puis oscille quelques fois avant de se poser.", `Avec ${fOhm(iso)}, l'AOP ne voit plus directement la capacité du câble.`],
+    xpPerStar: 0,
+  };
+  return { famille: "isolement", challenge, solution, gen, scope: scopeSur(u, "ecouteur", "aux bornes de l'écouteur") };
+}
+
 /** Amplificateur d'instrumentation sur deux LM358 : le gain d'abord (1 + 2 × R / RG), la soustraction ensuite. */
 function instrumentation(r: Rand, u: Set<string>, d: number): Gen | null {
   if (!u.has("lm358")) return null;
@@ -553,6 +640,8 @@ export const GABARITS_COMPLETS: Gabarit[] = [
   { famille: "chargeur", lecons: ["3.10B", "3.10C"], nom: "Chargeur à courant limité", bonus: 1.7, gen: chargeur, poids: (u, d) => (u.has("2n7000") && u.has("bc547") ? 0.3 + 0.5 * d : 0) },
   // Niveau 4 : sections 3, 6 et 8.
   { famille: "deux-etages", lecons: ["4.2D", "4.3D", "4.6G"], nom: "Deux étages", bonus: 1.9, bac: BAC, gen: deuxEtages, poids: (u, d) => (u.has("lm358") && son(u) ? 0.3 + 0.6 * d : 0) },
+  { famille: "hacheur", lecons: ["3.6E", "3.6F"], signaux: true, nom: "Hacheur", bonus: 1.5, gen: hacheur, poids: (u, d) => (u.has("2n7000") && u.has("gbf") && u.has("led") ? 0.3 + 0.4 * d : 0) },
+  { famille: "isolement", lecons: ["4.10D", "4.10E", "4.10F"], signaux: true, nom: "Résistance d'isolement", bonus: 1.8, bac: BAC, gen: isolement, poids: (u, d) => (u.has("tl071") && son(u) && u.has("gbf") ? 0.2 + 0.5 * d : 0) },
   { famille: "instrumentation", lecons: ["4.3E", "4.4E", "4.4F"], nom: "Amplificateur d'instrumentation", bonus: 2.1, bac: BAC, gen: instrumentation, poids: (u, d) => (u.has("lm358") && son(u) ? 0.1 + 0.7 * d : 0) },
   { famille: "limiteur", lecons: ["4.2D", "4.5B", "4.8G"], nom: "Limiteur", bonus: 1.9, bac: BAC, gen: limiteur, poids: (u, d) => (aopJouable(u) && u.has("diode") ? 0.3 + 0.6 * d : 0) },
 ];

@@ -102,6 +102,8 @@ export interface Part {
   fet?: "nmos" | "pmos" | "njfet";
   /** MOSFET de puissance (TO-220), avec son propre brochage : voir FET_PINS. */
   fetModel?: FetModel;
+  /** Transistor de puissance : un radiateur est pincé sur sa semelle (v4.114). La puce chauffe trois fois moins. */
+  radiateur?: boolean;
   /** AOP en boîtier DIP-8 à cheval sur la tranchée : a = broche 1 (rangée e), b = broche 8 (rangée f, même colonne). */
   op?: Q8;
   /**
@@ -187,7 +189,11 @@ export const FET_MODELS: Record<FetModel, { vth: number; k: number; idMax: numbe
 /** Air autour de la plaque (°C) : la valeur des leçons du niveau 3. */
 export const T_AIR = 30;
 /** Résistance thermique du boîtier monté seul, sans radiateur (°C/W) : TO-220, TO-126, petit boîtier TO-92. */
-export const rthOf = (p: Part): number => (p.fetModel === "irlz44n" ? 62 : p.model === "bd139" || p.model === "bd140" ? 100 : 200);
+export const rthOf = (p: Part): number => (p.fetModel === "irlz44n" ? (p.radiateur ? 20 : 62) : p.model === "bd139" || p.model === "bd140" ? (p.radiateur ? 40 : 100) : 200);
+/** Seuls les boîtiers à semelle métallique reçoivent un radiateur. */
+export const peutRadiateur = (p: Part): boolean => p.kind === "transistor" && (!!p.fetModel || p.model === "bd139" || p.model === "bd140");
+/** Avec un radiateur, la puissance permise suit la résistance thermique : environ trois fois plus. */
+const avecRadiateur = <T extends { pMax: number }>(p: Part, m: T): T => (p.radiateur && peutRadiateur(p) ? { ...m, pMax: m.pMax * 3 } : m);
 /** Température de la puce d'un transistor : Tpuce = Tair + P × Rth (leçon 3.10E). */
 export const chipTemp = (p: Part, watts: number): number => T_AIR + Math.abs(watts) * rthOf(p);
 
@@ -258,7 +264,7 @@ export const bobineOhms = (h: number) => Math.max(1, h * 2000);
 
 
 /** Le circuit que voit le moteur : nœuds = bandes de contact. */
-export function netlist(board: Board, opts: { withSource?: boolean; /** Contacts de relais collés. */ relays?: Record<string, boolean> } = {}): Component[] {
+export function netlist(board: Board, opts: { /** Température des puces qui s'échauffent (°C), par pièce. */ chaud?: Record<string, number>; withSource?: boolean; /** Contacts de relais collés. */ relays?: Record<string, boolean> } = {}): Component[] {
   const comps: Component[] = [];
   const withSource = opts.withSource ?? board.power;
   if (withSource && board.supply) {
@@ -296,7 +302,7 @@ export function netlist(board: Board, opts: { withSource?: boolean; /** Contacts
     else if (p.kind === "transistor" && p.fet) {
       // Petits MOSFET TO-92 : 200 mA et 0,4 W au plus. L'IRLZ44N tient 20 A, mais 2 W sans radiateur.
       const h = fetHoles(p);
-      if (!p.dead) comps.push({ kind: "fet", id: p.id, type: p.fet, s: stripOf(h.s), g: stripOf(h.g), d: stripOf(h.d), ...(p.fetModel ? FET_MODELS[p.fetModel] : p.fet === "njfet" ? {} : { idMax: 0.2, pMax: 0.4 }) });
+      if (!p.dead) comps.push({ kind: "fet", id: p.id, type: p.fet, s: stripOf(h.s), g: stripOf(h.g), d: stripOf(h.d), ...(p.fetModel ? avecRadiateur(p, FET_MODELS[p.fetModel]) : p.fet === "njfet" ? {} : { idMax: 0.2, pMax: 0.4 }) });
     }
     else if (p.kind === "opamp") {
       if (p.dead) continue;
@@ -314,7 +320,7 @@ export function netlist(board: Board, opts: { withSource?: boolean; /** Contacts
     else if (p.kind === "transistor") {
       if (!p.dead) {
         const q = bjtHoles(p);
-        comps.push({ kind: "bjt", id: p.id, type: p.bjt ?? "npn", e: stripOf(q.e), b: stripOf(q.b), c: stripOf(q.c), ...(p.model ? BJT_LIMITS[p.model] : {}) });
+        comps.push({ kind: "bjt", id: p.id, type: p.bjt ?? "npn", e: stripOf(q.e), b: stripOf(q.b), c: stripOf(q.c), ...(p.model ? avecRadiateur(p, BJT_LIMITS[p.model]) : {}), ...(opts.chaud?.[p.id] !== undefined ? { tC: opts.chaud[p.id] } : {}) });
       }
     }
     else if (!p.dead) comps.push({ kind: "led", id: p.id, anode: a, cathode: b, color: p.color ?? "rouge" });
@@ -339,6 +345,25 @@ export function solveRelays(board: Board, extra: Component[] = [], opts: { withS
   const rel = board.parts.filter((p) => p.kind === "relay");
   let relays: Record<string, boolean> = {};
   let r: SolveResult | null = null;
+  // Les bipolaires de puissance s'échauffent, et une puce chaude conduit davantage : on reprend le calcul jusqu'à l'équilibre.
+  // Si la température ne cesse de monter, c'est l'emballement thermique : on s'arrête à 150 °C, la puce est détruite.
+  const puissants = board.parts.filter((p) => p.kind === "transistor" && !p.dead && (p.model === "bd139" || p.model === "bd140"));
+  if (puissants.length && !rel.length) {
+    const chaud: Record<string, number> = {};
+    for (let k = 0; k < 40; k++) {
+      const comps = [...netlist(board, { ...opts, chaud }), ...extra];
+      if (!comps.some((c) => c.kind === "source")) return { r: null, relays };
+      r = solve(comps, "T-");
+      let ecart = 0;
+      for (const p of puissants) {
+        const t = Math.min(150, chipTemp(p, r.components[p.id]?.power ?? 0));
+        ecart = Math.max(ecart, Math.abs(t - (chaud[p.id] ?? T_AIR)));
+        chaud[p.id] = t;
+      }
+      if (ecart < 0.5) break;
+    }
+    return { r, relays };
+  }
   for (let k = 0; k < 8; k++) {
     const comps = [...netlist(board, { ...opts, relays }), ...extra];
     if (!comps.some((c) => c.kind === "source")) return { r: null, relays };

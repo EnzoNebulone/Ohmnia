@@ -12,6 +12,8 @@ export type Node = string;
 /** Forme d'un générateur de signaux : volts(t) = offset + peak × f(t). */
 export interface Wave {
   shape: "sine" | "square" | "triangle";
+  /** Carré : part de la période passée en haut (0,5 par défaut). C'est le rapport cyclique d'un hachage. */
+  duty?: number;
   peak: number;
   freq: number;
   offset?: number;
@@ -34,7 +36,7 @@ export type Component =
   /** Source commandée en tension : u(plus, minus) = gain × u(cp, cn). Sert de transformateur idéal. */
   | { kind: "vcvs"; id: string; plus: Node; minus: Node; cp: Node; cn: Node; gain: number; internalOhms?: number }
   /** Transistor bipolaire, modèle d'Ebers et Moll. */
-  | { kind: "bjt"; id: string; type: "npn" | "pnp"; c: Node; b: Node; e: Node; beta?: number; /** Courant de collecteur maximal (A). */ icMax?: number; /** Puissance maximale (W). */ pMax?: number }
+  | { kind: "bjt"; /** Température de la puce (°C) quand elle compte : transistor de puissance qui s'échauffe. */ tC?: number; id: string; type: "npn" | "pnp"; c: Node; b: Node; e: Node; beta?: number; /** Courant de collecteur maximal (A). */ icMax?: number; /** Puissance maximale (W). */ pMax?: number }
   /**
    * Transistor à effet de champ, modèle quadratique (avec une transition douce sous le seuil).
    * MOSFET à enrichissement (nmos, pmos) ou JFET (njfet, pjfet), symétrique drain-source.
@@ -101,13 +103,18 @@ export type FetType = "nmos" | "pmos" | "njfet" | "pjfet";
 
 /** Constantes du transistor : tension thermique, courant de saturation, gain inverse. */
 export const VT = 0.02585;
-const IS = 1e-14;
+const IS_25 = 1e-14;
+const IS = IS_25;
+/** Température à laquelle le modèle de transistor est donné : l'air de l'atelier (°C). */
+export const T_REF = 30;
 const BETA_R = 2;
 export const bjtDefaults = { beta: 150, icMax: 0.6, pMax: 0.625 };
 const bjtPol = (c: { type: "npn" | "pnp" }) => (c.type === "npn" ? 1 : -1);
 /** Courants d'Ebers et Moll (sens NPN) pour vbe et vbc donnés. */
-function ebersMoll(vbe: number, vbc: number, beta: number) {
+function ebersMoll(vbe: number, vbc: number, beta: number, tC?: number) {
   const ef = Math.exp(Math.min(vbe, 1.2) / VT), er = Math.exp(Math.min(vbc, 1.2) / VT);
+  // Une puce chaude conduit davantage : à courant égal, VBE perd 2 mV par degré (v4.114, emballement thermique).
+  const IS = tC === undefined ? IS_25 : IS_25 * Math.exp((0.002 * (tC - T_REF)) / VT);
   const If = IS * (ef - 1), Ir = IS * (er - 1);
   return { If, Ir, gf: (IS / VT) * ef + GMIN_BJT, gr: (IS / VT) * er + GMIN_BJT, ic: If - Ir * (1 + 1 / BETA_R), ib: If / beta + Ir / BETA_R };
 }
@@ -168,7 +175,7 @@ export interface SolveOpts { t?: number; dt?: number; mem?: SimMemory; /** Conti
 
 export function waveAt(w: Wave, t: number): number {
   const ph = (t * w.freq) % 1;
-  const f = w.shape === "sine" ? Math.sin(2 * Math.PI * ph) : w.shape === "square" ? (ph < 0.5 ? 1 : -1) : ph < 0.25 ? 4 * ph : ph < 0.75 ? 2 - 4 * ph : 4 * ph - 4;
+  const f = w.shape === "sine" ? Math.sin(2 * Math.PI * ph) : w.shape === "square" ? (ph < (w.duty ?? 0.5) ? 1 : -1) : ph < 0.25 ? 4 * ph : ph < 0.75 ? 2 - 4 * ph : 4 * ph - 4;
   const env = w.am ? 1 + w.am.depth * Math.sin(2 * Math.PI * w.am.freq * t) : 1;
   return (w.offset ?? 0) + w.peak * env * f + (w.others ?? []).reduce((acc, o) => acc + waveAt(o, t), 0);
 }
@@ -336,7 +343,7 @@ export function solve(components: Component[], groundHint?: Node, opts: SolveOpt
         case "bjt": {
           const p = bjtPol(c), beta = c.beta ?? bjtDefaults.beta;
           const { vbe, vbc } = jn.get(c.id)!;
-          const m = ebersMoll(vbe, vbc, beta);
+          const m = ebersMoll(vbe, vbc, beta, c.tC);
           const ar = 1 + 1 / BETA_R;
           const Jf = m.If - m.gf * vbe, Jr = m.Ir - m.gr * vbc;
           // Courant entrant dans chaque borne = A·vbe + B·vbc + K (sens NPN), multiplié par la polarité.
@@ -636,11 +643,11 @@ function measureOp(c: Extract<Component, { kind: "opamp" }>, V: Record<Node, num
 function measureBjt(c: Extract<Component, { kind: "bjt" }>, V: Record<Node, number>): ComponentResult {
   const p = bjtPol(c), beta = c.beta ?? bjtDefaults.beta;
   const vbe = p * (V[c.b] - V[c.e]), vbc = p * (V[c.b] - V[c.c]);
-  const m = ebersMoll(vbe, vbc, beta);
+  const m = ebersMoll(vbe, vbc, beta, c.tC);
   const ic = p * m.ic, ib = p * m.ib, vce = V[c.c] - V[c.e];
   const power = Math.abs(vce * ic) + Math.abs((V[c.b] - V[c.e]) * ib);
   const region = Math.abs(ic) < 1e-6 ? "bloqué" : p * vce < 0.3 ? "saturé" : "linéaire";
-  const burnt = Math.abs(ic) > (c.icMax ?? bjtDefaults.icMax) || power > (c.pMax ?? bjtDefaults.pMax) * 1.5;
+  const burnt = Math.abs(ic) > (c.icMax ?? bjtDefaults.icMax) || power > (c.pMax ?? bjtDefaults.pMax) * 1.5 || (c.tC ?? 0) >= 150;
   return { id: c.id, kind: c.kind, current: ic, voltage: vce, power, ib, vbe: V[c.b] - V[c.e], region, burnt, conducting: region !== "bloqué" };
 }
 

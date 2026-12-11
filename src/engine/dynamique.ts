@@ -68,10 +68,12 @@ function run(board: Board, d: Dyn): DynResult {
   const parts = d.sw === undefined ? board.parts : board.parts.map((p) => (p.role === "inter" || p.role === "inverseur" ? { ...p, closed: d.sw } : p));
   const b: Board = { ...board, parts, power: true, supply: true, gen };
   const freq = (gen?.wave ?? d.wave!).freq;
-  const dt = 1 / (freq * 50);
-  const settle = (d.periodes ?? 12) * 50;
+  // 50 points par période, ou davantage quand le générateur le demande (un front vu de près, v4.114).
+  const pts = gen?.points ?? 50;
+  const dt = 1 / (freq * pts);
+  const settle = (d.periodes ?? 12) * pts;
   // La fréquence se compte sur dix périodes de la base de temps, le reste sur deux.
-  const fenetre = d.mesure === "freq" ? 500 : 100;
+  const fenetre = d.mesure === "freq" ? 10 * pts : 2 * pts;
   const n = settle + fenetre;
   const etat = cibles.map(() => false), fronts = cibles.map(() => 0);
   const hi = cibles.map(() => -Infinity), lo = cibles.map(() => Infinity), sum = cibles.map(() => 0);

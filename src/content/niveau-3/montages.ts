@@ -13,6 +13,8 @@ import { Plaque } from "@/engine/plaque";
 /** L'IRLZ44N en suiveur sur le moteur : drain au rail +, grille sur le curseur d'un potentiomètre entre les rails. */
 const CHALEUR_START = new Plaque("ch").tri({ kind: "transistor", fet: "nmos", fetModel: "irlz44n" }, 10, "L").wire("L11", "T+").add({ kind: "resistor", role: "moteur", ohms: 15 }, "H12", "T-").wire("H12", "L12")
   .tri({ kind: "resistor", role: "pot", ohms: 10000, ratio: 1 }, 20, "L").wire("L20", "T-").wire("L22", "T+").wire("L21", "L10").parts;
+/** Le signal à figer : le curseur d'un potentiomètre entre les rails (colonne 4, rangée du bas). */
+const MEMOIRE_START = new Plaque("me").tri({ kind: "resistor", role: "pot", ohms: 10000, ratio: 0.4 }, 3, "L").wire("L3", "T-").wire("L5", "T+").parts;
 const REGLABLE_START = new Plaque("rg").r(470, "T+", "L6").add({ kind: "diode", zener: 3.3 }, "T-", "L6").tri({ kind: "resistor", role: "pot", ohms: 10000, ratio: 0.5 }, 20, "L").wire("L20", "T-").wire("L22", "L6").parts;
 
 /** Les bandes reliées par des fils forment un même nœud. */
@@ -44,6 +46,45 @@ const flipped = (c: MontageCtx) => { const sw = c.board.parts.find((p) => p.role
 
 export const MONTAGES_FET: Montage[] = [
   {
+    id: "n-m-memoire", level: 3, chapitre: 5, difficulty: "difficile",
+    title: "Figer une tension", client: FAC,
+    radio: "L'indicateur de force du signal bouge sans cesse. Le club veut le figer le temps de noter la valeur : un interrupteur à MOSFET, un condensateur qui garde la tension, un suiveur à JFET qui la lit sans la vider.",
+    brief: "Le potentiomètre joue le signal (clique-le, mains libres, pour le faire bouger). Monte l'échantillonneur-bloqueur. Un 2N7000 en interrupteur : source sur le curseur, drain sur un condensateur de 1 µF relié au rail − ; sa grille va au rail + par l'interrupteur à glissière, et au rail − par 10 kΩ. Un J113 en suiveur : grille sur le condensateur, drain au rail +, source au rail − par 10 kΩ. Glissière fermée, le condensateur suit. Ouvre-la, puis bouge le potentiomètre : le condensateur garde l'ancienne tension.",
+    points: [
+      "Interrupteur : 2N7000, source sur le curseur du potentiomètre, drain sur le condensateur de 1 µF (l'autre patte au rail −).",
+      "Commande : la glissière entre le rail + et la grille, 10 kΩ de la grille au rail − pour la bloquer franchement.",
+      "Lecture : J113, grille sur le condensateur, drain au rail +, 10 kΩ de la source au rail −.",
+      "Ferme la glissière et mets sous tension, puis ouvre-la et tourne le potentiomètre d'au moins trois crans : le condensateur n'a pas bougé.",
+    ],
+    lecons: ["3.3F", "3.5A", "3.5G"],
+    tips: [
+      "Glissière fermée : la grille est à 9 V, le MOSFET est passant, le condensateur se charge en moins d'une milliseconde.",
+      "Glissière ouverte : la 10 kΩ ramène la grille à 0 V, le MOSFET est bloqué, plus rien ne charge ni ne vide le condensateur.",
+      "La grille du J113 ne prend presque rien : c'est pour cela qu'on lit à travers lui.",
+    ],
+    start: MEMOIRE_START,
+    tray: { resistors: [10000, 100000], leds: [], caps: [1e-6, 10e-9], extras: ["inter"], transistors: ["nmos", "njfet"] },
+    checks: (c) => {
+      const n = nets(c.board), v = (h: string) => { const k = Object.keys(c.sim.volts).find((s) => n(s) === n(h)); return k ? c.sim.volts[k] : 0; };
+      const m = fets(c, "nmos")[0], j = fets(c, "njfet")[0];
+      const sw = c.board.parts.find((p) => p.role === "inter" && !p.dead);
+      const curseur = "f4";
+      const condo = m ? c.board.parts.find((p) => p.kind === "capacitor" && !p.dead && ((n(p.a) === n(pins(m).d) && n(p.b) === n("T-")) || (n(p.b) === n(pins(m).d) && n(p.a) === n("T-")))) : undefined;
+      const inter = !!m && n(pins(m).s) === n(curseur) && !!condo && n(pins(m).d) !== n(curseur);
+      const commande = !!m && !!sw && [sw.a, sw.b].some((h) => n(h) === n("T+")) && [sw.a, sw.b].some((h) => n(h) === n(pins(m).g)) && resBetween(c, pins(m).g, "T-", 1000);
+      const lecture = !!m && !!j && n(pins(j).g) === n(pins(m).d) && n(pins(j).d) === n("T+") && resBetween(c, pins(j).s, "T-", 1000);
+      const garde = inter && commande && c.board.power && !sw!.closed && v(pins(m!).d) > 1 && Math.abs(v(pins(m!).d) - v(curseur)) > 1.5;
+      return [
+        { label: "2N7000 entre le curseur et un condensateur relié au rail −", ok: inter && noDead(c) },
+        { label: "Grille commandée par la glissière, rappelée au rail − par une résistance", ok: commande },
+        { label: "J113 en suiveur : grille sur le condensateur, drain au rail +, résistance de source", ok: lecture },
+        { label: "Glissière ouverte, potentiomètre tourné : le condensateur garde sa tension (plus de 1,5 V d'écart avec le curseur)", ok: garde },
+        { label: "La source du J113 recopie le condensateur, un peu au-dessus", ok: garde && lecture && v(pins(j!).s) > v(pins(m!).d) && v(pins(j!).s) - v(pins(m!).d) < 2.5 },
+      ];
+    },
+    xpPerStar: 130,
+  },
+  {
     id: "n-m-chaleur", level: 3, chapitre: 10, difficulty: "moyen",
     title: "Le pire est à mi-course", client: "La radio nomade · le chargeur",
     radio: "Le MOSFET du chargeur travaille à moitié ouvert, et c'est là qu'il chauffe. Avant de choisir un radiateur, tu cherches sur la plaque à quel réglage la puce est la plus chaude. L'établi t'annonce sa température dès qu'elle passe 80 °C.",
@@ -53,6 +94,7 @@ export const MONTAGES_FET: Montage[] = [
       "Potentiomètre à mi-course : mesure de nouveau, environ la moitié de la pile. C'est là que l'établi annonce la puce la plus chaude.",
       "Potentiomètre presque fermé : la tension drain-source est grande, mais le courant est petit.",
       "Calcule P = VDS × I aux trois réglages, puis Tpuce = 30 + P × 62 : le pire est au milieu.",
+      "Reviens vers la mi-course et clique le MOSFET, mains libres : tu lui pinces un radiateur. 20 °C/W au lieu de 62, la puce redescend sous 80 °C.",
     ],
     lecons: ["3.10D", "3.10E"],
     tips: [
@@ -69,6 +111,7 @@ export const MONTAGES_FET: Montage[] = [
         { label: "Potentiomètre à fond : tension drain-source mesurée sous 2,5 V", ok: vds.some((v) => v > 0 && v < 2.5) && noDead(c) },
         { label: "À mi-course : tension drain-source mesurée entre 3,5 et 6,2 V", ok: vds.some((v) => v >= 3.5 && v <= 6.2) },
         { label: "Presque fermé : tension drain-source mesurée au-dessus de 6,5 V", ok: vds.some((v) => v > 6.5) },
+        { label: "Radiateur pincé sur l'IRLZ44N, potentiomètre revenu vers la mi-course : la puce reste sous 80 °C", ok: !!q?.radiateur && (c.sim.parts[q.id]?.power ?? 0) > 0.9 && (c.sim.parts[q.id]?.temp ?? 999) < 80 },
       ];
     },
     xpPerStar: 80,
