@@ -448,7 +448,7 @@ export function addXpTo(p: Progress, xp: number, src: XpSource): Progress {
   return { ...p, xp: p.xp + xp, xpBy: { ...(p.xpBy ?? {}), [src]: (p.xpBy?.[src] ?? 0) + xp } };
 }
 
-/** D'où vient l'XP : chaque épreuve compte dans sa catégorie. « challenge » ne sert plus (page retirée en v4.118) : gardé pour l'XP déjà gagnée. */
+/** D'où vient l'XP : chaque épreuve compte dans sa catégorie. « challenge » ne sert plus (page retirée en v4.119) : gardé pour l'XP déjà gagnée. */
 export type XpSource = "cours" | "mission" | "defi" | "etabli" | "boss" | "challenge" | "certif" | "etape" | "carnet" | "collection" | "revision" | "versus";
 export const XP_SOURCES: Record<XpSource, string> = {
   cours: "Cours", mission: "Missions de schéma", defi: "Défis", etabli: "Établi 3D", boss: "Boss", challenge: "Anciens challenges", certif: "Certifications", etape: "Étapes du fil rouge",

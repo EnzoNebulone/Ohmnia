@@ -63,6 +63,27 @@ export const BJT_CONCEPTIONS: ConceptionMission[] = [
     },
     xpPerStar: XP.facile,
   },
+  {
+    id: "b-bip", level: 2, chapitre: 7, title: "Le bip de mise sous tension", client: "Ton ampli · sortie", difficulty: "facile",
+    brief: (v) => `Avant de câbler le push-pull, fais déjà sonner le haut-parleur de 8 Ω : un bouton, un BD139 en interrupteur, et le haut-parleur dans son collecteur. Sur ${v.volts} V il lui faut entre ${v.min} et ${v.max} mA, pas plus : une résistance en série le limite, et à ce courant elle chauffe. Choisis aussi sa puissance.`,
+    specs: (v) => ["Bouton appuyé : le courant passe dans le haut-parleur. Relâché : rien.", `Haut-parleur entre ${v.min} et ${v.max} mA.`, "Transistor saturé : il ne dissipe presque rien.", "Aucune résistance au-delà de sa puissance : P = R × I²."],
+    palette: { inter: 1, npn: 1, npnRef: "BD139", ecouteur: 1, ecouteurValues: [8], resistances: 2, watts: true }, need: { inter: 1, npn: 1, ecouteur: 1 }, minR: 2,
+    logics: [() => ({})],
+    hint: "Émetteur à la masse ; haut-parleur et résistance en série entre le + et le collecteur ; bouton et résistance de base entre le + et la base.",
+    variants: [{ volts: 9, min: 100, max: 200 }, { volts: 12, min: 100, max: 200 }, { volts: 6, min: 100, max: 200 }],
+    extra: (c) => {
+      const hp = c.of("ecouteur")[0];
+      const on = c.dc({ closed: allClosed(c) }), off = c.dc({ closed: Object.fromEntries(c.of("inter").map((p) => [p.id, false])) });
+      const i = on.currents[hp.id] ?? 0, i0 = off.currents[hp.id] ?? 0;
+      const q = on.bjts[0];
+      return [
+        chk(i >= c.v.min && i <= c.v.max, `Bouton appuyé : ${fmA(i)} dans le haut-parleur.`, `Bouton appuyé : ${fmA(i)} dans le haut-parleur au lieu de ${c.v.min} à ${c.v.max} mA. Transistor saturé : I ≈ (U − 0,2 V) / (R + 8 Ω).`),
+        chk(i0 < 1, "Bouton relâché : plus de courant.", `Bouton relâché, il passe encore ${fmA(i0)} : le bouton doit commander la base.`),
+        chk(!!q && q.region === "saturé", "Le transistor est saturé : il reste froid.", `Le transistor n'est pas saturé (VCE = ${fV(q?.vce ?? 0)}) : il chauffe. Donne-lui plus de courant de base : IB ≈ IC / 10.`),
+      ];
+    },
+    xpPerStar: XP.facile,
+  },
   // ——— 2.2 · Quelques circuits de base ———
   {
     id: "b-lampe", level: 2, chapitre: 2, title: "Commander une lampe de 2 W", client: "Vitrine de la boulangerie", difficulty: "facile",
