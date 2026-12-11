@@ -1357,6 +1357,55 @@ export const SUJETS_MISSIONS: Record<string, SujetMission> = {
     ],
     lecons: ["4.1G", "4.2B", "4.10H"],
   },
+  // ——— Épreuves finales : elles valent certification ———
+  "radio-complete": {
+    title: "Assemble ta radio AM", client: "Certification · Fondements",
+    radio: "Tous les modules de ta radio réunis sur une seule feuille : l'antenne, le circuit d'accord, le détecteur et le voyant. Deux stations arrivent ensemble, et tu ne dois en entendre qu'une : c'est ta certification.",
+    points: () => [
+      "Amène l'antenne par une résistance sur le circuit d'accord : bobine et condensateur en parallèle, vers la masse.",
+      "Calcule la bobine et le condensateur pour résonner sur la porteuse de Radio Labo.",
+      "Ajoute le détecteur : la diode, puis Rd et Cd en parallèle, choisis entre la période de la porteuse et celle du son.",
+      "Câble le voyant de marche sur la pile : interrupteur, LED et sa résistance.",
+      "Vérifie à l'oscilloscope que Radio Labo domine, sans reste de porteuse.",
+    ],
+    lecons: ["3D", "6K", "8G", "8I", "9D", "9G"],
+  },
+  "ampli-complet": {
+    title: "Assemble ton ampli", client: "Certification · L'ampli de la radio",
+    radio: "Tous les modules de l'ampli réunis : le préampli, les deux diodes qui écartent les bases, l'étage de sortie et le haut-parleur. La radio doit enfin sonner dans la pièce : c'est ta certification.",
+    points: () => [
+      "Monte le préampli : pont de base, résistance d'émetteur, et dans le collecteur une résistance et deux diodes en série depuis le +.",
+      "Branche le push-pull : base du BD139 en haut des diodes, base du BD140 en bas, émetteurs reliés.",
+      "Règle le repos : le point milieu doit rester vers la moitié de la pile.",
+      "Relie le haut-parleur par un gros condensateur de sortie.",
+      "Vérifie à l'oscilloscope : assez de signal, sans écrêtage.",
+    ],
+    lecons: ["2.5B", "2.5E", "2.7B", "2.7D", "2.7I", "2.10A"],
+  },
+  "nomade-complete": {
+    title: "Assemble ta radio nomade", client: "Certification · La radio nomade",
+    radio: "Tous les modules de la radio nomade réunis : la protection contre la batterie à l'envers, l'interrupteur général, le voyant à courant constant. La radio quitte la prise pour de bon : c'est ta certification.",
+    points: () => [
+      "Place le MOSFET P de protection en série dans le fil du +, grille à la masse.",
+      "Ajoute le MOSFET P d'interrupteur général : une résistance rappelle sa grille sur sa source, le bouton la tire vers la masse.",
+      "Branche la radio derrière lui.",
+      "Règle le voyant par un JFET, grille reliée à la source.",
+      "Vérifie les trois cas : bouton fermé, bouton ouvert, batterie à l'envers.",
+    ],
+    lecons: ["3.3B", "3.7A", "3.7D", "3.7E", "3.7H", "3.10I"],
+  },
+  "studio-complet": {
+    title: "Assemble ton studio", client: "Certification · Le studio de la radio",
+    radio: "Tous les modules du studio réunis sur la batterie de la radio : la masse du signal tenue par un AOP, le préampli du micro, la liaison vers le casque. La voix doit sortir propre, sans continu dans le casque : c'est ta certification.",
+    points: () => [
+      "Fabrique la masse du signal : un pont de deux résistances égales, recopié par un AOP en suiveur.",
+      "Fais entrer le micro par un condensateur de liaison, sur l'entrée + du préampli.",
+      "Polarise cette entrée à la masse du signal, par une grande résistance.",
+      "Règle le gain du préampli non inverseur à 11.",
+      "Sors vers le casque par un second condensateur, et vérifie qu'il ne reçoit aucun continu.",
+    ],
+    lecons: ["4.2B", "4.2H", "4.5D", "4.5E", "4.5H", "4.10H"],
+  },
 };
 
 export const SUJETS_MONTAGES: Record<string, SujetMontage> = {

@@ -87,6 +87,20 @@ describe("sujets des épreuves", () => {
     }
   });
 
+  it("les quatre épreuves finales, qui valent certification, ont leur fiche", () => {
+    const fautes: string[] = [];
+    for (const [level, id] of [[1, "radio-complete"], [2, "ampli-complet"], [3, "nomade-complete"], [4, "studio-complet"]] as const) {
+      const m = CONCEPTIONS.find((x) => x.id === id)!;
+      expect(m.points?.(m.variants[0]).length ?? 0, `${id} points`).toBeGreaterThanOrEqual(4);
+      expect(m.radio, `${id} situation`).toBeTruthy();
+      expect(m.lecons?.length ?? 0, `${id} leçons`).toBeGreaterThanOrEqual(3);
+      for (const r of m.lecons ?? []) { expect(leconDe(r), `${id} leçon ${r}`).not.toBeNull(); expect(niveauDe(r), `${id} leçon ${r}`).toBeLessThanOrEqual(level); }
+      const txt = texteMission(m);
+      for (const x of LEXIQUE) { const f = x.motif && x.niveau > level ? x.motif.exec(txt) : null; if (f) fautes.push(`${id} : « ${x.mot} »`); }
+    }
+    expect(fautes).toEqual([]);
+  });
+
   it("deux épreuves d'une même section ne portent pas le même titre, sauf un schéma et son montage", () => {
     for (const { n, ch } of CAS) {
       const { missions } = epreuves(n, ch);

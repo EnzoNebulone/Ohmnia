@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 4.104.0 (2026-12-11)
+
+- **Certifications** : les quatre épreuves finales (« Assemble ta radio AM », « Assemble ton ampli », « Assemble ta radio nomade », « Assemble ton studio ») reçoivent leur fiche de sujet : la situation, cinq points à traiter dans l'ordre, et les leçons à revoir.
+- La certification du niveau 4 parle de « masse du signal », comme la leçon 4.5D.
+- Le test des sujets couvre maintenant ces quatre épreuves : points à traiter, leçons du niveau ou d'avant, aucun mot d'un niveau suivant.
+
 ## 4.103.0 (2026-12-11)
 
 - **Niveau 4 : onze nouveaux montages sur l'établi 3D**, pour que chaque section monte en difficulté et propose un sujet pour aller plus loin.

@@ -38,7 +38,7 @@ export const S9 = {
       <Arrow a={[580, 86]} b={[580, 128]} />
       <Box x={10} y={130} w={120} h={56} title="Voyant À l'antenne" sub="section 1" c={RED} />
       <Box x={142} y={130} w={120} h={56} title="Oscillateur de test" sub="1 kHz · section 9" />
-      <Box x={10} y={214} w={250} h={46} title="Batterie 12 V et masse virtuelle" sub="section 5" c={ACC} />
+      <Box x={10} y={214} w={250} h={46} title="Batterie 12 V et masse du signal" sub="section 5" c={ACC} />
       <T at={[480, 240]} size={12}>Section 10 : stabilité et dépannage de tout le studio.</T>
     </Frame>
   ),

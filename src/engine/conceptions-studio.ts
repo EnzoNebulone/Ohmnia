@@ -183,19 +183,19 @@ export const STUDIO_CONCEPTIONS: ConceptionMission[] = [
   // ——— Certification ———
   {
     id: "studio-complet", level: 4, chapitre: 10, title: "Assemble ton studio", client: "Certification · Le studio de la radio", difficulty: "difficile",
-    radio: "Tous les modules réunis sur la batterie de la radio : la masse virtuelle tenue par un AOP, le préampli du micro, la liaison vers le casque. La voix doit sortir propre, sans continu dans le casque : c'est ta certification.",
-    brief: (v) => `Le studio vit sur la batterie de ${v.volts} V, sans tension négative. Fabrique une masse virtuelle à ${fV(v.volts / 2)} : pont de deux résistances égales et AOP suiveur. Le micro (${fV(v.p!.vin)} crête) passe par un condensateur de liaison sur l'entrée + du préampli, polarisée à la masse virtuelle. Préampli non inverseur de gain ${fr(v.p!.g, 1)}, puis un condensateur de liaison vers le casque de studio de ${v.load} Ω. AOP LM358 ou rail à rail, alimentés par la batterie.`,
+    radio: "Tous les modules réunis sur la batterie de la radio : la masse du signal tenue par un AOP, le préampli du micro, la liaison vers le casque. La voix doit sortir propre, sans continu dans le casque : c'est ta certification.",
+    brief: (v) => `Le studio vit sur la batterie de ${v.volts} V, sans tension négative. Fabrique une masse du signal à ${fV(v.volts / 2)} : pont de deux résistances égales et AOP suiveur. Le micro (${fV(v.p!.vin)} crête) passe par un condensateur de liaison sur l'entrée + du préampli, polarisée à la masse du signal. Préampli non inverseur de gain ${fr(v.p!.g, 1)}, puis un condensateur de liaison vers le casque de studio de ${v.load} Ω. AOP LM358 ou rail à rail, alimentés par la batterie.`,
     specs: (v) => [
       `Casque : ${fV(v.p!.g * v.p!.vin)} crête (gain ${fr(v.p!.g, 1)} à 8 % près), voix fidèle, sans écrêtage.`,
       "Aucun continu dans le casque (moins de 0,3 V).",
-      `Masse virtuelle : un AOP suiveur tient ${fV(v.volts / 2)} à 5 % près.`,
-      "L'entrée + du préampli est polarisée à la masse virtuelle ; le micro voit au moins 47 kΩ.",
+      `Masse du signal : un AOP suiveur tient ${fV(v.volts / 2)} à 5 % près.`,
+      "L'entrée + du préampli est polarisée à la masse du signal ; le micro voit au moins 47 kΩ.",
     ],
     palette: { secteur: sine("Micro du studio"), piles: 1, aop: 2, aopModels: ["lm358", "rrio"], aopSupply: "single", condensateur: 3, resistances: 6, charge: true, oscillo: 1 },
     need: { pile: 1, gbf: 1, aop: 2, condensateur: 3, charge: 1, oscillo: 1 }, minR: 5,
     grid: { cols: 18, rows: 10 },
     time: () => ({ tEnd: 0.006, dt: 1e-5, dcStart: true }),
-    hint: "Masse virtuelle : pont 10 kΩ / 10 kΩ sur l'entrée + d'un AOP, sortie reliée à son entrée −. Le préampli prend sa polarisation sur cette sortie, par 100 kΩ.",
+    hint: "Masse du signal : pont 10 kΩ / 10 kΩ sur l'entrée + d'un AOP, sortie reliée à son entrée −. Le préampli prend sa polarisation sur cette sortie, par 100 kΩ.",
     variants: [
       { volts: 12, min: 0, max: 0, load: 600, p: { vin: 0.15, g: 11 } },
       { volts: 9, min: 0, max: 0, load: 600, p: { vin: 0.25, g: 5.7 } },
@@ -213,8 +213,8 @@ export const STUDIO_CONCEPTIONS: ConceptionMission[] = [
       const { g, vin } = c.v.p!;
       const zin = r.iIn > 0 ? vin / r.iIn : Infinity;
       return [
-        chk(!!buffer, `Masse virtuelle tenue à ${fV(buffer ? vAt(aopPins(buffer).out) : 0)} par un AOP suiveur.`, `Aucun AOP suiveur ne tient ${fV(V / 2)} : pont de deux résistances égales sur son entrée +, sortie reliée à son entrée −.`),
-        chk(!!pre && within(bias, V / 2, 0.05), `Entrée + du préampli à ${fV(bias)} : il travaille au milieu de la batterie.`, `Entrée + du préampli à ${fV(bias)} : polarise-la à la masse virtuelle par une grande résistance.`),
+        chk(!!buffer, `Masse du signal tenue à ${fV(buffer ? vAt(aopPins(buffer).out) : 0)} par un AOP suiveur.`, `Aucun AOP suiveur ne tient ${fV(V / 2)} : pont de deux résistances égales sur son entrée +, sortie reliée à son entrée −.`),
+        chk(!!pre && within(bias, V / 2, 0.05), `Entrée + du préampli à ${fV(bias)} : il travaille au milieu de la batterie.`, `Entrée + du préampli à ${fV(bias)} : polarise-la à la masse du signal par une grande résistance.`),
         chk(within(Math.abs(r.k), g, 0.08) && r.err < 0.05, `Gain ${fr(Math.abs(r.k), 1)}, voix fidèle (${fV(amp(ac(tail(scopeOf(r.sim)!))))} crête dans le casque).`, r.err >= 0.05 ? `Voix déformée (${fr(r.err * 100, 0)} % d'écart) : l'AOP écrête ou n'est pas polarisé à mi-tension.` : `Gain ${fr(Math.abs(r.k), 2)} au lieu de ${fr(g, 1)}.`),
         chk(Math.abs(r.mean) < 0.3, "Aucun continu dans le casque.", `Le casque reçoit ${fV(r.mean)} de continu : il faut un condensateur de liaison en sortie.`),
         chk(zin >= 47, `Le micro voit ${fr(zin, 0)} kΩ.`, `Le micro ne voit que ${fr(zin, 1)} kΩ : la polarisation de l'entrée + doit passer par une grande résistance (100 kΩ).`),
