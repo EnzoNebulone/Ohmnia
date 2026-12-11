@@ -419,6 +419,83 @@ export const SUJETS_MISSIONS: Record<string, SujetMission> = {
     lecons: ["2H", "6I"],
     specs: (v) => [`Tension du préampli : ${String(v.p!.vz).replace(".", ",")} V à 6 % près.`, "La zener garde au moins 2 mA, et au plus 40 mA.", "La zener se monte en inverse : cathode vers le +, en parallèle sur le préampli."],
   },
+  "voyant-reglable": {
+    title: "La luminosité du voyant", client: "Ta radio · façade",
+    radio: "Le voyant de ta radio éblouit le soir. Un potentiomètre en série avec la LED règle sa luminosité, de la pleine lumière à la simple lueur.",
+    points: () => [
+      "Calcule la résistance fixe qui protège la LED quand le potentiomètre est à zéro.",
+      "Choisis le potentiomètre : assez de piste pour descendre sous 2 mA.",
+      "Câble-le en résistance variable : une extrémité de la piste et le curseur.",
+      "Vérifie les deux bouts de course : à fond, puis au minimum.",
+    ],
+    lecons: ["3D", "3E"],
+  },
+  "sonnette-club": {
+    title: "La sonnette du local", client: "Ton atelier · porte",
+    radio: "Quand tu écoutes ta radio au casque, tu n'entends pas frapper. Un bouton à la porte fait sonner un buzzer et allume un voyant sur l'établi. Le buzzer est une pièce nouvelle : il sonne dès qu'il reçoit 3 V, sans résistance.",
+    points: () => [
+      "Place le bouton sur le fil du + : il commande tout le reste.",
+      "Donne une branche au buzzer, une autre à la LED et à sa résistance.",
+      "Calcule la résistance de la LED pour le courant demandé.",
+      "Vérifie : bouton relâché, bouton appuyé, puis LED retirée.",
+    ],
+    lecons: ["3A", "3B", "3D"],
+  },
+  "prise-casque": {
+    title: "La prise casque", client: "Ta radio · sortie",
+    radio: "Ta radio sortira sur un écouteur. Branché directement sur une sortie de ligne, un écouteur de 32 Ω reçoit trop : une résistance en série ramène le signal au bon niveau.",
+    points: () => [
+      "Repère le pont diviseur : la résistance à ajouter en haut, l'écouteur en bas.",
+      "Calcule la résistance à ajouter pour le niveau demandé.",
+      "Câble la résistance en série avec l'écouteur.",
+      "Mesure la crête à l'oscilloscope, aux bornes de l'écouteur.",
+    ],
+    lecons: ["2I", "4C", "4J"],
+  },
+  "capteur-temperature": {
+    title: "Le thermomètre du local", client: "Ton atelier · mesure",
+    radio: "Les réglages de ta radio dérivent quand le local chauffe. Une thermistance et une résistance fixe, en pont diviseur, donnent une tension qui suit la température.",
+    points: () => [
+      "Choisis la résistance fixe pour que le pont coupe la pile en deux à 25 °C.",
+      "Décide où lire : la tension doit monter quand il fait chaud.",
+      "Branche le voltmètre aux bornes de la bonne résistance.",
+      "Vérifie les deux relevés : à 25 °C, puis à 60 °C.",
+    ],
+    lecons: ["2I", "4K"],
+  },
+  "petit-signal": {
+    title: "Redresser un petit signal", client: "Ta radio · réception",
+    radio: "Le signal que capte ta radio est faible. Pour le redresser, le péage de la diode compte : 0,7 V sur un signal de 1 V, il ne reste presque rien.",
+    points: () => [
+      "Calcule ce qui reste après une diode ordinaire, puis après une Schottky.",
+      "Choisis la diode qui laisse assez de tension.",
+      "Choisis le condensateur : R × C doit valoir plusieurs périodes du signal.",
+      "Mesure la tension continue et l'ondulation à l'oscilloscope.",
+    ],
+    lecons: ["6D", "6E", "6G"],
+  },
+  "transfo-continu": {
+    title: "Du secteur au continu", client: "Ton atelier · alimentation",
+    radio: "Sur l'établi, ta radio s'essaie sans user de piles : un transformateur abaisse et isole le secteur, une diode redresse, un condensateur lisse.",
+    points: () => [
+      "Calcule la tension lissée de chaque secondaire : 1,41 fois sa valeur efficace, moins 0,7 V.",
+      "Choisis le secondaire qui tombe dans la plage demandée.",
+      "Calcule le condensateur qui tient l'ondulation sous 1 V.",
+      "Câble tout au secondaire et mesure à l'oscilloscope.",
+    ],
+    lecons: ["6A", "6E", "6G"],
+  },
+  "fusible-general": {
+    title: "Le fusible général", client: "Ton atelier · établi",
+    radio: "Sur ton établi, la même pile alimente une lampe et un ventilateur. Un seul fusible, bien placé et bien choisi, protège les deux.",
+    points: () => [
+      "Calcule le courant de la lampe, celui du moteur, puis leur somme.",
+      "Choisis un calibre entre 1,5 et 3 fois ce total.",
+      "Place le fusible sur le fil commun, côté +, avant la séparation des branches.",
+      "Vérifie trois cas : marche normale, lampe en court-circuit, moteur en court-circuit.",
+    ],
+    lecons: ["2H", "10E"],
+  },
   "secours-schottky": {
     title: "La protection qui ne coûte rien", client: "Ta radio · alimentation",
     radio: "Une alimentation branchée à l'envers, et un module de ta radio est détruit. Une diode en série l'en protège, mais elle prélève son péage de tension. Toutes les diodes ne prélèvent pas le même.",
@@ -694,6 +771,17 @@ export const SUJETS_MISSIONS: Record<string, SujetMission> = {
       "Ferme puis ouvre l'interrupteur, et vérifie la tension du collecteur à la coupure.",
     ],
     lecons: ["2.2C", "2.2D"],
+  },
+  "b-bip": {
+    title: "Le bip de mise sous tension", client: "Ton ampli · sortie",
+    radio: "Avant de confier le haut-parleur de ton ampli au push-pull, tu le fais sonner avec un seul transistor en interrupteur. À ce courant, la résistance qui le protège chauffe : sa puissance se choisit.",
+    points: () => [
+      "Calcule la résistance en série avec le haut-parleur pour le courant demandé, transistor saturé.",
+      "Calcule la puissance qu'elle dissipe et choisis-la au-dessus.",
+      "Calcule la résistance de base : un courant de base d'un dixième du courant du haut-parleur.",
+      "Vérifie les deux cas : bouton appuyé, bouton relâché.",
+    ],
+    lecons: ["2.2B", "2.7H"],
   },
   "b-jour": {
     title: "Le voyant de jour", client: "Ton ampli · façade",
@@ -1246,6 +1334,17 @@ export const SUJETS_MISSIONS: Record<string, SujetMission> = {
       "Vérifie à l'oscilloscope que la sortie n'est pas écrêtée.",
     ],
     lecons: ["4.1C", "4.2C", "4.6A"],
+  },
+  "a-741": {
+    title: "Le vieux µA741 du labo", client: "Ton studio · banc d'essai", difficulty: "moyen",
+    radio: "Tous les AOP ne se valent pas. Pour le banc d'essai de ton studio il reste deux modèles dans le tiroir : la vitesse de balayage décide lequel sort une sinusoïde propre.",
+    points: () => [
+      "Calcule la pente que demande le signal : 6,28 × fréquence × crête.",
+      "Compare-la à la vitesse de balayage du LM358 et du µA741.",
+      "Choisis celui qui suit, puis calcule R1 et Rf pour le gain.",
+      "Câble le non-inverseur et vérifie la forme à l'oscilloscope.",
+    ],
+    lecons: ["4.4G", "4.6E"],
   },
   "a-slew": {
     title: "Les aigus du casque", client: "Ton studio · ampli casque", difficulty: "moyen",

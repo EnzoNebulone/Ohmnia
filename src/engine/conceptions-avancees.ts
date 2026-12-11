@@ -923,6 +923,134 @@ export const AVANCEES: ConceptionMission[] = [
     },
     xpPerStar: XP.difficile,
   },
+  // ——— v4.118 : une seconde mission pour les composants peu servis ———
+  {
+    id: "voyant-reglable", title: "La luminosité du voyant", client: "Radio-club", difficulty: "moyen", chapitre: 3,
+    brief: (v) => `Le voyant rouge de la façade éblouit le soir. Sur la pile ${v.volts} V, un potentiomètre monté en résistance variable, en série avec la LED et sa résistance de protection, doit régler la luminosité. À fond : ${v.min} à ${v.max} mA. Au minimum : une simple lueur, moins de 2 mA.`,
+    specs: (v) => [`Potentiomètre à fond : LED entre ${v.min} et ${v.max} mA.`, "Potentiomètre au minimum : LED sous 2 mA, sans s'éteindre tout à fait.", "La résistance fixe protège la LED quand le potentiomètre est à zéro.", "Le courant passe par le curseur : une extrémité de la piste et le curseur."],
+    palette: { led: ["rouge"], pot: 1, potValues: [1000, 10000], resistances: 1 }, need: { "led:rouge": 1, pot: 1 }, minR: 1, logics: [() => ({})],
+    variants: [{ volts: 9, min: 10, max: 20 }, { volts: 6, min: 8, max: 16 }, { volts: 12, min: 10, max: 20 }],
+    extra: (c) => {
+      const pot = c.of("pot")[0], led = c.of("led")[0];
+      const at = (ratio: number) => simulate({ parts: c.sheet.parts.map((p) => (p.id === pot.id ? { ...p, ratio } : p)) }, c.v.volts).currents[led.id] ?? 0;
+      const i0 = at(0), i1 = at(1), hi = Math.max(i0, i1), lo = Math.min(i0, i1);
+      return [
+        chk(hi - lo > 1, "Tourner le potentiomètre change bien le courant de la LED.", "Tourner le potentiomètre ne change rien : le courant doit entrer par une extrémité de la piste et ressortir par le curseur."),
+        chk(hi >= c.v.min && hi <= c.v.max, `À fond : ${fmA(hi)}.`, `À fond : ${fmA(hi)} au lieu de ${c.v.min} à ${c.v.max} mA. Potentiomètre à zéro, seule la résistance fixe limite le courant : R = (U − 1,8 V) / I.`),
+        chk(lo < 2 && lo > 0.1, `Au minimum : ${fmA(lo)}, une lueur.`, lo >= 2 ? `Au minimum il reste ${fmA(lo)} : la piste est trop courte, prends le potentiomètre de plus forte valeur.` : "Au minimum la LED s'éteint tout à fait : on demande une lueur."),
+      ];
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "sonnette-club", title: "La sonnette du local", client: "Radio-club", difficulty: "facile", chapitre: 3,
+    brief: (v) => `À la porte du local, un bouton doit faire sonner un buzzer et allumer en même temps un voyant rouge à l'intérieur, sur la pile ${v.volts} V. Le buzzer se branche directement sur la pile (il sonne dès 3 V) ; la LED, elle, veut sa résistance. Si la LED lâche, le buzzer doit continuer de sonner.`,
+    specs: (v) => ["Bouton appuyé : le buzzer sonne et la LED s'allume. Relâché : silence, LED éteinte.", `LED entre ${v.min} et ${v.max} mA.`, "Buzzer et voyant sur deux branches en parallèle, après le bouton.", "LED retirée : le buzzer sonne encore."],
+    palette: { inter: 1, buzzer: 1, led: ["rouge"], resistances: 1 }, need: { inter: 1, buzzer: 1, "led:rouge": 1 }, minR: 1,
+    logics: [(s) => ({ buzzer: s[0], "led:rouge": s[0] })], range: true,
+    hint: "Le bouton vient en premier, sur le fil du + : il coupe les deux branches à la fois.",
+    variants: [{ volts: 9, min: 8, max: 20 }, { volts: 12, min: 8, max: 20 }, { volts: 6, min: 8, max: 20 }],
+    extra: (c) => {
+      const led = c.of("led")[0];
+      const closed = Object.fromEntries(c.of("inter").map((p) => [p.id, true]));
+      const s = c.dc({ closed, without: [led.id] });
+      const on = Object.values(s.buzz).some(Boolean);
+      return [chk(on, "LED retirée, le buzzer sonne encore : les deux branches sont indépendantes.", "LED retirée, le buzzer se tait : il est en série avec elle. Donne-lui sa propre branche, en parallèle.")];
+    },
+    xpPerStar: XP.facile,
+  },
+  {
+    id: "prise-casque", title: "La prise casque", client: "Radio-club", difficulty: "moyen", chapitre: 4,
+    brief: (v) => `La sortie de ligne délivre ${fV(v.p!.vin, 1)} crête à 1 kHz. Un écouteur de 32 Ω branché directement recevrait trop : il lui faut entre ${fV(v.p!.lo)} et ${fV(v.p!.hi)} crête. Une résistance en série avec l'écouteur forme un pont diviseur : calcule-la.`,
+    specs: (v) => [`L'écouteur reçoit entre ${fV(v.p!.lo)} et ${fV(v.p!.hi)} crête.`, "Une seule résistance, en série avec l'écouteur.", "La résistance en haut du pont, l'écouteur (32 Ω) en bas.", "L'oscilloscope est aux bornes de l'écouteur."],
+    palette: { secteur: (v) => ({ label: `Sortie de ligne ${fV(v.p!.vin, 1)} crête, 1 kHz`, wave: { shape: "sine", peak: v.p!.vin, freq: 1000 } }), ecouteur: 1, ecouteurValues: [32], resistances: 1, oscillo: 1 }, need: { gbf: 1, ecouteur: 1, oscillo: 1 }, minR: 1,
+    time: () => ({ tEnd: 0.005, dt: 1e-5 }),
+    variants: [{ volts: 0, min: 0, max: 0, p: { vin: 2, lo: 0.1, hi: 0.15 } }, { volts: 0, min: 0, max: 0, p: { vin: 3, lo: 0.17, hi: 0.23 } }, { volts: 0, min: 0, max: 0, p: { vin: 1, lo: 0.1, hi: 0.15 } }],
+    extra: (c) => {
+      const u = tail(across(c, "ecouteur"), 0.6);
+      const pk = u.length ? Math.max(...u.map(Math.abs)) : 0;
+      return [
+        needScope(c, 1, "ecouteur", "aux bornes de l'écouteur"),
+        chk(pk >= c.v.p!.lo && pk <= c.v.p!.hi, `L'écouteur reçoit ${fV(pk)} crête.`, `L'écouteur reçoit ${fV(pk)} crête au lieu de ${fV(c.v.p!.lo)} à ${fV(c.v.p!.hi)}. Pont diviseur : U = Usource × 32 / (R + 32).`),
+      ];
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "capteur-temperature", title: "Le thermomètre du local", client: "Radio-club", difficulty: "moyen", chapitre: 4,
+    brief: (v) => `Une thermistance CTN de 10 kΩ (à 25 °C) voit sa résistance baisser quand il fait chaud. Sur la pile ${v.volts} V, monte-la en pont diviseur avec une résistance fixe, et lis le résultat au voltmètre : ${fV(v.volts / 2, 1)} à 25 °C, et une tension qui monte quand la température monte.`,
+    specs: (v) => [`À 25 °C : ${fV(v.volts / 2, 1)} au voltmètre, à 5 % près.`, `À 60 °C : au moins ${fV(0.2 * v.volts, 1)} de plus.`, "Le voltmètre est aux bornes de la résistance fixe, pas de la thermistance.", "Un pont à moitié : la résistance fixe vaut celle de la thermistance à 25 °C."],
+    palette: { ctn: 1, ctnValues: [10000], resistances: 1, voltmetre: true }, need: { ctn: 1, voltmetre: 1 }, minR: 1, logics: [() => ({})],
+    variants: [{ volts: 9, min: 0, max: 0 }, { volts: 6, min: 0, max: 0 }, { volts: 12, min: 0, max: 0 }],
+    extra: (c) => {
+      const vm = c.of("voltmetre")[0];
+      const at = (temp: number) => Math.abs(c.dc({ temp }).volts[vm.id] ?? 0);
+      const froid = at(25), chaud = at(60);
+      return [
+        chk(near(froid, c.v.volts / 2, 0.05), `À 25 °C : ${fV(froid)}.`, `À 25 °C : ${fV(froid)} au lieu de ${fV(c.v.volts / 2, 1)}. Le pont coupe en deux quand la résistance fixe vaut celle de la thermistance : 10 kΩ.`),
+        chk(chaud - froid >= 0.2 * c.v.volts, `À 60 °C : ${fV(chaud)}, la tension monte avec la température.`, chaud < froid ? `À 60 °C la tension baisse (${fV(chaud)}) : le voltmètre est sur la thermistance. Mets-le aux bornes de la résistance fixe.` : `À 60 °C : ${fV(chaud)}, la tension ne monte pas assez.`),
+      ];
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "petit-signal", title: "Redresser un petit signal", client: "Radio-club", difficulty: "moyen", chapitre: 6,
+    brief: (v) => `Le signal à redresser est faible : ${fV(v.p!.vin, 1)} crête à 1 kHz. Tu veux en tirer une tension continue d'au moins ${fV(v.p!.out)} aux bornes du module (${(v.load! / 1000).toLocaleString("fr-FR")} kΩ). Une diode ordinaire prélève 0,7 V : il ne resterait presque rien. Choisis la bonne diode, puis le condensateur qui lisse.`,
+    specs: (v) => [`Tension continue d'au moins ${fV(v.p!.out)} aux bornes du module.`, "Ondulation inférieure à 20 % de cette tension.", "Une diode en série, un condensateur en parallèle sur le module.", "L'oscilloscope est aux bornes du module."],
+    palette: { secteur: (v) => ({ label: `Signal faible ${fV(v.p!.vin, 1)} crête, 1 kHz`, wave: { shape: "sine", peak: v.p!.vin, freq: 1000 } }), diode: 1, schottky: 1, condensateur: 1, charge: true, oscillo: 1, resistances: 0 }, need: { gbf: 1, condensateur: 1, charge: 1, oscillo: 1 },
+    time: () => ({ tEnd: 0.02, dt: 1e-5 }),
+    variants: [{ volts: 0, min: 0, max: 0, load: 10000, p: { vin: 1, out: 0.55 } }, { volts: 0, min: 0, max: 0, load: 22000, p: { vin: 1.2, out: 0.7 } }, { volts: 0, min: 0, max: 0, load: 10000, p: { vin: 0.8, out: 0.4 } }],
+    extra: (c) => {
+      const u = tail(across(c, "charge"), 0.5);
+      const mean = u.reduce((s, x) => s + x, 0) / Math.max(1, u.length);
+      const pp = u.length ? Math.max(...u) - Math.min(...u) : 0;
+      const m = Math.abs(mean);
+      return [
+        needScope(c, 1, "charge", "aux bornes du module"),
+        chk(m >= c.v.p!.out, `Le module reçoit ${fV(m)} en continu.`, `Le module ne reçoit que ${fV(m)} en continu${c.of("diode").length ? " : la diode ordinaire prélève 0,7 V sur un signal qui n'en fait guère plus. Une Schottky ne prend que 0,3 V." : " : vérifie le sens de la diode et la place du condensateur."}`),
+        chk(pp <= 0.2 * m, `Ondulation de ${fV(pp)} : bien lissé.`, `Ondulation de ${fV(pp)} : le condensateur se vide trop entre deux crêtes. R × C doit valoir plusieurs périodes (1 ms).`),
+      ];
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "transfo-continu", title: "Du secteur au continu", client: "Radio-club", difficulty: "moyen", chapitre: 6,
+    brief: (v) => `L'alimentation du banc d'essai part du secteur 230 V. Un transformateur abaisse et isole, une diode redresse, un condensateur lisse. Le module (${(v.load! / 1000).toLocaleString("fr-FR")} kΩ) veut entre ${v.p!.lo} et ${v.p!.hi} V continus. Attention : le condensateur se charge à la crête du secondaire, soit 1,41 fois sa tension efficace, moins le péage de la diode.`,
+    specs: (v) => [`Tension continue du module entre ${v.p!.lo} et ${v.p!.hi} V.`, "Ondulation inférieure à 1 V crête à crête.", "Le secteur va au primaire ; diode, condensateur et module sont au secondaire.", "L'oscilloscope est aux bornes du module."],
+    palette: { secteur: () => ({ label: "Secteur 230 V~", wave: { shape: "sine", peak: 325, freq: 50 } }), transfo: true, diode: 1, condensateur: 1, charge: true, oscillo: 1, resistances: 0 }, need: { gbf: 1, transfo: 1, diode: 1, condensateur: 1, charge: 1, oscillo: 1 },
+    time: () => ({ tEnd: 0.2, dt: 1e-4 }),
+    variants: [{ volts: 0, min: 0, max: 0, load: 1000, p: { lo: 11, hi: 13 } }, { volts: 0, min: 0, max: 0, load: 1000, p: { lo: 7, hi: 8.5 } }, { volts: 0, min: 0, max: 0, load: 2200, p: { lo: 23, hi: 26 } }],
+    extra: (c) => {
+      const u = tail(across(c, "charge"), 0.4);
+      const mean = Math.abs(u.reduce((s, x) => s + x, 0) / Math.max(1, u.length));
+      const pp = u.length ? Math.max(...u) - Math.min(...u) : 0;
+      return [
+        needScope(c, 1, "charge", "aux bornes du module"),
+        chk(mean >= c.v.p!.lo && mean <= c.v.p!.hi, `Le module reçoit ${fV(mean, 1)} continus.`, `Le module reçoit ${fV(mean, 1)} au lieu de ${c.v.p!.lo} à ${c.v.p!.hi} V. Tension lissée ≈ 1,41 × secondaire − 0,7 V : choisis le secondaire en conséquence.`),
+        chk(pp < 1, `Ondulation de ${fV(pp)} crête à crête.`, `Ondulation de ${fV(pp)} crête à crête : le condensateur est trop petit. À 50 Hz il doit tenir 20 ms : ΔU ≈ I × 0,02 / C.`),
+      ];
+    },
+    xpPerStar: XP.moyen,
+  },
+  {
+    id: "fusible-general", title: "Le fusible général", client: "Radio-club", difficulty: "moyen", chapitre: 10,
+    brief: (v) => `Sur l'établi du club, la pile ${v.volts} V alimente à la fois une lampe (2 W) et le moteur du ventilateur (3 W), en parallèle. Un seul fusible doit protéger les deux : il tient quand tout marche, il fond si l'un des deux se met en court-circuit. Calibre : 1,5 à 3 fois le courant total.`,
+    specs: () => ["La lampe éclaire, le moteur tourne, le fusible tient.", "Calibre entre 1,5 et 3 fois le courant total (loi des nœuds : les deux courants s'ajoutent).", "Fusible sur le fil commun, côté + de la pile.", "Lampe ou moteur en court-circuit : le fusible fond."],
+    palette: { lampe: 1, moteur: 1, fusible: 1, fuseValues: [0.25, 0.5, 1, 2, 5], resistances: 0 }, need: { lampe: 1, moteur: 1, fusible: 1 }, logics: [() => ({ lampe: true, moteur: true })],
+    variants: [{ volts: 9, min: 0, max: 0 }, { volts: 12, min: 0, max: 0 }, { volts: 6, min: 0, max: 0 }],
+    extra: (c) => {
+      const f = c.of("fusible")[0];
+      const s = c.dc();
+      const i = s.sourceMA / 1000, rating = f.rating ?? 0.5;
+      const court = (kind: "lampe" | "moteur") => simulate({ parts: c.sheet.parts.map((p) => (p.kind === kind ? { ...p, kind: "resistance" as const, ohms: 0.01 } : p)) }, c.v.volts).blown.includes(f.id);
+      return [
+        chk(!s.blown.length, `La pile débite ${fmA(i * 1000)}, le fusible tient.`, "Le fusible fond en marche normale : calibre trop petit."),
+        chk(rating >= 1.5 * i && rating <= 3 * i, `Calibre ${String(rating).replace(".", ",")} A pour ${fmA(i * 1000)} : bien choisi.`, `Calibre ${String(rating).replace(".", ",")} A pour ${fmA(i * 1000)} : vise entre ${fmA(1.5 * i * 1000)} et ${fmA(3 * i * 1000)}.`),
+        chk(court("lampe") && court("moteur"), "Lampe ou moteur en court-circuit : le fusible fond.", "Un court-circuit de la lampe ou du moteur ne fait pas fondre le fusible : il doit être sur le fil commun, avant la séparation des deux branches."),
+      ];
+    },
+    xpPerStar: XP.moyen,
+  },
 ];
 
 /** Tension aux bornes d'un composant, en continu. */
