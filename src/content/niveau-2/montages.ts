@@ -8,6 +8,14 @@ import { bjtHoles, midHole, relayPins, simulate, stripOf } from "@/engine/breadb
 import { MONTAGES_AMPLI } from "./fil-rouge";
 import { SUJETS_MONTAGES } from "../sujets";
 import type { Measure, Montage, MontageCtx } from "../niveau-1/montages";
+import { Plaque } from "@/engine/plaque";
+
+const BC547 = { kind: "transistor", bjt: "npn", model: "bc547" } as const;
+/** Le transistor à trier, seul sur la plaque. */
+const TRI_START = new Plaque("tr").tri(BC547, 12, "L").parts;
+/** La paire différentielle déjà câblée : émetteurs reliés, queue de 1 kΩ, bases reliées au curseur d'un potentiomètre. */
+const COMMUN_START = new Plaque("cm").tri(BC547, 10, "L").tri(BC547, 16, "L").wire("L12", "L18").r(1000, "L12", "T-").r(2200, "T+", "L10").r(2200, "T+", "L16").wire("L11", "L17")
+  .r(10000, "T+", "L24").tri({ kind: "resistor", role: "pot", ohms: 10000, ratio: 0.5 }, 24, "L").r(10000, "L26", "T-").wire("L25", "L11").parts;
 
 /** Les bandes reliées par des fils forment un même nœud. */
 function nets(board: Board): (h: HoleId | string) => string {
@@ -56,6 +64,73 @@ function ecChecks(c: MontageCtx, vin: number): { label: string; ok: boolean }[] 
 }
 
 export const MONTAGES_BJT: Montage[] = [
+  {
+    id: "a-m-tri", level: 2, chapitre: 1, difficulty: "facile",
+    title: "Trier un transistor de récupération", client: "L'ampli de la radio · avant de commencer",
+    radio: "Le club récupère des transistors sur de vieux appareils. Avant d'en mettre un dans l'ampli, tu le contrôles au multimètre : vu de l'appareil, un transistor se présente comme deux diodes qui se rejoignent à la base.",
+    brief: "Un BC547 est posé seul sur la plaque (face plate vers toi : collecteur, base, émetteur). Le multimètre de l'établi n'a pas de test de diode : sers-toi de l'ohmmètre, pile coupée. Dans le sens passant, il affiche une valeur ; dans l'autre, il affiche OL, le circuit ouvert. Fais les trois gestes de la leçon.",
+    points: [
+      "Pointe rouge sur la base, noire sur l'émetteur : l'ohmmètre affiche une valeur.",
+      "Pointe rouge sur la base, noire sur le collecteur : une valeur aussi. Les deux diodes partent de la base : c'est un NPN.",
+      "Pointes inversées, rouge sur l'émetteur et noire sur la base : rien, OL.",
+      "Entre collecteur et émetteur : rien non plus. Le transistor est bon.",
+    ],
+    lecons: ["2.1C", "2.1D"],
+    tips: [
+      "La pile reste coupée : un ohmmètre ne se pose jamais sur un montage sous tension.",
+      "Une valeur dans les deux sens entre collecteur et émetteur : transistor en court-circuit, à jeter.",
+      "OL partout depuis la base : transistor coupé, à jeter.",
+    ],
+    start: TRI_START,
+    tray: { resistors: [], leds: [] },
+    checks: (c) => {
+      const q = qOf(c, "bc547")[0];
+      const ohm = c.log.filter((m) => m.mode === "ohm");
+      const lu = (x: string, y: string) => !!q && ohm.some((m) => between(c, m, x, y) && Number.isFinite(m.value) && m.value > 0);
+      const rien = (x: string, y: string) => !!q && ohm.some((m) => between(c, m, x, y) && !Number.isFinite(m.value));
+      const p = q ? pins(q) : { e: "", b: "", c: "" };
+      return [
+        { label: "Base vers émetteur (rouge sur la base) : l'ohmmètre affiche une valeur", ok: lu(p.b, p.e) },
+        { label: "Base vers collecteur (rouge sur la base) : une valeur aussi", ok: lu(p.b, p.c) },
+        { label: "Pointes inversées sur une des deux diodes : OL", ok: rien(p.e, p.b) || rien(p.c, p.b) },
+        { label: "Entre collecteur et émetteur : OL", ok: rien(p.c, p.e) || rien(p.e, p.c) },
+      ];
+    },
+    xpPerStar: 50,
+  },
+  {
+    id: "a-m-commun", level: 2, chapitre: 6, difficulty: "moyen",
+    title: "Ce que la paire a en commun", client: "L'ampli de la radio · étage d'entrée",
+    radio: "Le parasite du câble arrive pareil sur les deux fils. Avant de câbler l'entrée de l'ampli, tu vérifies sur une paire toute faite ce qu'elle fait d'une tension commune à ses deux bases.",
+    brief: "La paire est câblée : deux BC547, émetteurs reliés, une résistance de queue de 1 kΩ, 2,2 kΩ sur chaque collecteur. Les deux bases sont reliées ensemble au curseur du potentiomètre : tout ce que tu règles est du mode commun. Mesure un collecteur, tourne le potentiomètre (clique-le, mains libres), mesure de nouveau : il a bougé. Mesure ensuite entre les deux collecteurs : l'écart, lui, reste nul.",
+    points: [
+      "Mets sous tension et mesure le collecteur du premier transistor, pointe noire sur le rail −.",
+      "Tourne le potentiomètre et mesure de nouveau : avec une résistance comme queue, le mode commun passe un peu.",
+      "Mesure entre les deux collecteurs : presque 0 V, quelle que soit la position du potentiomètre.",
+      "Conclus : la sortie utile de la paire est l'écart entre ses collecteurs, pas un collecteur seul.",
+    ],
+    lecons: ["2.6C", "2.6E"],
+    tips: [
+      "Gain de mode commun sur un collecteur : RC / (2 × Rq), soit 2,2 / 2 ici, environ 1.",
+      "Les deux collecteurs descendent ou montent ensemble : leur écart ne voit pas le mode commun.",
+      "Avec une source de courant à la place de la queue, même un collecteur seul ne bougerait presque plus.",
+    ],
+    start: COMMUN_START,
+    tray: { resistors: [], leds: [] },
+    checks: (c) => {
+      const [q1, q2] = qOf(c, "bc547");
+      const n = nets(c.board);
+      const sur = (q?: Part) => (q ? c.log.filter((m) => m.mode === "V" && m.power && n(m.red) === n(pins(q).c) && n(m.black) === n("T-")).map((m) => m.value) : []);
+      const v = [...sur(q1), ...(sur(q1).length ? [] : sur(q2))];
+      const ecart = !!q1 && !!q2 && c.log.some((m) => m.mode === "V" && m.power && Math.abs(m.value) < 0.1 && (between(c, m, pins(q1).c, pins(q2).c) || between(c, m, pins(q2).c, pins(q1).c)));
+      return [
+        { label: "Un collecteur mesuré, pointe noire sur le rail −", ok: v.length > 0 && noDead(c) },
+        { label: "Potentiomètre tourné : le même collecteur a bougé d'au moins 0,5 V", ok: v.length > 1 && Math.max(...v) - Math.min(...v) >= 0.5 },
+        { label: "Entre les deux collecteurs : moins de 0,1 V", ok: ecart },
+      ];
+    },
+    xpPerStar: 70,
+  },
   {
     id: "b-m-inter", level: 2, chapitre: 2, difficulty: "facile",
     title: "Premier transistor sur la breadboard", client: "Atelier du lycée",

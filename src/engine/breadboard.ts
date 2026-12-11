@@ -6,7 +6,7 @@
  * sur toute la longueur (T+ et T− en haut, B+ et B− en bas). La pile arrive par un bornier
  * à vis sur les rails du haut ; ceux du bas ne sont alimentés que si on les relie.
  */
-import { solve, type Component, type OpModel, type SimMemory, type SolveResult, type Wave } from "./circuit";
+import { OP_MODELS, solve, type Component, type OpModel, type SimMemory, type SolveResult, type Wave } from "./circuit";
 import type { LedColor } from "./leds";
 import { BUZZER_OHMS, FUSE_OHMS, RELAY_PULL_IN, ctnOhms, ldrOhms, relayCoilOhms } from "./passifs";
 
@@ -184,6 +184,13 @@ export function fetHoles(p: Pick<Part, "a" | "b" | "fetModel">): { s: HoleId; g:
 /** Le modèle électrique du MOSFET de puissance : seuil bas (niveau logique), forte pente, 2 W sans radiateur. */
 export const FET_MODELS: Record<FetModel, { vth: number; k: number; idMax: number; pMax: number }> = { irlz44n: { vth: 1.5, k: 20, idMax: 20, pMax: 2 } };
 /** Transistors bipolaires du bac de l'ampli : petits signaux (TO-92) et puissance (TO-126). */
+/** Air autour de la plaque (°C) : la valeur des leçons du niveau 3. */
+export const T_AIR = 30;
+/** Résistance thermique du boîtier monté seul, sans radiateur (°C/W) : TO-220, TO-126, petit boîtier TO-92. */
+export const rthOf = (p: Part): number => (p.fetModel === "irlz44n" ? 62 : p.model === "bd139" || p.model === "bd140" ? 100 : 200);
+/** Température de la puce d'un transistor : Tpuce = Tair + P × Rth (leçon 3.10E). */
+export const chipTemp = (p: Part, watts: number): number => T_AIR + Math.abs(watts) * rthOf(p);
+
 export type BjtModel = "bc547" | "bc557" | "bd139" | "bd140";
 export const isBjtModel = (t: string): t is BjtModel => t === "bc547" || t === "bc557" || t === "bd139" || t === "bd140";
 /**
@@ -240,6 +247,8 @@ export interface Generator {
    * Sans `at`, le générateur remplace la pile.
    */
   at?: HoleId;
+  /** Points de calcul par période (50 par défaut). À monter quand on veut voir un front de près : dépassement, oscillation amortie. */
+  points?: number;
 }
 
 /** Un électrolytique : polarisé, 25 V au plus. */
@@ -294,8 +303,8 @@ export function netlist(board: Board, opts: { withSource?: boolean; /** Contacts
       const q = opPins(p), info = Q8_INFO[p.op ?? "tl071"], st = (h: HoleId) => stripOf(h);
       // Consommation propre de la puce, et un léger décalage d'entrée comme sur un vrai composant.
       comps.push({ kind: "resistor", id: `${p.id}:iq`, a: st(q.vp), b: st(q.vn), ohms: 6000, maxWatts: 1e9 });
-      comps.push({ kind: "opamp", id: p.id, inp: st(q.inp), inm: st(q.inm), out: st(q.out), vp: st(q.vp), vn: st(q.vn), model: info.model, vos: 3e-4 });
-      if (q.b) comps.push({ kind: "opamp", id: `${p.id}:B`, inp: st(q.b.inp), inm: st(q.b.inm), out: st(q.b.out), vp: st(q.vp), vn: st(q.vn), model: info.model, vos: 3e-4 });
+      comps.push({ kind: "opamp", id: p.id, inp: st(q.inp), inm: st(q.inm), out: st(q.out), vp: st(q.vp), vn: st(q.vn), model: info.model, vos: OP_MODELS[info.model].vos, ib: OP_MODELS[info.model].ib });
+      if (q.b) comps.push({ kind: "opamp", id: `${p.id}:B`, inp: st(q.b.inp), inm: st(q.b.inm), out: st(q.b.out), vp: st(q.vp), vn: st(q.vn), model: info.model, vos: OP_MODELS[info.model].vos, ib: OP_MODELS[info.model].ib });
     }
     else if (p.kind === "relay") {
       const q = relayPins(p);
@@ -316,7 +325,7 @@ export function netlist(board: Board, opts: { withSource?: boolean; /** Contacts
 export interface BoardState {
   /** Tension de chaque bande, par rapport au − de la pile. */
   volts: Record<string, number>;
-  parts: Record<string, { current: number; voltage: number; power: number; lit?: boolean; burnt?: boolean; overloaded?: boolean; /** Transistor : courant de base. */ ib?: number; /** Relais : contact collé. */ closed?: boolean }>;
+  parts: Record<string, { /** Transistor : température de la puce (°C), boîtier seul, air à 30 °C. */ temp?: number; current: number; voltage: number; power: number; lit?: boolean; burnt?: boolean; overloaded?: boolean; /** Transistor : courant de base. */ ib?: number; /** Relais : contact collé. */ closed?: boolean }>;
   sourceCurrent: number;
   /** Pile en court-circuit (plus de 1 A). */
   short: boolean;
@@ -359,6 +368,7 @@ export function simulate(board: Board, probes?: Probes): BoardState {
       current: c.current, voltage: c.voltage, power: c.power,
       lit: c.kind === "led" ? c.conducting && c.current > 0.0005 : undefined,
       burnt: c.burnt, overloaded: c.overloaded, ...(c.ib !== undefined ? { ib: c.ib } : {}),
+      ...(p.kind === "transistor" ? { temp: chipTemp(p, c.power) } : {}),
     };
   }
   opHealth(board, r.voltages, parts);
@@ -417,7 +427,7 @@ function stateOf(board: Board, r: SolveResult, relays: Record<string, boolean> =
   for (const p of board.parts) {
     const c = r.components[p.id];
     if (!c) continue;
-    parts[p.id] = { current: c.current, voltage: c.voltage, power: c.power, lit: c.kind === "led" ? c.conducting && c.current > 0.0005 : undefined, burnt: c.burnt, overloaded: c.overloaded, ...(c.ib !== undefined ? { ib: c.ib } : {}) };
+    parts[p.id] = { current: c.current, voltage: c.voltage, power: c.power, lit: c.kind === "led" ? c.conducting && c.current > 0.0005 : undefined, burnt: c.burnt, overloaded: c.overloaded, ...(c.ib !== undefined ? { ib: c.ib } : {}), ...(p.kind === "transistor" ? { temp: chipTemp(p, c.power) } : {}) };
   }
   opHealth(board, r.voltages, parts);
   relayHealth(board, relays, parts);
@@ -506,7 +516,8 @@ export function measure(board: Board, mode: MeterMode, red: HoleId, black: HoleI
   }
   // Ohmmètre et testeur de continuité : le multimètre injecte son propre petit courant.
   const warning = board.power && board.supply ? "Circuit sous tension : la mesure de résistance est faussée et peut abîmer l'appareil. Coupe l'alimentation d'abord." : undefined;
-  const comps = netlist(board, { withSource: false });
+  // Hors tension, un AOP ne pilote rien : l'ohmmètre ne voit que le réseau passif autour de lui (ses entrées et sa sortie sont laissées en l'air).
+  const comps = netlist(board, { withSource: false }).filter((c) => c.kind !== "opamp" || (board.power && board.supply));
   if (nr === nb) return { value: 0, display: mode === "beep" ? "0 Ω" : "0,0 Ω", beep: mode === "beep", warning };
   comps.push({ kind: "source", id: "__ohm", plus: nr, minus: nb, volts: 0.5, internalOhms: 1e-3 });
   const r = solve(comps, nb);

@@ -1,5 +1,29 @@
 # Journal des versions
 
+## 4.113.0 (2026-12-11)
+
+- **Le simulateur connaît les défauts réels des AOP et l'échauffement des transistors.**
+  - Tension de décalage : 3 mV sur chaque AOP de l'établi (2 mV pour le µA741), comme dans la leçon 4.10A. Elle était de 0,3 mV.
+  - Courant d'entrée : 45 nA pour le LM358, 80 nA pour le µA741, 0,05 nA pour le TL071 (leçon 4.10B). Il était nul.
+  - Dépassement : le banc peut calculer un front de près (1 000 points par période au lieu de 50). Un suiveur chargé par 10 nF dépasse et oscille à chaque front ; 47 Ω d'isolement le calment (leçons 4.10D à 4.10F). Ce n'est pas un sifflement entretenu : le modèle d'AOP n'a qu'un pôle, il sonne sans osciller pour de bon.
+  - Température : chaque transistor a une température de puce, Tpuce = 30 °C + P × Rth (62 °C/W pour l'IRLZ44N, 100 pour les BD139 et BD140, 200 pour les petits boîtiers). L'établi l'annonce quand elle passe 80 °C. Pas encore de radiateur à poser.
+  - Ohmmètre : hors tension, un AOP ne pilote plus rien. La lecture d'une résistance de contre-réaction redevient celle du réseau passif (elle pouvait afficher 0,1 Ω et prendre 20 secondes de calcul).
+- **Établi : quatre montages qui s'en servent.**
+  - Niveau 4, section 10 : « Trois millivolts qui deviennent trois volts » (décalage, puis le condensateur qui ramène le gain à 1 en continu).
+  - Niveau 4, section 10 : « Le câble qui fait sonner le suiveur » (signal carré, oscilloscope, résistance d'isolement).
+  - Niveau 4, section 10, facultatif : « Dix mégohms à l'entrée » (LM358 et TL071 côte à côte).
+  - Niveau 3, section 10 : « Le pire est à mi-course » (IRLZ44N qui dose le moteur : la puce est la plus chaude à mi-tension).
+- **Versus : gabarit « Amplificateur d'instrumentation »** (deux LM358, gain 1 + 2 × R / RG), dans les quatre épreuves. La section 4 du niveau 4 a maintenant son sujet : 49 gabarits.
+
+## 4.112.0 (2026-12-11)
+
+- **Établi : quatre montages de plus pour des notions sans pratique.**
+  - Niveau 2, section 1 : « Trier un transistor de récupération ». Un BC547 seul, contrôlé à l'ohmmètre : une valeur de la base vers l'émetteur et vers le collecteur, rien en sens inverse, rien entre collecteur et émetteur (leçon 2.1D).
+  - Niveau 2, section 6 : « Ce que la paire a en commun ». Sur une paire déjà câblée, les deux bases suivent un potentiomètre : un collecteur bouge, l'écart entre les deux reste nul (leçons 2.6C et 2.6E).
+  - Niveau 3, section 5, facultatif : « Une résistance réglée par une tension ». Le canal d'un J113 passe de 150 Ω environ au pincement quand la grille descend sous la source (leçon 3.5H).
+  - Niveau 4, section 4, facultatif : « Trois AOP pour un écart ». L'amplificateur d'instrumentation sur deux LM358 : gain 1 + 2 × R / RG réglé par une seule résistance (leçon 4.4E).
+- Le carnet de l'établi retient maintenant un relevé « OL » de l'ohmmètre : « rien dans ce sens » compte comme une mesure.
+
 ## 4.111.0 (2026-12-11)
 
 - **Établi : quatre montages pour des notions et des composants qui n'en avaient aucun.**

@@ -49,11 +49,11 @@ export type Component =
 
 export type OpModel = "tl071" | "lm358" | "rrio" | "ua741";
 /** Caractéristiques des AOP proposés : marges de sortie, produit gain × bande (Hz), vitesse de balayage (V/s). */
-export const OP_MODELS: Record<OpModel, { name: string; hrHi: number; hrLo: number; gbw: number; slew: number; gain: number; rout: number; iMax: number }> = {
-  tl071: { name: "TL071 (entrée JFET)", hrHi: 1.5, hrLo: 1.5, gbw: 3e6, slew: 13e6, gain: 2e5, rout: 75, iMax: 0.025 },
-  lm358: { name: "LM358 (alimentation unique)", hrHi: 1.5, hrLo: 0.02, gbw: 1e6, slew: 0.3e6, gain: 1e5, rout: 75, iMax: 0.025 },
-  rrio: { name: "AOP rail à rail", hrHi: 0.05, hrLo: 0.05, gbw: 1e6, slew: 1e6, gain: 1e5, rout: 75, iMax: 0.025 },
-  ua741: { name: "µA741 (historique)", hrHi: 2, hrLo: 2, gbw: 1e6, slew: 0.5e6, gain: 2e5, rout: 75, iMax: 0.025 },
+export const OP_MODELS: Record<OpModel, { name: string; hrHi: number; hrLo: number; gbw: number; slew: number; gain: number; rout: number; iMax: number; /** Tension de décalage typique (V). */ vos: number; /** Courant d'entrée typique (A). */ ib: number }> = {
+  tl071: { name: "TL071 (entrée JFET)", hrHi: 1.5, hrLo: 1.5, gbw: 3e6, slew: 13e6, gain: 2e5, rout: 75, iMax: 0.025, vos: 3e-3, ib: 5e-11 },
+  lm358: { name: "LM358 (alimentation unique)", hrHi: 1.5, hrLo: 0.02, gbw: 1e6, slew: 0.3e6, gain: 1e5, rout: 75, iMax: 0.025, vos: 3e-3, ib: 45e-9 },
+  rrio: { name: "AOP rail à rail", hrHi: 0.05, hrLo: 0.05, gbw: 1e6, slew: 1e6, gain: 1e5, rout: 75, iMax: 0.025, vos: 3e-3, ib: 1e-12 },
+  ua741: { name: "µA741 (historique)", hrHi: 2, hrLo: 2, gbw: 1e6, slew: 0.5e6, gain: 2e5, rout: 75, iMax: 0.025, vos: 2e-3, ib: 80e-9 },
 };
 const OP_SOFT = 0.02;
 const OP_MIN_SLOPE = 0.01;

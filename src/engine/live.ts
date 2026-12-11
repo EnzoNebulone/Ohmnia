@@ -14,6 +14,8 @@ export interface LiveEvents {
   blinks: number;
   /** L'oscilloscope a vu une montée progressive (courbe de charge). */
   chargeSeen: boolean;
+  /** Sur un signal carré, l'oscilloscope a vu un dépassement : une amplitude au moins 1,3 fois celle du générateur. */
+  overshoot?: boolean;
 }
 export interface ScopeStats { max: number; min: number; pp: number; mean: number }
 
@@ -27,7 +29,7 @@ export class LiveBench {
   private ramp = 0;
 
   /** Pas de calcul : 50 points par période du signal, 4 ms sinon. */
-  dt(board: Board) { return board.gen ? 1 / (board.gen.wave.freq * 50) : 0.004; }
+  dt(board: Board) { return board.gen ? 1 / (board.gen.wave.freq * (board.gen.points ?? 50)) : 0.004; }
   /** Largeur de l'écran de l'oscilloscope : 4 périodes, ou 2 s en défilement. */
   window(board: Board) { return board.gen ? 4 / board.gen.wave.freq : 2; }
 
@@ -52,6 +54,10 @@ export class LiveBench {
       }
     }
     if (this.buf.length > keep) this.buf.splice(0, this.buf.length - keep);
+    if (tip && gnd && board.power && board.gen?.wave.shape === "square" && !this.events.overshoot) {
+      const st = this.stats(board);
+      if (st && st.pp > 2.6 * board.gen.wave.peak) this.events.overshoot = true;
+    }
     const avg = averageStates(states);
     for (const p of board.parts) {
       if (p.kind !== "led") continue;
