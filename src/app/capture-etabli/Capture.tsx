@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { holesOf, simulate, type Board } from "@/engine/breadboard";
+import { simulate, type Board } from "@/engine/breadboard";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { finalParts } from "@/components/etabli/Vignette";
 
@@ -37,12 +37,12 @@ export default function Capture() {
           gen: m.gen?.label ?? null, genAt: m.gen?.at ?? null, scope: null,
         });
         await wait(120);
-        shots[m.id] = s.shoot(parts.flatMap((p) => holesOf(p)));
+        shots[m.id] = s.shoot();
       }
       window.__shots = shots;
       window.__shotsDone = true;
     });
     return () => { alive = false; };
   }, []);
-  return <div ref={host} style={{ position: "fixed", inset: 0, width: 480, height: 300 }} />;
+  return <div ref={host} style={{ position: "fixed", inset: 0, width: 640, height: 400 }} />;
 }

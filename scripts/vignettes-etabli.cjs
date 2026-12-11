@@ -10,7 +10,7 @@ const out = path.join(__dirname, "../public/etabli/vignettes");
 mkdirSync(out, { recursive: true });
 (async () => {
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-const page = await browser.newPage({ viewport: { width: 480, height: 300 } });
+const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
 page.on("pageerror", (e) => console.error("page:", e.message));
 await page.goto(`${base}/capture-etabli${only ? `?id=${only}` : ""}`);
 await page.waitForFunction(() => window.__shotsDone === true, null, { timeout: 600000 });

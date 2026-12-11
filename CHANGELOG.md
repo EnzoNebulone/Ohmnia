@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 4.128.0 (2026-12-11)
+
+- **Vignettes de l'établi : toujours le même plan.** Chaque photo est prise avec la caméra de la vue « plaque » de l'établi : toute la table est visible (pile, plaque, multimètre, fiche, pince, bac de pièces), et seul le montage change d'une carte à l'autre. Images en 640 × 400.
+
 ## 4.127.0 (2026-12-11)
 
 Les cartes des pages Cours et Défis ont leur image.
