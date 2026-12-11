@@ -147,12 +147,12 @@ export const S9 = {
     </Frame>
   ),
   "aop-masse": () => (
-    <Frame w={600} h={270} label="Masse virtuelle : un pont de 10 kΩ divise la batterie, un AOP suiveur tient le point milieu">
+    <Frame w={600} h={270} label="Masse du signal : un pont de 10 kΩ divise la batterie, un AOP suiveur tient le point milieu">
       <W p={[[120, 20], [120, 40]]} /><T at={[120, 14]} c={INK}>+12 V (batterie)</T>
-      <R a={[120, 40]} b={[120, 110]} label="10 kΩ" labelSide={-1} />
+      <R a={[120, 40]} b={[120, 110]} label="10 kΩ" labelSide={1} />
       <W p={[[120, 110], [120, 130]]} /><Dot at={[120, 120]} />
-      <R a={[120, 130]} b={[120, 200]} label="10 kΩ" labelSide={-1} />
-      <C a={[160, 120]} b={[160, 200]} label="10 µF" />
+      <R a={[120, 130]} b={[120, 200]} label="10 kΩ" labelSide={1} />
+      <C a={[160, 120]} b={[160, 200]} label="10 µF" /><Dot at={[160, 120]} />
       <W p={[[120, 120], [255, 120]]} /><W p={[[120, 200], [120, 230]]} /><W p={[[160, 200], [160, 230], [120, 230]]} /><Gnd at={[120, 232]} />
       <Op at={[300, 135]} flip supply={["+12 V", "0 V"]} />
       <W p={[[255, 150], [240, 150], [240, 210], [370, 210], [370, 135]]} />

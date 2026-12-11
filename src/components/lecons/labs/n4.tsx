@@ -166,7 +166,7 @@ export function LabMasse({ but, onGoal }: LabProps) {
   const [i, setI] = useState(0.002);
   const V = 12;
   // Thévenin du pont : 6 V derrière R/2. Avec le suiveur, la sortie de l'AOP tient le point milieu (75 Ω, jusqu'à 25 mA).
-  const vmid = suiveur === "oui" ? (i <= 0.025 ? 6 - i * 0.01 : 6 - 0.025 * 75 - (i - 0.025) * 1000) : 6 - i * (r / 2);
+  const vmid = suiveur === "oui" ? (i <= 0.025 ? 6 - i * 0.01 : 6 - 0.025 * 75 - (i - 0.025) * 1000) : Math.max(0, 6 - i * (r / 2));
   const conso = V / (2 * r) + (suiveur === "oui" ? 0.0015 : 0);
   const ok = Math.abs(vmid - 6) <= 0.1;
   useGoal(but === "tient" ? ok && i >= 0.01 && conso < 0.003 : false, onGoal);
@@ -192,7 +192,7 @@ export function LabMasse({ but, onGoal }: LabProps) {
       <Toggle items={[["non", "Pont seul"], ["oui", "Pont + AOP suiveur"]]} value={suiveur} onPick={setSuiveur} />
       <Pick label="Résistances du pont" values={[1000, 2200, 10000, 47000, 100000]} value={r} onChange={setR} fmt={(x) => eng(x, "Ω")} />
       <Pick label="Courant demandé à la masse" values={[0, 0.0001, 0.001, 0.002, 0.005, 0.01, 0.02, 0.03]} value={i} onChange={setI} fmt={(x) => eng(x, "A")} />
-      <Readouts items={[["Point milieu", `${fr(vmid)} V`, ok ? "ok" : "bad"], ["Consommation du pont", eng(conso, "A"), conso < 0.003 ? "ok" : "bad"]]} />
+      <Readouts items={[["Point milieu", `${fr(vmid)} V`, ok ? "ok" : "bad"], ["Consommation", eng(conso, "A"), conso < 0.003 ? "ok" : "bad"]]} />
     </LabBox>
   );
 }

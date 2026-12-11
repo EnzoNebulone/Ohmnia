@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.86.0 (2026-12-11)
+
+- **Niveau 4, section 5 réécrite pour un débutant complet** : les 4 leçons de l'alimentation deviennent 8, une idée neuve chacune. Le studio part en reportage, vivre autour de 6 V, ne pas amplifier les 6 V, une masse du signal pour tout le studio, un suiveur pour la tenir, des AOP à l'aise sur une seule tension, un 9 V propre pour le préampli et le projet du studio sur batterie.
+- **Le problème d'abord** : une voix dont il manque la moitié, un préampli qui file en butée, une ligne de 6 V qui danse avec la musique, un voyant qui ne s'éteint plus.
+- **Tout le cours est réutilisé** : le point de repos et le ballast du niveau 2, le pont chargé et les condensateurs de liaison du niveau 1, la batterie du niveau 3, le suiveur, le non inverseur et le condensateur sous R1 de la section 2, le choix de l'AOP de la section 4.
+- **Un vocabulaire sans confusion** : la ligne de 6 V s'appelle « masse du signal » ; « masse virtuelle » reste le point à 0 V de l'inverseur.
+- **Lexique** : 3 mots de plus (masse du signal, plage d'entrée, référence de tension).
+
 ## 4.85.0 (2026-12-11)
 
 - **Niveau 4, section 4 réécrite pour un débutant complet** : les 4 leçons de la ligne symétrique deviennent 8, une idée neuve chacune. Le micro au bout du câble, la ligne symétrique, le taux de réjection, quand la source déséquilibre tout, l'amplificateur d'instrumentation, le gain d'abord et la soustraction ensuite, choisir l'AOP du studio et le projet de la ligne du micro.
