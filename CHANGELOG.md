@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 4.121.0 (2026-12-11)
+
+Les cartes de mission montrent la correction.
+
+- **Étoiles, palier, titre, puis le schéma** : la correction en vignette à la place de la description. Elle reste grise et sans valeurs tant que la mission n'est pas réussie, et se dévoile en entier dès la première étoile. Les corrections de référence quittent les fichiers de test pour `content/corrections` (les tests les importent de là).
+- **130 missions sur 130** ont leur correction, aucune solution n'a changé.
+
 ## 4.120.0 (2026-12-11)
 
 Les pages Missions, Défis, Établi 3D et Boss passent sans onglets : tout sur une page, avec le fil des niveaux à gauche.

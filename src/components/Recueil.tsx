@@ -13,7 +13,7 @@ import { COURS } from "@/content/cours";
 import { DIFFICULTES, type Difficulte } from "@/engine/conceptions";
 import { defisOf } from "@/engine/defi";
 import { Lock } from "./Locked";
-import { ItemCard, missionItems, type DiffItem } from "./niveau1/Missions";
+import { ItemCard, MissionVisual, missionItems, type DiffItem } from "./niveau1/Missions";
 import { DefiCard } from "./niveau1/Defis";
 import { montageItems } from "./etabli/Etabli";
 import { BossCard } from "./boss/BossFight";
@@ -62,12 +62,12 @@ function itemSections(progress: Progress, kind: "mission" | "montage", level: nu
   const secs = groups.filter((g) => g.list.length).map(({ ch, list }) => ({
     level, ch, title: ch ? COURS[level].chapitres[ch - 1] : "Autres épreuves",
     done: list.filter((m) => m.stars >= doneAt).length, total: list.length,
-    cards: list.map((m) => <li key={m.id}><ItemCard m={m} hot={m.id === hot} tags={tagsOf(kind, m)} /></li>),
+    cards: list.map((m) => <li key={m.id}><ItemCard m={m} hot={m.id === hot} tags={tagsOf(kind, m)} visual={kind === "mission" ? <MissionVisual id={m.id} stars={m.stars} /> : undefined} /></li>),
   }));
   const certif = finale && (
     <section className="rc-sec rc-certif" data-sec={`${level}-c`} id={`s${level}-c`}>
       <h3 className="rc-sec-head"><span className="rc-num">★</span> Certification <span className="muted small">{finale.stars >= doneAt ? "réussie ✓" : "à réussir pour ouvrir le niveau suivant"}</span></h3>
-      <ul className="cards"><li><ItemCard m={finale} hot={finale.lock.open && finale.stars < doneAt} tags={<span className="tag">Certification</span>} /></li></ul>
+      <ul className="cards"><li><ItemCard m={finale} hot={finale.lock.open && finale.stars < doneAt} tags={<span className="tag">Certification</span>} visual={<MissionVisual id={finale.id} stars={finale.stars} />} /></li></ul>
     </section>
   );
   return { secs, certif };

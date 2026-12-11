@@ -9,7 +9,7 @@ import { useProgress } from "../ProgressProvider";
 import { E12, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
 import { OP_MODELS } from "@/engine/circuit";
-import { CAPS, GRID, aopPins, INDUCTANCES, SECONDARIES, WATTS, ZENERS, bjtPins, canPlace, isFet, isTri, danglingEnds, isBjt, formatFarads, formatHenries, formatHz, isElectro, junctions, ctnOhms, ldrOhms, relayCoilOhms, key, labels, measureSignal, secondaryOf, sheetOf, simulate, thirdPoint, wiperOf, type Pt, type SKind, type SPart, type Sheet, type SimState, type TimeSim } from "@/engine/schema";
+import { terminals, CAPS, GRID, aopPins, INDUCTANCES, SECONDARIES, WATTS, ZENERS, bjtPins, canPlace, isFet, isTri, danglingEnds, isBjt, formatFarads, formatHenries, formatHz, isElectro, junctions, ctnOhms, ldrOhms, relayCoilOhms, key, labels, measureSignal, secondaryOf, sheetOf, simulate, thirdPoint, wiperOf, type Pt, type SKind, type SPart, type Sheet, type SimState, type TimeSim } from "@/engine/schema";
 import { CONCEPTIONS, DIFFICULTES, PRESET_OHMS, gradeConception, previewTime, type ConceptionGrade, type ConceptionMission, type Variant } from "@/engine/conceptions";
 import type { Wave } from "@/engine/circuit";
 import { Stars } from "./ui";
@@ -884,7 +884,7 @@ function AopSvg({ p, label, sim, selected }: { p: SPart; label?: string; sim: Si
   );
 }
 
-function PartSvg({ p, label, volts, sim, tsim, selected }: { p: SPart; label?: string; volts: number; sim: SimState | null; tsim: TimeSim | null; selected: boolean }) {
+function PartSvg({ p, label, volts, sim, tsim, selected, bare }: { p: SPart; label?: string; volts: number; sim: SimState | null; tsim: TimeSim | null; selected: boolean; bare?: boolean }) {
   const [x1, y1] = px(p.a), [x2, y2] = px(p.b);
   const color = selected ? ACC : INK;
   if (p.kind === "fil") return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={selected ? ACC : INK} strokeWidth={2.4} strokeLinecap="round" />;
@@ -918,6 +918,7 @@ function PartSvg({ p, label, volts, sim, tsim, selected }: { p: SPart; label?: s
     : p.kind === "buzzer" ? (sim ? (sim.buzz[p.id] ? "sonne" : "muet") : "buzzer")
     : p.kind === "ecouteur" ? formatOhms(p.ohms ?? 32)
     : p.kind === "diode" && led ? "" : "";
+  const shown = bare ? "" : sub;
   const over = sim?.overloaded.includes(p.id) || tsim?.overloaded.includes(p.id);
   const buzzing = !!sim?.buzz[p.id], blown = !!sim?.blown.includes(p.id), relayOn = !!sim?.relays[p.id];
   const good = led?.lit || load?.on || buzzing || relayOn;
@@ -936,7 +937,7 @@ function PartSvg({ p, label, volts, sim, tsim, selected }: { p: SPart; label?: s
         {over && <circle r={26} fill={RED} opacity={0.25} />}
       </g>
       <text x={lx} y={ly} fill={selected ? ACC : INK} fontSize={13} fontWeight={700} textAnchor={vert ? "start" : "middle"}>{label}</text>
-      {sub && <text x={lx} y={ly + (vert ? 16 : -14)} fill={good ? OK : led?.burnt || over || blown ? RED : MUT} fontSize={12} textAnchor={vert ? "start" : "middle"}>{sub}</text>}
+      {shown && <text x={lx} y={ly + (vert ? 16 : -14)} fill={good ? OK : led?.burnt || over || blown ? RED : MUT} fontSize={12} textAnchor={vert ? "start" : "middle"}>{sub}</text>}
     </g>
   );
 }
@@ -1001,5 +1002,25 @@ function Scope({ sim }: { sim: TimeSim }) {
         })}
       </div>
     </div>
+  );
+}
+
+/**
+ * La correction d'une mission en vignette, recadrée sur le schéma. `revealed` faux : silhouette grise, sans valeurs,
+ * en attendant que la mission soit réussie.
+ */
+export function CorrectionMini({ parts, volts, revealed }: { parts: Omit<SPart, "id">[]; volts: number; revealed: boolean }) {
+  const sheet = useMemo(() => sheetOf(parts), [parts]);
+  const lab = useMemo(() => labels(sheet), [sheet]);
+  const dots = useMemo(() => junctions(sheet), [sheet]);
+  const pts = sheet.parts.flatMap((p) => terminals(p));
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const [x0, y0] = px([Math.min(...xs), Math.min(...ys)]), [x1, y1] = px([Math.max(...xs), Math.max(...ys)]);
+  const pad = revealed ? 44 : 30;
+  return (
+    <svg viewBox={`${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}`} preserveAspectRatio="xMidYMid meet" className={`mini-sch${revealed ? " is-revealed" : ""}`} aria-hidden="true">
+      {sheet.parts.map((p) => <PartSvg key={p.id} p={p} label={revealed ? lab[p.id] : undefined} volts={revealed ? volts : NaN} sim={null} tsim={null} selected={false} bare={!revealed} />)}
+      {dots.map((d) => { const [x, y] = px(d); return <circle key={key(d)} cx={x} cy={y} r={4.5} fill={INK} />; })}
+    </svg>
   );
 }

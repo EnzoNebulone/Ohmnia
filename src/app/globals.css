@@ -1605,3 +1605,9 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .rc-grid .rc-sec-head .small{margin:0;padding-top:.2em}
 .rc-grid .cards{grid-template-columns:1fr}
 .rc-grid .boss-list{grid-template-columns:1fr}
+/* v4.120 : la correction en vignette sur les cartes de mission, grisée tant que la mission n'est pas réussie */
+.card-sch{position:relative;display:grid;place-items:center;height:170px;margin-top:4px;border-radius:12px;background:#141416;border:1px solid var(--line);overflow:hidden}
+.card-sch .mini-sch{width:100%;height:100%;padding:8px}
+.card-sch:not(.is-done) .mini-sch{filter:grayscale(1) brightness(.45);opacity:.55}
+.card-sch-note{position:absolute;left:8px;right:8px;bottom:8px;text-align:center;font-size:12px;color:var(--mut)}
+.card-sch.is-done{border-color:color-mix(in srgb,var(--c3) 40%,var(--line))}
