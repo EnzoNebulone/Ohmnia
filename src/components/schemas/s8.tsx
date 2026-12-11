@@ -41,6 +41,18 @@ export const S8 = {
       <T at={[350, 250]} size={12}>Section 1 : le plan et le FET · section 10 : le chargeur et le contrôle final.</T>
     </Frame>
   ),
+  "jfet-suiveur": () => (
+    <Frame w={560} h={270} label="Suiveur de source à JFET : la grille à 0 V, la source un peu au-dessus">
+      <W p={[[300, 30], [300, 62]]} /><T at={[300, 22]} c={INK}>+12 V</T>
+      <F at={[288, 102]} type="njfet" />
+      <W p={[[300, 142], [300, 160]]} /><Dot at={[300, 150]} />
+      <R a={[300, 160]} b={[300, 230]} label="RS" labelSide={1} /><Gnd at={[300, 230]} />
+      <W p={[[120, 112], [258, 112]]} /><T at={[85, 116]} c={INK}>entrée</T><Dot at={[180, 112]} />
+      <R a={[180, 112]} b={[180, 230]} label="10 MΩ" labelSide={-1} /><Gnd at={[180, 230]} />
+      <W p={[[300, 150], [420, 150]]} /><T at={[455, 154]} c={ACC} bold>sortie</T>
+      <T at={[455, 200]} c={MUT} size={12}>VS = ID × RS</T>
+    </Frame>
+  ),
   "jfet-antenne": () => (
     <Frame w={600} h={280} label="Antenne active : un suiveur à JFET dont la charge est une source de courant">
       <W p={[[60, 30], [60, 120]]} c={ACC} /><path d="M50 30 L60 14 L70 30" fill="none" stroke={ACC} strokeWidth={2.2} />

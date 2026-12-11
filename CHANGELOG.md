@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.73.0 (2026-12-11)
+
+- **Niveau 3, section 2 réécrite pour un débutant complet** : les 4 leçons de l'antenne active deviennent 9, une idée neuve chacune. Un fouet à la place du grand fil, le diviseur caché, tenir la grille par 10 MΩ, la loi du JFET, deux JFET jamais pareils, le suiveur de source, un suiveur qui perd du signal, un second JFET à la place de la résistance, puis le projet de l'antenne active.
+- **Le problème d'abord** : le signal du fouet qui fond (9 % seulement sur 2 kΩ) ouvre la section ; chaque leçon améliore le chiffre, jusqu'à 98 % en sortie du module.
+- **Moins de mathématiques** : la pente gm se lit sur la fiche et s'exprime en mA/V, sans racine carrée ni siemens ; la loi du JFET est calculée pas à pas.
+- **Labo et schémas** : le labo du suiveur sert deux fois (chercher un gain de 0,9 avec une résistance, puis la source de courant) ; nouveau schéma du suiveur de source à JFET.
+- **Lexique** : 6 mots de plus (fouet, antenne active, dispersion, suiveur de source, autopolarisation, pente).
+
 ## 4.72.0 (2026-12-11)
 
 - **Niveau 3, section 1 réécrite pour un débutant complet** : les 4 leçons d'introduction aux FET deviennent 10, une idée neuve chacune. La radio part en balade, ce que coûte une commande, le MOSFET et ses trois pattes, le seuil, la grille vue comme un petit condensateur, le JFET, canal N et canal P, grand ouvert (une petite résistance), à moitié ouvert (un courant fixé par la grille), puis le projet : un FET pour chaque module.

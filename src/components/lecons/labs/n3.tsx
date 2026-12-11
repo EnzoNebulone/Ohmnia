@@ -71,7 +71,7 @@ export function LabJfetSuiveur({ but, onGoal }: LabProps) {
   const rCharge = mode === "source" ? 1 / (0.01 * IDSS) : rs;
   const gain = (gm * rCharge) / (1 + gm * rCharge);
   const ecart = mode === "source" ? 0 : id * rs;
-  useGoal(but === "fidele" ? gain >= 0.98 && ecart < 0.1 : false, onGoal);
+  useGoal(but === "fidele" ? gain >= 0.98 && ecart < 0.1 : but === "grand" ? mode === "r" && gain >= 0.9 : false, onGoal);
   return (
     <LabBox view={
       <div>
@@ -90,7 +90,7 @@ export function LabJfetSuiveur({ but, onGoal }: LabProps) {
     }>
       <Toggle items={[["r", "Résistance de source"], ["source", "Source de courant (J2)"]]} value={mode} onPick={setMode} />
       {mode === "r" && <Pick label="Résistance de source" values={[220, 470, 1000, 2200, 4700, 10000]} value={rs} onChange={setRs} fmt={(x) => eng(x, "Ω")} />}
-      <Readouts items={[["Courant", eng(id, "A")], ["gm", eng(gm, "S")], ["Gain", fr(gain, 3), gain >= 0.98 ? "ok" : undefined], ["Impédance de sortie ≈ 1 / gm", eng(1 / gm, "Ω")]]} />
+      <Readouts items={[["Courant", eng(id, "A")], ["Pente gm", `${fr(gm * 1000, 1)} mA/V`], ["Gain", fr(gain, 3), gain >= 0.98 ? "ok" : undefined], ["Résistance de sortie ≈ 1 / gm", eng(1 / gm, "Ω")]]} />
     </LabBox>
   );
 }

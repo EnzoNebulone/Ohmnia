@@ -275,6 +275,12 @@ export const LEXIQUE: Terme[] = [
   t3("3.1H", "RDS", "Résistance du canal d'un MOSFET grand ouvert, entre drain et source.", re("RDS", false)),
   t3("3.1H", "région ohmique", "Régime d'un FET grand ouvert : il se comporte comme une petite résistance. C'est l'interrupteur fermé.", re("régions? ohmiques?")),
   t3("3.1I", "saturation d'un FET", "Régime où le FET impose son courant : ID = K × (VGS − Vth)². Rien à voir avec un bipolaire saturé."),
+  t3("3.2A", "fouet", "Petite antenne télescopique. Elle se comporte comme une source derrière quelques picofarads.", re("fouets?")),
+  t3("3.2B", "antenne active", "Antenne suivie, à son pied, d'un étage à très haute résistance d'entrée qui ne lui prend rien."),
+  t3("3.2E", "dispersion", "Variation des caractéristiques entre deux exemplaires d'une même référence. Grande pour les FET.", re("dispersions?")),
+  t3("3.2F", "suiveur de source", "Suiveur à FET : drain au +, résistance sous la source, sortie sur la source.", re("suiveurs? de source")),
+  t3("3.2F", "autopolarisation", "Montage où la résistance de source rend la grille négative et règle seule le courant du JFET.", re("autopolaris\\p{L}*")),
+  t3("3.2G", "pente (gm)", "De combien de milliampères le courant d'un FET change quand sa grille bouge d'un volt. En mA/V.", re("gm", false)),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
