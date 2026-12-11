@@ -43,20 +43,18 @@ export function preparer(look?: Look) {
   if (look) void loadMeches(mechesDe(lookItems(look)));
 }
 
-export async function rendre(look: Look, zone: Zone): Promise<string> {
+/** `garder` : la vignette montre le vrai modèle, elle peut rester en cache (pas le personnage de secours). */
+export async function rendre(look: Look, zone: Zone): Promise<{ url: string; garder: boolean }> {
   // Le vrai modèle et ses mèches d'abord : sinon la vignette montrerait le personnage de secours, ou un crâne nu.
-  await loadPerso();
+  const garder = !!(await loadPerso());
   await loadMeches(mechesDe(lookItems(look)));
   const { renderer, scene, cam, webp } = atelier();
-  const t0 = performance.now();
   const c = buildCharacter(look, "", "");
-  const t1 = performance.now();
   scene.add(c.root);
   // Debout, les bras le long du corps : on voit les gants et la montre. Les mains suivent un ressort : on le laisse
   // se poser (2,5 s simulées).
   for (let i = 0; i < 150; i++) animate(c, i / 60, "stand", null);
   c.torso.rotation.set(0, 0, 0);
-  const t2 = performance.now();
   // Face au personnage (il regarde −z).
   cam.position.set(...ZONES[zone].pos);
   cam.lookAt(...ZONES[zone].at);
@@ -64,9 +62,6 @@ export async function rendre(look: Look, zone: Zone): Promise<string> {
   try { await renderer.compileAsync(scene, cam); } catch { /* compilés au rendu */ }
   renderer.render(scene, cam);
   const url = renderer.domElement.toDataURL(webp ? "image/webp" : "image/png", 0.9);
-  const t3 = performance.now();
   disposeCharacter(c, true);
-  (window as unknown as { __pt?: number[][] }).__pt ??= [];
-  (window as unknown as { __pt: number[][] }).__pt.push([t1 - t0, t2 - t1, t3 - t2]);
-  return url;
+  return { url, garder };
 }

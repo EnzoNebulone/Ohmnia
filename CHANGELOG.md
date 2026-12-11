@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 4.131.0 (2026-12-11)
+
+Chargement : fini les pages qui gèlent. Mesures sur le build de production, page par page (`node scripts/perf/mesure.mjs`), avant et après.
+
+- **Boutique.** Les vignettes 3D étaient toutes dessinées d'un bloc à l'ouverture (51 coupes = 5 s de page gelée, 23 Mo téléchargés). Elles passent par une file d'attente : une vignette à la fois, seulement celles qui approchent de l'écran, la page respire entre deux. Chaque image est gardée dans le navigateur (IndexedDB, par version) : à la visite suivante, elles arrivent toutes d'un coup. En attendant, un reflet jaune balaie la case. Au passage, les vignettes de coiffure montrent enfin la vraie coupe (avant : la forme de secours).
+- **Aperçu de la boutique et éditeur de personnage.** La scène 3D est chargée à la demande, derrière un écran d'attente (anneau jaune autour du Ω). Essayer un article ne reconstruit plus que le personnage, préparé hors champ puis échangé d'un coup ; l'ancien est libéré de la mémoire vidéo (avant, chaque essai y laissait un personnage entier). Plus de carte de reflets, comme sur l'établi et en versus : son calcul gelait l'ouverture.
+- **Versus et établi.** Les shaders sont compilés en tâche de fond avant la première image (ceux de l'écran et ceux de l'incrustation de l'adversaire) : en versus pendant l'animation de recherche, qui dure le temps qu'il faut ; sur l'établi derrière l'écran d'attente. La scène ne se redessine plus sous les écrans de recherche et de présentation.
+- **Préchargement.** Une fois l'accueil affiché et au repos, le versus (three.js, l'établi, le modèle) se télécharge en arrière-plan ; au survol d'une tuile 3D aussi. Rien n'est chargé pendant l'affichage de la page.
+- **Poids.** three.js n'est plus dans le code des pages (−300 ko de JS sur chaque page sans 3D). Modèles compressés sans perte (meshopt : 32 Mo → 15 Mo) et textures de mèches en WebP (9 Mo → 5 Mo) : `node scripts/perso/compresser.mjs`. Modèles et vignettes gardés un jour par le navigateur.
+- La progression n'est pas touchée (aucun changement à son format ni à son enregistrement).
+
 ## 4.130.0 (2026-12-11)
 
 - **Cartes de boss illustrées.** Trophée, nom, étoiles, meilleur temps et vies restent ; en dessous, une image coupée en diagonale par un éclair jaune : le schéma du boss d'un côté, son montage sur l'établi 3D de l'autre. Floutée dans l'image tant que le boss n'est pas battu, nette ensuite.

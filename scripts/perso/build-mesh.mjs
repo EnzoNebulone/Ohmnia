@@ -12,6 +12,8 @@
  * perso/gabarit-formes.ts (ce que chaque cible change à ces mesures, pour que les cosmétiques suivent les curseurs).
  * Chaque cible est recalée pour que le bassin ne bouge pas : les jambes plus longues descendent les pieds.
  *
+ * Ensuite : node scripts/perso/compresser.mjs (compression sans perte des modèles, textures des mèches en WebP).
+ *
  * Le personnage sort aux unités d'Ohmnia : pieds à y = FLOOR, centré en x = 0 et z = 0, de face vers −z.
  * Le squelette est réduit à ce que l'établi anime (bassin, colonne, cou, tête, mâchoire, bras, mains, jambes, pieds),
  * les poids des petits os (doigts, visage, orteils) sont reportés sur l'os gardé le plus proche.

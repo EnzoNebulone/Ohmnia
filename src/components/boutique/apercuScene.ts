@@ -8,7 +8,6 @@
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { animate, buildCharacter, disposeCharacter, type Character } from "../etabli/opponent";
 import { loadMeches } from "../etabli/perso/mesh";
 import { buildPoste, DECOR_BG } from "../etabli/poste";
@@ -53,14 +52,13 @@ export function creerApercu(el: HTMLElement, etat: { pret: () => void; occupe: (
   renderer.shadowMap.enabled = true;
   el.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04);
-  scene.environment = env.texture;
-  scene.environmentIntensity = 0.5;
+  // Pas de carte de reflets, comme sur l'établi et en versus : son calcul gelait la page une bonne demi-seconde à
+  // l'ouverture, et la boutique montre ainsi le personnage exactement comme l'adversaire le verra. L'ambiance
+  // (plus forte) et un contre-jour la remplacent.
   scene.background = new THREE.Color(DECOR_BG);
   scene.fog = new THREE.Fog(DECOR_BG, 160, 320);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x303034, 1.4));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x303034, 2.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.position.set(20, 60, -40);
   scene.add(sun);
   const cam = new THREE.PerspectiveCamera(40, 1, 1, 600);
@@ -169,8 +167,6 @@ export function creerApercu(el: HTMLElement, etat: { pret: () => void; occupe: (
       controls.dispose();
       if (char) disposeCharacter(char);
       if (poste) liberer(poste);
-      env.dispose();
-      pmrem.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     },

@@ -9,10 +9,13 @@
  */
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Item } from "@/content/boutique";
 import { BONES, FACE, HEAD_Y, HEAD_Z, std, type Forme } from "./corps";
 
+/** Les modèles sont compressés sans perte (scripts/perso/compresser.mjs) : le chargeur sait les décompresser. */
+const chargeur = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 /** Un modèle par profil : masculin (h) et féminin (f). */
 export const PERSO_URL = "/models/perso.glb";
 let gltf: GLTF | null = null;
@@ -20,7 +23,7 @@ let pending: Promise<GLTF | null> | null = null;
 /** Charge le modèle (une seule fois ; il porte toutes les cibles de silhouette). Hors navigateur, ne fait rien. */
 export function loadPerso(): Promise<GLTF | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
-  pending ??= new GLTFLoader().loadAsync(PERSO_URL).then((g) => (gltf = g)).catch(() => null);
+  pending ??= chargeur().loadAsync(PERSO_URL).then((g) => (gltf = g)).catch(() => null);
   return pending;
 }
 export const persoReady = () => gltf;
@@ -128,7 +131,7 @@ const texCache = new Map<string, THREE.Texture>();
 function mecheTexture(name: string): THREE.Texture {
   let t = texCache.get(name);
   if (!t) {
-    t = new THREE.TextureLoader().load(`/models/meches/${name}.png`);
+    t = new THREE.TextureLoader().load(`/models/meches/${name}.webp`);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     t.flipY = false;
@@ -213,7 +216,7 @@ const mecheKind = (name: string) => (name === "eyebrow001" ? "eyebrows" : Object
 function loadMeche(name: string): Promise<void> {
   let p = mecheLoads.get(name);
   if (!p) {
-    p = new GLTFLoader().loadAsync(`/models/meches/${name}.glb`).then((g) => {
+    p = chargeur().loadAsync(`/models/meches/${name}.glb`).then((g) => {
       g.scene.traverse((o) => {
         const m = o as THREE.Mesh;
         if (m.isMesh) mecheCache.set(name, { geo: m.geometry, scale: ((m.material as THREE.Material).userData as { scale?: ([number, number, number] | null)[] }).scale ?? [null, null, null] });
@@ -227,7 +230,7 @@ function loadMeche(name: string): Promise<void> {
 export const mechesDe = (it: { coupe?: Item; visage?: Item }): string[] => [...(mecheOf(it.coupe) ? [mecheOf(it.coupe)!] : []), ...(BARBES[it.visage?.style ?? ""] ?? []), "eyebrow001"];
 /** Charge d'avance des mèches et leurs textures (rendus d'une seule image, tests visuels). */
 export function loadMeches(names = [...new Set([...Object.values(MECHES), ...Object.values(BARBES).flat(), "eyebrow001"])]): Promise<void> {
-  return Promise.all(names.map((n) => Promise.all([loadMeche(n), new Promise<void>((ok) => { if (SANS_TEXTURE.has(n)) return ok(); const t = mecheTexture(n); if (t.image) ok(); else new THREE.ImageLoader().load(`/models/meches/${n}.png`, (img) => { t.image = img; t.needsUpdate = true; ok(); }, undefined, () => ok()); })]))).then(() => undefined);
+  return Promise.all(names.map((n) => Promise.all([loadMeche(n), new Promise<void>((ok) => { if (SANS_TEXTURE.has(n)) return ok(); const t = mecheTexture(n); if (t.image) ok(); else new THREE.ImageLoader().load(`/models/meches/${n}.webp`, (img) => { t.image = img; t.needsUpdate = true; ok(); }, undefined, () => ok()); })]))).then(() => undefined);
 }
 
 /**

@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { animate, buildCharacter, disposeCharacter, type Character } from "../etabli/opponent";
 import { loadMeches } from "../etabli/perso/mesh";
 import { HEAD_Y, statureOf } from "../etabli/perso/corps";
@@ -26,11 +25,9 @@ export function Studio({ look, plan, onReady }: { look: Look; plan: Plan; /** La
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#141416");
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.45;
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x303034, 1.5));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+    // Pas de carte de reflets (comme sur l'établi, en versus et sur l'accueil) : son calcul gelait la page à l'ouverture.
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x303034, 2.1));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.2);
     sun.position.set(30, 60, -50);
     scene.add(sun);
     // Un disque jaune au sol, sous ses pieds.
@@ -114,7 +111,7 @@ export function Studio({ look, plan, onReady }: { look: Look; plan: Plan; /** La
       controls.update();
       renderer.render(scene, cam);
     };
-    return () => { mort = true; if (char) disposeCharacter(char); cancelAnimationFrame(raf); window.clearTimeout(timer); ro.disconnect(); controls.dispose(); renderer.dispose(); pmrem.dispose(); el.removeChild(renderer.domElement); api.current = null; };
+    return () => { mort = true; if (char) disposeCharacter(char); cancelAnimationFrame(raf); window.clearTimeout(timer); ro.disconnect(); controls.dispose(); renderer.dispose(); el.removeChild(renderer.domElement); api.current = null; };
   }, []);
 
   useEffect(() => { api.current?.setLook(look); }, [look]);

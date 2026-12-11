@@ -82,7 +82,7 @@ async function pomper() {
   try {
     while (file.length) {
       const job = file[0];
-      let url = memoire.get(job.cle) ?? (await lire(job.cle));
+      let url = memoire.get(job.cle) ?? null;
       // Plus personne n'attend cette vignette (on a changé de rayon) : on ne la dessine pas.
       if (!url && !job.pour.size) { file.shift(); continue; }
       let dessine = false;
@@ -90,12 +90,13 @@ async function pomper() {
         try {
           const { rendre, preparer } = await import("./portraitRender");
           for (const j of file.slice(1, 9)) if (j.pour.size && !memoire.has(j.cle)) preparer(j.look);
-          url = await rendre(job.look, job.zone);
+          const r = await rendre(job.look, job.zone);
+          url = r.url;
           dessine = true;
-          void ecrire(job.cle, url);
+          // Modèle indisponible (réseau coupé) : la vignette de secours s'affiche, mais n'est pas gardée.
+          if (r.garder) { memoire.set(job.cle, url); void ecrire(job.cle, url); }
         } catch { url = null; }
       }
-      if (url) memoire.set(job.cle, url);
       const i = file.indexOf(job);
       if (i >= 0) file.splice(i, 1);
       for (const f of job.pour) f(url);
@@ -106,21 +107,23 @@ async function pomper() {
 
 /**
  * Demande une vignette : `pret` reçoit son image (ou null si le rendu a échoué). Rend de quoi annuler la demande.
- * `devant` la fait passer en tête (la vignette vient d'entrer à l'écran).
  */
-export function demander(look: Look, zone: Zone, pret: (url: string | null) => void, devant = false): () => void {
+export function demander(look: Look, zone: Zone, pret: (url: string | null) => void): () => void {
   const cle = cleDe(look, zone);
   const hit = memoire.get(cle);
   if (hit) { pret(hit); return () => {}; }
-  let job = file.find((j) => j.cle === cle);
-  if (!job) {
-    job = { cle, look, zone, pour: new Set() };
-    // La vignette en cours de rendu (tête de file) garde sa place.
-    if (devant && file.length) file.splice(enCours ? 1 : 0, 0, job); else file.push(job);
-  }
-  job.pour.add(pret);
-  void pomper();
-  return () => { job!.pour.delete(pret); };
+  let annule = false, job: Job | undefined;
+  // Le cache du navigateur d'abord, sans passer par la file : les vignettes déjà dessinées lors d'une visite
+  // précédente arrivent toutes ensemble, sans attendre celles qui restent à dessiner.
+  void lire(cle).then((url) => {
+    if (annule) return;
+    if (url) { memoire.set(cle, url); pret(url); return; }
+    job = file.find((j) => j.cle === cle);
+    if (!job) file.push((job = { cle, look, zone, pour: new Set() }));
+    job.pour.add(pret);
+    void pomper();
+  });
+  return () => { annule = true; job?.pour.delete(pret); };
 }
 
 /** Charge d'avance le moteur de rendu des vignettes (au survol d'un lien vers la boutique ou le versus). */
