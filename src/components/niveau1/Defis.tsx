@@ -1,6 +1,7 @@
 "use client";
 
 import { Fig } from "../schemas/td";
+import { DefiVisual } from "../CardFigure";
 import Link from "next/link";
 import { hubOrigine, useOrigine } from "@/lib/origine";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -25,7 +26,7 @@ export function DefiCard({ d }: { d: DefiDef }) {
       <div className="card is-locked" aria-disabled="true">
         <span className="card-top"><span className="tag ghost">{d.mode === "chrono" ? `${CHRONO} s chrono` : `${SERIE_LENGTH} questions`}</span></span>
         <b className="card-title">{d.title}</b>
-        <span className="muted small">{d.pitch}</span>
+        <DefiVisual d={d} />
         <LockedNote after={a.after} reason={a.reason} />
       </div>
     );
@@ -38,8 +39,8 @@ export function DefiCard({ d }: { d: DefiDef }) {
         <span className="tag ghost">{d.mode === "chrono" ? `${CHRONO} s chrono` : `${SERIE_LENGTH} questions`}</span>
         {cert && <span className="tag">Certification</span>}
       </span>
-      <b className="card-title">{d.title}</b>
-      <span className="muted small">{d.pitch}</span>
+      <b className="card-title" title={d.pitch}>{d.title}</b>
+      <DefiVisual d={d} />
       <span className="card-meta"><Stars n={starsForScore(d, rec)} /> Record : {rec}{d.mode === "serie" ? `/${SERIE_LENGTH}` : ""}{goal !== null && (rec >= goal ? " · validé ✓" : ` · objectif ${goal}`)}</span>
     </Link>
   );

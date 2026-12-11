@@ -18,6 +18,7 @@ import { DefiCard } from "./niveau1/Defis";
 import { montageItems } from "./etabli/Etabli";
 import { MontageVisual } from "./etabli/Vignette";
 import { BossCard } from "./boss/BossFight";
+import { CoursVisual } from "./CardFigure";
 
 export type RecueilKind = "cours" | "missions" | "defis" | "etabli" | "boss";
 
@@ -86,6 +87,7 @@ function CoursCard({ level, ch, progress }: { level: number; ch: number; progres
   const href = `/niveau/${level}/cours?f=${unread !== undefined ? unread + 1 : `quiz-${ch}`}`;
   const body = (
     <>
+      <CoursVisual level={level} ch={ch} done={done === ids.length && quiz} />
       <b className="card-title">{done === 0 ? "Commencer la leçon" : done < ids.length ? "Reprendre la leçon" : quiz ? "Revoir la leçon" : "Passer le quiz"}</b>
       <span className="muted small">{done}/{ids.length} fiche{ids.length > 1 ? "s" : ""} lue{done > 1 ? "s" : ""} · quiz {quiz ? "réussi ✓" : "à faire"}</span>
       <span className="meter thin"><i style={{ width: `${ids.length ? (done / ids.length) * 100 : 0}%` }} /></span>

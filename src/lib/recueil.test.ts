@@ -23,3 +23,24 @@ describe("pages par type, rangées par section", () => {
     });
   }
 });
+
+describe("images des cartes de cours et de défi", () => {
+  it("chaque section de cours a un schéma connu", async () => {
+    const { COURS } = await import("@/content/cours");
+    const { SCHEMA_IDS } = await import("@/components/schemas");
+    const { coursSchemaOf } = await import("@/components/cardFigures");
+    for (const l of [1, 2, 3, 4]) COURS[l].chapitres.forEach((_, i) => {
+      const id = coursSchemaOf(l, i + 1);
+      expect(id && SCHEMA_IDS.includes(id), `cours ${l}.${i + 1}`).toBe(true);
+    });
+  });
+  it("chaque défi a un schéma", async () => {
+    const { DEFIS } = await import("@/engine/defi");
+    const { SCHEMA_IDS } = await import("@/components/schemas");
+    const { DEFI_SCHEMA, defiFigOf } = await import("@/components/cardFigures");
+    for (const d of DEFIS) {
+      const alt = DEFI_SCHEMA[d.kinds[0]] ?? DEFI_SCHEMA[d.id];
+      expect(!!defiFigOf(d) || (!!alt && SCHEMA_IDS.includes(alt)), d.id).toBe(true);
+    }
+  });
+});
