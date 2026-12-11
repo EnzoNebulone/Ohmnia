@@ -349,6 +349,9 @@ export const LEXIQUE: Terme[] = [
   t4("4.9B", "trigger de Schmitt", "Comparateur à hystérésis dont les deux seuils sont fixés par un pont de la sortie vers l'entrée +.", re("Schmitt", false)),
   t4("4.9C", "oscillateur à relaxation", "Trigger de Schmitt qui charge et décharge un condensateur entre ses deux seuils : il sort un carré.", re("oscillateurs? à relaxation")),
   t4("4.9D", "intégrateur à AOP", "Inverseur dont Rf est remplacée par un condensateur : une tension constante à l'entrée donne une rampe en sortie."),
+  t4("4.10B", "courant d'entrée", "Très petit courant que prennent malgré tout les entrées d'un AOP : 45 nA pour un LM358, 0,05 nA pour un TL071."),
+  t4("4.10D", "marge de phase", "Ce qui manque au retard d'une boucle pour atteindre 180°, là où le gain de boucle vaut 1. Plus de 45° : montage sage.", re("marges? de phase")),
+  t4("4.10F", "résistance d'isolement", "Petite résistance placée après le point de retour, entre un AOP et un long câble, pour qu'il n'oscille pas.", re("résistances? d'isolement")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

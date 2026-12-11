@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.91.0 (2026-12-11)
+
+- **Niveau 4, section 10 réécrite pour un débutant complet** : les 4 leçons de stabilité et de dépannage deviennent 8, une idée neuve chacune. Un son écrêté d'un seul côté, le courant des entrées, un sifflement que personne n'a demandé, la marge de phase, le câble qui retarde, calmer le montage, des alimentations propres et le contrôle du studio complet.
+- **Le niveau 4 est entièrement réécrit** : 83 leçons au lieu de 40, toutes avec rappel, problème du studio, exemple résolu avant le premier calcul et bilan.
+- **Les règles d'or, à peu de chose près** : le décalage nuance la règle 1, le courant d'entrée nuance la règle 2.
+- **Tout le cours est réutilisé** : la boucle qui siffle du niveau 2, la phase et le passe-bas du niveau 1, le produit gain-bande de la section 6, le découplage, le signal de test et le VU-mètre des sections 8 et 9.
+- **Moins de mathématiques** : plus de « pôle » ni de 2π ; la marge de phase se calcule par une soustraction.
+- **Lexique** : 3 mots de plus (courant d'entrée, marge de phase, résistance d'isolement).
+
 ## 4.90.0 (2026-12-11)
 
 - **Niveau 4, section 9 réécrite pour un débutant complet** : les 4 leçons de l'oscillateur de test deviennent 8, une idée neuve chacune. Un signal pour régler le studio, le trigger de Schmitt, l'oscillateur à relaxation, l'intégrateur, triangle et carré, du triangle au signal de test, des fronts nets et une fréquence juste, et le projet.

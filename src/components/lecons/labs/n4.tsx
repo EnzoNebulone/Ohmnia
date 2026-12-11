@@ -344,11 +344,11 @@ export function LabStabilite({ but, onGoal }: LabProps) {
           return 1 - Math.exp(-zeta * wn * t) * (Math.cos(wd * t) + (zeta / Math.sqrt(Math.max(1e-3, 1 - zeta * zeta))) * Math.sin(wd * t));
         }, c: ok ? ACC : RED, n: 300 },
         { f: () => 1, c: MUT, dash: true },
-      ]} xl="temps" yl="réponse à un échelon" />
+      ]} xl="temps" yl="sortie après un front" />
     }>
       <Pick label="Capacité du câble" values={[100e-12, 1e-9, 10e-9, 47e-9, 100e-9]} value={cl} onChange={setCl} fmt={(x) => eng(x, "F")} />
       <Pick label="Résistance d'isolement" values={[0, 22, 47, 100, 220]} value={riso} onChange={setRiso} fmt={(x) => (x ? eng(x, "Ω") : "aucune")} />
-      <Readouts items={[["Marge de phase", `${fr(marge, 0)}°`, ok ? "ok" : "bad"], ["Dépassement", `${fr(depasse * 100, 0)} %`], ["Second pôle", eng(fp2, "Hz")]]} />
+      <Readouts items={[["Marge de phase", `${fr(marge, 0)}°`, ok ? "ok" : "bad"], ["Dépassement", `${fr(depasse * 100, 0)} %`], ["Coupure sortie + câble", eng(fp2, "Hz")]]} />
     </LabBox>
   );
 }

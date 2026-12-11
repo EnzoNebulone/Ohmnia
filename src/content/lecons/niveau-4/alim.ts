@@ -198,7 +198,7 @@ export const ALIM_4: Lecon[] = [
       rappel([
         "Un suiveur recopie une tension sans rien prendre à ce qui le précède, et fournit le courant demandé (leçon 4.2F).",
         "Un pont seul se déplace de courant × R / 2 (leçon 4.5D).",
-        "Un condensateur de découplage lisse une tension (niveau 1, leçon 5L).",
+        "Un condensateur de découplage calme une alimentation (niveau 1, leçon 5E).",
       ]),
       radio("Le pont ne fournit plus rien", [
         "On garde un pont de grandes résistances, qui consomme peu. On le fait suivre d'un AOP en suiveur : c'est sa sortie qui devient la masse du signal.",

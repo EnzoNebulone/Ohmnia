@@ -279,13 +279,13 @@ export const S5 = {
   ),
   "aop-compensation": () => (
     <Frame w={600} h={280} label="Stabilité : à la fréquence où le gain de boucle vaut 1, il faut garder de la marge de phase">
-      <Axes x={60} y={20} w={500} h={110} yl="gain" zero={100} />
+      <Axes x={60} y={20} w={500} h={110} zero={100} /><T at={[120, 62]} c={ACC} size={12}>gain de boucle</T>
       <Plot x={60} y={20} w={500} h={110} from={0} to={7} min={-40} max={110} f={(t) => openLoopDb(10 ** t) - 20 * log10(Math.sqrt(1 + (10 ** t / 5e6) ** 2))} c={ACC} n={200} />
-      <W p={[[60, 100], [560, 100]]} c={MUT} dash /><T at={[555, 95]} c={MUT} size={11} anchor="end">0 dB</T>
-      <Axes x={60} y={150} w={500} h={110} yl="phase" zero={150} />
+      <W p={[[60, 100], [560, 100]]} c={MUT} dash /><T at={[555, 95]} c={MUT} size={11} anchor="end">gain de 1</T>
+      <Axes x={60} y={150} w={500} h={110} zero={150} /><T at={[470, 195]} c={MUT} size={12}>retard</T>
       <Plot x={60} y={150} w={500} h={110} from={0} to={7} min={-200} max={0} f={(t) => -(Math.atan(10 ** t / 15) + Math.atan(10 ** t / 5e6)) * 180 / Math.PI} c={MUT} n={200} />
       <W p={[[60, 260], [560, 260]]} c={RED} dash /><T at={[555, 254]} c={RED} size={11} anchor="end">−180° : oscillation</T>
-      <T at={[320, 200]} c={OK} size={12}>marge de phase ≈ 60° : stable</T>
+      <T at={[300, 238]} c={OK} size={12}>marge de phase ≈ 60° : stable</T>
     </Frame>
   ),
 };

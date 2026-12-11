@@ -233,7 +233,7 @@ export const S9 = {
     </Frame>
   ),
   "aop-isolement": () => (
-    <Frame w={600} h={260} label="Long câble vers le casque de régie : une résistance hors de la boucle isole la capacité">
+    <Frame w={600} h={260} label="Long câble vers la régie : une résistance hors de la boucle isole la capacité">
       <T at={[50, 109]} c={INK} anchor="end">signal</T><W p={[[58, 105], [205, 105]]} />
       <Op at={[250, 120]} flip />
       <W p={[[295, 120], [330, 120]]} /><Dot at={[310, 120]} />

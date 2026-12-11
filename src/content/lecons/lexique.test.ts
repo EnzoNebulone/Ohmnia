@@ -12,7 +12,7 @@ const REECRITES: [number, Lecon][] = [
   ...LECONS_1.map((l): [number, Lecon] => [1, l]),
   ...LECONS_2.map((l): [number, Lecon] => [2, l]),
   ...LECONS_3.map((l): [number, Lecon] => [3, l]),
-  ...LECONS_4.filter((l) => l.section <= 9).map((l): [number, Lecon] => [4, l]),
+  ...LECONS_4.filter((l) => l.section <= 10).map((l): [number, Lecon] => [4, l]),
 ];
 
 describe("lexique : aucun mot avant sa leçon", () => {
