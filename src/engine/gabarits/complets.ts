@@ -493,6 +493,50 @@ function limiteur(r: Rand, u: Set<string>, d: number): Gen | null {
   return { famille: "limiteur", challenge, solution, gen, scope: scopeSur(u, "ecouteur", "aux bornes de l'écouteur") };
 }
 
+/** Amplificateur d'instrumentation sur deux LM358 : le gain d'abord (1 + 2 × R / RG), la soustraction ensuite. */
+function instrumentation(r: Rand, u: Set<string>, d: number): Gen | null {
+  if (!u.has("lm358")) return null;
+  const [R, rg] = pick(r, [[10000, 10000], [10000, 4700], [22000, 10000], [10000, 2200]] as const);
+  const gain = 1 + (2 * R) / rg;
+  const peak = gain > 6 ? 0.05 : 0.1;
+  const f = pick(r, [1000, 2000, 3000]);
+  const p = alim(new Plaque("c"), false);
+  // Premier LM358 à la colonne 10 (étage d'entrée), second à la colonne 16 (soustracteur, moitié A).
+  p.opamp(10, "lm358").wire("H13", "B-", "#222").wire("L10", "B+", "#d33").opamp(16, "lm358").wire("H19", "B-", "#222").wire("L16", "B+", "#d33")
+    .r(1000, "B+", "L22").r(1000, "L22", "B-")
+    .wire(IN, "H12").wire("L22", "L13").r(R, "H10", "H11").r(R, "L11", "L12").r(rg, "H11", "L12")
+    .r(10000, "H10", "H18").r(10000, "H18", "L22").r(10000, "L11", "H17").r(10000, "H17", "H16")
+    .add(cap(LIAISON), "H16", "H26").add(ear, "H26", "B-");
+  const gen: Generator = { wave: sine(peak, f, 4.5), ohms: 50, label: `Fil A du micro · ${fNum(peak * 2000, 0)} mV crête à crête autour de 4,5 V · ${fHz(f)}`, at: ENTREE };
+  const solution: Board = { ...p.board(), gen };
+  const pp = sur(solution, { mesure: "pp", cible: "ecouteur", periodes: 30 });
+  if (pp === null || pp < 0.3 || pp < peak * 2 * gain * 0.8) return null;
+  const lo = floorTo(pp * 0.88, 0.01), hi = ceilTo(pp * 1.12, 0.01);
+  const dyn: Dyn[] = [{ mesure: "pp", cible: "ecouteur", periodes: 30, plage: [lo, hi], texte: `L'écouteur reçoit entre ${fNum(lo, 2)} et ${fNum(hi, 2)} V crête à crête : l'écart entre les deux fils est amplifié environ ${fNum(gain, 1)} fois` }];
+  const client = pick(r, CLIENTS);
+  const challenge: Challenge = {
+    id: "vs", level: 4, title: "L'amplificateur d'instrumentation", client,
+    pitch: "Deux suiveurs à gain reliés par une seule résistance, puis un soustracteur.",
+    etapes: [
+      ALIM(),
+      "Pose deux LM358 à cheval sur la rainure, encoche à gauche : broche 8 au rail +, broche 4 au rail −. Moitié A : sortie 1, entrée − 2, entrée + 3. Moitié B : entrée + 5, entrée − 6, sortie 7.",
+      "Fil B et masse du signal : deux résistances de 1 kΩ en pont entre les rails. Leur point milieu (4,5 V) joue le second fil du micro.",
+      `Étage d'entrée, premier LM358 : le fil A, déjà branché sur la colonne 3, va sur l'entrée + de la moitié A ; le point milieu va sur l'entrée + de la moitié B. Une résistance R = ${fOhm(R)} de chaque sortie à son entrée −, et une seule résistance RG = ${fOhm(rg)} entre les deux entrées −.`,
+      `Gain de l'étage d'entrée : 1 + 2 × R / RG = ${fNum(gain, 1)}. Les deux entrées + ne prennent rien aux fils.`,
+      "Soustracteur, second LM358, quatre résistances de 10 kΩ : la sortie du côté A va par 10 kΩ sur l'entrée +, elle-même reliée au point milieu par 10 kΩ ; la sortie du côté B va par 10 kΩ sur l'entrée −, reliée à la sortie par 10 kΩ.",
+      `Sortie : un condensateur de ${fC(LIAISON)} entre la sortie du soustracteur et l'écouteur de 2 kΩ, dont l'autre borne va au rail −.`,
+      FIN,
+    ],
+    story: `${client} reçoit un micro par deux fils : le fil A porte ${fNum(peak * 2000, 0)} mV crête à crête de plus que le fil B. Amplifie cet écart ${fNum(gain, 1)} fois sans rien prendre aux fils : un amplificateur d'instrumentation, le gain d'abord, la soustraction ensuite.`,
+    specs: [`Le fil A (${fHz(f)}, autour de 4,5 V) entre sur la colonne 3 ; le fil B est le point milieu d'un pont de 1 kΩ ; l'écouteur de 2 kΩ est la sortie.`, `${dyn[0].texte}.`, "Deux LM358 : trois moitiés travaillent."],
+    ...signal(dyn), needs: { aop: 2, ecouteur: 1, condensateur: 1 },
+    size: sizeOf(solution),
+    tips: [`Gain = 1 + 2 × R / RG : avec ${fOhm(R)} et ${fOhm(rg)}, ${fNum(gain, 1)}.`, "Le soustracteur a un gain de 1 : ses quatre résistances sont égales."],
+    xpPerStar: 0,
+  };
+  return { famille: "instrumentation", challenge, solution, gen, scope: scopeSur(u, "ecouteur", "aux bornes de l'écouteur") };
+}
+
 const son = (u: Set<string>) => u.has("condensateur") && u.has("ecouteur");
 export const GABARITS_COMPLETS: Gabarit[] = [
   // Niveau 1 : sections 4 (signaux) et 9 (la radio).
@@ -509,5 +553,6 @@ export const GABARITS_COMPLETS: Gabarit[] = [
   { famille: "chargeur", lecons: ["3.10B", "3.10C"], nom: "Chargeur à courant limité", bonus: 1.7, gen: chargeur, poids: (u, d) => (u.has("2n7000") && u.has("bc547") ? 0.3 + 0.5 * d : 0) },
   // Niveau 4 : sections 3, 6 et 8.
   { famille: "deux-etages", lecons: ["4.2D", "4.3D", "4.6G"], nom: "Deux étages", bonus: 1.9, bac: BAC, gen: deuxEtages, poids: (u, d) => (u.has("lm358") && son(u) ? 0.3 + 0.6 * d : 0) },
+  { famille: "instrumentation", lecons: ["4.3E", "4.4E", "4.4F"], nom: "Amplificateur d'instrumentation", bonus: 2.1, bac: BAC, gen: instrumentation, poids: (u, d) => (u.has("lm358") && son(u) ? 0.1 + 0.7 * d : 0) },
   { famille: "limiteur", lecons: ["4.2D", "4.5B", "4.8G"], nom: "Limiteur", bonus: 1.9, bac: BAC, gen: limiteur, poids: (u, d) => (aopJouable(u) && u.has("diode") ? 0.3 + 0.6 * d : 0) },
 ];

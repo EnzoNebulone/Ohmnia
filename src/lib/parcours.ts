@@ -185,7 +185,7 @@ export const SECTIONS_3: Section1[] = [
   { ch: 7, defis: ["f-general"], missions: ["f-high-side", "f-protection", "n-general"], montages: ["f-m-high", "n-m-grille", "n-m-np"], module: "n-general" },
   { ch: 8, defis: ["f-veille"], missions: ["f-cmos", "n-nand"], montages: ["f-m-cmos", "f-m-nand"], module: "n-nand" },
   { ch: 9, defis: ["f-puiss"], missions: ["f-gache", "f-pont-h"], montages: ["n-m-moteur", "n-m-logique", "n-m-accord"], module: "f-pont-h" },
-  { ch: 10, defis: ["f-soa", "f-eclair"], missions: ["n-panne", "f-puits"], montages: ["n-m-controle", "n-m-puits", "n-m-limite"], module: "f-puits" },
+  { ch: 10, defis: ["f-soa", "f-eclair"], missions: ["n-panne", "f-puits"], montages: ["n-m-controle", "n-m-chaleur", "n-m-puits", "n-m-limite"], module: "f-puits" },
 ];
 /** L'épreuve finale du niveau 3 : assembler la radio nomade. Elle vaut certification. */
 export const NOMADE_FINALE = "nomade-complete";
@@ -206,7 +206,7 @@ export const SECTIONS_4: Section1[] = [
   { ch: 7, defis: ["o-tonalite"], missions: ["a-filtre", "st-grondement"], montages: ["st-m-tonalite", "st-m-sallen"], module: "st-grondement" },
   { ch: 8, defis: ["o-precis"], missions: ["a-redresseur"], montages: ["st-m-diode", "st-m-vumetre", "st-m-sans-seuil"], module: "a-redresseur" },
   { ch: 9, defis: ["o-typique"], missions: ["a-schmitt", "a-integrateur", "a-oscillateur"], montages: ["o-m-cadence", "o-m-oscillateur", "o-m-triangle"], module: "a-oscillateur" },
-  { ch: 10, defis: ["o-stab", "o-eclair"], missions: ["st-panne"], montages: ["o-m-tl071", "st-m-depannage"], module: "st-panne" },
+  { ch: 10, defis: ["o-stab", "o-eclair"], missions: ["st-panne"], montages: ["st-m-decalage", "o-m-tl071", "st-m-cable", "st-m-depannage", "st-m-courant"], module: "st-panne" },
 ];
 /** L'épreuve finale du niveau 4 : assembler le studio. Elle vaut certification. */
 export const STUDIO_FINALE = "studio-complet";

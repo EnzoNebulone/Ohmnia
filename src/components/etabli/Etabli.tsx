@@ -9,7 +9,7 @@ import { mesTrophees } from "@/lib/mur";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
 import { Stars } from "../niveau1/ui";
-import { LAMPE, MOTEUR, threeLegs, BJT_PINS, BJT_TYPE, isBjtModel, isFetModel, Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, relayPins, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
+import { T_AIR, rthOf, type Q3, LAMPE, MOTEUR, threeLegs, BJT_PINS, BJT_TYPE, isBjtModel, isFetModel, Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, relayPins, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
 import { formatOhms } from "@/engine/e12";
 import { formatFarads, formatHenries } from "@/engine/schema";
 import { LiveBench, type ScopeProbes } from "@/engine/live";
@@ -256,9 +256,18 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
       setImpact(Date.now());
       setBoard((b) => ({ ...b, parts: b.parts.map((p) => (fuses.some((x) => x.id === p.id) ? { ...p, dead: true } : p)) }));
     }
+    // Un transistor qui chauffe sans claquer : l'établi annonce la température de la puce, une fois par palier de 20 °C.
+    for (const p of board.parts) {
+      const t = p.kind === "transistor" && !p.dead && !sim.parts[p.id]?.burnt ? sim.parts[p.id]?.temp ?? 0 : 0;
+      if (t < 80) continue;
+      const key = `temp${p.id}:${Math.floor(t / 20)}`;
+      if (seen.current.has(key)) continue;
+      seen.current.add(key);
+      toast(`Le ${p.fetModel || p.model ? Q3_REF[(p.fetModel ?? p.model) as Q3] : "transistor"} chauffe : ${fr2(Math.abs(sim.parts[p.id].power))} W, puce à ${Math.round(t)} °C (boîtier seul, ${rthOf(p)} °C/W, air à ${T_AIR} °C). Au-delà de 80 °C, il lui faut un radiateur ou moins de watts.`);
+    }
     for (const p of board.parts) if (p.kind === "resistor" && !p.role && sim.parts[p.id]?.overloaded) incident(`hot${p.id}`, `La résistance ${formatOhms(p.ohms ?? 0)} chauffe : ${Math.round(sim.parts[p.id].power * 1000)} mW pour 250 mW.`);
     if (Object.values(sim.parts).some((p) => p.lit && !p.burnt)) badge("lumiere");
-  }, [sim, board.parts, incident, badge]);
+  }, [sim, board.parts, incident, badge, toast]);
 
   // Fusible du multimètre, et journal des mesures (pour les contrôles).
   useEffect(() => {

@@ -30,6 +30,118 @@ const TRAY = (resistors: number[], opamps: Q8[], extra: Partial<Montage["tray"]>
 
 export const MONTAGES_AOP: Montage[] = [
   {
+    id: "st-m-cable", level: 4, chapitre: 10, difficulty: "moyen",
+    title: "Le câble qui fait sonner le suiveur", client: "Le studio de la radio · contrôle",
+    radio: "La sortie du studio part vers l'émetteur par un long câble blindé. Depuis qu'il est branché, un sifflement traîne. Un câble, vu de l'AOP, est un condensateur : il retarde la sortie et mange la marge de phase. Tu le montres avec un signal carré, puis tu calmes le montage.",
+    brief: "Le câble jaune amène un signal carré de 20 kHz, 0,4 V d'amplitude, centré sur 4,5 V. Monte un TL071 en suiveur sur ce signal. Le câble de sortie est joué par un condensateur de 10 nF entre la sortie et le rail −. Regarde la sortie à l'oscilloscope : à chaque front, elle dépasse et oscille. Glisse ensuite 47 Ω entre la sortie de l'AOP et le condensateur, et regarde de nouveau côté condensateur.",
+    points: [
+      "Alimente le TL071 (broche 7 au rail +, broche 4 au rail −), relie la sortie (broche 6) à l'entrée − et amène le signal sur l'entrée +.",
+      "Relie la sortie à une colonne libre par un fil, et pose 10 nF entre cette colonne et le rail − : c'est le câble.",
+      "Oscilloscope sur cette colonne, masse au rail − : le carré de 0,4 V dépasse à chaque front. C'est le signe d'une marge de phase trop faible.",
+      "Remplace le fil par 47 Ω : la résistance d'isolement sépare l'AOP du câble. Les fronts redeviennent propres.",
+    ],
+    lecons: ["4.10D", "4.10E", "4.10F"],
+    tips: [
+      "La sortie de l'AOP a une petite résistance interne : avec la capacité du câble, elle forme un filtre passe-bas qui retarde le retour.",
+      "Un dépassement suivi de quelques oscillations : le montage n'oscille pas encore, mais il n'en est pas loin.",
+      "La contre-réaction se prend avant la 47 Ω, directement sur la broche de sortie.",
+    ],
+    gen: { wave: { shape: "square", peak: 0.2, freq: 20000, offset: 4.5 }, ohms: 50, label: "Signal de test · carré 20 kHz, 0,4 V, autour de 4,5 V", at: "j3", points: 1000 },
+    scope: true,
+    start: [],
+    tray: TRAY([47, 1000, 10000], ["tl071"], { caps: [10e-9, 10e-6] }),
+    checks: (c) => {
+      const a = amp(c, "tl071"), n = nets(c.board);
+      const suiveur = powered(c, a) && sameNet(c, a!.q.out, a!.q.inm) && sameNet(c, a!.q.inp, "j3");
+      const condo = alive(c, "capacitor").find((k) => (k.farads ?? 0) <= 100e-9 && (n(k.a) === n("T-") || n(k.b) === n("T-")));
+      const bout = condo ? (n(condo.a) === n("T-") ? condo.b : condo.a) : "";
+      const iso = !!a && !!bout && resBetween(c, a.q.out, bout).some((r) => (r.ohms ?? 0) >= 22 && (r.ohms ?? 0) <= 220);
+      const st = c.scope?.stats;
+      const surCable = !!bout && !!c.scope?.tip && n(c.scope.tip) === n(bout) && !!c.scope.gnd && n(c.scope.gnd) === n("T-");
+      return [
+        { label: "TL071 en suiveur sur le signal carré", ok: suiveur && noDead(c) },
+        { label: "Condensateur de 10 nF entre le bout du câble et le rail −", ok: suiveur && !!condo },
+        { label: "Dépassement vu à l'oscilloscope, câble branché sans résistance", ok: suiveur && !!c.events?.overshoot },
+        { label: "47 Ω entre la sortie de l'AOP et le câble", ok: suiveur && iso },
+        { label: "Oscilloscope côté câble : fronts propres, 0,3 à 0,5 V d'amplitude", ok: suiveur && iso && surCable && !!st && st.pp >= 0.3 && st.pp <= 0.5 },
+      ];
+    },
+    xpPerStar: 90,
+  },
+  {
+    id: "st-m-decalage", level: 4, chapitre: 10, difficulty: "facile",
+    title: "Trois millivolts qui deviennent trois volts", client: "Le studio de la radio · contrôle",
+    radio: "Le micro de reportage sort un son écrêté d'un seul côté. Tu soupçonnes la tension de décalage de l'AOP, multipliée par un gain énorme en continu. Tu la fais apparaître sur la plaque, puis tu la fais disparaître.",
+    brief: "Monte un LM358 en amplificateur de gain 1 001 : 1 MΩ de la sortie à l'entrée −, 1 kΩ de l'entrée − au rail −. Relie l'entrée + au rail − : il n'y a aucun signal, la sortie devrait rester à 0 V. Mesure-la. Puis mets un condensateur de 10 µF en série avec la 1 kΩ : en continu le gain retombe à 1. Mesure de nouveau.",
+    points: [
+      "Alimente le LM358 (broche 8 au rail +, broche 4 au rail −) et relie l'entrée + au rail −.",
+      "Pose 1 MΩ de la sortie à l'entrée − et 1 kΩ de l'entrée − au rail − : gain de 1 001.",
+      "Mesure la sortie, pointe noire sur le rail − : environ 3 V, alors que l'entrée est à 0 V. C'est le décalage, 3 mV × 1 001.",
+      "Déplace le pied de la 1 kΩ sur une colonne libre et relie cette colonne au rail − par 10 µF. Mesure de nouveau : la sortie est revenue près de 0 V.",
+    ],
+    lecons: ["4.2G", "4.10A"],
+    tips: [
+      "Erreur en sortie = tension de décalage × gain en continu.",
+      "Le condensateur ne laisse pas passer le continu : la 1 kΩ ne compte plus, le gain en continu vaut 1.",
+      "Pour le signal, le condensateur passe : le gain de 1 001 est gardé.",
+    ],
+    start: [],
+    tray: TRAY([1000, 10000, 1000000], ["lm358"], { caps: [10e-6, 100e-9] }),
+    checks: (c) => {
+      const a = amp(c, "lm358"), n = nets(c.board);
+      const rf = a ? resBetween(c, a.q.out, a.q.inm).find((r) => (r.ohms ?? 0) >= 500000) : undefined;
+      const r1 = a ? alive(c, "resistor").find((r) => r !== rf && (r.ohms ?? 0) <= 2200 && (n(r.a) === n(a.q.inm) || n(r.b) === n(a.q.inm))) : undefined;
+      const pied = a && r1 ? (n(r1.a) === n(a.q.inm) ? r1.b : r1.a) : "";
+      const condo = !!pied && n(pied) !== n("T-") && alive(c, "capacitor").some((k) => (n(k.a) === n(pied) && n(k.b) === n("T-")) || (n(k.b) === n(pied) && n(k.a) === n("T-")));
+      return [
+        { label: "LM358 alimenté, entrée + au rail −", ok: powered(c, a) && sameNet(c, a!.q.inp, "T-") && noDead(c) },
+        { label: "1 MΩ de la sortie à l'entrée −, 1 kΩ sous l'entrée −", ok: !!rf && !!r1 },
+        { label: "Sans condensateur : sortie mesurée entre 2 et 4 V", ok: !!rf && anyMeasureIn(c, a!.q.out, 2, 4) },
+        { label: "Condensateur en série avec la 1 kΩ : sortie mesurée sous 0,2 V", ok: !!rf && condo && anyMeasureIn(c, a!.q.out, -0.2, 0.2) },
+      ];
+    },
+    xpPerStar: 70,
+  },
+  {
+    id: "st-m-courant", level: 4, chapitre: 10, difficulty: "difficile",
+    title: "Dix mégohms à l'entrée", client: FAC,
+    radio: "Pour mieux passer les graves, quelqu'un veut une résistance d'entrée de 10 MΩ. Avec un LM358, le repos se déplace ; avec un TL071, non. Tu le montres côte à côte avant de choisir l'AOP du préampli.",
+    brief: "Fabrique le repos : deux résistances de 10 kΩ entre les rails, 4,5 V au milieu. Monte deux suiveurs, un LM358 et un TL071 (broche 7 au rail +, sortie broche 6). L'entrée + de chacun rejoint le repos par sa propre résistance de 10 MΩ. Mesure le repos, puis chaque sortie, pointe noire sur le rail −.",
+    points: [
+      "Câble le pont de 10 kΩ et mesure son milieu : c'est le repos.",
+      "Monte le LM358 en suiveur, entrée + reliée au repos par 10 MΩ. Mesure sa sortie : elle s'écarte du repos d'un demi-volt environ.",
+      "Monte le TL071 en suiveur, de la même façon. Mesure sa sortie : elle reste sur le repos.",
+      "Conclus : erreur = courant d'entrée × résistance, 45 nA × 10 MΩ pour le LM358, mille fois moins pour le TL071.",
+    ],
+    lecons: ["4.2H", "4.10B"],
+    tips: [
+      "45 nA × 10 MΩ = 0,45 V. Avec 100 kΩ, ce ne serait que 4,5 mV.",
+      "L'entrée du TL071 est faite de JFET : 0,05 nA, soit 0,5 mV dans 10 MΩ.",
+      "Brochage du TL071 : entrées 2 et 3, alimentation − broche 4, sortie 6, alimentation + broche 7.",
+    ],
+    start: [],
+    tray: TRAY([10000, 100000, 10000000], ["lm358", "tl071"]),
+    checks: (c) => {
+      const n = nets(c.board);
+      const voie = (t: Q8) => {
+        const a = amp(c, t);
+        if (!a || !powered(c, a) || !sameNet(c, a.q.out, a.q.inm)) return null;
+        const r = alive(c, "resistor").find((x) => (x.ohms ?? 0) >= 1e6 && (n(x.a) === n(a.q.inp) || n(x.b) === n(a.q.inp)));
+        if (!r) return null;
+        const repos = V(c, n(r.a) === n(a.q.inp) ? r.b : r.a);
+        return repos > 3.5 && repos < 5.5 ? { out: a.q.out, repos, ecarts: vTo0(c, a.q.out).map((v) => Math.abs(v - repos)) } : null;
+      };
+      const l = voie("lm358"), t = voie("tl071");
+      return [
+        { label: "LM358 en suiveur, entrée + reliée au repos par 10 MΩ", ok: !!l && noDead(c) },
+        { label: "TL071 en suiveur, entrée + reliée au repos par 10 MΩ", ok: !!t },
+        { label: "Sortie du LM358 mesurée : 0,3 à 0,6 V d'écart avec le repos", ok: !!l && l.ecarts.some((e) => e >= 0.3 && e <= 0.6) },
+        { label: "Sortie du TL071 mesurée : moins de 0,05 V d'écart avec le repos", ok: !!t && t.ecarts.some((e) => e < 0.05) },
+      ];
+    },
+    xpPerStar: 120,
+  },
+  {
     id: "st-m-instru", level: 4, chapitre: 4, difficulty: "difficile",
     title: "Trois AOP pour un écart", client: FAC,
     radio: "Le micro de l'invité arrive par deux fils. Ce qui compte, c'est l'écart entre eux. L'amplificateur d'instrumentation le prend sans charger la source, et son gain se règle par une seule résistance. Tu le montes avec deux LM358 : trois AOP servent, le quatrième reste libre.",
