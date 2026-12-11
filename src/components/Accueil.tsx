@@ -19,7 +19,11 @@ import { fmtCr, solde } from "@/lib/credits";
 import { nbCartes } from "@/lib/collection";
 import { COMPOSANTS } from "@/content/composants";
 import { OhmLogo } from "./Header";
-import { Personnage } from "./Personnage";
+import dynamic from "next/dynamic";
+import { chaudDe, prechauffer, prechaufferAuRepos } from "@/lib/prechauffe";
+
+// Le personnage 3D (three.js) arrive après la page : il n'est plus dans le code de l'accueil.
+const Personnage = dynamic(() => import("./Personnage").then((m) => m.Personnage), { ssr: false });
 
 /* ---------- Les illustrations des tuiles, en calques : chaque calque flotte à sa propre profondeur. ---------- */
 
@@ -310,9 +314,9 @@ function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon,
         data-zap={zap || undefined}
         data-hot={hot || undefined}
         onPointerMove={move}
-        onPointerEnter={() => onHot(i)}
+        onPointerEnter={() => { onHot(i); const c = chaudDe(href); if (c) prechauffer(c); }}
         onPointerLeave={leave}
-        onFocus={() => onHot(i)}
+        onFocus={() => { onHot(i); const c = chaudDe(href); if (c) prechauffer(c); }}
         onBlur={() => onHot(null)}
         onClick={click}
       >
@@ -362,6 +366,14 @@ function Cat({ kicker, title, children, className = "" }: { kicker: string; titl
 export function Accueil() {
   const { progress, loaded } = useProgress();
   const wide = useWide();
+  // L'accueil une fois affiché et au repos : le versus (three.js, l'établi, le modèle) se télécharge en arrière-plan.
+  // Rien n'est chargé pendant l'affichage de la page elle-même, et le clic sur « Contre un bot » part sans attendre.
+  useEffect(() => {
+    if (!loaded) return;
+    let annuler = () => {};
+    const t = setTimeout(() => { annuler = prechaufferAuRepos("versus"); }, 2500);
+    return () => { clearTimeout(t); annuler(); };
+  }, [loaded]);
   const t = titleOf(progress.xp);
   const level = currentLevel(progress);
   const lp = levelProgress(progress);

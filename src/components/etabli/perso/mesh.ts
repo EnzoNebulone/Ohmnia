@@ -9,10 +9,13 @@
  */
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Item } from "@/content/boutique";
 import { BONES, FACE, HEAD_Y, HEAD_Z, std, type Forme } from "./corps";
 
+/** Les modèles sont compressés sans perte (scripts/perso/compresser.mjs) : le chargeur sait les décompresser. */
+const chargeur = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 /** Un modèle par profil : masculin (h) et féminin (f). */
 export const PERSO_URL = "/models/perso.glb";
 let gltf: GLTF | null = null;
@@ -20,10 +23,12 @@ let pending: Promise<GLTF | null> | null = null;
 /** Charge le modèle (une seule fois ; il porte toutes les cibles de silhouette). Hors navigateur, ne fait rien. */
 export function loadPerso(): Promise<GLTF | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
-  pending ??= new GLTFLoader().loadAsync(PERSO_URL).then((g) => (gltf = g)).catch(() => null);
+  pending ??= chargeur().loadAsync(PERSO_URL).then((g) => (gltf = g)).catch(() => null);
   return pending;
 }
 export const persoReady = () => gltf;
+/** Normales soudées et peau lissée sous les vêtements, par silhouette (voir buildMeshRig). */
+const tissuCache = new Map<string, { wn: Float32Array; fp: Float32Array }>();
 
 /** Un matériau invisible : l'objet reste dans la scène (ses enfants aussi), mais ne se dessine plus. */
 export const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
@@ -126,10 +131,11 @@ const texCache = new Map<string, THREE.Texture>();
 function mecheTexture(name: string): THREE.Texture {
   let t = texCache.get(name);
   if (!t) {
-    t = new THREE.TextureLoader().load(`/models/meches/${name}.png`);
+    t = new THREE.TextureLoader().load(`/models/meches/${name}.webp`);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     t.flipY = false;
+    t.userData.partage = true; // commune à tous les personnages : jamais libérée avec l'un d'eux
     texCache.set(name, t);
   }
   return t;
@@ -161,6 +167,7 @@ function strandTexture(): THREE.DataTexture {
   strands.minFilter = THREE.LinearMipmapLinearFilter;
   strands.generateMipmaps = true;
   strands.needsUpdate = true;
+  strands.userData.partage = true;
   return strands;
 }
 
@@ -209,7 +216,7 @@ const mecheKind = (name: string) => (name === "eyebrow001" ? "eyebrows" : Object
 function loadMeche(name: string): Promise<void> {
   let p = mecheLoads.get(name);
   if (!p) {
-    p = new GLTFLoader().loadAsync(`/models/meches/${name}.glb`).then((g) => {
+    p = chargeur().loadAsync(`/models/meches/${name}.glb`).then((g) => {
       g.scene.traverse((o) => {
         const m = o as THREE.Mesh;
         if (m.isMesh) mecheCache.set(name, { geo: m.geometry, scale: ((m.material as THREE.Material).userData as { scale?: ([number, number, number] | null)[] }).scale ?? [null, null, null] });
@@ -219,9 +226,11 @@ function loadMeche(name: string): Promise<void> {
   }
   return p;
 }
+/** Les mèches que porte une tenue : coiffure, barbe et sourcils. */
+export const mechesDe = (it: { coupe?: Item; visage?: Item }): string[] => [...(mecheOf(it.coupe) ? [mecheOf(it.coupe)!] : []), ...(BARBES[it.visage?.style ?? ""] ?? []), "eyebrow001"];
 /** Charge d'avance des mèches et leurs textures (rendus d'une seule image, tests visuels). */
 export function loadMeches(names = [...new Set([...Object.values(MECHES), ...Object.values(BARBES).flat(), "eyebrow001"])]): Promise<void> {
-  return Promise.all(names.map((n) => Promise.all([loadMeche(n), new Promise<void>((ok) => { if (SANS_TEXTURE.has(n)) return ok(); const t = mecheTexture(n); if (t.image) ok(); else new THREE.ImageLoader().load(`/models/meches/${n}.png`, (img) => { t.image = img; t.needsUpdate = true; ok(); }, undefined, () => ok()); })]))).then(() => undefined);
+  return Promise.all(names.map((n) => Promise.all([loadMeche(n), new Promise<void>((ok) => { if (SANS_TEXTURE.has(n)) return ok(); const t = mecheTexture(n); if (t.image) ok(); else new THREE.ImageLoader().load(`/models/meches/${n}.webp`, (img) => { t.image = img; t.needsUpdate = true; ok(); }, undefined, () => ok()); })]))).then(() => undefined);
 }
 
 /**
@@ -359,8 +368,11 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
     /** La part (0 à 1) d'un sommet le long d'un segment d'os, de sa tête à la tête de l'os suivant. */
     const along = (i: number, a: string, b: string) => { const A = restPos[a], B = restPos[b], d = B.clone().sub(A); return P(i).sub(A).dot(d) / d.lengthSq(); };
     // Des normales soudées : deux sommets au même endroit (couture du maillage) se décollent pareil, sans fente.
-    const wn = new Float32Array(pos.count * 3);
-    {
+    // Ce calcul ne dépend que de la silhouette : il est fait une fois par silhouette, puis repris (une vignette de
+    // boutique ou un essai de tenue ne le refont plus).
+    const fk = JSON.stringify(forme), base = tissuCache.get(fk);
+    const wn = base?.wn ?? new Float32Array(pos.count * 3);
+    if (!base) {
       const key = (i: number) => `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
       const acc = new Map<string, THREE.Vector3>();
       for (let i = 0; i < pos.count; i++) { const k = key(i); const v = acc.get(k) ?? acc.set(k, new THREE.Vector3()).get(k)!; v.x += nrm.getX(i); v.y += nrm.getY(i); v.z += nrm.getZ(i); }
@@ -369,9 +381,9 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
     const sw = geo.getAttribute("skinWeight");
     // La base des vêtements : la peau dont les creux (entre les seins, sous la poitrine, au creux des reins) sont
     // comblés, sans jamais rentrer dedans. Un tissu tombe droit d'un relief à l'autre.
-    const fp = new Float32Array(pos.count * 3);
-    for (let i = 0; i < pos.count; i++) { fp[i * 3] = pos.getX(i); fp[i * 3 + 1] = pos.getY(i); fp[i * 3 + 2] = pos.getZ(i); }
-    {
+    const fp = base?.fp ?? new Float32Array(pos.count * 3);
+    if (!base) for (let i = 0; i < pos.count; i++) { fp[i * 3] = pos.getX(i); fp[i * 3 + 1] = pos.getY(i); fp[i * 3 + 2] = pos.getZ(i); }
+    if (!base) {
       const nbr: number[][] = Array.from({ length: pos.count }, () => []);
       for (let q = 0; q < idx.count; q += 3) for (let e = 0; e < 3; e++) { const a = idx.getX(q + e), b = idx.getX(q + ((e + 1) % 3)); nbr[a].push(b); nbr[b].push(a); }
       const onTorso = (i: number) => ["hips", "spine", "chest", "neck"].includes(domOf(i));
@@ -417,6 +429,8 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
       const acc = new Map<string, THREE.Vector3>();
       for (const i of front) { const k = key(i); const v = acc.get(k) ?? acc.set(k, new THREE.Vector3()).get(k)!; v.x += tn.getX(i); v.y += tn.getY(i); v.z += tn.getZ(i); }
       for (const i of front) { const v = acc.get(key(i))!.clone().normalize(); wn[i * 3] = v.x; wn[i * 3 + 1] = v.y; wn[i * 3 + 2] = v.z; }
+      if (tissuCache.size > 6) tissuCache.delete(tissuCache.keys().next().value!);
+      tissuCache.set(fk, { wn, fp });
     }
     /** Un plan de découpe : on garde n·p + d ≥ 0 (p dans le repère de repos du modèle). */
     type Plane = [number, number, number, number];

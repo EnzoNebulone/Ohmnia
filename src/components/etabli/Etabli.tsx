@@ -18,6 +18,7 @@ import { LEDS, type LedColor } from "@/engine/leds";
 import { MONTAGES, type Measure, type Montage } from "@/content/niveau-1/montages";
 import type { EtabliScene } from "./scene";
 import { FullscreenButton, useFullscreen } from "./fullscreen";
+import { Chargement3D } from "../Chargement3D";
 import { TableauEditor, TableauMini } from "./Tableau";
 import { loadTableau, saveTableau, type Stroke } from "@/lib/tableau";
 import { carteEtabli } from "@/content/composants";
@@ -68,17 +69,20 @@ export interface MontageBoss {
 /** Le mode versus : l'adversaire en face, et la victoire au premier montage complet. */
 export interface MontageVersus {
   opp: OppInput;
+  /** Un écran couvre la scène (recherche, présentation du match) : elle ne se redessine pas. */
+  couvert?: boolean;
   /** Le match est fini : on ne peut plus rien poser. */
   over: boolean;
 }
 
-export function MontageView({ m, boss, versus }: { m: Montage; boss?: MontageBoss; versus?: MontageVersus }) {
+export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: MontageBoss; versus?: MontageVersus; /** La scène 3D affiche sa première image. */ onReady?: () => void }) {
   const { progress, update, award, badge, toast, erreur, corrige, decouvre } = useProgress();
   const origine = useOrigine(hubOrigine("etabli", m.level ?? 1));
   const host = useRef<HTMLDivElement>(null);
   const { ref: stage, full, toggle: toggleFull } = useFullscreen<HTMLDivElement>((w) => setMsg(w));
   const [impact, setImpact] = useState(0);
   const scene = useRef<EtabliScene | null>(null);
+  const [pret, setPret] = useState(false);
   const [board, setBoard] = useState<Board>(() => ({ parts: m.start.map((p) => ({ ...p })), power: false, volts: 9, supply: true, gen: m.gen, pileOhms: m.pileOhms }));
   // Le transformateur du banc (redresseurs) : sa carte se gagne en le mettant sous tension.
   useEffect(() => { if (board.power && m.gen?.label.startsWith("Transfo")) decouvre(["transfo"]); }, [board.power, m.gen, decouvre]);
@@ -178,6 +182,7 @@ export function MontageView({ m, boss, versus }: { m: Montage; boss?: MontageBos
   useEffect(() => {
     let alive = true;
     let s: EtabliScene | null = null;
+    setPret(false);
     import("./scene").then(({ EtabliScene }) => {
       if (!alive || !host.current) return;
       s = new EtabliScene(host.current, {
@@ -185,7 +190,7 @@ export function MontageView({ m, boss, versus }: { m: Montage; boss?: MontageBos
         clickHole: (h) => handlers.current.clickHole(h),
         clickPart: (id) => handlers.current.clickPart(id),
         action: (a) => handlers.current.action(a),
-      });
+      }, true);
       scene.current = s;
       setTick((t) => t + 1);
     });
@@ -342,6 +347,17 @@ export function MontageView({ m, boss, versus }: { m: Montage; boss?: MontageBos
   useEffect(() => { scene.current?.setLook(JSON.parse(lookKey)); }, [lookKey, tick]);
   useEffect(() => { scene.current?.setOpponent(versus?.opp ?? null); }, [versus?.opp, tick]);
   useEffect(() => { scene.current?.setInset(inset); }, [inset, tick]);
+  useEffect(() => { scene.current?.veille(!!versus?.couvert && pret); }, [versus?.couvert, pret, tick]);
+  // Tout est posé (plaque, tenue, adversaire) : la scène compile ses shaders en tâche de fond, puis s'affiche.
+  const onReadyRef = useRef(onReady);
+  useEffect(() => { onReadyRef.current = onReady; });
+  useEffect(() => {
+    const s = scene.current;
+    if (!s) return;
+    let alive = true;
+    void s.demarrer().then(() => { if (alive && scene.current === s) { setPret(true); onReadyRef.current?.(); } });
+    return () => { alive = false; };
+  }, [tick]);
 
   const pick = (t: string) => {
     setPending(null);
@@ -486,6 +502,7 @@ export function MontageView({ m, boss, versus }: { m: Montage; boss?: MontageBos
     <div className="etabli">
       <div className={`etabli-stage${impact ? " impact" : ""}${full ? " full" : ""}${versus ? " vs" : ""}${versus?.over ? " vs-over" : ""}`} ref={stage}>
         <div className="etabli-canvas" ref={host} />
+        {!versus && <Chargement3D on={!pret} titre="Préparation de l'établi" sous="Plaque, composants et outils se mettent en place" />}
         <div className="etabli-top">
           <Link href={boss?.exit ?? origine.href} className="etabli-back" aria-label={boss ? "Abandonner le combat" : `Retour : ${origine.label}`} title={boss ? undefined : `Retour : ${origine.label}`}>←</Link>
           <b>{m.title}</b>

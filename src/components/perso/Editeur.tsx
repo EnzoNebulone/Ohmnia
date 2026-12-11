@@ -8,7 +8,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useProgress } from "../ProgressProvider";
-import { Studio, type Plan } from "./Studio";
+import dynamic from "next/dynamic";
+import { Chargement3D } from "../Chargement3D";
+import type { Plan } from "./Studio";
+
+// L'aperçu 3D (three.js) est chargé à la demande : les réglages s'affichent tout de suite.
+const Studio = dynamic(() => import("./Studio").then((m) => m.Studio), { ssr: false });
 import { FORMES, FORME_GROUPES } from "../etabli/perso/corps";
 import { itemsOf, type Forme, type Look, type SlotPerso } from "@/content/boutique";
 import { equiper, monLook, possede, reglerForme } from "@/lib/boutique";
@@ -36,6 +41,7 @@ export function Editeur() {
   const [forme, setForme] = useState<Forme>(() => ({ ...(depart.forme ?? {}) }));
   const [style, setStyle] = useState<Partial<Record<SlotPerso, string>>>(() => Object.fromEntries(STYLE.map(({ slot }) => [slot, depart[slot]])));
   const [onglet, setOnglet] = useState<Onglet>("visage");
+  const [pret, setPret] = useState(false);
   const look: Look = useMemo(() => ({ ...depart, ...style, forme }), [depart, style, forme]);
   const tab = ONGLETS.find((o) => o.id === onglet)!;
   const regle = (id: string, v: number) => setForme((f) => ({ ...f, [id]: v }));
@@ -56,7 +62,8 @@ export function Editeur() {
   return (
     <div className="ed">
       <div className="ed-vue">
-        <Studio look={look} plan={tab.plan} />
+        <Studio look={look} plan={tab.plan} onReady={() => setPret(true)} />
+        <Chargement3D on={!pret} titre="Ton personnage arrive" sous="Silhouette, tenue et coiffure se mettent en place" />
         <p className="ed-aide">Fais-le tourner à la souris, approche avec la molette.</p>
       </div>
       <aside className="ed-panneau">

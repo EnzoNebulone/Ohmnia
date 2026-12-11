@@ -15,6 +15,8 @@ npm run build
 
 Node 22 ou plus récent.
 
+Mesurer le chargement de chaque page (poids, premier affichage, blocage du fil principal, shaders) : `npm run build && npm start`, puis `node scripts/perf/mesure.mjs`.
+
 ## Sauvegarde en ligne (Supabase)
 
 Sans configuration, Ohmnia garde la progression dans le navigateur. Pour la sauvegarder en ligne et la retrouver partout :

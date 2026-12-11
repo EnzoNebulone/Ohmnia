@@ -20,7 +20,8 @@ import { LEDS, type LedColor } from "@/engine/leds";
 import { formatFarads, formatHenries } from "@/engine/schema";
 import { Fx } from "./fx";
 import { mergeGroup } from "./merge";
-import { animate, buildCharacter, type Character, type Mood } from "./opponent";
+import { animate, buildCharacter, disposeCharacter, type Character, type Mood } from "./opponent";
+import { loadMeches } from "./perso/mesh";
 import type { Look, Setup } from "@/content/boutique";
 
 /** Les vues de l'établi : la plaque, la fiche de contrôle, l'adversaire, ou tout ton poste. */
@@ -192,7 +193,11 @@ export class EtabliScene {
   private holeBase = new THREE.Color(0x1b1b1e);
   private bg = "#0f0f10";
 
-  constructor(private host: HTMLElement, private ev: SceneEvents) {
+  /**
+   * `differe` : rien n'est dessiné avant demarrer(), qui attend les modèles et compile les shaders sans bloquer la
+   * page. Sans lui (captures de vignettes), la scène tourne tout de suite comme avant.
+   */
+  constructor(private host: HTMLElement, private ev: SceneEvents, private differe = false) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     // Toujours la pleine définition de l'écran : quand l'image rame, on retire des détails (ombres, reflets, objets
     // du décor), jamais de la netteté.
@@ -259,7 +264,69 @@ export class EtabliScene {
     window.addEventListener("keydown", this.toggleMeter);
     try { if (localStorage.getItem("ohmnia-fps") === "1" || new URLSearchParams(location.search).has("fps")) this.showMeter(true); } catch { /* stockage indisponible */ }
     this.resize();
-    this.loop();
+    if (!differe) { this.started = true; this.loop(); }
+  }
+
+  private enVeille = false;
+  /** Met le rendu en veille tant qu'un écran couvre la scène : la carte graphique ne dessine plus pour rien. */
+  veille(on: boolean) { this.enVeille = on; if (!on) this.born = performance.now(); }
+  private started = false;
+  private pret: Promise<void> | null = null;
+  /**
+   * Lance la scène une fois remplie (plaque, tenue, adversaire) : attend les modèles des personnages et leurs mèches,
+   * compile tous les shaders en tâche de fond (ceux de l'écran et ceux de l'incrustation de l'adversaire), puis
+   * dessine. Avant, tout se compilait d'un bloc à la première image : la page gelait, surtout au premier versus.
+   * Se résout à la première image affichée.
+   */
+  demarrer(): Promise<void> {
+    return (this.pret ??= (async () => {
+      const chars = [this.me?.char, this.opp?.char].filter((c): c is Character => !!c);
+      const attente = (async () => {
+        await Promise.all(chars.map((c) => c.ready));
+        await loadMeches([...new Set(chars.flatMap((c) => c.meches))]);
+      })();
+      // Un modèle qui ne vient pas (réseau coupé) ne bloque pas l'établi : il arrivera en cours de route.
+      await Promise.race([attente, new Promise((ok) => setTimeout(ok, 8000))]);
+      if (this.disposed) return;
+      try {
+        await this.renderer.compileAsync(this.scene, this.camera);
+        if (this.opp && !this.disposed) {
+          // L'incrustation est dessinée dans une texture : ses shaders sont d'autres variantes, à compiler aussi.
+          this.pipTarget();
+          this.renderer.setRenderTarget(this.pipRT);
+          const p = this.renderer.compileAsync(this.scene, this.oppCam);
+          this.renderer.setRenderTarget(null);
+          await p;
+        }
+      } catch { /* compilés à la première image */ }
+      if (this.disposed) return;
+      this.born = performance.now();
+      this.started = true;
+      this.loop();
+    })());
+  }
+
+  /** La texture de l'incrustation de l'adversaire, à la taille de l'écran ; vrai si elle vient d'être (re)créée. */
+  private pipTarget(): boolean {
+    const r = pipRect(this.host.clientWidth);
+    const pr = this.renderer.getPixelRatio();
+    const key = `${r.w}x${r.h}@${pr}`;
+    if (key === this.pipKey) return false;
+    // Taille changée : nouvelle texture à la pleine définition de l'écran (textes nets), redessinée tout de suite.
+    this.pipKey = key;
+    this.pipRT?.dispose();
+    this.pipRT = new THREE.WebGLRenderTarget(Math.round(r.w * pr), Math.round(r.h * pr), { samples: 4, type: THREE.HalfFloatType });
+    if (!this.pipQuad) {
+      const mat = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false });
+      const q = new THREE.Scene();
+      q.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+      this.pipQuad = { scene: q, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat };
+    }
+    this.pipQuad.mat.map = this.pipRT.texture;
+    this.pipQuad.mat.needsUpdate = true;
+    this.oppCam.aspect = r.w / r.h;
+    this.oppCam.updateProjectionMatrix();
+    return true;
   }
 
   /** Position à l'écran d'un trou ou d'un objet nommé, en pixels du canevas (tests de bout en bout). */
@@ -438,6 +505,8 @@ export class EtabliScene {
   private loop = () => {
     if (this.disposed) return;
     this.frame = requestAnimationFrame(this.loop);
+    // En veille (écran de recherche ou de présentation du versus par-dessus) : la dernière image reste affichée.
+    if (this.enVeille) return;
     this.adapt(performance.now());
     if (this.camGoal) {
       this.camera.position.lerp(this.camGoal.pos, 0.12);
@@ -488,25 +557,7 @@ export class EtabliScene {
     if (this.opp && this.current !== "opp") {
       const W = this.host.clientWidth, H = this.host.clientHeight;
       const r = pipRect(W);
-      const pr = this.renderer.getPixelRatio();
-      const key = `${r.w}x${r.h}@${pr}`;
-      const fresh = key !== this.pipKey;
-      if (fresh) {
-        // Taille changée : nouvelle texture à la pleine définition de l'écran (textes nets), redessinée tout de suite.
-        this.pipKey = key;
-        this.pipRT?.dispose();
-        this.pipRT = new THREE.WebGLRenderTarget(Math.round(r.w * pr), Math.round(r.h * pr), { samples: 4, type: THREE.HalfFloatType });
-        if (!this.pipQuad) {
-          const mat = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false });
-          const q = new THREE.Scene();
-          q.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
-          this.pipQuad = { scene: q, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat };
-        }
-        this.pipQuad.mat.map = this.pipRT.texture;
-        this.pipQuad.mat.needsUpdate = true;
-        this.oppCam.aspect = r.w / r.h;
-        this.oppCam.updateProjectionMatrix();
-      }
+      const fresh = this.pipTarget();
       if (pipTurn || fresh) {
         this.renderer.setRenderTarget(this.pipRT);
         this.renderer.render(this.scene, this.oppCam);
@@ -1949,7 +2000,7 @@ export class EtabliScene {
   /** Le mode versus : construit l'établi d'en face (une fois), puis suit la plaque de l'adversaire. */
   setOpponent(o: OppInput | null) {
     if (!o) {
-      if (this.opp) { this.clear(this.opp.parts); this.scene.remove(this.opp.root); this.opp = null; this.scene.fog = new THREE.Fog(this.bg, 110, 200); this.view(this.current); }
+      if (this.opp) { this.clear(this.opp.parts); disposeCharacter(this.opp.char); this.scene.remove(this.opp.root); this.opp = null; this.scene.fog = new THREE.Fog(this.bg, 110, 200); this.view(this.current); }
       return;
     }
     if (!this.opp) {
@@ -2010,7 +2061,7 @@ export class EtabliScene {
   setLook(look: Look) {
     const key = JSON.stringify(look);
     if (this.me?.key === key) return;
-    if (this.me) this.scene.remove(this.me.char.root);
+    if (this.me) disposeCharacter(this.me.char);
     const char = buildCharacter(look, "", "");
     char.tag.visible = false;
     char.root.scale.setScalar(CHAR_SCALE);
