@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 4.123.0 (2026-12-11)
+
+La vignette des missions non réussies est un peu plus floutée, et la mention « Correction dévoilée une fois réussie » disparaît.
+
 ## 4.122.0 (2026-12-11)
 
 La correction en vignette des missions non réussies est floutée : on devine qu'un schéma est là, sans pouvoir lire le montage.

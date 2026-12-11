@@ -116,7 +116,6 @@ export function MissionVisual({ id, stars }: { id: string; stars: number }) {
   return (
     <span className={`card-sch${done ? " is-done" : ""}`} title={done ? "La correction" : "La correction se dévoile quand tu réussis la mission"}>
       <CorrectionMini parts={parts} volts={m.variants[0].volts} revealed={done} />
-      {!done && <span className="card-sch-note">Correction dévoilée une fois réussie</span>}
     </span>
   );
 }
