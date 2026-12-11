@@ -217,13 +217,13 @@ export const S8 = {
     </Frame>
   ),
   "fet-niveau-logique": () => (
-    <Frame w={560} h={250} label="Seuil et pleine conduction : un MOSFET « niveau logique » s'ouvre en grand dès 4,5 V">
+    <Frame w={560} h={250} label="Avec 5 V sur la grille : le MOSFET « niveau logique » est grand ouvert, l'autre à peine">
       <Axes x={60} y={20} w={440} h={190} xl="VGS (0 à 10 V)" yl="ID" />
       <Plot x={60} y={20} w={440} h={190} from={0} to={10} min={0} max={10} f={(v) => (v < 1.5 ? 0 : Math.min(9.5, 2.2 * (v - 1.5) ** 2))} c={ACC} />
       <Plot x={60} y={20} w={440} h={190} from={0} to={10} min={0} max={10} f={(v) => (v < 3.5 ? 0 : Math.min(9.5, 0.6 * (v - 3.5) ** 2))} c={RED} />
       <T at={[200, 60]} c={ACC} bold>niveau logique</T>
-      <T at={[420, 110]} c={RED} bold>standard</T>
-      <W p={[[192, 30], [192, 210]]} c={MUT} dash /><T at={[192, 228]} c={MUT} size={12}>3,3 V</T>
+      <T at={[430, 110]} c={RED} bold>garanti à 10 V</T>
+      <W p={[[280, 30], [280, 210]]} c={MUT} dash /><T at={[280, 228]} c={MUT} size={12}>5 V</T>
     </Frame>
   ),
   "fet-roue-libre": () => (

@@ -50,17 +50,17 @@ export const S4 = {
     </Frame>
   ),
   "fet-inter": () => (
-    <Frame w={560} h={260} label="MOSFET en interrupteur côté bas : la grille ne consomme rien">
+    <Frame w={560} h={260} label="Montage côté bas : la source à la masse, le cadran entre le + et le drain">
       <W p={[[320, 30], [320, 50]]} /><T at={[320, 22]} c={INK}>+12 V</T>
-      <Lamp a={[320, 50]} b={[320, 110]} label="charge" labelSide={1} on />
+      <Lamp a={[320, 50]} b={[320, 110]} label="cadran" labelSide={1} on />
       <F at={[308, 150]} />
       <W p={[[320, 190], [320, 220]]} /><Gnd at={[320, 220]} />
-      <R a={[140, 162]} b={[260, 162]} label="RG" sub="100 Ω" />
-      <W p={[[260, 162], [278, 162]]} /><W p={[[100, 162], [140, 162]]} /><T at={[78, 166]} c={INK}>5 V</T>
-      <Dot at={[220, 162]} /><R a={[220, 162]} b={[220, 222]} label="100 kΩ" labelSide={1} /><Gnd at={[220, 222]} />
+      <R a={[120, 162]} b={[220, 162]} label="100 Ω" />
+      <W p={[[220, 162], [278, 162]]} /><W p={[[100, 162], [120, 162]]} /><T at={[78, 166]} c={INK}>5 V</T>
+      <Dot at={[250, 162]} /><R a={[250, 162]} b={[250, 222]} label="100 kΩ" labelSide={1} /><Gnd at={[250, 222]} />
       <T at={[470, 120]} c={ACC} bold>passant :</T>
-      <T at={[470, 145]} c={INK} size={13}>VDS = ID × RDS(on)</T>
-      <T at={[470, 170]} c={MUT} size={12}>la 100 kΩ tient la grille à 0</T>
+      <T at={[470, 145]} c={INK} size={13}>VDS = RDS × ID</T>
+      <T at={[470, 170]} c={MUT} size={12}>100 kΩ : rappel à la masse</T>
     </Frame>
   ),
   "fet-high-side": () => (
@@ -185,12 +185,12 @@ export const S4 = {
     </Frame>
   ),
   "fet-pwm": () => (
-    <Frame w={560} h={230} label="Variation de vitesse par MLI : le MOSFET hache la tension, le moteur moyenne">
+    <Frame w={560} h={230} label="MLI : le MOSFET hache la tension du cadran, l'œil fait la moyenne">
       <Axes x={60} y={20} w={440} h={170} xl="temps" yl="tension" />
       <Plot x={60} y={20} w={440} h={170} from={0} to={3} min={-1} max={13} f={(t) => ((t % 1) < 0.3 ? 12 : 0)} c={ACC} n={300} />
       <Plot x={60} y={20} w={440} h={170} from={0} to={3} min={-1} max={13} f={() => 3.6} c={OK} dash />
-      <T at={[460, 110]} c={OK} bold>moyenne 3,6 V</T>
-      <T at={[280, 218]} c={MUT} size={12}>rapport cyclique 30 % : le MOSFET est soit bloqué, soit passant, il chauffe peu</T>
+      <T at={[448, 110]} c={OK} bold>moyenne 3,6 V</T>
+      <T at={[240, 218]} c={MUT} size={12}>rapport cyclique 30 % : la moyenne vaut 30 % de 12 V</T>
     </Frame>
   ),
   "fet-cmp-bjt": () => (

@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.77.0 (2026-12-11)
+
+- **Niveau 3, section 6 réécrite pour un débutant complet** : les 4 leçons de l'éclairage du cadran deviennent 8, une idée neuve chacune. Le cadran vide la batterie, le seuil ne suffit pas, lire la fiche d'un MOSFET, la diode cachée, hacher le courant, assez vite pour l'œil, ce que coûte une commutation, puis le projet.
+- **Le problème d'abord** : cadran allumé, l'autonomie tombe de 21,5 h à 8,2 h ; la section se termine sur 14,5 h avec un éclat réduit à 30 %.
+- **Moins de mathématiques** : le temps de commutation se calcule avec la règle du condensateur du niveau 1 (t = C × U / I), sans coulombs.
+- **Cohérent avec la section 1** : la commande reste en 0 / 5 V et le 2N7000 est gardé ; le MOSFET « niveau logique » arrive par un essai raté avec un gros MOSFET garanti à 10 V.
+- **Labo et schémas** : le variateur affiche l'autonomie avec la consommation à jour (93 mA) ; trois schémas relibellés.
+- **Lexique** : 5 mots de plus (côté bas, MOSFET niveau logique, diode interne, MLI, temps de commutation).
+
 ## 4.76.0 (2026-12-11)
 
 - **Niveau 3, section 5 réécrite pour un débutant complet** : les 4 leçons du sélecteur d'entrée deviennent 10, une idée neuve chacune. Un interrupteur pour le signal, jusqu'où le signal peut monter, un N et un P côte à côte, le sélecteur, le clic de la commutation, commuter en fondu, garder une tension en mémoire, le JFET en résistance réglable, le volume qui se règle tout seul, puis le projet.

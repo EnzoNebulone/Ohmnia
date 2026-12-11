@@ -290,6 +290,11 @@ export const LEXIQUE: Terme[] = [
   t3("3.5E", "injection de charge", "Charges que la grille d'un interrupteur analogique pousse dans le signal quand elle bascule : la cause du clic.", re("injections? de charges?")),
   t3("3.5G", "échantillonneur-bloqueur", "Interrupteur, condensateur et suiveur à FET : il garde une tension en mémoire.", re("échantillonneurs?-bloqueurs?")),
   t3("3.5I", "commande automatique de gain (CAG)", "Réglage par lequel la radio affaiblit d'elle-même les stations trop fortes.", re("CAG", false)),
+  t3("3.6A", "côté bas", "Montage où le transistor se trouve entre la charge et la masse.", re("côtés? bas")),
+  t3("3.6B", "MOSFET niveau logique", "MOSFET dont la fiche garantit RDS à 4,5 V de grille ou moins : il s'ouvre en grand avec une commande de 5 V."),
+  t3("3.6D", "diode interne", "Diode présente dans tout MOSFET entre source et drain. Elle conduit quand le drain d'un MOSFET N passe sous sa source.", re("diodes? internes?")),
+  t3("3.6E", "MLI", "Modulation de largeur d'impulsion : on allume et on éteint très vite, et l'on règle la moyenne par le rapport cyclique.", re("MLI", false)),
+  t3("3.6G", "temps de commutation", "Durée que met un MOSFET à passer de bloqué à grand ouvert : t = C × U / I.", re("temps de commutation")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

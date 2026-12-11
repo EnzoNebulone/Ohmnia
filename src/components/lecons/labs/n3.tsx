@@ -212,7 +212,7 @@ export function LabFetMli({ but, onGoal }: LabProps) {
     }>
       <Slider label="Rapport cyclique" value={duty} onChange={setDuty} min={0} max={100} step={1} fmt={(x) => `${x} %`} />
       <Pick label="Fréquence" values={[20, 50, 100, 200, 500, 1000, 5000]} value={f} onChange={setF} fmt={(x) => eng(x, "Hz")} />
-      <Readouts items={[["Courant moyen", eng((0.15 * duty) / 100, "A"), "acc"], ["Autonomie (radio 80 mA)", `${fr(2000 / (80 + (150 * duty) / 100), 1)} h`]]} />
+      <Readouts items={[["Courant moyen", eng((0.15 * duty) / 100, "A"), "acc"], ["Autonomie (radio 93 mA)", `${fr(2000 / (93 + (150 * duty) / 100), 1)} h`]]} />
     </LabBox>
   );
 }
