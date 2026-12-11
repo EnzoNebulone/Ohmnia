@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 4.122.0 (2026-12-11)
+
+La correction en vignette des missions non réussies est floutée : on devine qu'un schéma est là, sans pouvoir lire le montage.
+
 ## 4.121.0 (2026-12-11)
 
 Les cartes de mission montrent la correction.
