@@ -1581,6 +1581,13 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .lp-lex dd{margin:.2em 0 0;color:var(--mut);font-size:15px}
 
 /* v4.120 : pages Missions, Défis, Établi 3D et Boss sans onglets, avec le fil des niveaux à gauche */
+.rc-rail{max-height:calc(100vh - 110px);overflow-y:auto;scrollbar-width:none;padding:0 6px}
+.rc-rail::-webkit-scrollbar{display:none}
+.rc-rail ol{gap:14px}
+.rc-rail li[data-state=soon]{margin-top:0}
+.rc-rail [data-state=soon] .fr-pin{width:46px;height:46px;opacity:1;background:#2e2e33;box-shadow:0 4px 0 #0a0a0b}
+.rc-rail [data-state=soon] .fr-pin i{background:#1f1f22;color:#5c5c62}
+@media(max-width:760px){.rc-rail{max-height:calc(100vh - 92px);padding:0 2px}.rc-rail ol{gap:10px}.rc-rail [data-state=soon] .fr-pin{width:36px;height:36px}}
 .rc-head{max-width:72ch;margin-bottom:8px}
 .rc-level{margin-bottom:18px}
 .rc-level-title{flex-wrap:wrap}

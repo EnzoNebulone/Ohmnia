@@ -116,12 +116,12 @@ function scrollToAnchor(id: string, smooth = true) {
 }
 
 /**
- * Le fil de la page, à gauche, comme sur le fil rouge : une bulle par niveau construit, puis une pastille par niveau à venir.
+ * Le fil de la page, à gauche, comme sur le fil rouge : une bulle par niveau construit, puis une bulle grise par niveau à venir.
  * Un clic fait défiler jusqu'au niveau ; la bulle du niveau à l'écran s'allume.
  */
 function RecueilRail({ levels, here }: { levels: Lvl[]; here: number }) {
   return (
-    <nav className="fil-rail" aria-label="Aller à un niveau">
+    <nav className="fil-rail rc-rail" aria-label="Aller à un niveau">
       <ol>
         {levels.map((l) => {
           const pct = l.total ? Math.round((l.done / l.total) * 100) : 0;
@@ -143,7 +143,7 @@ function RecueilRail({ levels, here }: { levels: Lvl[]; here: number }) {
         })}
         {LEVELS.slice(levels.length).map((l, i) => (
           <li key={l.name} data-state="soon">
-            <button type="button" className="fr-pin" disabled title={`Niveau ${levels.length + i + 1} · ${l.name} · bientôt`} aria-label={`Niveau ${levels.length + i + 1}, ${l.name}, bientôt`} />
+            <button type="button" className="fr-pin" disabled title={`Niveau ${levels.length + i + 1} · ${l.name} · bientôt`} aria-label={`Niveau ${levels.length + i + 1}, ${l.name}, bientôt`}><i>{levels.length + i + 1}</i></button>
           </li>
         ))}
       </ol>
