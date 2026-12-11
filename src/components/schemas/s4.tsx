@@ -112,13 +112,12 @@ export const S4 = {
     </Frame>
   ),
   "fet-analog": () => (
-    <Frame w={560} h={220} label="Interrupteur analogique : le FET laisse passer le signal dans les deux sens">
-      <W p={[[80, 110], [150, 110]]} /><T at={[60, 114]} c={INK}>signal</T>
-      <W p={[[150, 110], [150, 90], [258, 90]]} />
-      <F at={[288, 102]} />
-      <W p={[[300, 62], [300, 50], [400, 50], [400, 110], [470, 110]]} /><T at={[495, 114]} c={ACC} bold>sortie</T>
-      <W p={[[300, 142], [300, 170], [150, 170], [150, 110]]} c={MUT} dash />
-      <T at={[300, 205]} c={MUT} size={12}>grille au-dessus du signal + Vth : fermé · grille au plus bas : ouvert</T>
+    <Frame w={560} h={230} label="Interrupteur analogique : le MOSFET est sur le trajet du signal">
+      <T at={[60, 64]} c={INK}>signal</T><W p={[[90, 60], [300, 60], [300, 80]]} />
+      <F at={[288, 120]} />
+      <W p={[[300, 160], [300, 180], [450, 180]]} /><T at={[480, 184]} c={ACC} bold>sortie</T>
+      <W p={[[160, 130], [258, 130]]} /><T at={[115, 134]} c={INK}>commande</T>
+      <T at={[280, 215]} c={MUT} size={12}>commande à 12 V : passant · commande à 0 V : bloqué</T>
     </Frame>
   ),
   "fet-cmos": () => (
@@ -178,11 +177,11 @@ export const S4 = {
     </Frame>
   ),
   "fet-vcr": () => (
-    <Frame w={560} h={230} label="Le FET comme résistance commandée en tension (zone ohmique, petits VDS)">
+    <Frame w={560} h={230} label="Le JFET, une résistance réglée par sa grille (petites tensions entre drain et source)">
       <Axes x={60} y={20} w={440} h={170} xl="VDS (±0,2 V)" yl="ID" zero={105} />
       {[0.3, 0.6, 1].map((g, i) => <Plot key={g} x={60} y={20} w={440} h={170} from={-1} to={1} min={-1.2} max={1.2} f={(v) => g * v} c={[MUT, OK, ACC][i]} />)}
-      <T at={[460, 40]} c={ACC} bold>VGS fort</T><T at={[460, 120]} c={MUT} bold>VGS faible</T>
-      <T at={[280, 218]} c={MUT} size={12}>pente = 1 / RDS : un atténuateur réglé par une tension</T>
+      <T at={[450, 40]} c={ACC} bold>VGS = 0</T><T at={[430, 150]} c={MUT} bold>VGS près de Vp</T>
+      <T at={[280, 218]} c={MUT} size={12}>plus la droite est raide, plus la résistance du canal est petite</T>
     </Frame>
   ),
   "fet-pwm": () => (

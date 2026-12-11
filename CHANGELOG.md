@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.76.0 (2026-12-11)
+
+- **Niveau 3, section 5 réécrite pour un débutant complet** : les 4 leçons du sélecteur d'entrée deviennent 10, une idée neuve chacune. Un interrupteur pour le signal, jusqu'où le signal peut monter, un N et un P côte à côte, le sélecteur, le clic de la commutation, commuter en fondu, garder une tension en mémoire, le JFET en résistance réglable, le volume qui se règle tout seul, puis le projet.
+- **Le problème d'abord** : deux sources pour une radio, puis le clic entendu à chaque changement, puis les stations trop fortes (580 mV au lieu de 58).
+- **Moins de mathématiques** : le saut de tension du clic se calcule avec deux capacités et une tension, sans coulombs ; la dérive d'une tension gardée en mémoire se lit en volts par seconde.
+- **Montage cohérent** : un suiveur de source, le même que pour l'antenne, suit le sélecteur ; l'autonomie est recalculée (21,5 h).
+- **Labo et schémas** : libellés du labo de l'atténuateur et de trois schémas réécrits avec les mots du cours.
+- **Lexique** : 6 mots de plus (interrupteur analogique, porte de transmission, inverseur logique, injection de charge, échantillonneur-bloqueur, commande automatique de gain).
+
 ## 4.75.0 (2026-12-11)
 
 - **Niveau 3, section 4 réécrite pour un débutant complet** : les 4 leçons du préampli d'antenne deviennent 8, une idée neuve chacune. FET contre bipolaire, l'ampli source commune, un gain qui ne dépend plus du JFET, placer le point de repos, vérifier avec les JFET extrêmes, l'effet Miller revient, d'abord le suiveur puis le gain, et le projet du préampli.

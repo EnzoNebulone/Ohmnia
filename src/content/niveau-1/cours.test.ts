@@ -458,12 +458,30 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     });
     expect(p.coursV).toBe(COURS_V);
     const fiches3 = COURS[3].fiches;
-    expect(p.courses?.[3]?.read.map((i) => fiches3[i].ref).sort()).toEqual(["3.1A", "3.4B", "3.4C", "3.4F", "3.4G", "3.4H", "3.5A"]);
-    expect(p.lecons).toEqual({ "3.4B": 3, "3.4C": 3, "3.4F": 2, "3.4G": 2, "3.4H": 2, "3.5A": 1 });
-    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:3.3A#1", "lecon:3.5A#1"]);
+    expect(p.courses?.[3]?.read.map((i) => fiches3[i].ref).sort()).toEqual(["3.1A", "3.4B", "3.4C", "3.4F", "3.4G", "3.4H", "3.5A", "3.5B", "3.5C"]);
+    expect(p.lecons).toEqual({ "3.4B": 3, "3.4C": 3, "3.4F": 2, "3.4G": 2, "3.4H": 2, "3.5A": 1, "3.5B": 1, "3.5C": 1 });
+    // v4.76 : l'ancienne 3.5A est reprise par 3.5A, 3.5B et 3.5C, et les erreurs de la section 5 partent.
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:3.3A#1"]);
     const q = migrate({ ...EMPTY_PROGRESS, coursV: 69, courses: { 3: { read: [26, 27, 28, 29], quiz: {}, passed: [4] } } });
     expect(q.courses?.[3]?.acquis).toEqual([4]);
     expect(chapterDone(q, 3, 4)).toBe(true);
+  });
+
+  it("v4.76 : la section 5 du niveau 3, réécrite, reprend la lecture et les étoiles des anciennes leçons", () => {
+    // v4.75, niveau 3 : positions 34 à 37 = anciennes 3.5A à 3.5D ; 38 = 3.6A.
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 70, lecons: { "3.5B": 3, "3.5C": 2, "3.6A": 1 },
+      courses: { 3: { read: [0, 35, 36, 38], quiz: {}, passed: [] } },
+      erreurs: { "lecon:3.5B#2": { n: 1 } as never, "lecon:3.6A#1": { n: 1 } as never, "lecon:3.4A#1": { n: 1 } as never },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    const fiches3 = COURS[3].fiches;
+    expect(p.courses?.[3]?.read.map((i) => fiches3[i].ref).sort()).toEqual(["3.1A", "3.5D", "3.5E", "3.5F", "3.5G", "3.6A"]);
+    expect(p.lecons).toEqual({ "3.5D": 3, "3.5E": 3, "3.5F": 3, "3.5G": 2, "3.6A": 1 });
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:3.4A#1", "lecon:3.6A#1"]);
+    const q = migrate({ ...EMPTY_PROGRESS, coursV: 70, courses: { 3: { read: [34, 35, 36, 37], quiz: {}, passed: [5] } } });
+    expect(q.courses?.[3]?.acquis).toEqual([5]);
+    expect(chapterDone(q, 3, 5)).toBe(true);
   });
 
   it("niveaux 2 et 3 : chaque table de reprise suit l'ordre de lecture, section par section", () => {

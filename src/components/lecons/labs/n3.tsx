@@ -177,10 +177,10 @@ export function LabFetVcr({ but, onGoal }: LabProps) {
   };
   return (
     <LabBox view={
-      <Graph w={540} h={240} x={[0, 2]} y={[-1.1, 1.1]} curves={[{ f: (t) => Math.sin(2 * Math.PI * t), c: MUT, dash: true }, { f: out, c: ACC }]} xl="temps" yl="station (pointillé) et après la CAG" />
+      <Graph w={540} h={240} x={[0, 2]} y={[-1.1, 1.1]} curves={[{ f: (t) => Math.sin(2 * Math.PI * t), c: MUT, dash: true }, { f: out, c: ACC }]} xl="temps" yl="station (pointillé) et après l'atténuateur" />
     }>
       <Slider label="Tension de grille VGS" value={vgs} onChange={setVgs} min={-1.5} max={0} step={0.01} fmt={(x) => `${fr(x)} V`} />
-      <Toggle items={[["non", "Sans linéarisation"], ["oui", "Moitié de VDS sur la grille"]]} value={lin} onPick={setLin} />
+      <Toggle items={[["non", "Sans renvoi"], ["oui", "Moitié de la tension du drain sur la grille"]]} value={lin} onPick={setLin} />
       <Readouts items={[["RDS", eng(rds, "Ω")], ["Part du signal", `${fr(frac * 100, 1)} %`, frac >= 0.09 && frac <= 0.11 ? "ok" : undefined], ["Distorsion", `${fr(d, 1)} %`, d < 3 ? "ok" : "bad"]]} />
     </LabBox>
   );

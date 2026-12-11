@@ -98,16 +98,15 @@ export const S8 = {
     </Frame>
   ),
   "fet-selecteur": () => (
-    <Frame w={600} h={260} label="Sélecteur de source : deux interrupteurs analogiques, un seul fermé à la fois">
+    <Frame w={600} h={260} label="Sélecteur d'entrée : deux interrupteurs analogiques, sorties reliées">
       <T at={[60, 64]} c={INK}>antenne</T><W p={[[100, 60], [200, 60]]} />
       <Sw a={[200, 60]} b={[300, 60]} closed c={ACC} />
       <T at={[60, 164]} c={INK}>entrée aux</T><W p={[[110, 160], [200, 160]]} />
       <Sw a={[200, 160]} b={[300, 160]} />
       <W p={[[300, 60], [360, 60], [360, 160], [300, 160]]} /><Dot at={[360, 110]} />
-      <W p={[[360, 110], [440, 110]]} /><T at={[480, 114]} c={ACC} bold>vers l'ampli</T>
-      <R a={[400, 110]} b={[400, 220]} label="charge" labelSide={1} /><Gnd at={[400, 220]} />
-      <T at={[250, 110]} c={MUT} size={12}>RON de chaque FET</T>
-      <T at={[250, 230]} c={MUT} size={12}>commandes en opposition : NON entre les deux grilles</T>
+      <W p={[[360, 110], [440, 110]]} /><T at={[490, 114]} c={ACC} bold>vers le suiveur</T>
+      <T at={[250, 110]} c={MUT} size={12}>120 Ω quand il est passant</T>
+      <T at={[250, 230]} c={MUT} size={12}>commandes opposées : un seul passant à la fois</T>
     </Frame>
   ),
   "fet-echantillon": () => (

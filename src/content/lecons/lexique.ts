@@ -284,6 +284,12 @@ export const LEXIQUE: Terme[] = [
   t3("3.3F", "courant de fuite de grille", "Minuscule courant qui traverse la grille d'un JFET. Il double à peu près tous les 10 °C."),
   t3("3.4B", "source commune", "Ampli à FET cousin de l'émetteur commun : résistance sur le drain, sortie sur le drain, inversée.", re("sources? communes?")),
   t3("3.4F", "Cgd", "Petite capacité entre la grille et le drain d'un FET : 2 à 5 pF. L'effet Miller la multiplie dans un étage de gain.", re("Cgd", false)),
+  t3("3.5A", "interrupteur analogique", "MOSFET placé sur le trajet d'un signal : passant, il vaut une petite résistance ; bloqué, il coupe.", re("interrupteurs? analogiques?")),
+  t3("3.5C", "porte de transmission", "Un MOSFET N et un MOSFET P en parallèle : un interrupteur analogique qui couvre toute la plage de l'alimentation.", re("portes? de transmission")),
+  t3("3.5D", "inverseur logique", "Montage dont la sortie est BASSE quand la commande est HAUTE, et l'inverse. À ne pas confondre avec l'inverseur mécanique du niveau 1.", re("inverseurs? logiques?")),
+  t3("3.5E", "injection de charge", "Charges que la grille d'un interrupteur analogique pousse dans le signal quand elle bascule : la cause du clic.", re("injections? de charges?")),
+  t3("3.5G", "échantillonneur-bloqueur", "Interrupteur, condensateur et suiveur à FET : il garde une tension en mémoire.", re("échantillonneurs?-bloqueurs?")),
+  t3("3.5I", "commande automatique de gain (CAG)", "Réglage par lequel la radio affaiblit d'elle-même les stations trop fortes.", re("CAG", false)),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
