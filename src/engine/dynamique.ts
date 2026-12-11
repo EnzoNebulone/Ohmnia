@@ -17,12 +17,12 @@ export const CIBLE_NOM: Record<DynCible, [string, string]> = {
 export interface Dyn {
   /**
    * pp : tension crête à crête aux bornes (V) ; dc : courant continu dans la pièce (valeur absolue de sa moyenne, mA) ;
-   * min : courant le plus faible sur une période (mA) ; tenue : durée pendant laquelle la LED reste allumée
+   * min : courant le plus faible sur une période (mA) ; max : courant le plus fort (mA, v4.109) ; freq : nombre d'allumages par seconde (Hz, v4.109) ; tenue : durée pendant laquelle la LED reste allumée
    * après l'ouverture des interrupteurs (s).
    */
-  mesure: "pp" | "dc" | "min" | "tenue";
+  mesure: "pp" | "dc" | "min" | "max" | "freq" | "tenue";
   cible: DynCible;
-  /** Signal du générateur pendant la mesure (sinon celui posé sur la table). */
+  /** Signal du générateur pendant la mesure (sinon celui posé sur la table). Sans générateur (v4.109 : un oscillateur sur pile), sa fréquence donne la base de temps. */
   wave?: Wave;
   plage: [number, number];
   /** L'exigence, en mots (« À 300 Hz, l'écouteur reçoit au moins 1,2 V crête à crête »). */
@@ -31,7 +31,7 @@ export interface Dyn {
   periodes?: number;
 }
 
-export const UNITE: Record<Dyn["mesure"], string> = { pp: "V", dc: "mA", min: "mA", tenue: "s" };
+export const UNITE: Record<Dyn["mesure"], string> = { pp: "V", dc: "mA", min: "mA", max: "mA", freq: "Hz", tenue: "s" };
 
 export function ciblesOf(board: Board, c: DynCible): Part[] {
   return board.parts.filter((p) => !p.dead && (c === "led" ? p.kind === "led" : c === "bobine" ? p.kind === "inductor"
@@ -60,13 +60,17 @@ function run(board: Board, d: Dyn): DynResult {
   if (!cibles.length) return { why: `pas de ${d.cible === "hp" ? "haut-parleur" : d.cible === "led" ? "LED" : d.cible}` };
   const mem: SimMemory = { vc: {}, il: {} };
   if (d.mesure === "tenue") return tenue(board, cibles, mem);
-  if (!board.gen) return { why: "pas de générateur" };
-  const gen = d.wave ? { ...board.gen, wave: d.wave } : board.gen;
+  if (!board.gen && !d.wave) return { why: "pas de générateur" };
+  // Sans générateur, le montage tourne sur la pile et la fréquence de d.wave sert de base de temps.
+  const gen = board.gen ? (d.wave ? { ...board.gen, wave: d.wave } : board.gen) : undefined;
   const b: Board = { ...board, power: true, supply: true, gen };
-  const freq = gen.wave.freq;
+  const freq = (gen?.wave ?? d.wave!).freq;
   const dt = 1 / (freq * 50);
   const settle = (d.periodes ?? 12) * 50;
-  const n = settle + 100;
+  // La fréquence se compte sur dix périodes de la base de temps, le reste sur deux.
+  const fenetre = d.mesure === "freq" ? 500 : 100;
+  const n = settle + fenetre;
+  const etat = cibles.map(() => false), fronts = cibles.map(() => 0);
   const hi = cibles.map(() => -Infinity), lo = cibles.map(() => Infinity), sum = cibles.map(() => 0);
   let burnt = "";
   for (let k = 1; k <= n; k++) {
@@ -75,6 +79,9 @@ function run(board: Board, d: Dyn): DynResult {
     for (const p of b.parts) if (s.parts[p.id]?.burnt && !burnt) burnt = p.id;
     cibles.forEach((p, i) => {
       const ma = (s.parts[p.id]?.current ?? 0) * 1000;
+      const allume = Math.abs(ma) >= LIT_A * 1000;
+      if (allume && !etat[i] && k > settle + 1) fronts[i]++;
+      etat[i] = allume;
       const x = d.mesure === "pp" ? s.parts[p.id]?.voltage ?? 0 : d.mesure === "dc" ? ma : Math.abs(ma);
       if (x > hi[i]) hi[i] = x;
       if (x < lo[i]) lo[i] = x;
@@ -82,7 +89,7 @@ function run(board: Board, d: Dyn): DynResult {
     });
   }
   if (burnt) return { why: "un composant claque pendant l'essai" };
-  return { values: cibles.map((_, i) => (d.mesure === "pp" ? hi[i] - lo[i] : d.mesure === "min" ? lo[i] : Math.abs(sum[i] / 100))) };
+  return { values: cibles.map((_, i) => (d.mesure === "pp" ? hi[i] - lo[i] : d.mesure === "min" ? lo[i] : d.mesure === "max" ? hi[i] : d.mesure === "freq" ? fronts[i] / (fenetre * dt) : Math.abs(sum[i] / fenetre))) };
 }
 
 /** Interrupteurs fermés le temps de tout charger, puis ouverts : combien de temps chaque LED reste-t-elle allumée ? */
@@ -108,6 +115,6 @@ function tenue(board: Board, leds: Part[], mem: SimMemory): DynResult {
 
 /** Une valeur lisible, avec son unité. */
 export function fmtDyn(v: number, m: Dyn["mesure"]): string {
-  const digits = m === "pp" ? (v < 1 ? 2 : 1) : m === "tenue" ? 1 : 1;
+  const digits = m === "pp" ? (v < 1 ? 2 : 1) : m === "freq" ? 2 : 1;
   return `${v.toLocaleString("fr-FR", { maximumFractionDigits: digits })} ${UNITE[m]}`;
 }

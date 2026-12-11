@@ -194,7 +194,9 @@ export function mesure(s: Sujet, r: Rand, d: number, u: Set<string> = new Set())
   if (parts.some((p) => bornes(p).includes("B+")) && parts.some((p) => bornes(p).includes("B-"))) volt("la pile, entre le rail + et le rail −", ["B+", "B-"]);
   // Deux courants trop proches sont indiscernables à l'ampèremètre, qui ne dit pas où il est branché : on les écarte.
   const gardes: Tache[] = [];
-  for (const t of shuffle(r, possibles.filter((t) => sait(u, LECON_RELEVE[t.mode])))) {
+  // v4.109 : un montage qui oscille tout seul n'a pas de tension ni de courant fixes à relever : ohmmètre seul, pile coupée.
+  const oscille = !!s.challenge.dyn?.some((x) => x.mesure === "freq");
+  for (const t of shuffle(r, possibles.filter((t) => sait(u, LECON_RELEVE[t.mode]) && (!oscille || t.mode === "ohm")))) {
     if (t.mode === "A" ? gardes.some((g) => g.mode === "A" && Math.abs(g.attendu - t.attendu) <= Math.max(g.attendu, t.attendu) * 0.2) : gardes.some((g) => g.mode === t.mode && [...g.strips].sort().join() === [...t.strips].sort().join())) continue;
     gardes.push(t);
   }
