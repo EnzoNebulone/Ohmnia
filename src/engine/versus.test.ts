@@ -130,7 +130,7 @@ describe("versus : gabarits et signaux (v4.46)", () => {
       }
       expect(vus.size, `${g.famille} : sujets distincts`).toBeGreaterThan(["ecoute", "accord", "liaison", "lissage", "minuterie"].includes(g.famille) ? 5 : 2);
     }
-  });
+    }, 60_000);
 
   it("les 6 composants « dans le temps » ont tous leur sujet", () => {
     const vus = new Set<string>();

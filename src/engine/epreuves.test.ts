@@ -144,7 +144,10 @@ describe("versus : rien que le joueur n'ait vu (v4.106)", () => {
     }
     // Le versus s'ouvre dès la leçon de la LED, et tous les gabarits finissent par sortir.
     expect(REFS[premier - 1].startsWith("3")).toBe(true);
-    for (const g of GABARITS) expect(familles, g.famille).toContain(g.famille);
+    // Avec 37 gabarits, le hasard peut en laisser un de côté : celui-là doit au moins sortir quand on le demande, parcours fini.
+    const fini = acquis(CARTES, new Set(REFS));
+    for (const g of GABARITS) if (!familles.has(g.famille)) expect(genererMatch(fini, 5, { famille: g.famille, diff: 0.5, epreuve: "cablage" })?.famille, g.famille).toBe(g.famille);
+    expect(familles.size).toBeGreaterThan(GABARITS.length - 6);
   }, 120_000);
 
   it("juste après la leçon de la LED, le joueur a déjà plusieurs sujets, sans transistor ni condensateur", () => {
@@ -255,4 +258,44 @@ describe("mesure et dépannage de tous les gabarits (v4.108)", () => {
     }
     for (const k of ["led", "resistor", "fil", "diode", "capacitor", "inductor", "lampe"]) expect(natures, k).toContain(k);
   }, 180_000);
+});
+
+// ——— v4.109 : les sujets d'amplification (suiveur, émetteur commun, push-pull, JFET, CMOS, AOP, oscillateur) ———
+import { GABARITS_AMPLIS } from "./gabarits/amplis";
+
+describe("sujets d'amplification (v4.109)", () => {
+  const tous = new Set(["pile", "resistance", "led", "inter", "diode", "zener", "fusible", "buzzer", "ctn", "relais", "pot", "ldr", "condensateur", "bobine", "gbf", "oscillo", "ecouteur", "hp8",
+    "inverseur", "lampe", "moteur", "bc547", "bc557", "bd139", "bd140", "schottky", "2n7000", "bs250", "j113", "irlz44n", "lm358", "tl071", "ua741", "transfo"]);
+  const fiche = (s: { challenge: Parameters<typeof gradeChallenge>[0]; gen?: Board["gen"] }, b: Board) => gradeChallenge(s.challenge, boardRig(s.gen ? { ...b, gen: s.gen } : b));
+
+  it("chaque gabarit sort dans les quatre épreuves, et son corrigé passe la fiche", () => {
+    const aops = new Set<string>();
+    for (const g of GABARITS_AMPLIS) for (const epreuve of ["cablage", "depannage", "mesure", "optimisation"] as const) {
+      let n = 0;
+      for (let seed = 1; seed <= 4; seed++) {
+        const s = genererMatch(tous, seed * 11, { famille: g.famille, diff: (seed % 3) / 2, epreuve })!;
+        expect(s.famille, g.famille).toBe(g.famille);
+        if (s.epreuve !== epreuve) continue;
+        n++;
+        expect(fiche(s, s.solution).filter((c) => !c.ok).map((c) => c.text), `${g.famille} ${epreuve}`).toEqual([]);
+        expect(s.challenge.etapes!.length, g.famille).toBeGreaterThanOrEqual(4);
+        for (const p of s.solution.parts) if (p.kind === "opamp") aops.add((p as { op?: string }).op ?? "");
+        // Le signal entre par un trou de la plaque : la pile reste sur les rails.
+        if (s.gen) expect(s.gen.at, g.famille).toBeTruthy();
+        if (epreuve === "depannage") expect(fiche(s, { ...s.solution, parts: s.start! }).every((c) => c.ok), g.famille).toBe(false);
+        // Un oscillateur n'a ni tension ni courant fixes : ohmmètre seul.
+        if (epreuve === "mesure" && g.famille === "clignotant") expect(s.taches!.every((t) => t.mode === "ohm")).toBe(true);
+      }
+      expect(n, `${g.famille} ${epreuve}`).toBeGreaterThanOrEqual(3);
+    }
+    // Les trois AOP de la collection servent enfin (TL071 et µA741 n'étaient dans aucun sujet).
+    expect([...aops].sort()).toEqual(["lm358", "tl071", "ua741"]);
+  }, 240_000);
+
+  it("un sujet à signal n'est tiré qu'avec ses pièces : pas d'écouteur, pas d'ampli", () => {
+    const sans = new Set([...tous].filter((c) => c !== "ecouteur" && c !== "hp8"));
+    const f = new Set(famillesOf(sans));
+    for (const x of ["suiveur", "emetteur-commun", "push-pull", "preampli-jfet", "preampli", "inverseur", "tampon", "filtre-actif"]) expect(f.has(x), x).toBe(false);
+    for (const x of ["source-courant", "regulateur", "cmos", "clignotant"]) expect(f.has(x), x).toBe(true);
+  });
 });

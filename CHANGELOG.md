@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.109.0 (2026-12-11)
+
+- **Versus : douze gabarits d'amplification, 37 au total.** Jusqu'ici le versus ne savait que commuter (LED, relais, transistor en interrupteur) et filtrer en passif. Il couvre maintenant ce que les niveaux 2 à 4 enseignent au-delà : au niveau 2 le suiveur d'émetteur, l'ampli à émetteur commun, la source de courant, l'étage push-pull (BD139 et BD140 sur le haut-parleur de 8 Ω) et le régulateur à zener et ballast ; au niveau 3 le préampli à JFET en source commune et l'inverseur CMOS ; au niveau 4 le préampli non inverseur, l'ampli inverseur autour de la mi-tension, le suiveur à AOP, le filtre actif et l'oscillateur à relaxation qui fait clignoter une LED.
+- Le TL071 et le µA741 servent enfin dans des sujets (ils n'étaient dans aucun) : les cinq sujets à AOP tirent leur boîtier parmi les cartes du joueur, et l'énoncé donne le brochage du boîtier tiré.
+- Dans ces sujets, la pile reste sur les rails et le signal (micro, radio, capteur, antenne) arrive déjà branché sur la colonne 3 de la plaque. La fiche mesure ce que reçoit l'écouteur ou le haut-parleur, avec des seuils tirés du corrigé. Chaque gabarit n'est tiré qu'après ses leçons (2.3B à 2.9D, 3.4B à 3.4D, 3.8B, 4.2B à 4.9C) et avec les cartes qu'il emploie.
+- Le jugement dans le temps sait mesurer un courant maximal et une cadence (éclats par seconde), et juger un montage sur pile sans générateur : c'est ce qui permet l'oscillateur.
+- Les douze gabarits sortent dans les quatre épreuves. En mesure, l'oscillateur ne demande que des relevés à l'ohmmètre, pile coupée : il n'a ni tension ni courant fixes.
+- Tests nouveaux : chaque gabarit dans les quatre épreuves avec son corrigé validé, les trois AOP employés, aucun sujet à signal sans écouteur ni haut-parleur.
+
 ## 4.108.0 (2026-12-11)
 
 - **Versus, mesure : les 25 gabarits se mesurent** (les sujets à relais, à générateur et à condensateur en étaient écartés). Les relevés ne portent plus seulement sur la résistance d'une LED : tension d'une LED, de l'ampoule, du moteur, d'une diode, de l'électroaimant du relais, de la pile entre les rails ; courant de l'ampoule ou du relais ; résistance du moteur, de l'écouteur, de la bobine. Quand le montage a un interrupteur, l'énoncé demande de le fermer. Devant un générateur, le multimètre ne lit que le continu : les relevés se font surtout à l'ohmmètre, hors tension (un seul relevé pour l'alimentation redressée).
