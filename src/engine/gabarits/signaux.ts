@@ -355,7 +355,65 @@ function alimStable(r: Rand, u: Set<string>, d: number): Gen | null {
   return { famille: "alim-stable", challenge, solution, gen, lecons: sch ? ["6D"] : [] };
 }
 
+// ——— La self de filtrage : une bobine en série devant l'écouteur (v4.117) ———
+
+/**
+ * Un passe-bas à bobine : elle laisse passer les sons graves et freine les aigus. Seule la bobine de 100 mH coupe
+ * dans la bande audible devant un écouteur de 2 kΩ ; une résistance en parallèle sur l'écouteur abaisse la coupure.
+ */
+function self(r: Rand, u: Set<string>, d: number): Gen | null {
+  const L = 0.1;
+  const [R, paires] = pick(r, [
+    [null, [[800, 15000], [500, 14000], [1000, 16000]]],
+    [2200, [[400, 8000], [500, 9000]]],
+    [1000, [[300, 5000], [250, 6000], [350, 5500]]],
+  ] as [number | null, [number, number][]][]);
+  const [fPass, fStop] = pick(r, paires);
+  const rl = R ? (R * 2000) / (R + 2000) : 2000;
+  const fc = (rl + 50) / (2 * Math.PI * L);
+  const p = new Plaque("s");
+  p.wire("T-", "B-", "#222").add({ kind: "inductor", henries: L }, "T+", "L10").add({ kind: "resistor", role: "ecouteur", ohms: 2000 }, "L10", "B-");
+  if (R) p.r(R, "L10", "B-");
+  const gen: Generator = { wave: { ...sine(2, fPass), others: [sine(2, fStop)] }, ohms: 50, label: `GBF · ${fHz(fPass)} + ${fHz(fStop)}` };
+  const solution: Board = { ...p.board(), gen };
+  const per = (f: number) => Math.max(12, Math.ceil(f / 100));
+  const pass = sur(solution, { mesure: "pp", cible: "ecouteur", wave: sine(2, fPass), periodes: per(fPass) });
+  const stop = sur(solution, { mesure: "pp", cible: "ecouteur", wave: sine(2, fStop), periodes: per(fStop) });
+  if (pass === null || stop === null) return null;
+  const min = floorTo(pass * 0.8, 0.1), max = ceilTo(Math.max(stop * 1.35, 0.05), 0.05);
+  if (min < 1.2 || min < max * 2) return null;
+  const dyn: Dyn[] = [
+    { mesure: "pp", cible: "ecouteur", wave: sine(2, fPass), periodes: per(fPass), plage: [min, 99], texte: `À ${fHz(fPass)} (la voix), l'écouteur reçoit au moins ${fNum(min)} V crête à crête` },
+    { mesure: "pp", cible: "ecouteur", wave: sine(2, fStop), periodes: per(fStop), plage: [0, max], texte: `À ${fHz(fStop)} (le sifflement), il reçoit au plus ${fNum(max, 2)} V crête à crête` },
+  ];
+  const client = pick(r, CLIENTS);
+  const challenge: Challenge = {
+    id: "vs", level: 1, title: "La self contre le sifflement", client,
+    pitch: "Une bobine en série : elle laisse passer les graves et freine les aigus.",
+    etapes: [
+      "Le générateur est déjà branché entre T+ et T− : pas de pile dans ce sujet.",
+      "Pose une bobine en série depuis T+ : plus la fréquence monte, plus elle freine le courant.",
+      "Branche l'écouteur de 2 kΩ derrière la bobine, jusqu'à T−.",
+      R ? `Une résistance de ${R} Ω en parallèle sur l'écouteur abaisse la coupure : fc = R / (6,28 × L), où R est ce que la bobine voit derrière elle.` : "Choisis la bobine pour placer la coupure entre les deux sons : fc = R / (6,28 × L), avec R = 2 kΩ, celle de l'écouteur.",
+      `Vise une coupure entre ${fHz(fPass)} et ${fHz(fStop)}, vers ${fHz(Math.round(fc / 10) * 10)}.`,
+      "Mets en marche : la fiche essaie chaque son seul et mesure ce que reçoit l'écouteur.",
+    ],
+    story: `${client} écoute une voix couverte par un sifflement aigu. Le GBF rejoue les deux à la fois, ${fHz(fPass)} et ${fHz(fStop)}, 4 V crête à crête, entre T+ et T−. Pas de condensateur cette fois : une bobine en série devant l'écouteur de 2 kΩ doit garder la voix et couper le sifflement.`,
+    specs: [`Le GBF joue ${fHz(fPass)} et ${fHz(fStop)} ensemble entre T+ et T− ; l'écouteur de 2 kΩ est la sortie, une bobine le précède.`, ...dyn.map((x) => `${x.texte}.`)],
+    outputs: [], envs: [vide], want: () => ({}), led: [0, 100], needs: { bobine: 1, ecouteur: 1 }, dyn,
+    size: sizeOf(solution),
+    tips: [
+      "La bobine s'oppose aux variations rapides : sa réactance vaut 6,28 × f × L, elle grandit avec la fréquence.",
+      "Coupure d'un filtre à bobine : fc = R / (6,28 × L). Avec 2 kΩ, la bobine de 10 mH couperait à 32 kHz, bien trop haut.",
+      "La fiche essaie chaque son seul et mesure la tension aux bornes de l'écouteur.",
+    ],
+    xpPerStar: 0,
+  };
+  return { famille: "self", challenge, solution, gen, scope: scopeSur(u, "ecouteur", "aux bornes de l'écouteur") };
+}
+
 export const GABARITS_SIGNAUX: Gabarit[] = [
+  { famille: "self", lecons: ["7A", "8B", "8C"], signaux: true, nom: "Self de filtrage", bonus: 1.5, gen: self, poids: (u, d) => (u.has("gbf") && u.has("bobine") && u.has("ecouteur") ? 0.3 + 0.5 * d : 0) },
   { famille: "ecoute", lecons: ["8C", "8E"], signaux: true, nom: "Écoute filtrée", bonus: 1.5, gen: ecoute, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("ecouteur") ? 0.5 + 0.5 * d : 0) },
   { famille: "accord", lecons: ["8G"], signaux: true, nom: "Accord d'une station", bonus: 1.7, gen: accord, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("bobine") ? 0.3 + 0.7 * d : 0) },
   { famille: "liaison", lecons: ["5G", "8E"], signaux: true, nom: "Liaison du haut-parleur", bonus: 1.4, gen: liaison, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("hp8") ? 0.4 + 0.4 * d : 0) },

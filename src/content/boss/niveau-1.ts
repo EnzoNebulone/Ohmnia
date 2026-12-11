@@ -5,6 +5,7 @@
 import { formatFarads, formatHz, measureSignal } from "@/engine/schema";
 import { formatOhms } from "@/engine/e12";
 import { nets } from "../niveau-1/montages";
+import { simulate as simulateBoard } from "@/engine/breadboard";
 import type { BossContent } from "./types";
 import { GEN, V0, XP, alive, chk, fV, fW, fmA, fs, gainAt, litLeds, mA, mc, measured, near, needScope, noDead, noHot, rcPairs, scope, scopeStats, scopeTip } from "./kit";
 
@@ -705,18 +706,26 @@ export const BOSS_1: BossContent[] = [
       points: [
         "Calcule la résistance de la LED rouge pour environ 5 mA : elle reçoit 9 − 2 V.",
         "Calcule celle de la bleue pour le même courant : elle ne reçoit que 9 − 3 V.",
-        "Câble les deux branches en parallèle sur les rails, chaque LED avec sa résistance.",
-        "Mesure la tension aux bornes de la LED bleue.",
+        "Pose le relais de 9 V : l'interrupteur, depuis le rail +, alimente son électroaimant, dont l'autre borne va au rail −.",
+        "Amène le rail + sur le commun du contact. Les deux branches partent de l'autre borne du contact, chaque LED avec sa résistance, vers le rail −.",
+        "Ferme l'interrupteur et mesure la tension aux bornes de la LED bleue.",
       ],
-      lecons: ["2G", "3D"],
-      brief: "La façade a deux voyants en parallèle sur la pile 9 V : un rouge « marche » et un bleu « cadran ». Ils doivent briller pareil : chacun entre 4,3 et 5,5 mA, avec sa propre résistance. Prouve ensuite au voltmètre que la LED bleue a bien sa tension de seuil (2,8 à 3,3 V).",
+      lecons: ["2G", "3C", "3D"],
+      brief: "La façade a deux voyants en parallèle sur la pile 9 V : un rouge « marche » et un bleu « cadran ». Ils doivent briller pareil : chacun entre 4,3 et 5,5 mA, avec sa propre résistance. Le bouton de marche ne les alimente pas lui-même : il commande l'électroaimant d'un relais, et c'est le contact du relais qui amène le + aux deux voyants. Choisis le relais qui tient la pile. Interrupteur fermé, prouve ensuite au voltmètre que la LED bleue a bien sa tension de seuil (2,8 à 3,3 V).",
       tips: [],
       start: [],
-      tray: { resistors: [680, 1000, 1200, 1500, 2200], leds: ["rouge", "bleu"] },
+      tray: { resistors: [680, 1000, 1200, 1500, 2200], leds: ["rouge", "bleu"], extras: ["inter", "relais:5", "relais:9"] },
       checks: (c) => {
         const lit = litLeds(c);
         const ok = (col: string) => lit.some((p) => p.color === col && mA(c, p.id) >= 4.3 && mA(c, p.id) <= 5.5);
+        const sw = alive(c, "resistor").find((p) => p.role === "inter");
+        const k = alive(c, "relay")[0];
+        const ouvert = sw ? simulateBoard({ ...c.board, power: true, parts: c.board.parts.map((p) => (p.id === sw.id ? { ...p, closed: false } : p)) }) : null;
+        const ferme = sw ? simulateBoard({ ...c.board, power: true, parts: c.board.parts.map((p) => (p.id === sw.id ? { ...p, closed: true } : p)) }) : null;
+        const leds = alive(c, "led");
         return [
+          mc("Un interrupteur commande l'électroaimant du relais", !!sw && !!k && !!ferme && !!ouvert && Math.abs(ferme.parts[k.id]?.current ?? 0) > 0.01 && Math.abs(ouvert.parts[k.id]?.current ?? 0) < 0.001),
+          mc("Interrupteur ouvert : les deux voyants sont éteints (ils passent par le contact)", !!ouvert && leds.length >= 2 && leds.every((p) => !ouvert.parts[p.id]?.lit)),
           mc("LED rouge entre 4,3 et 5,5 mA", ok("rouge")),
           mc("LED bleue entre 4,3 et 5,5 mA", ok("bleu")),
           mc("Tension de la LED bleue mesurée sous tension (2,8 à 3,3 V)", measured(c, "V", (v, _a, _b, p) => p && Math.abs(v) >= 2.8 && Math.abs(v) <= 3.3)),

@@ -3,7 +3,7 @@
  * Questions, schémas et montages inédits.
  */
 import { bjtPins, measureSignal, simulate } from "@/engine/schema";
-import { midHole, simulate as simulateBoard } from "@/engine/breadboard";
+import { bjtHoles, midHole, simulate as simulateBoard } from "@/engine/breadboard";
 import { nets } from "../niveau-1/montages";
 import type { BossContent } from "./types";
 import { XP, alive, allClosed, chk, fV, fmA, fr, groundOf, litLeds, mA, mc, measured, near, noDead, pointVolt, tail, withBeta, withLoad } from "./kit";
@@ -292,31 +292,37 @@ export const BOSS_2: BossContent[] = [
     },
     montage: {
       id: "boss-2-4-e", level: 2, difficulty: "difficile", chapitre: 7,
-      title: "Le miroir à deux sorties", client: "Le Tandem",
-      radio: "Le Tandem veut un courant recopié deux fois : un transistor donne la référence, deux autres la suivent.",
+      title: "Le push-pull au repos", client: "Le Tandem",
+      radio: "Le Tandem veut l'étage de sortie de ton ampli sur la plaque : deux transistors de puissance qui se relaient, un haut-parleur derrière son condensateur, et rien qui chauffe tant qu'aucun son ne passe.",
       points: [
-        "Monte le premier NPN en diode, et programme son courant par une résistance.",
-        "Relie les trois bases, et les trois émetteurs au rail −.",
-        "Mets une LED dans chacun des deux collecteurs de sortie.",
-        "Compare les deux courants.",
+        "Pose le BD139 (NPN) et le BD140 (PNP) : collecteur du premier au rail +, collecteur du second au rail −.",
+        "Relie les deux émetteurs : c'est la sortie. Relie les deux bases et tiens-les à mi-tension par un pont de deux résistances égales.",
+        "Branche le haut-parleur de 8 Ω entre la sortie et le rail −, à travers le condensateur de liaison.",
+        "Mesure la sortie par rapport au rail − : elle doit rester à mi-tension, et les transistors ne rien consommer.",
       ],
-      lecons: ["2.4F", "2.4G"],
-      brief: "Trois NPN : le premier, monté en diode, reçoit un courant de référence par une seule résistance ; les deux autres le recopient. Une LED rouge et une LED verte, sans résistance, chacune dans un collecteur de sortie. Les deux courants : 8 à 14 mA, égaux à 10 % près.",
+      lecons: ["2.7B", "2.7C"],
+      brief: "Monte l'étage de sortie de l'ampli. Un BD139 et un BD140 : collecteur du BD139 au rail +, collecteur du BD140 au rail −, les deux émetteurs reliés (la sortie), les deux bases reliées et tenues à mi-tension par un pont de deux résistances égales. Le haut-parleur de 8 Ω va de la sortie au rail − à travers un condensateur de liaison : sans lui, le continu traverserait la bobine. Mesure la sortie au repos (3,7 à 5,3 V) ; chaque transistor doit consommer moins de 1 mA.",
       tips: [],
       start: [],
-      tray: { resistors: [470, 820, 1000, 2200], leds: ["rouge", "vert"], transistors: ["npn"] },
+      tray: { resistors: [1000, 10000], leds: [], caps: [100e-9, 220e-6], transistors: ["bd139", "bd140", "npn"], extras: ["ecouteur:8", "ecouteur:2000"] },
       checks: (c) => {
         const n = nets(c.board);
-        const qs = alive(c, "transistor").filter((p) => p.bjt === "npn");
-        const r = litLeds(c).find((p) => p.color === "rouge"), g = litLeds(c).find((p) => p.color === "vert");
-        const ir = r ? mA(c, r.id) : 0, ig = g ? mA(c, g.id) : 0;
-        const ref = qs.find((q) => n(pins(q).b) === n(pins(q).c));
-        const inCollector = (d?: { b: string }) => !!d && qs.some((q) => q !== ref && n(pins(q).c) === n(d.b));
+        const qn = alive(c, "transistor").find((p) => p.model === "bd139"), qp = alive(c, "transistor").find((p) => p.model === "bd140");
+        const a = qn ? bjtHoles(qn) : null, b = qp ? bjtHoles(qp) : null;
+        const out = a ? n(a.e) : "";
+        const rs = alive(c, "resistor").filter((r) => !r.role);
+        const pont = !!a && !!b && n(a.b) === n(b.b) && rs.some((r) => [n(r.a), n(r.b)].includes(n(a.b)) && [n(r.a), n(r.b)].includes(n("T+"))) && rs.some((r) => [n(r.a), n(r.b)].includes(n(a.b)) && [n(r.a), n(r.b)].includes(n("T-")));
+        const hp = alive(c, "resistor").find((r) => r.role === "ecouteur" && (r.ohms ?? 99) <= 16);
+        const autre = (p: { a: string; b: string }, x: string) => (n(p.a) === x ? n(p.b) : n(p.b) === x ? n(p.a) : null);
+        const liaison = !!hp && !!out && alive(c, "capacitor").some((k) => { const x = autre(k, out); return !!x && x !== n("T-") && autre(hp, x) === n("T-"); });
+        const i = (q?: { id: string }) => (q ? Math.abs(c.sim.parts[q.id]?.current ?? 0) * 1000 : 99);
         return [
-          mc("Trois NPN, dont un monté en diode", qs.length >= 3 && !!ref),
-          mc("Chaque LED dans un collecteur de sortie", inCollector(r) && inCollector(g)),
-          mc("Courants entre 8 et 14 mA", ir >= 8 && ir <= 14 && ig >= 8 && ig <= 14),
-          mc("Courants égaux à 10 % près", ir > 0 && ig > 0 && Math.abs(ir - ig) / Math.max(ir, ig) <= 0.1),
+          mc("Un BD139 et un BD140 sur la plaque", !!qn && !!qp),
+          mc("Collecteur du BD139 au rail +, collecteur du BD140 au rail −", !!a && !!b && n(a.c) === n("T+") && n(b.c) === n("T-")),
+          mc("Émetteurs reliés (la sortie), bases reliées et tenues par un pont", !!a && !!b && n(a.e) === n(b.e) && pont),
+          mc("Haut-parleur de 8 Ω de la sortie au rail −, derrière un condensateur", liaison),
+          mc("Sortie mesurée au repos : entre 3,7 et 5,3 V", !!a && measured(c, "V", (v, x, y, p) => p && x === out && y === n("T-") && v >= 3.7 && v <= 5.3)),
+          mc("Au repos, moins de 1 mA dans chaque transistor", c.board.power && i(qn) < 1 && i(qp) < 1),
           mc("Aucun composant détruit", noDead(c)),
         ];
       },

@@ -139,16 +139,16 @@ export const BOSS_2_AMPLI: BossContent[] = [
       title: "Le tampon sous charge", client: "Le Tampon",
       radio: "Le Tampon pose une charge lourde sur ta plaque et regarde si l'émetteur tient.",
       points: [
-        "Câble le pont de base, avec des résistances d'au moins 10 kΩ.",
+        "Tiens la base par le curseur d'un potentiomètre branché entre les deux rails. Choisis celui dont chaque moitié de piste gardera au moins 10 kΩ.",
         "Relie le collecteur au rail +, et la charge de l'émetteur au rail −.",
-        "Mesure la tension de l'émetteur.",
+        "Tourne le potentiomètre (clique dessus) jusqu'à lire entre 3 et 4 V sur l'émetteur.",
         "Calcule le courant fourni à la charge.",
       ],
       lecons: ["2.3B", "2.3G"],
-      brief: "Un NPN en suiveur, collecteur au rail +, et une charge lourde de 470 Ω de l'émetteur au rail −. La base est tenue par un pont dont les deux résistances font au moins 10 kΩ chacune. Mesure l'émetteur : il doit être entre 3 et 4 V, et le transistor doit fournir plus de 6 mA.",
+      brief: "Un NPN en suiveur, collecteur au rail +, et une charge lourde de 470 Ω de l'émetteur au rail −. La base est tenue par le curseur d'un potentiomètre branché entre les deux rails : c'est un pont réglable, et chacune de ses deux moitiés doit garder au moins 10 kΩ pour ne pas gaspiller la pile. Règle-le, puis mesure l'émetteur : il doit être entre 3 et 4 V, et le transistor doit fournir plus de 6 mA.",
       tips: [],
       start: [],
-      tray: { resistors: [470, 1000, 4700, 10000, 15000, 22000, 47000], leds: [], transistors: ["npn"] },
+      tray: { resistors: [470, 1000, 4700, 10000], leds: [], transistors: ["npn"], extras: ["pot:10000", "pot:100000"] },
       checks: (c) => {
         const n = nets(c.board);
         const q = alive(c, "transistor").find((p) => p.bjt === "npn");
@@ -156,12 +156,14 @@ export const BOSS_2_AMPLI: BossContent[] = [
         const rs = alive(c, "resistor");
         const at = (node: string) => rs.filter((r) => [n(r.a), n(r.b)].includes(n(node)));
         const charge = !!pe && at(pe.e).some((r) => r.ohms === 470 && [n(r.a), n(r.b)].includes(n("T-")));
-        const pont = !!pe && at(pe.b).length >= 2 && at(pe.b).every((r) => (r.ohms ?? 0) >= 10000);
+        const pot = pe ? alive(c, "resistor").find((r) => r.role === "pot" && n(midHole(r)) === n(pe.b) && [n(r.a), n(r.b)].sort().join() === [n("T+"), n("T-")].sort().join()) : undefined;
+        const pont = !!pot && Math.min(pot.ratio ?? 0.5, 1 - (pot.ratio ?? 0.5)) * (pot.ohms ?? 0) >= 10000;
         const ic = q ? Math.abs(c.sim.parts[q.id]?.current ?? 0) * 1000 : 0;
         return [
           mc("Collecteur au rail +", !!pe && n(pe.c) === n("T+")),
           mc("470 Ω de l'émetteur au rail −", charge),
-          mc("Pont de base, résistances de 10 kΩ ou plus", pont),
+          mc("Base sur le curseur d'un potentiomètre branché entre les rails", !!pot),
+          mc("Chaque moitié de la piste garde au moins 10 kΩ", pont),
           mc("Le transistor fournit plus de 6 mA", ic > 6),
           mc("Émetteur mesuré entre 3 et 4 V", !!pe && measured(c, "V", (v, a, b, p) => p && a === n(pe.e) && b === n("T-") && v >= 3 && v <= 4)),
           mc("Aucun composant détruit", noDead(c)),

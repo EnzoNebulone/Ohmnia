@@ -695,6 +695,17 @@ export const SUJETS_MISSIONS: Record<string, SujetMission> = {
     ],
     lecons: ["2.2C", "2.2D"],
   },
+  "b-jour": {
+    title: "Le voyant de jour", client: "Ton ampli · façade",
+    radio: "La façade de ton ampli a un voyant qui gêne quand tu écoutes dans le noir. Il doit s'allumer à la lumière et s'éteindre seul quand la pièce s'assombrit. Une photorésistance mesure la lumière : sa résistance est faible au jour, très forte dans le noir.",
+    points: () => [
+      "Place la LED et sa résistance dans le collecteur du transistor, l'émetteur à la masse.",
+      "Relie la photorésistance du + à la base : à la lumière, elle fournit le courant de base.",
+      "Ajoute une résistance entre la base et l'émetteur : elle bloque le transistor dans le noir.",
+      "Calcule la résistance de la LED pour le courant demandé, transistor saturé.",
+    ],
+    lecons: ["2.2A", "2.2B", "2.2C"],
+  },
   "a-sourdine": {
     title: "Le bouton marche du préampli", client: "Ton ampli · sourdine",
     radio: "Le préampli ne doit être alimenté que lorsque tu appuies sur « marche ». Sa masse est commune à tout l'ampli : c'est donc le fil du + qu'il faut couper, avec un transistor PNP.",

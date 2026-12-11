@@ -156,9 +156,9 @@ const NIVEAU_1: PathNode[] = [...NIVEAU_1_ALL, certif(1, "Certification · Ta ra
  */
 export const SECTIONS_2: Section1[] = [
   { ch: 1, defis: ["b-em"], missions: ["b-commande"], montages: ["a-m-tri", "a-m-brochage", "b-m-beta", "a-m-regimes"], module: "b-m-beta" },
-  { ch: 2, defis: ["b-inter"], missions: ["b-lampe", "b-relais", "a-sourdine", "a-anti-ploc"], montages: ["b-m-inter", "a-m-relais", "a-m-sourdine", "a-m-moteur"], module: "a-anti-ploc" },
+  { ch: 2, defis: ["b-inter"], missions: ["b-lampe", "b-jour", "b-relais", "a-sourdine", "a-anti-ploc"], montages: ["b-m-inter", "a-m-relais", "a-m-sourdine", "a-m-moteur"], module: "a-anti-ploc" },
   { ch: 3, defis: ["b-suiveur"], missions: ["b-suiveur", "a-tampon"], montages: ["b-m-suiveur", "a-m-tampon"], module: "a-tampon" },
-  { ch: 4, defis: ["b-source"], missions: ["b-source", "b-miroir"], montages: ["b-m-source", "b-m-miroir"], module: "b-miroir" },
+  { ch: 4, defis: ["b-source"], missions: ["b-source", "b-miroir"], montages: ["b-m-source", "b-m-miroir", "a-m-miroir-double"], module: "b-miroir" },
   { ch: 5, defis: ["b-ec"], missions: ["b-ec", "b-ec-stable"], montages: ["a-m-preampli", "a-m-re-deux"], module: "b-ec-stable" },
   { ch: 6, defis: ["b-diff"], missions: ["a-diff-repos", "a-diff"], montages: ["a-m-paire", "a-m-commun", "a-m-penche"], module: "a-diff" },
   { ch: 7, defis: ["b-push"], missions: ["b-darlington", "b-pushpull"], montages: ["b-m-darlington", "a-m-sortie", "a-m-emballement"], module: "a-m-sortie" },

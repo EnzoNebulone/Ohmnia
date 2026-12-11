@@ -7,7 +7,7 @@
 import { boardRig, type Challenge, type Env } from "../challenge";
 import type { LedColor } from "../leds";
 import { Plaque } from "../plaque";
-import { ALIM, FIN, sait, alim, budget, CLIENTS, COLOR_NAME, JOUR_NUIT, moteur, pick, PILES, plural, resistorFor, sizeOf, SW, voyant, type Gabarit, type Gen, type Rand } from "./outils";
+import { ALIM, FIN, FROID_CHAUD, sait, alim, budget, CLIENTS, COLOR_NAME, JOUR_NUIT, moteur, pick, PILES, plural, resistorFor, sizeOf, SW, voyant, type Gabarit, type Gen, type Rand } from "./outils";
 
 const COULEURS: LedColor[] = ["rouge", "jaune", "vert", "blanc"];
 const nmos = { kind: "transistor", fet: "nmos" } as const;
@@ -301,7 +301,59 @@ function jourNuit(r: Rand, u: Set<string>, d: number): Gen | null {
   return { famille: "jour-nuit", challenge, solution, lecons: nuit ? ["3.8A"] : [] };
 }
 
+/**
+ * Le ventilateur thermostaté (v4.117) : une thermistance et 1 kΩ en pont sur la grille d'un IRLZ44N.
+ * À 25 °C (10 kΩ) la grille reste vers 0,8 V, sous le seuil ; à 60 °C (2,5 kΩ) elle passe 2,5 V et le moteur tourne.
+ */
+function thermostat(r: Rand, d: number): Gen | null {
+  const c = pick(r, ["vert", "rouge", "jaune"] as LedColor[]);
+  const temoin = r() < 0.4 + 0.5 * d;
+  const p = alim(new Plaque("a"), false);
+  p.add({ kind: "resistor", role: "ctn", ohms: 10000 }, "B+", "H3").r(1000, "H3", "B-");
+  p.tri({ kind: "transistor", fet: "nmos", fetModel: "irlz44n" }, 10, "L").wire("H3", "L10").wire("L12", "B-", "#222").add(moteur, "B+", "L11").add({ kind: "diode" }, "L11", "B+");
+  if (temoin) {
+    const ohms = resistorFor([c], [6, 16], [9]);
+    if (!ohms) return null;
+    p.r(ohms, "B+", "L20").led(c, "L20", "L21").wire("L21", "L11");
+  } else if (!voyant(p, c, 20)) return null;
+  const solution = p.board();
+  const maxMA = budget(solution, FROID_CHAUD, 1.2);
+  const client = pick(r, CLIENTS);
+  const nom = COLOR_NAME[c][0];
+  const challenge: Challenge = {
+    id: "vs", level: 3, title: "Le ventilateur thermostaté", client,
+    pitch: "La température décide, un MOSFET de puissance fait tourner le moteur.",
+    etapes: [
+      ALIM(),
+      "Pont de température : la thermistance de 10 kΩ du rail + vers un point milieu, puis une résistance de 1 kΩ de ce point au rail −. À 25 °C ce point est vers 0,8 V ; à 60 °C la thermistance tombe à 2,5 kΩ et il monte à 2,6 V.",
+      "Pose l'IRLZ44N (face imprimée vers toi : grille, drain, source) : la source au rail −, la grille sur le point milieu. Le 2N7000 ne tient que 200 mA, il grillerait.",
+      "Branche le moteur entre le rail + et le drain, avec sa diode de roue libre à ses bornes, bague au rail +.",
+      temoin ? `Ajoute le témoin (${nom}) avec sa résistance, en parallèle sur le moteur.` : `Ajoute le voyant (${nom}) avec sa résistance, directement entre les deux rails.`,
+      FIN,
+    ],
+    story: `${client} veut refroidir le coffret d'une alimentation : un petit ventilateur qui démarre seul quand ça chauffe et s'arrête à froid. Une thermistance mesure la température ; le moteur tire plus d'un demi-ampère, c'est un MOSFET de puissance qui le commute.`,
+    specs: [
+      "À 60 °C le moteur tourne ; à 25 °C il est arrêté.",
+      temoin ? `Une ${nom} s'allume avec le moteur, entre 6 et 16 mA.` : `Un voyant (${nom}) reste allumé à froid comme à chaud, entre 6 et 16 mA.`,
+      "Le moteur tire plus d'un demi-ampère : choisis un MOSFET qui le tient, et une diode de roue libre.",
+      `La pile ne fournit jamais plus de ${maxMA} mA.`,
+    ],
+    outputs: [{ key: "moteur", count: 1, name: "moteur" }, { key: `led:${c}`, count: 1, name: nom }],
+    envs: FROID_CHAUD, want: (e) => ({ moteur: e.hot, [`led:${c}`]: temoin ? e.hot : true }),
+    led: [6, 16], maxMA, needs: { ctn: 1, nmos: 1 },
+    size: sizeOf(solution),
+    tips: [
+      "Thermistance CTN : sa résistance baisse quand elle chauffe. Côté +, elle fait monter le point milieu avec la température.",
+      "L'IRLZ44N s'ouvre vers 1,5 V de grille : 0,8 V à froid le laissent bloqué, 2,6 V à chaud le ferment franchement.",
+      "La thermistance de 100 Ω laisserait la grille haute dès 25 °C : le moteur tournerait tout le temps.",
+    ],
+    xpPerStar: 0,
+  };
+  return { famille: "thermostat", challenge, solution };
+}
+
 export const GABARITS_FET: Gabarit[] = [
+  { famille: "thermostat", lecons: ["3.6B", "3.6C", "7E"], nom: "Ventilateur thermostaté", bonus: 1.7, gen: (r, u, d) => thermostat(r, d), poids: (u, d) => (u.has("irlz44n") && u.has("ctn") && u.has("moteur") && u.has("diode") ? 0.3 + 0.5 * d : 0) },
   { famille: "jour-nuit", lecons: ["3.1D", "3.1E"], nom: "Éclairage qui suit le jour", bonus: 1.5, gen: (r, u, d) => jourNuit(r, u, d), poids: (u, d) => (u.has("2n7000") && u.has("ldr") ? 0.3 + 0.5 * d : 0) },
   { famille: "veille", lecons: ["3.1D", "3.1E"], nom: "Marche / veille", bonus: 1.4, gen: (r, u, d) => veille(r, u, d), poids: (u, d) => (u.has("2n7000") && u.has("inter") ? 0.4 + 0.5 * d : 0) },
   { famille: "general", lecons: ["3.7A", "3.7B"], nom: "Interrupteur côté +", bonus: 1.5, gen: (r, u, d) => general(r, d), poids: (u, d) => (u.has("bs250") && u.has("inter") ? 0.3 + 0.6 * d : 0) },

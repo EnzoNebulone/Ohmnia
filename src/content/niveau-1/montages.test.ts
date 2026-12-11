@@ -158,6 +158,9 @@ const SOLUTIONS: Record<string, Step[]> = {
   "n-m-controle": [{ power: true, m: ["V", "e10", "T-:20"] }, { parts: del("w") }, { m: ["A", "T+:15", "a15"] }, { parts: add(W("w", "T+:15", "a15")) }, { m: ["V", "e12", "e10"] }],
   "n-m-limite": [{ parts: add(F("q", "a10", "a12", "nmos"), R("rs", "b10", "T-:10", 47), R("rg", "T+:13", "b11", 10000), L("d", "b15", "c12", "blanc"), Q("t", "a20", "a22"), W("e", "b20", "T-:20"), W("bs", "c10", "b21"), W("cg", "c11", "b22")), power: true, m: ["A", "T+:15", "a15"] },
     { parts: add(W("w", "T+:15", "a15")) }],
+  "a-m-miroir-double": [{ parts: add(Q("q1", "a10", "a12"), W("bc", "b11", "b12"), W("e1", "b10", "T-:10"), R("rr", "T+:13", "c12", 820),
+    Q("q2", "a14", "a16"), Q("q3", "a18", "a20"), W("b2", "c11", "b15"), W("b3", "d11", "b19"), W("e2", "b14", "T-:14"), W("e3", "b18", "T-:19"),
+    L("dr", "T+:15", "c16", "rouge"), L("dg", "T+:21", "c20", "vert")), power: true }],
   "b-m-miroir": [{ parts: add(Q("q1", "a10", "a12"), Q("q2", "a14", "a16"), W("bc", "b11", "b12"), W("bb", "c11", "b15"), W("e1", "c10", "T-:10"), W("e2", "b14", "T-:14"), R("rp", "T+:13", "c12", 820), W("w", "T+:17", "a17"), L("d", "b17", "c16", "rouge")), power: true }],
   "blanches-serie": [{ parts: add(W("w1", "T+:2", "a2"), R("r", "b2", "b7", 220), L("d1", "c7", "c11", "blanc"), L("d2", "d11", "d15", "blanc"), W("w2", "e15", "T-:15")), power: true }],
   // Niveau 2 · l'ampli de la radio.

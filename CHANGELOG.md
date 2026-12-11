@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 4.117.0 (2026-12-11)
+
+Suite des composants peu servis : la photorésistance en mission, cinq pièces que les boss citaient sans les faire poser, trois composants à un seul sujet de versus.
+
+- **Versus : deux gabarits** (57 au total).
+  - « Ventilateur thermostaté » (leçons 3.6B, 3.6C, 7E) : une thermistance et 1 kΩ en pont sur la grille d'un IRLZ44N, qui fait tourner le moteur à 60 °C et l'arrête à 25 °C.
+  - « Self de filtrage » (7A, 8B, 8C) : une bobine en série devant l'écouteur garde la voix et coupe le sifflement. Seule la bobine de 100 mH coupe dans la bande audible.
+- **Mission de schéma : « Le voyant de jour »** (niveau 2, section 2). Une photorésistance commande la base d'un transistor ; une résistance entre base et émetteur le bloque dans le noir.
+- **Boss : cinq composants à poser.**
+  - Le Commutateur (1.3) : le bouton de marche commande un relais, dont le contact alimente les deux voyants. Le relais de 5 V est un piège.
+  - Le Tampon (2.3) : la base du suiveur est tenue par le curseur d'un potentiomètre, à régler ; celui de 10 kΩ ne garde pas 10 kΩ par moitié.
+  - Le Tandem (2.7) : l'étage de sortie de l'ampli, BD139 et BD140 en push-pull, haut-parleur de 8 Ω derrière son condensateur, mesuré au repos.
+- **Établi** : « Le miroir à deux sorties », qui était le montage du Tandem, devient un montage facultatif de la section 4 du niveau 2.
+
 ## 4.116.0 (2026-12-11)
 
 Les composants peu servis : MCP6002, diode Schottky, photorésistance, transformateur, et huit pièces que les boss ignoraient.
