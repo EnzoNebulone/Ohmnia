@@ -257,7 +257,8 @@ describe("mesure et dépannage de tous les gabarits (v4.108)", () => {
       expect(n, g.famille).toBeGreaterThan(12);
     }
     for (const k of ["led", "resistor", "fil", "diode", "capacitor", "inductor", "lampe"]) expect(natures, k).toContain(k);
-  }, 180_000);
+    // 52 gabarits, dont six à AOP notés dans le temps : le parcours complet prend plusieurs minutes.
+  }, 480_000);
 });
 
 // ——— v4.109 : les sujets d'amplification (suiveur, émetteur commun, push-pull, JFET, CMOS, AOP, oscillateur) ———

@@ -102,6 +102,8 @@ export interface Part {
   fet?: "nmos" | "pmos" | "njfet";
   /** MOSFET de puissance (TO-220), avec son propre brochage : voir FET_PINS. */
   fetModel?: FetModel;
+  /** Interrupteur dont les contacts rebondissent pendant 2,6 ms à chaque fermeture (v4.115) : seul le banc pas à pas le montre. */
+  rebondit?: boolean;
   /** Transistor de puissance : un radiateur est pincé sur sa semelle (v4.114). La puce chauffe trois fois moins. */
   radiateur?: boolean;
   /** AOP en boîtier DIP-8 à cheval sur la tranchée : a = broche 1 (rangée e), b = broche 8 (rangée f, même colonne). */
@@ -445,7 +447,7 @@ function opHealth(board: Board, volts: Record<string, number>, parts: BoardState
 }
 
 /** Le circuit change-t-il avec le temps (condensateur, signal) ? */
-export const isLive = (board: Board) => !!board.gen || board.parts.some((p) => (p.kind === "capacitor" && !p.dead) || p.kind === "inductor");
+export const isLive = (board: Board) => !!board.gen || board.parts.some((p) => (p.kind === "capacitor" && !p.dead) || p.kind === "inductor" || !!p.rebondit);
 
 function stateOf(board: Board, r: SolveResult, relays: Record<string, boolean> = {}): BoardState {
   const parts: BoardState["parts"] = {};

@@ -15,6 +15,8 @@ const CHALEUR_START = new Plaque("ch").tri({ kind: "transistor", fet: "nmos", fe
   .tri({ kind: "resistor", role: "pot", ohms: 10000, ratio: 1 }, 20, "L").wire("L20", "T-").wire("L22", "T+").wire("L21", "L10").parts;
 /** Le signal à figer : le curseur d'un potentiomètre entre les rails (colonne 4, rangée du bas). */
 const MEMOIRE_START = new Plaque("me").tri({ kind: "resistor", role: "pot", ohms: 10000, ratio: 0.4 }, 3, "L").wire("L3", "T-").wire("L5", "T+").parts;
+/** Le vieil interrupteur du club, entre le rail + et la colonne 8, avec sa résistance de rappel : ses contacts rebondissent. */
+const REBONDS_START = new Plaque("rb").add({ kind: "resistor", role: "inter", closed: false, rebondit: true }, "T+", "L8").r(10000, "L8", "T-").parts;
 const REGLABLE_START = new Plaque("rg").r(470, "T+", "L6").add({ kind: "diode", zener: 3.3 }, "T-", "L6").tri({ kind: "resistor", role: "pot", ohms: 10000, ratio: 0.5 }, 20, "L").wire("L20", "T-").wire("L22", "L6").parts;
 
 /** Les bandes reliées par des fils forment un même nœud. */
@@ -45,6 +47,42 @@ const volt = (c: MontageCtx, h: string, sim = c.sim) => sim.volts[stripOf(h)] ??
 const flipped = (c: MontageCtx) => { const sw = c.board.parts.find((p) => p.role === "inter"); return sw ? simulate({ ...c.board, parts: c.board.parts.map((p) => (p.id === sw.id ? { ...p, closed: !p.closed } : p)) }) : null; };
 
 export const MONTAGES_FET: Montage[] = [
+  {
+    id: "n-m-rebonds", level: 3, chapitre: 8, difficulty: "moyen",
+    title: "Un appui, quatre fronts", client: "La radio nomade · le bouton de veille",
+    radio: "Une fois sur deux, la radio ne réagit pas à l'appui. La bascule est très rapide : si le bouton rebondit, elle compte plusieurs appuis. Tu regardes ce que fait vraiment ce vieil interrupteur, puis tu le filtres.",
+    brief: "L'interrupteur du club est posé entre le rail + et la colonne 8, avec une résistance de rappel de 10 kΩ vers le rail −. Pose l'oscilloscope sur la colonne 8 et ferme l'interrupteur (clique-le, mains libres) : l'écran se fige sur l'appui et compte les fronts. Ajoute ensuite le filtre, une résistance de 47 kΩ puis un condensateur vers le rail −, et regarde après le filtre.",
+    points: [
+      "Mets sous tension, sonde de l'oscilloscope sur la colonne 8, pince de masse au rail −. Ferme l'interrupteur : plusieurs fronts pour un seul appui.",
+      "Ouvre l'interrupteur. Pose 47 kΩ de la colonne 8 à une colonne libre, et un condensateur de cette colonne au rail −.",
+      "Choisis le condensateur : la constante de temps R × C doit être plus longue que les rebonds, qui durent 2 à 5 ms.",
+      "Sonde après le filtre, ferme l'interrupteur : un seul front, d'un seul mouvement.",
+    ],
+    lecons: ["3.8G", "3.8H"],
+    tips: [
+      "47 kΩ × 220 nF ≈ 10 ms : deux à cinq fois la durée des rebonds.",
+      "47 kΩ × 10 nF ≈ 0,5 ms : plus court que les rebonds, il les laisse passer.",
+      "Dans la radio, une porte à hystérésis suit le filtre : elle refait un front bien raide à partir de cette montée lente.",
+    ],
+    scope: true,
+    start: REBONDS_START,
+    tray: { resistors: [10000, 47000], leds: [], caps: [220e-9, 10e-9] },
+    checks: (c) => {
+      const n = nets(c.board);
+      const sw = c.board.parts.find((p) => p.rebondit && !p.dead);
+      const a = sw ? (n(sw.a) === n("T+") ? sw.b : sw.a) : "";
+      const r = sw ? alive(c, "resistor").find((x) => !x.role && (x.ohms ?? 0) >= 22000 && (n(x.a) === n(a) || n(x.b) === n(a)) && n(x.a) !== n("T-") && n(x.b) !== n("T-")) : undefined;
+      const b = r ? (n(r.a) === n(a) ? r.b : r.a) : "";
+      const condo = !!b && alive(c, "capacitor").some((k) => (n(k.a) === n(b) && n(k.b) === n("T-")) || (n(k.b) === n(b) && n(k.a) === n("T-")));
+      const apres = !!b && !!c.scope?.tip && n(c.scope.tip) === n(b) && !!c.scope.gnd && n(c.scope.gnd) === n("T-");
+      return [
+        { label: "Rebonds vus à l'oscilloscope : plusieurs fronts pour un seul appui", ok: !!c.events?.rebonds && noDead(c) },
+        { label: "Filtre posé : une résistance depuis l'interrupteur, puis un condensateur vers le rail −", ok: !!r && condo },
+        { label: "Sonde après le filtre, interrupteur fermé : un appui, un seul front", ok: !!r && condo && apres && !!sw?.closed && c.board.power && c.events?.fronts === 1 },
+      ];
+    },
+    xpPerStar: 90,
+  },
   {
     id: "n-m-memoire", level: 3, chapitre: 5, difficulty: "difficile",
     title: "Figer une tension", client: FAC,

@@ -608,7 +608,11 @@ function measureFet(c: Extract<Component, { kind: "fet" }>, V: Record<Node, numb
 function dcByRelaxation(components: Component[], groundHint: Node | undefined, t: number | undefined): SolveResult {
   const mem: SimMemory = { vc: {}, il: {}, op: {}, opq: {} };
   const ops = components.filter((c): c is Extract<Component, { kind: "opamp" }> => c.kind === "opamp");
-  let r = solve(components, groundHint, { t, opDt: 1e-5, mem });
+  const opDt = 1e-5;
+  // Les douze dernières sorties de chaque AOP : un push-pull dans la boucle, au repos dans sa zone morte, laisse la sortie
+  // frémir d'un millivolt sans jamais se poser. Quand elle ne fait plus que frémir, sans dérive, le repos est trouvé.
+  const vus = new Map<string, number[]>();
+  let r = solve(components, groundHint, { t, opDt, mem });
   for (let k = 0; k < 3000; k++) {
     let moved = 0;
     for (const c of ops) {
@@ -618,7 +622,18 @@ function dcByRelaxation(components: Component[], groundHint: Node | undefined, t
       mem.opq![c.id] = r.components[c.id].opQ!;
     }
     if (k > 0 && moved < 1e-7) break;
-    r = solve(components, groundHint, { t, opDt: 1e-5, mem });
+    let fremit = k >= 24;
+    for (const c of ops) {
+      const h = vus.get(c.id) ?? [];
+      h.push(mem.op![c.id]);
+      if (h.length > 12) h.shift();
+      vus.set(c.id, h);
+      if (h.length < 12) { fremit = false; continue; }
+      const moy = (xs: number[]) => xs.reduce((x, y) => x + y, 0) / xs.length;
+      if (Math.max(...h) - Math.min(...h) > 5e-3 || Math.abs(moy(h.slice(6)) - moy(h.slice(0, 6))) > 5e-4) fremit = false;
+    }
+    if (fremit) break;
+    r = solve(components, groundHint, { t, opDt, mem });
   }
   return r;
 }

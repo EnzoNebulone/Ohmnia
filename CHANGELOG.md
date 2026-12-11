@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 4.115.0 (2026-12-11)
+
+- **Versus : l'ampli casque** (leçons 4.6B à 4.6D), 52 gabarits. Un AOP donne le gain, un push-pull BD139 / BD140 dans sa boucle donne le courant pour un casque de 32 Ω ; l'AOP seul, limité à 25 mA, ne passe pas la fiche. Le sujet avait été écarté parce que sa notation prenait 16 secondes : le calcul du point de repos ne se posait jamais (la sortie frémissait d'un millivolt dans la zone morte du push-pull). Il s'arrête maintenant quand la sortie ne fait plus que frémir : 0,2 seconde.
+- **Établi : les rebonds de contact.** Un interrupteur peut rebondir : quatre fermetures en 2,6 ms à chaque appui. Devant lui, le banc calcule tous les dixièmes de milliseconde, l'oscilloscope repart d'un écran vide à chaque appui, se fige une fois l'écran plein (40 ms) et affiche le nombre de fronts comptés.
+  - Niveau 3, section 8 : « Un appui, quatre fronts ». Le vieil interrupteur du club donne quatre fronts ; 47 kΩ et 220 nF n'en laissent qu'un, 10 nF les laisse passer (leçon 3.8H). La porte à hystérésis de la leçon n'est pas dans le bac : le montage s'arrête au filtre.
+
 ## 4.114.0 (2026-12-11)
 
 - **Établi : le radiateur.** Un transistor de puissance (IRLZ44N, BD139, BD140) se clique, mains libres, pour lui pincer un radiateur à ailettes : 20 °C/W au lieu de 62 pour l'IRLZ44N, 40 au lieu de 100 pour les BD139 et BD140, et trois fois plus de watts permis. Le montage « Le pire est à mi-course » se termine maintenant par sa pose.
