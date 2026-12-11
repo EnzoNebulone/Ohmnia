@@ -301,6 +301,8 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
     title: m.title,
     radio: m.radio,
     brief: m.brief,
+    points: m.points,
+    lecons: m.lecons,
     checks: m.xpPerStar > 0 ? checks : [{ label: "Montage libre : expérimente, rien à valider", ok: true }],
     footer: boss ? `Incidents : ${incidents}. Chaque incident coûte une vie.` : `Incidents : ${incidents} · ${incidents === 0 ? "3 étoiles possibles" : `${stars} étoile${stars > 1 ? "s" : ""} au mieux`}. Astuce : ${m.tips[0] ?? ""}`,
     canValidate: m.xpPerStar > 0 && allOk && done === null,

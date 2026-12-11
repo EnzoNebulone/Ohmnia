@@ -82,7 +82,11 @@ const SOLUTIONS: Record<string, (v: Variant) => P[]> = {
   veilleuse: (v) => loop(ledR(v, "rouge")),
   temoin: (v) => loop(ledR(v, "vert")),
   usb: (v) => branches([], [ledR(v, "bleu"), ledR(v, "blanc")]),
-  "sch-torche": (v) => loop([S, ...ledR(v, "blanc")]),
+  "sch-torche": () => loop([S, lampe]),
+  "sch-tension": () => [...loop([S, lampe]), wire([2, 0], [2, 2]), { kind: "voltmetre", a: [2, 2], b: [4, 2] }, wire([4, 2], [4, 0])],
+  "sch-deux-boucles": () => branches([amp], [[S, lampe], [S, lampe]]),
+  "sch-courant-voulu": (v) => loop([R(v.volts === 9 ? 4700 : v.volts === 12 ? 2200 : 10000), amp]),
+  "sch-valeur-introuvable": (v) => loop(v.volts === 9 ? [R(3900), R(560), amp] : v.volts === 12 ? [R(2200), R(220), amp] : [R(6800), R(680), amp]),
   cabane: () => loop([S, lampe]),
   ventilo: () => loop([S, moteur]),
   "mesure-courant": (v) => { const [r, d] = ledR(v, "jaune"); return loop([r, amp, d]); },
@@ -196,8 +200,12 @@ describe("missions de conception", () => {
 describe("un mauvais schéma échoue", () => {
   const m = (id: string) => CONCEPTIONS.find((x) => x.id === id)!;
   const v0 = (id: string) => m(id).variants[0];
-  it("lampe de poche sans résistance : la LED grille", () => {
-    expect(grade(m("sch-torche"), loop([S, led("blanc")]), v0("sch-torche")).stars).toBe(0);
+  it("lampe frontale sans interrupteur dans la boucle : elle ne s'éteint jamais", () => {
+    expect(grade(m("sch-torche"), [...loop([lampe]), place(S, [0, 2], [2, 2])], v0("sch-torche")).stars).toBe(0);
+  });
+  it("voltmètre sur la pile au lieu de l'ampoule : refusé", () => {
+    const sur = [...loop([S, lampe]), wire([0, 2], [2, 2]), { kind: "voltmetre", a: [2, 2], b: [2, 6] } as P, wire([2, 6], [0, 6])];
+    expect(grade(m("sch-tension"), sur, v0("sch-tension")).stars).toBe(0);
   });
   it("deux mains en parallèle : un seul bouton suffit, c'est dangereux", () => {
     const v = v0("sch-deux-mains");

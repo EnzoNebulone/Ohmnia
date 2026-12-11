@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.92.0 (2026-12-11)
+
+- **Des sujets d'épreuve façon énoncé de travaux pratiques** : chaque mission de schéma et chaque montage de l'établi 3D repris présente la situation, la mission, les points à traiter dans l'ordre, ce qui est vérifié, et des liens vers les leçons utiles. La fiche de l'établi 3D suit le même plan.
+- **Niveau 1, section 1 alignée sur ses leçons** : plus de LED ni de résistance avant leur leçon. La lampe frontale, la tension de l'ampoule (nouveau), le plan faux du club, et trois montages autour d'une ampoule. Les épreuves à LED, à inverseur et à ohmmètre rejoignent les sections 3 et 4.
+- **Niveau 1, section 2 en difficulté croissante** : un courant sur commande (nouveau), l'éclairage de l'établi, le bouton de volume, le pont qui s'écroule, puis la référence contrôlée. À l'établi : deux résistances en série, le pont du volume, le partage du courant entre deux branches.
+- **Pour aller plus loin** : un sujet facultatif plus avancé par branche (deux ampoules et deux interrupteurs, la valeur qui n'existe pas, le thermomètre de l'émetteur).
+- **Défis façon travaux dirigés** : les questions des défis des sections 1 et 2 portent un schéma (boucle, série, parallèle, pont diviseur, montage mixte) avec les valeurs et la grandeur cherchée. Les questions sur les résistances, la puissance et les signaux quittent la section 1 pour leur section.
+- **Boss 1 « Le Contrôleur » refait** sur les leçons de la section 1 : 12 questions, un banc de contrôle à deux voltmètres et une fiche de quatre mesures sur une ampoule.
+- **Retirés** (repris ailleurs) : le ventilateur, le contrôle de courant à LED et les deux voyants en parallèle de l'établi. La progression acquise est conservée.
+
 ## 4.91.0 (2026-12-11)
 
 - **Niveau 4, section 10 réécrite pour un débutant complet** : les 4 leçons de stabilité et de dépannage deviennent 8, une idée neuve chacune. Un son écrêté d'un seul côté, le courant des entrées, un sifflement que personne n'a demandé, la marge de phase, le câble qui retarde, calmer le montage, des alimentations propres et le contrôle du studio complet.

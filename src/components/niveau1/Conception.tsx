@@ -2,6 +2,7 @@
 
 import { cartesSchema, paletteDePuissance } from "@/content/composants";
 import Link from "next/link";
+import { leconDe } from "@/content/cours";
 import { hubOrigine, useOrigine } from "@/lib/origine";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
@@ -414,10 +415,18 @@ export function ConceptionView({ m, boss, challenge }: { m: ConceptionMission; b
             <p className="muted small">Client : {m.client}</p>
             <button className="hud-btn" onClick={() => setBrief(false)} aria-label="Masquer le cahier des charges" title="Masquer le cahier des charges">×</button>
           </div>
+          {m.points && m.radio && <h4 className="sujet-h">La situation</h4>}
           {m.radio && <p className="radio-why">{m.radio}</p>}
           {m.suite && <p className="radio-why">Suite de « {CONCEPTIONS.find((x) => x.id === m.suite)?.title ?? m.suite} » : tu repars de ton schéma d'alors, à faire évoluer.</p>}
+          {m.points && <h4 className="sujet-h">Ta mission</h4>}
           <p>{m.brief(v)}</p>
+          {m.points && <>
+            <h4 className="sujet-h">Points à traiter</h4>
+            <ol className="sujet-points">{m.points(v).map((s, i) => <li key={i}>{s}</li>)}</ol>
+            <h4 className="sujet-h">Ce qui est vérifié</h4>
+          </>}
           <ul className="specs">{m.specs(v).map((s, i) => <li key={i}>{s}</li>)}</ul>
+          {!!m.lecons?.length && <p className="sujet-lecons">Leçons utiles : {m.lecons.map(leconDe).filter((l) => !!l).map((l) => <Link key={l.ref} href={l.href} title={l.title}>{l.ref} · {l.title}</Link>)}</p>}
           {boss && <p className="small boss-warn">Chaque mise sous tension qui ne remplit pas tout le cahier des charges coûte une vie.</p>}
         </div>
       ) : (

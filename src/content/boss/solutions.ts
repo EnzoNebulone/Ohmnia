@@ -82,10 +82,11 @@ export const add = (...x: Part[]) => (ps: Part[]) => [...ps, ...x];
 export const del = (...ids: string[]) => (ps: Part[]) => ps.filter((p) => !ids.includes(p.id));
 
 const SOL_1: Record<string, (v: Variant, i: number) => P[]> = {
-  "boss-1-1-m": (v) => {
-    const r = best(E, (x) => Math.abs((v.volts - 2) / (x + 2) * 1000 - (v.min + v.max) / 2));
-    return [...branches(G, [{ kind: "amperemetre" }, R(r)], [[{ kind: "led", color: "rouge" }]]), wire([6, 0], [7, 0]), { kind: "voltmetre", a: [7, 0], b: [7, 2] }, wire([7, 2], [6, 2])];
-  },
+  "boss-1-1-m": () => [
+    ...G, wire([0, 0], [2, 0]), { kind: "inter", a: [2, 0], b: [4, 0] }, wire([2, 0], [2, 2]), { kind: "voltmetre", a: [2, 2], b: [4, 2] }, wire([4, 2], [4, 0]),
+    { kind: "amperemetre", a: [4, 0], b: [6, 0] }, wire([6, 0], [8, 0]), wire([8, 0], [8, 2]), { kind: "lampe", a: [8, 2], b: [8, 6] }, wire([8, 6], [8, 8]), wire([0, 8], [8, 8]),
+    wire([8, 2], [10, 2]), { kind: "voltmetre", a: [10, 2], b: [10, 6] }, wire([10, 6], [8, 6]),
+  ],
   "boss-1-2-m": (v) => {
     let bestT: [number, number, number] = [1, 1, 1], err = Infinity;
     for (const a of E) for (const b of E) for (const c of E) {
@@ -142,7 +143,7 @@ const SOL_1: Record<string, (v: Variant, i: number) => P[]> = {
 };
 
 const STEPS_1: Record<string, Step[]> = {
-  "boss-1-1-e": [{ m: ["ohm", "e3", "e8"] }, { power: true, m: ["V", "T+:5", "T-:5"] }, { m: ["V", "e3", "e8"] }, { parts: del("s4") }, { m: ["A", "e12", "T-:14"] }, { parts: add({ id: "s4", kind: "wire", a: "d12", b: "T-:11", wire: "#222" }) }],
+  "boss-1-1-e": [{ power: true, m: ["V", "T+:5", "T-:5"] }, { m: ["V", "e3", "e5"] }, { parts: (ps) => ps.map((p) => (p.id === "s5" ? { ...p, closed: true } : p)) }, { m: ["V", "e5", "e9"] }, { parts: del("s4") }, { m: ["A", "e9", "T-:14"] }, { parts: add({ id: "s4", kind: "wire", a: "d9", b: "T-:9", wire: "#222" }) }],
   "boss-1-2-e": [{ parts: add(W("w1", "T+:2", "a2"), Rb("r1", "b2", "b8", 1000), Rb("r2", "c8", "c14", 1000), Rb("r3", "d14", "d20", 1000), W("w2", "e20", "T-:20")), power: true, m: ["V", "e14", "T-:21"] }],
   "boss-1-3-e": [{ parts: add(Rb("r1", "T+:3", "a5", 4700), Rb("r2", "b5", "T-:7", 4700)), scope: ["c5", "T-:20"], power: true, run: 0.12 }],
   "boss-1-4-e": [{ parts: add(Rb("r", "T+:3", "a5", 1000), Cb("c", "b5", "T-:7", 100e-6)), scope: ["c5", "T-:20"], power: true, run: 1.2 }],
