@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 4.108.0 (2026-12-11)
+
+- **Versus, mesure : les 25 gabarits se mesurent** (les sujets à relais, à générateur et à condensateur en étaient écartés). Les relevés ne portent plus seulement sur la résistance d'une LED : tension d'une LED, de l'ampoule, du moteur, d'une diode, de l'électroaimant du relais, de la pile entre les rails ; courant de l'ampoule ou du relais ; résistance du moteur, de l'écouteur, de la bobine. Quand le montage a un interrupteur, l'énoncé demande de le fermer. Devant un générateur, le multimètre ne lit que le continu : les relevés se font surtout à l'ohmmètre, hors tension (un seul relevé pour l'alimentation redressée).
+- **Versus, dépannage : des pannes propres à chaque sujet.** Aux trois pannes d'origine s'ajoutent la diode à l'envers, le condensateur ou la bobine d'une autre valeur, l'ampoule 6 V à la place de la 9 V, et n'importe quel fil de la plaque. Chaque panne est essayée seule : elle n'est gardée que si elle fait vraiment rater la fiche. L'énoncé ne cite que les pièces du montage (plus de « sens des LED » dans un sujet sans LED) et dit quoi corriger.
+- Tests nouveaux : chaque gabarit se mesure et chaque relevé se retrouve au multimètre ; chaque gabarit se dépanne et chaque panne suffit à faire rater la fiche.
+
 ## 4.107.0 (2026-12-11)
 
 - **Versus : l'épreuve d'optimisation existe pour les 25 gabarits** (elle n'en couvrait que deux). Le montage livré marche, mais il est alourdi : des résistances oubliées entre les deux rails vident la pile, et des résistances (ou des condensateurs) sont doublées en parallèle là où une seule pièce suffit. Il faut retirer l'inutile et remplacer chaque paire par la pièce équivalente, sous un plafond de composants et un budget de courant resserré autour du corrigé. Devant un générateur, seul le nombre de pièces compte.
