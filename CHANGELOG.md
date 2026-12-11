@@ -6,6 +6,7 @@ Les pages Missions, Défis, Établi 3D et Boss passent sans onglets : tout sur u
 
 - **Plus d'onglets par niveau** : chaque page montre les quatre niveaux à la suite, section par section, dans l'ordre du parcours (`SECTIONS_OF` dans `lib/parcours.ts`).
 - **Le fil à gauche**, le même que sur le fil rouge : une bulle par niveau, avec sa jauge, puis une bulle grise de même taille par niveau à venir, jusqu'au niveau 15. Un clic fait défiler jusqu'au niveau ; la bulle du niveau à l'écran s'allume.
+- **Cartes de mission** : étoiles, palier et titre, puis la correction en vignette à la place de la description. Elle reste grise et sans valeurs tant que la mission n'est pas réussie, et se dévoile en entier dès la première étoile. Les corrections de référence quittent les fichiers de test pour `content/corrections` (les tests les importent de là).
 - **Cartes** : chaque mission et chaque montage porte son palier (facile, moyen, difficile) et l'étiquette « Module » ou « Facultatif ». La certification de chaque niveau a sa place à la fin des missions. Défis et boss se rangent en grille, une case par section.
 - **Retour au bon endroit** : la flèche retour d'une épreuve ramène à sa section (`?s=niveau-section`). Les anciens liens `?n=` mènent au niveau demandé ; sans paramètre, la page s'ouvre sur le niveau en cours.
 - **Progression et identifiants inchangés.** Un test vérifie que chaque mission, montage et défi a sa section.

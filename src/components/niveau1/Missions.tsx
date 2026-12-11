@@ -5,19 +5,22 @@ import { useProgress } from "../ProgressProvider";
 import { Stars } from "./ui";
 import { access } from "@/lib/parcours";
 import type { Progress } from "@/lib/progress";
+import type { SPart } from "@/engine/schema";
+import { CORRECTIONS } from "@/content/corrections";
+import { CorrectionMini } from "./Conception";
 import { LockedNote } from "../Locked";
 import { CONCEPTIONS, DIFFICULTES, type Difficulte } from "@/engine/conceptions";
 
 export interface DiffItem { id: string; title: string; client: string; meta: string; difficulty: Difficulte; stars: number; href: string; lock: { open: true } | { open: false; reason: string } }
 
 /** Une carte d'épreuve (mission ou montage) : verrouillée, ou un lien vers l'épreuve. `tags` s'ajoutent en haut. */
-export function ItemCard({ m, num, hot, tags }: { m: DiffItem; num?: number; hot?: boolean; tags?: React.ReactNode }) {
+export function ItemCard({ m, num, hot, tags, visual }: { m: DiffItem; num?: number; hot?: boolean; tags?: React.ReactNode; visual?: React.ReactNode }) {
   if (!m.lock.open) {
     return (
       <div className="card is-locked" aria-disabled="true">
         <span className="card-top">{num !== undefined && <span className="card-num">{num}</span>}{tags}</span>
         <b className="card-title">{m.title}</b>
-        <span className="muted small">{m.client}</span>
+        {visual ?? <span className="muted small">{m.client}</span>}
         <LockedNote reason={m.lock.reason} />
       </div>
     );
@@ -30,8 +33,10 @@ export function ItemCard({ m, num, hot, tags }: { m: DiffItem; num?: number; hot
         {hot ? <span className="tag">À faire</span> : <Stars n={m.stars} />}
       </span>
       <b className="card-title">{m.title}</b>
-      <span className="muted small">{m.client}</span>
-      <span className="card-meta">{m.meta}</span>
+      {visual ?? <>
+        <span className="muted small">{m.client}</span>
+        <span className="card-meta">{m.meta}</span>
+      </>}
     </Link>
   );
 }
@@ -87,5 +92,31 @@ export function MissionList({ level = 1 }: { level?: number }) {
       </header>
       <DiffGroups items={items} hot={hot} />
     </section>
+  );
+}
+
+const PARTS = new Map<string, Omit<SPart, "id">[] | null>();
+/** La feuille de correction d'une mission (première variante), gardée une fois calculée. */
+function correctionOf(id: string): Omit<SPart, "id">[] | null {
+  if (!PARTS.has(id)) {
+    const m = CONCEPTIONS.find((x) => x.id === id);
+    let parts: Omit<SPart, "id">[] | null = null;
+    try { parts = m && CORRECTIONS[id] ? CORRECTIONS[id](m.variants[0], 0) : null; } catch { parts = null; }
+    PARTS.set(id, parts?.length ? parts : null);
+  }
+  return PARTS.get(id)!;
+}
+
+/** La vignette d'une mission : sa correction, grisée tant que la mission n'est pas réussie, dévoilée ensuite. */
+export function MissionVisual({ id, stars }: { id: string; stars: number }) {
+  const parts = correctionOf(id);
+  const m = CONCEPTIONS.find((x) => x.id === id);
+  if (!parts || !m) return null;
+  const done = stars >= 1;
+  return (
+    <span className={`card-sch${done ? " is-done" : ""}`} title={done ? "La correction" : "La correction se dévoile quand tu réussis la mission"}>
+      <CorrectionMini parts={parts} volts={m.variants[0].volts} revealed={done} />
+      {!done && <span className="card-sch-note">Correction dévoilée une fois réussie</span>}
+    </span>
   );
 }
