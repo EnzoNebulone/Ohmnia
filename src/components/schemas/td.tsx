@@ -4,7 +4,7 @@
  */
 import type React from "react";
 import type { DefiFig } from "@/engine/defi";
-import { AC, ACC, Axes, BG, Bat, C, D, Dot, Frame, I, INK, L, Lamp, M, MUT, Plot, R, Sw, T, U, W, type P } from "./parts";
+import { AC, ACC, Axes, BG, Bat, C, D, Dot, F, Frame, Gnd, I, INK, L, Lamp, M, MUT, Op, Plot, Q, R, Sw, T, U, W, type P } from "./parts";
 
 const Charge = ({ fig, a, b, side = -1 }: { fig: Extract<DefiFig, { t: "boucle" }>; a: P; b: P; side?: 1 | -1 }) =>
   fig.charge === "lampe" ? <Lamp a={a} b={b} label={fig.nom} labelSide={side} on={fig.on} /> : <R a={a} b={b} label={fig.nom} labelSide={side} />;
@@ -346,9 +346,159 @@ function Contacts({ fig }: { fig: Fg<"contacts"> }) {
   );
 }
 
+function Etage({ fig }: { fig: Fg<"etage"> }) {
+  const k = fig.q3 ?? "npn";
+  // La patte de commande arrive toujours à y = 146 ; le haut et le bas du symbole en découlent.
+  const cy = k === "nmos" ? 134 : k === "njfet" ? 136 : 146, top = cy - 40, bot = cy + 40;
+  const x = 272, xp = 190, h = fig.haut;
+  const gauche = fig.pont || fig.masse ? xp : 230;
+  return (
+    <Frame w={480} h={290} label="Schéma de la question">
+      <W p={[[fig.pont?.[0] ? xp : x, 36], [x + 40, 36]]} /><T at={[x + 48, 41]} c={INK} anchor="start" bold>{fig.vcc}</T>
+      {h?.[0] === "r" && <R a={[x, 36]} b={[x, top]} label={h[1]} />}
+      {h?.[0] === "lampe" && <Lamp a={[x, 36]} b={[x, top]} label={h[1]} />}
+      {h?.[0] === "relais" && <L a={[x, 36]} b={[x, top]} label={h[1]} />}
+      {h?.[0] === "led" && <D a={[x, 36]} b={[x, top]} label={h[1]} led={ACC} />}
+      {!h && <W p={[[x, 36], [x, top]]} />}
+      {k === "npn" ? <Q at={[260, cy]} label={fig.nom} /> : <F at={[260, cy]} type={k} label={fig.nom} />}
+      {fig.bas ? <R a={[x, bot]} b={[x, 246]} label={fig.bas} /> : <W p={[[x, bot], [x, 246]]} />}
+      <Gnd at={[x, 246]} />
+      {fig.pont?.[0] && <R a={[xp, 36]} b={[xp, 146]} label={fig.pont[0]} labelSide={1} />}
+      {fig.pont?.[1] && (fig.zener ? <D a={[xp, 246]} b={[xp, 146]} label={fig.pont[1]} labelSide={-1} zener /> : <R a={[xp, 146]} b={[xp, 246]} label={fig.pont[1]} labelSide={1} />)}
+      {(fig.pont?.[1] || fig.masse) && <>{fig.masse && !fig.pont?.[1] && <W p={[[xp, 146], [xp, 246]]} />}<Gnd at={[xp, 246]} /></>}
+      {(fig.pont || fig.masse) && <><W p={[[xp, 146], [230, 146]]} /><Dot at={[xp, 146]} /></>}
+      {fig.entree && <>
+        <Borne at={[56, 146]} /><T at={[56, 128]} c={INK} bold>{fig.entree}</T>
+        {fig.rb ? <R a={[60, 146]} b={[gauche, 146]} label={fig.rb} labelSide={1} /> : fig.pont ? <C a={[60, 146]} b={[gauche, 146]} /> : <W p={[[60, 146], [gauche, 146]]} />}
+      </>}
+      {fig.sortie && <>
+        <Dot at={[x, fig.sortie === "haut" ? top : bot]} /><W p={[[x, fig.sortie === "haut" ? top : bot], [x + 96, fig.sortie === "haut" ? top : bot]]} /><Borne at={[x + 100, fig.sortie === "haut" ? top : bot]} />
+        <T at={[x + 110, (fig.sortie === "haut" ? top : bot) + 5]} c={ACC} anchor="start" bold>{fig.vs ?? "Vs"}</T>
+      </>}
+      {fig.q && <T at={[100, 276]} c={ACC} bold size={16}>{fig.q}</T>}
+    </Frame>
+  );
+}
+
+function Paire({ fig }: { fig: Fg<"paire"> }) {
+  return (
+    <Frame w={480} h={290} label="Schéma de la question">
+      <W p={[[174, 36], [306, 36]]} /><T at={[240, 24]} c={INK} bold>{fig.vcc}</T>
+      <R a={[174, 36]} b={[174, 100]} label={fig.rc} labelSide={1} /><R a={[306, 36]} b={[306, 100]} label={fig.rc} />
+      <Q at={[162, 140]} /><g transform="translate(480 0) scale(-1 1)"><Q at={[162, 140]} /></g>
+      <Borne at={[128, 140]} /><Borne at={[352, 140]} /><T at={[104, 145]} c={INK} bold>e1</T><T at={[376, 145]} c={INK} bold>e2</T>
+      <W p={[[174, 180], [174, 196], [306, 196], [306, 180]]} /><Dot at={[240, 196]} />
+      {fig.source
+        ? <><W p={[[240, 196], [240, 212]]} /><circle cx={240} cy={228} r={16} fill={BG} stroke={INK} strokeWidth={2.4} /><path d="M240 218 v20 m0 0 l-5 -7 m5 7 l5 -7" stroke={ACC} strokeWidth={2.2} fill="none" /><W p={[[240, 244], [240, 258]]} /><T at={[266, 233]} c={INK} anchor="start" bold>{fig.queue}</T></>
+        : <R a={[240, 196]} b={[240, 258]} label={fig.queue} />}
+      <T at={[240, 276]} c={INK} bold>{fig.vee ?? "−"}</T>
+      {fig.q && <T at={[400, 276]} c={ACC} bold size={16}>{fig.q}</T>}
+    </Frame>
+  );
+}
+
+function PushPull({ fig }: { fig: Fg<"pushpull"> }) {
+  const masse = fig.bas === "masse";
+  return (
+    <Frame w={480} h={290} label="Schéma de la question">
+      <T at={[262, 24]} c={INK} bold>{fig.haut}</T><W p={[[262, 32], [262, 50]]} />
+      <Q at={[250, 90]} label="NPN" /><Q at={[250, 200]} pnp flip label="PNP" />
+      <W p={[[262, 130], [262, 160]]} /><Dot at={[262, 145]} /><W p={[[262, 145], [390, 145]]} />
+      <R a={[390, 145]} b={[390, 236]} label={fig.charge} /><Gnd at={[390, 236]} />
+      {masse ? <Gnd at={[262, 240]} /> : <><W p={[[262, 240], [262, 256]]} /><T at={[262, 274]} c={INK} bold>{fig.bas}</T></>}
+      {fig.diodes
+        ? <><W p={[[220, 90], [190, 90]]} /><W p={[[220, 200], [190, 200]]} /><D a={[190, 90]} b={[190, 145]} /><D a={[190, 145]} b={[190, 200]} /></>
+        : <W p={[[220, 90], [190, 90], [190, 200], [220, 200]]} />}
+      <Dot at={[190, 145]} /><W p={[[100, 145], [190, 145]]} /><Borne at={[96, 145]} /><T at={[96, 128]} c={INK} bold>entrée</T>
+      {fig.q && <T at={[100, 276]} c={ACC} bold size={16}>{fig.q}</T>}
+    </Frame>
+  );
+}
+
+function Retour({ fig }: { fig: Fg<"retour"> }) {
+  const fl = "l-9 -6 m9 6 l-9 6";
+  return (
+    <Frame w={480} h={240} label="Schéma de la question">
+      <path d={`M40 90 H98 ${fl} M122 90 H170 ${fl} M290 90 H440 ${fl}`} stroke={INK} strokeWidth={2.4} fill="none" />
+      <circle cx={110} cy={90} r={12} fill={BG} stroke={INK} strokeWidth={2.4} /><T at={[110, 95]} c={INK} bold>−</T>
+      <rect x={170} y={58} width={120} height={64} rx={8} fill={BG} stroke={INK} strokeWidth={2.4} /><T at={[230, 96]} c={ACC} bold size={17}>{fig.a}</T>
+      <path d={`M360 90 V180 H280 M180 180 H110 V102 l-6 9 m6 -9 l6 9`} stroke={INK} strokeWidth={2.4} fill="none" /><Dot at={[360, 90]} />
+      <rect x={180} y={154} width={100} height={52} rx={8} fill={BG} stroke={INK} strokeWidth={2.4} /><T at={[230, 186]} c={ACC} bold size={17}>{fig.b}</T>
+      <T at={[56, 76]} c={INK} bold>{fig.entree ?? "entrée"}</T><T at={[410, 76]} c={INK} bold>{fig.sortie ?? "sortie"}</T>
+      {fig.q && <T at={[240, 230]} c={ACC} bold size={16}>{fig.q}</T>}
+    </Frame>
+  );
+}
+
+function CoteHaut({ fig }: { fig: Fg<"cotehaut"> }) {
+  return (
+    <Frame w={480} h={290} label="Schéma de la question">
+      <W p={[[170, 36], [312, 36]]} /><T at={[320, 41]} c={INK} anchor="start" bold>{fig.u}</T>
+      <W p={[[272, 36], [272, 70]]} /><F at={[260, 110]} type="pmos" flip label="MOSFET P" />
+      <R a={[272, 150]} b={[272, 246]} label={fig.charge} /><Gnd at={[272, 246]} />
+      <R a={[170, 36]} b={[170, 98]} label={fig.rappel ?? "rappel"} labelSide={1} />
+      <W p={[[230, 98], [170, 98], [170, 130]]} /><Dot at={[170, 98]} />
+      <Sw a={[170, 130]} b={[170, 210]} closed={fig.ferme} label="commande" labelSide={1} /><W p={[[170, 210], [170, 246]]} /><Gnd at={[170, 246]} />
+      {fig.q && <T at={[400, 276]} c={ACC} bold size={16}>{fig.q}</T>}
+    </Frame>
+  );
+}
+
+function Cmos({ fig }: { fig: Fg<"cmos"> }) {
+  return (
+    <Frame w={480} h={290} label="Schéma de la question">
+      <T at={[272, 24]} c={INK} bold>{fig.u}</T><W p={[[272, 32], [272, 50]]} />
+      <F at={[260, 90]} type="pmos" flip label="P" /><F at={[260, 200]} type="nmos" label="N" /><Gnd at={[272, 240]} />
+      <W p={[[272, 130], [272, 160]]} /><Dot at={[272, 145]} /><W p={[[272, 145], [376, 145]]} /><Borne at={[380, 145]} />
+      <T at={[390, 150]} c={ACC} anchor="start" bold>{fig.sortie ?? "sortie ?"}</T>
+      <W p={[[230, 78], [196, 78], [196, 212], [230, 212]]} /><Dot at={[196, 145]} /><W p={[[100, 145], [196, 145]]} /><Borne at={[96, 145]} />
+      <T at={[96, 128]} c={INK} bold>{fig.entree}</T>
+      {fig.q && <T at={[100, 276]} c={ACC} bold size={16}>{fig.q}</T>}
+    </Frame>
+  );
+}
+
+function Aop({ fig }: { fig: Fg<"aop"> }) {
+  const m = fig.m;
+  const haut = m === "inv" || m === "somme" || m === "integ" || m === "diff";
+  const sortie = <><W p={[[315, 130], [396, 130]]} /><Borne at={[400, 130]} /><T at={[410, 135]} c={ACC} anchor="start" bold>{fig.vs ?? "Vs"}</T></>;
+  if (haut) return (
+    <Frame w={480} h={270} label="Schéma de la question">
+      <Op at={[270, 130]} />{sortie}
+      <Dot at={[340, 130]} /><W p={[[340, 130], [340, 56]]} /><W p={[[200, 56], [200, 115], [225, 115]]} /><Dot at={[200, 115]} />
+      {m === "integ" ? <C a={[200, 56]} b={[340, 56]} label={fig.rf} /> : <R a={[200, 56]} b={[340, 56]} label={fig.rf} />}
+      {m === "somme" ? <>
+        <R a={[86, 92]} b={[170, 92]} label={fig.r1} /><R a={[86, 138]} b={[170, 138]} label={fig.r2} labelSide={1} />
+        <W p={[[170, 92], [170, 138]]} /><W p={[[170, 115], [200, 115]]} /><Dot at={[170, 115]} />
+        <Borne at={[82, 92]} /><Borne at={[82, 138]} /><T at={[70, 97]} c={INK} anchor="end" bold>{fig.ve}</T><T at={[70, 143]} c={INK} anchor="end" bold>{fig.ve2}</T>
+      </> : <><R a={[86, 115]} b={[200, 115]} label={fig.r1} /><Borne at={[82, 115]} /><T at={[70, 120]} c={INK} anchor="end" bold>{fig.ve}</T></>}
+      {m === "diff" ? <>
+        <R a={[86, 170]} b={[200, 170]} label={fig.r1} labelSide={1} /><Borne at={[82, 170]} /><T at={[70, 175]} c={INK} anchor="end" bold>{fig.ve2}</T>
+        <W p={[[225, 145], [200, 145], [200, 170]]} /><Dot at={[200, 170]} /><R a={[200, 170]} b={[200, 236]} label={fig.rf} /><Gnd at={[200, 236]} />
+      </> : <><W p={[[225, 145], [200, 145], [200, 176]]} /><Gnd at={[200, 176]} /></>}
+      {fig.q && <T at={[380, 250]} c={ACC} bold size={16}>{fig.q}</T>}
+    </Frame>
+  );
+  return (
+    <Frame w={480} h={270} label="Schéma de la question">
+      <Op at={[270, 130]} flip={m !== "hyst"} />{sortie}
+      <W p={[[100, 115], [225, 115]]} /><Borne at={[96, 115]} /><T at={[96, 98]} c={INK} bold>{fig.ve}</T>
+      {m === "comp" && <><W p={[[100, 145], [225, 145]]} /><Borne at={[96, 145]} /><T at={[96, 168]} c={INK} bold>{fig.ve2}</T></>}
+      {m !== "comp" && <><Dot at={[340, 130]} /><W p={[[340, 130], [340, 200]]} /><W p={[[200, 200], [200, 145], [225, 145]]} /></>}
+      {m === "suiveur" && <W p={[[340, 200], [200, 200]]} />}
+      {(m === "noninv" || m === "hyst") && <>
+        <R a={[340, 200]} b={[200, 200]} label={fig.rf} labelSide={1} /><Dot at={[200, 200]} />
+        <R a={[200, 200]} b={[110, 200]} label={fig.r1} labelSide={1} /><W p={[[110, 200], [110, 214]]} /><Gnd at={[110, 214]} />
+      </>}
+      {fig.q && <T at={[380, 250]} c={ACC} bold size={16}>{fig.q}</T>}
+    </Frame>
+  );
+}
+
 const FIGS: { [K in DefiFig["t"]]: (p: { fig: Fg<K> }) => React.ReactNode } = {
   boucle: Boucle, serie: Serie, parallele: Parallele, diviseur: Diviseur, mixte: Mixte,
   led: Led, cellule: Cellule, ecran: Ecran, onde: Onde, lc: Lc, redresseur: Redresseur, transfo: Transfo, relais: Relais, condos: Condos, pot: PotFig, blocs: Blocs, contacts: Contacts,
+  etage: Etage, paire: Paire, pushpull: PushPull, retour: Retour, cotehaut: CoteHaut, cmos: Cmos, aop: Aop,
 };
 
 const Dessin = ({ fig }: { fig: DefiFig }) => { const F = FIGS[fig.t] as (p: { fig: DefiFig }) => React.ReactNode; return <F fig={fig} />; };

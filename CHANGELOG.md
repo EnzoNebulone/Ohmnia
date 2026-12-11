@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.105.0 (2026-12-11)
+
+- **Défis des niveaux 2 à 4 : des schémas dans les questions**, comme au niveau 1. Huit nouvelles figures de travaux dirigés : étage à transistor (bipolaire, MOSFET, JFET), paire différentielle, push-pull, ampli bouclé, MOSFET P sur le fil du +, inverseur CMOS, montages à AOP. Un tiers au moins des modèles de chaque défi porte son schéma.
+- **Niveau 2** : le défi de la section 1 est réécrit sur les leçons de la section 1 (pattes, 0,65 V, IC = β × IB, trois états, test au multimètre) ; ses anciennes questions sur re rejoignent le défi du préampli (section 5). Les défis disent « gain propre », « gain bouclé », « résistance d'entrée et de sortie », comme les leçons.
+- **Niveau 3** : notations du cours (RDS, pente en mA/V, Vp, K, 6,28), « résistance de rappel », « zone de sécurité », « MOSFET à moitié ouvert », portes NON-ET, commande de façade en 5 V.
+- **Niveau 4** : chaque question revient dans la section qui l'enseigne. Le mélangeur ne parle plus d'intégrateur ni de trigger de Schmitt (section 9) ; le VU-mètre porte sur le redresseur sans seuil, la crête, l'échelle de LED et le limiteur ; l'oscillateur sur le trigger, la relaxation (T ≈ 2,2 × R × C) et le triangle ; la stabilité sur le décalage, le courant d'entrée, le câble et le découplage. Les décibels se comptent sans logarithme.
+- Deux tests nouveaux : aucun défi des niveaux 2 à 4 n'emploie un mot expliqué dans une section suivante, et chaque défi des niveaux 1 à 4 a ses schémas.
+
 ## 4.104.0 (2026-12-11)
 
 - **Certifications** : les quatre épreuves finales (« Assemble ta radio AM », « Assemble ton ampli », « Assemble ta radio nomade », « Assemble ton studio ») reçoivent leur fiche de sujet : la situation, cinq points à traiter dans l'ordre, et les leçons à revoir.
