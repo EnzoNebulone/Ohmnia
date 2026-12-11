@@ -708,6 +708,72 @@ export const MONTAGES_BJT: Montage[] = [
     },
     xpPerStar: 60,
   },
+  {
+    id: "a-m-gain5", level: 2, chapitre: 8, difficulty: "difficile",
+    title: "Un gain de 5, sans la recette", client: "Pour aller plus loin · facultatif",
+    gen: { wave: { shape: "sine", peak: 0.05, freq: 1000 }, ohms: 50, label: "Radio · 50 mV · 1 kHz", at: "j3" },
+    scope: true,
+    radio: "Le même montage bouclé, mais cette fois personne ne te donne les valeurs. La résistance de retour fixe à la fois le gain et le point de repos : il faut trouver le couple qui réussit les deux.",
+    brief: "Le signal de la radio (50 mV crête) arrive sur la bande de l'ENTRÉE. Un BC547, émetteur au rail −, 4,7 kΩ dans le collecteur, une résistance d'entrée derrière le condensateur et une résistance de retour du collecteur à la base. Il faut un gain de 3,5 à 6, et un collecteur au repos entre 2 et 6 V, mesuré au voltmètre.",
+    points: [
+      "Choisis le rapport des deux résistances pour un gain proche de 5.",
+      "Vérifie le point de repos : une résistance de retour trop faible colle le collecteur près du rail −.",
+      "Câble le montage, et mesure la tension de repos du collecteur.",
+      "Mesure le gain à l'oscilloscope, sur le collecteur.",
+    ],
+    lecons: ["2.8B", "2.8E", "2.8F"],
+    tips: [
+      "Au repos, le courant de base passe par la résistance de retour : plus elle est grande, plus le collecteur remonte.",
+      "Le gain réel est un peu plus petit que le rapport des deux résistances : le gain propre d'un seul transistor n'est pas infini.",
+    ],
+    start: [],
+    tray: { resistors: [4700, 10000, 22000, 47000, 100000, 220000, 470000], leds: [], caps: [1e-5], transistors: ["bc547"] },
+    checks: (c) => {
+      const q = qOf(c, "bc547")[0];
+      const st = c.scope?.stats;
+      const g = st ? st.pp / 0.1 : 0;
+      const onC = !!q && scopeOn(c, pins(q).c);
+      const n = nets(c.board);
+      return [
+        { label: "Une résistance de retour du collecteur à la base", ok: !!q && alive(c, "resistor").some((r) => linked(c, r, pins(q).c, pins(q).b)) },
+        { label: "Collecteur au repos mesuré : entre 2 et 6 V", ok: !!q && c.log.some((m) => m.mode === "V" && m.power && n(m.red) === n(pins(q).c) && n(m.black) === n("T-") && m.value >= 2 && m.value <= 6) },
+        { label: "Oscilloscope sur le collecteur, pince sur le rail −", ok: onC },
+        { label: "Gain entre 3,5 et 6 (0,35 à 0,6 V crête à crête)", ok: onC && g >= 3.5 && g <= 6 },
+        { label: "Sortie non écrêtée", ok: onC && unclipped(st) },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "a-m-panne2", level: 2, chapitre: 10, difficulty: "difficile",
+    title: "Le préampli sans indice", client: "Pour aller plus loin · facultatif",
+    gen: { wave: { shape: "sine", peak: 0.05, freq: 1000 }, ohms: 50, label: "Radio · 50 mV · 1 kHz", at: "j3" },
+    scope: true,
+    radio: "Un autre préampli du club, une autre panne, et cette fois personne ne te dit où chercher. Tu connais le montage sain et ses tensions de repos : à toi de comparer.",
+    brief: "Ce préampli devrait amplifier dix fois le signal de la radio (50 mV crête). Il ne sort rien. Trouve les défauts avec le voltmètre et l'oscilloscope, corrige-les, puis prouve un gain d'environ 10 sur le collecteur, sans écrêtage.",
+    points: [
+      "Sans signal, relève la base, l'émetteur et le collecteur, et compare au préampli sain.",
+      "Suis le signal à l'oscilloscope, de l'entrée vers le collecteur : où se perd-il ?",
+      "Corrige un défaut à la fois, et mesure de nouveau.",
+      "Prouve le gain à l'oscilloscope.",
+    ],
+    lecons: ["2.10A", "2.10D", "2.10E"],
+    tips: [
+      "Préampli sain : pont de 47 kΩ et 6,8 kΩ, 4,7 kΩ dans le collecteur, 470 Ω dans l'émetteur, signal sur la base par 10 µF.",
+    ],
+    start: [
+      { id: "q", kind: "transistor", a: "f5", b: "f7", bjt: "npn", model: "bc547" },
+      { id: "ci", kind: "capacitor", a: "i7", b: "i3", farads: 1e-5 },
+      { id: "r1", kind: "resistor", a: "T+:5", b: "g6", ohms: 4700 },
+      { id: "r2", kind: "resistor", a: "h6", b: "T-:7", ohms: 6800 },
+      { id: "rc", kind: "resistor", a: "T+:4", b: "g5", ohms: 4700 },
+      { id: "re", kind: "resistor", a: "g7", b: "T-:8", ohms: 4700 },
+    ],
+    tray: { resistors: [470, 4700, 6800, 47000], leds: [], caps: [1e-5], transistors: ["bc547"] },
+    checks: (c) => ecChecks(c, 0.05),
+    xpPerStar: 110,
+  },
 ];
 
 for (const m of MONTAGES_BJT) { const f = MONTAGES_AMPLI[m.id]; if (f) Object.assign(m, f); Object.assign(m, SUJETS_MONTAGES[m.id]); }

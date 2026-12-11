@@ -58,7 +58,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   // ——— 3.1 · Introduction ———
   {
     id: "f-commande", level: 3, chapitre: 1, title: "Le bouton qui ne débite rien", client: "Fabricant de télécommandes", difficulty: "facile",
-    brief: (v) => `Le contact de la télécommande est une piste de carbone : il ne supporte que 0,2 mA. Il doit allumer une LED rouge à ${v.min}–${v.max} mA sur ${v.volts} V. Avec un bipolaire, il faudrait du courant de base ; avec un MOSFET N, la grille ne consomme rien.`,
+    brief: (v) => `Le bouton de la radio est une piste de carbone : il ne supporte que 0,2 mA. Il doit allumer une LED rouge à ${v.min}–${v.max} mA sur ${v.volts} V. Avec un bipolaire, il faudrait du courant de base ; avec un MOSFET N, la grille ne consomme rien.`,
     specs: (v) => ["Contact fermé : LED allumée. Ouvert : éteinte.", `LED entre ${v.min} et ${v.max} mA.`, "Le contact porte moins de 0,2 mA.", "Source du MOSFET à la masse, LED et résistance dans le drain, et une résistance de tirage entre grille et source."],
     palette: { led: ["rouge"], inter: 1, nmos: 1, resistances: 2 }, need: { "led:rouge": 1, inter: 1, nmos: 1 }, minR: 2,
     logics: [(s) => ({ "led:rouge": s[0] })], range: true,
@@ -94,7 +94,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   // ——— 3.2 · Circuits linéaires ———
   {
     id: "f-jfet-led", level: 3, chapitre: 3, title: "La LED à courant constant", client: "Fabricant de veilleuses", difficulty: "facile",
-    brief: (v) => `Une veilleuse branchée sur une alimentation qui varie de ${v.volts} à ${v.volts + 3} V. Le courant de la LED rouge doit rester entre ${v.min} et ${v.max} mA sans aucune résistance : un JFET N dont la grille est reliée à la source fait une source de courant à lui seul.`,
+    brief: (v) => `Le voyant de la radio, sur une batterie qui varie de ${v.volts} à ${v.volts + 3} V. Le courant de la LED rouge doit rester entre ${v.min} et ${v.max} mA sans aucune résistance : un JFET N dont la grille est reliée à la source fait une source de courant à lui seul.`,
     specs: (v) => [`LED entre ${v.min} et ${v.max} mA (le JFET donne IDSS ≈ 5 mA).`, `À ${v.volts + 3} V, le courant change de moins de 10 %.`, "La LED est dans le drain ; la grille est reliée directement à la source."],
     palette: { led: ["rouge"], njfet: 1, resistances: 1 }, need: { "led:rouge": 1, njfet: 1 }, range: true,
     variants: [{ volts: 9, min: 4, max: 6 }, { volts: 12, min: 4, max: 6 }, { volts: 6, min: 4, max: 6 }],
@@ -109,7 +109,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "f-jfet-regle", level: 3, chapitre: 3, title: "Régler la source de courant", client: "Laboratoire de photométrie", difficulty: "moyen",
-    brief: (v) => `Le capteur de référence veut ${v.min}–${v.max} mA, moins que l'IDSS du JFET (≈ 5 mA, pincement ≈ −1,5 V). Une résistance de source RS rend la grille négative : ID × RS = −VGS. À toi de trouver RS.`,
+    brief: (v) => `Le voyant veut ${v.min}–${v.max} mA, moins que l'IDSS du JFET (≈ 5 mA, pincement ≈ −1,5 V). Une résistance de source RS rend la grille négative : ID × RS = −VGS. À toi de trouver RS.`,
     specs: (v) => [`LED rouge entre ${v.min} et ${v.max} mA, sur ${v.volts} V.`, `À ${v.volts + 3} V, le courant change de moins de 10 %.`, "La grille revient au bas de RS ; RS est entre la source et la masse.", "Loi : ID = IDSS (1 − VGS / VP)²."],
     palette: { led: ["rouge"], njfet: 1, resistances: 1 }, need: { "led:rouge": 1, njfet: 1 }, minR: 1, range: true,
     hint: "Essaie RS = 330 Ω, puis ajuste : plus de RS, moins de courant.",
@@ -125,7 +125,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "f-suiveur", level: 3, chapitre: 2, title: "Un capteur qui ne supporte rien", client: "Station météo", difficulty: "moyen",
-    brief: (v) => `Le module d'affichage (${v.load} Ω) doit recevoir ${fV(v.target!, 1)}. La référence est un pont de résistances, qui ne doit presque rien débiter (moins de 0,05 mA). Un suiveur de source à MOSFET N recopie la tension sans rien lui demander.`,
+    brief: (v) => `L'étage suivant (${v.load} Ω) doit recevoir ${fV(v.target!, 1)}. La référence est un pont de résistances, qui ne doit presque rien débiter (moins de 0,05 mA). Un suiveur de source à MOSFET N recopie la tension sans rien lui demander.`,
     specs: (v) => [`Module : ${fV(v.target!, 1)} à 8 % près.`, "Le pont débite moins de 0,05 mA : de grandes résistances.", "Drain au +, module entre la source et la masse.", "VS = VG − VGS, et VGS ≈ 2,1 à 2,3 V ici : vise VG plus haut que la cible."],
     palette: { charge: true, voltmetre: true, nmos: 1, resistances: 2 }, need: { nmos: 1, charge: 1 }, minR: 2, logics: [() => ({})],
     variants: [{ volts: 12, min: 0, max: 0, load: 470, target: 5 }, { volts: 15, min: 0, max: 0, load: 1000, target: 8 }, { volts: 9, min: 0, max: 0, load: 330, target: 3.3 }],
@@ -144,8 +144,8 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "f-ampli", level: 3, chapitre: 4, title: "Préampli de guitare", client: "Luthier du quartier", difficulty: "difficile",
-    brief: (v) => `La guitare donne ${fV(v.p!.vin)} crête et ne supporte aucune charge : l'entrée doit faire au moins 470 kΩ. Un JFET N en source commune, autopolarisé, doit donner un gain de ${v.p!.gain} sur ${v.volts} V.`,
-    specs: (v) => [`Gain ${v.p!.gain} à 25 % près, mesuré sur le drain.`, "Une résistance d'au moins 470 kΩ de la grille à la masse : c'est l'impédance d'entrée.", "RS non découplée : G ≈ RD / (RS + 1/gm), avec 1/gm ≈ 250 Ω vers 2 mA.", "La guitare passe par un condensateur de liaison. Oscilloscope sur le drain."],
+    brief: (v) => `L'antenne donne ${fV(v.p!.vin)} crête et ne supporte aucune charge : l'entrée doit faire au moins 470 kΩ. Un JFET N en source commune, autopolarisé, doit donner un gain de ${v.p!.gain} sur ${v.volts} V.`,
+    specs: (v) => [`Gain ${v.p!.gain} à 25 % près, mesuré sur le drain.`, "Une résistance d'au moins 470 kΩ de la grille à la masse : c'est l'impédance d'entrée.", "RS non découplée : G ≈ RD / (RS + 1/gm), avec 1/gm ≈ 250 Ω vers 2 mA.", "L'antenne passe par un condensateur de liaison. Oscilloscope sur le drain."],
     palette: { secteur: ampSource("Guitare"), piles: 1, njfet: 1, resistances: 3, condensateur: 1, oscillo: 1 },
     need: { pile: 1, gbf: 1, njfet: 1, condensateur: 1, oscillo: 1 }, minR: 3,
     time: () => ({ tEnd: 0.004, dt: 2e-5, dcStart: true }),
@@ -160,7 +160,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
       const up = m.max - m.mean, down = m.mean - m.min;
       const sym = up > 0 && down > 0 && Math.min(up, down) / Math.max(up, down) > 0.7;
       return [
-        chk(rin, "Entrée à haute impédance : la grille est tenue à la masse par une grande résistance.", "Il faut une résistance d'au moins 470 kΩ entre la grille et la masse : elle fixe la grille à 0 V sans charger la guitare."),
+        chk(rin, "Entrée à haute impédance : la grille est tenue à la masse par une grande résistance.", "Il faut une résistance d'au moins 470 kΩ entre la grille et la masse : elle fixe la grille à 0 V sans charger l'antenne."),
         chk(gain > 1.2, `La sortie varie de ${fV(m.pp)} crête à crête.`, `La sortie ne varie que de ${fV(m.pp)} : le JFET est bloqué ou saturé. Vérifie RS et RD.`),
         chk(near(gain, c.v.p!.gain, 0.25), `Gain mesuré : ${fr(gain, 1)}.`, `Gain mesuré : ${fr(gain, 1)} au lieu de ${c.v.p!.gain}. G ≈ RD / (RS + 1/gm).`),
         chk(sym, "Pas d'écrêtage.", "La sortie est écrêtée d'un côté : place le drain au repos vers le milieu entre le + et la source.", false),
@@ -171,7 +171,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   // ——— 3.3 · Les JFET de plus près ———
   {
     id: "f-apparie", level: 3, chapitre: 2, title: "Un suiveur sans décalage", client: "Fabricant de sondes de mesure", difficulty: "difficile",
-    brief: (v) => `La sonde doit recopier ${fV(v.target!, 1)} sans décalage : VS = VG à 0,1 V près. Un JFET seul décale de |VGS| ; deux JFET identiques empilés s'annulent : celui du bas, grille à sa source, impose IDSS ; celui du haut porte le même courant, donc VGS = 0.`,
+    brief: (v) => `L'antenne active doit recopier ${fV(v.target!, 1)} sans décalage : VS = VG à 0,1 V près. Un JFET seul décale de |VGS| ; deux JFET identiques empilés s'annulent : celui du bas, grille à sa source, impose IDSS ; celui du haut porte le même courant, donc VGS = 0.`,
     specs: (v) => [`Le voltmètre, sur la source du JFET du haut, lit ${fV(v.target!, 1)} à 5 % près.`, "Écart entre la grille du haut et la sortie : moins de 0,1 V.", "Un pont de deux résistances fixe la grille du haut.", "JFET du bas : drain sur la sortie, grille et source à la masse."],
     palette: { voltmetre: true, njfet: 2, resistances: 2 }, need: { njfet: 2, voltmetre: 1 }, minR: 2, volt: true, logics: [() => ({})],
     variants: [{ volts: 12, min: 0, max: 0, target: 6 }, { volts: 15, min: 0, max: 0, target: 5 }, { volts: 9, min: 0, max: 0, target: 4.5 }],
@@ -207,8 +207,8 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "f-high-side", level: 3, chapitre: 7, title: "Couper le plus, pas la masse", client: "Constructeur de vélos électriques", difficulty: "moyen",
-    brief: (v) => `Le phare (${v.volts} V · 2 W) est vissé sur le cadre : une de ses bornes est à la masse, impossible de la couper. Il faut couper le + avec un MOSFET P, source au +. L'interrupteur du guidon tire la grille vers la masse.`,
-    specs: (v) => ["Interrupteur fermé : le phare éclaire. Ouvert : éteint.", "Une borne du phare est reliée directement à la masse.", "Une résistance de rappel ramène la grille au + quand l'interrupteur est ouvert.", `Le MOSFET P a sa source au + de la pile (${v.volts} V).`],
+    brief: (v) => `La radio (ici une lampe de ${v.volts} V · 2 W) a une borne reliée au boîtier, donc à la masse : impossible de la couper. Il faut couper le + avec un MOSFET P, source au +. L'interrupteur tire la grille vers la masse.`,
+    specs: (v) => ["Interrupteur fermé : la lampe éclaire. Ouvert : éteint.", "Une borne de la lampe est reliée directement à la masse.", "Une résistance de rappel ramène la grille au + quand l'interrupteur est ouvert.", `Le MOSFET P a sa source au + de la pile (${v.volts} V).`],
     palette: { lampe: 1, inter: 1, pmos: 1, resistances: 1 }, need: { lampe: 1, inter: 1, pmos: 1 }, minR: 1,
     logics: [(s) => ({ lampe: s[0] })],
     hint: "Pour un MOSFET P, la grille au même potentiel que la source = bloqué ; grille à 0 V = passant.",
@@ -216,13 +216,13 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
     extra: (c) => {
       const l = c.of("lampe")[0], gnd = c.node(groundOf(c));
       const grounded = c.node(l.a) === gnd || c.node(l.b) === gnd;
-      return [chk(grounded, "Le phare a une borne à la masse : on coupe bien le +.", "Aucune borne du phare n'est à la masse : ici, c'est le + qu'il faut couper, avec le MOSFET P entre la pile et le phare."), pulldown(c, "pmos")];
+      return [chk(grounded, "La lampe a une borne à la masse : on coupe bien le +.", "Aucune borne de la lampe n'est à la masse : ici, c'est le + qu'il faut couper, avec le MOSFET P entre la pile et la lampe."), pulldown(c, "pmos")];
     },
     xpPerStar: XP.moyen,
   },
   {
     id: "f-cmos", level: 3, chapitre: 8, title: "La porte qui ne consomme rien", client: "Fabricant de montres", difficulty: "moyen",
-    brief: (v) => `La montre doit tenir des années sur sa pile de ${v.volts} V. Construis un inverseur CMOS : MOSFET P en haut, MOSFET N en bas, grilles reliées (entrée), drains reliés (sortie). La sortie allume une LED verte quand l'entrée est basse.`,
+    brief: (v) => `La veille de la radio doit tenir des mois sur ${v.volts} V. Construis un inverseur CMOS : MOSFET P en haut, MOSFET N en bas, grilles reliées (entrée), drains reliés (sortie). La sortie allume une LED verte quand l'entrée est basse.`,
     specs: (v) => ["Bouton ouvert (entrée basse, tirée à la masse) : LED allumée. Bouton fermé (entrée au +) : LED éteinte.", `LED entre ${v.min} et ${v.max} mA.`, "LED débranchée, les deux MOSFET ne laissent passer aucun courant, dans les deux positions."],
     palette: { led: ["vert"], inter: 1, nmos: 1, pmos: 1, resistances: 2 }, need: { "led:vert": 1, inter: 1, nmos: 1, pmos: 1 }, minR: 2, range: true,
     logics: [(s) => ({ "led:vert": !s[0] })],
@@ -241,7 +241,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "f-mli", level: 3, chapitre: 6, title: "Ventilateur à mi-vitesse", client: "Fabricant d'imprimantes 3D", difficulty: "difficile",
-    brief: (v) => `Le ventilateur (moteur ${v.volts} V · 3 W) doit tourner à mi-régime. La carte fournit un signal carré 0–5 V à 1 kHz. Un MOSFET N le hache : la tension moyenne du moteur doit valoir la moitié de ${v.volts} V, sans que le MOSFET chauffe.`,
+    brief: (v) => `L'éclairage du cadran (ici un moteur ${v.volts} V · 3 W) doit marcher à mi-régime. La carte fournit un signal carré 0–5 V à 1 kHz. Un MOSFET N le hache : la tension moyenne du moteur doit valoir la moitié de ${v.volts} V, sans que le MOSFET chauffe.`,
     specs: (v) => [`Tension moyenne du moteur : ${fV(v.volts / 2, 1)} à 12 % près.`, "Le MOSFET dissipe moins de 0,25 W en moyenne.", "Une résistance de grille (100 Ω environ) entre le signal et la grille, une résistance de tirage grille-source.", "Oscilloscope aux bornes du moteur."],
     palette: { secteur: () => ({ label: "MLI 0–5 V, 1 kHz, 50 %", wave: { shape: "square" as const, peak: 2.5, offset: 2.5, freq: 1000 } }), piles: 1, nmos: 1, moteur: 1, diode: 1, resistances: 2, oscillo: 1 },
     need: { pile: 1, gbf: 1, nmos: 1, moteur: 1, oscillo: 1 }, minR: 2,
@@ -264,7 +264,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   // ——— 3.5 · MOSFET de puissance ———
   {
     id: "f-gache", level: 3, chapitre: 9, title: "La gâche électrique", client: "Résidence Les Tilleuls", difficulty: "moyen",
-    brief: (v) => `La gâche de la porte est un électroaimant (bobine ${v.volts} V). Commandée par un MOSFET N, elle doit tirer franchement, et à la coupure, la surtension de la bobine ne doit pas dépasser ${fV(v.volts + 2, 0)} sur le drain.`,
+    brief: (v) => `Le frein de l'aiguille d'accord est un électroaimant (bobine ${v.volts} V). Commandée par un MOSFET N, elle doit tirer franchement, et à la coupure, la surtension de la bobine ne doit pas dépasser ${fV(v.volts + 2, 0)} sur le drain.`,
     specs: (v) => ["Interrupteur fermé : la bobine reçoit au moins 90 % de son courant.", `À la coupure, VDS ne dépasse pas ${fV(v.volts + 2, 0)}.`, "Une diode de roue libre aux bornes de la bobine, cathode côté +.", "Une résistance de tirage sur la grille."],
     palette: { bobine: 1, inter: 1, nmos: 1, diode: 1, resistances: 1 }, need: { bobine: 1, inter: 1, nmos: 1, diode: 1 }, minR: 1,
     time: () => ({ tEnd: 0.06, dt: 2e-5, toggleAt: 0.03 }),
@@ -286,7 +286,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "f-protection", level: 3, chapitre: 7, title: "Pile à l'envers, rien ne casse", client: "Fabricant de jouets", difficulty: "moyen",
-    brief: (v) => `Les enfants mettent les piles à l'envers. Le module (${v.load} Ω) doit être protégé, mais une diode série volerait 0,7 V sur ${v.volts} V. Un MOSFET P en série, grille à la masse, ne perd presque rien et bloque tout si la pile est inversée.`,
+    brief: (v) => `Un jour, quelqu'un mettra la batterie à l'envers. Le module (${v.load} Ω) doit être protégé, mais une diode série volerait 0,7 V sur ${v.volts} V. Un MOSFET P en série, grille à la masse, ne perd presque rien et bloque tout si la pile est inversée.`,
     specs: (v) => [`Pile dans le bon sens : le module reçoit au moins 97 % de la tension (${fV(v.volts * 0.97, 2)}).`, "Pile inversée : moins de 0,01 mA dans le module.", "MOSFET P entre le + de la pile et le module, grille à la masse."],
     palette: { charge: true, pmos: 1, resistances: 1 }, need: { pmos: 1, charge: 1 }, logics: [() => ({})],
     hint: "Le drain va côté pile, la source côté module.",
@@ -305,7 +305,7 @@ export const FET_CONCEPTIONS: ConceptionMission[] = [
   },
   {
     id: "f-pont-h", level: 3, chapitre: 9, title: "Marche avant, marche arrière", client: "Club de robotique", difficulty: "difficile",
-    brief: () => "Le robot doit pouvoir avancer et reculer. Construis un pont en H : de chaque côté du moteur, un demi-pont CMOS (MOSFET P en haut, N en bas, grilles reliées). Un inverseur commande chaque demi-pont en mettant ses grilles au + ou à la masse.",
+    brief: () => "Le moteur d'accord doit tourner dans les deux sens. Construis un pont en H : de chaque côté du moteur, un demi-pont CMOS (MOSFET P en haut, N en bas, grilles reliées). Un inverseur commande chaque demi-pont en mettant ses grilles au + ou à la masse.",
     specs: () => ["Inverseurs dans des positions différentes : le moteur tourne, dans un sens puis dans l'autre.", "Inverseurs dans la même position : le moteur est arrêté (freiné).", "Aucune position ne court-circuite la pile.", "Inverseur : commun sur les grilles, une sortie au +, l'autre à la masse."],
     palette: { moteur: 1, inverseur: 2, nmos: 2, pmos: 2 }, need: { moteur: 1, inverseur: 2, nmos: 2, pmos: 2 },
     logics: [(_, k) => ({ moteur: k[0] !== k[1] })],
