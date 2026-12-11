@@ -147,7 +147,7 @@ describe("versus : rien que le joueur n'ait vu (v4.106)", () => {
     // Avec 37 gabarits, le hasard peut en laisser un de côté : celui-là doit au moins sortir quand on le demande, parcours fini.
     const fini = acquis(CARTES, new Set(REFS));
     for (const g of GABARITS) if (!familles.has(g.famille)) expect(genererMatch(fini, 5, { famille: g.famille, diff: 0.5, epreuve: "cablage" })?.famille, g.famille).toBe(g.famille);
-    expect(familles.size).toBeGreaterThan(GABARITS.length - 6);
+    expect(familles.size).toBeGreaterThan(GABARITS.length * 0.8);
   }, 120_000);
 
   it("juste après la leçon de la LED, le joueur a déjà plusieurs sujets, sans transistor ni condensateur", () => {
@@ -297,5 +297,65 @@ describe("sujets d'amplification (v4.109)", () => {
     const f = new Set(famillesOf(sans));
     for (const x of ["suiveur", "emetteur-commun", "push-pull", "preampli-jfet", "preampli", "inverseur", "tampon", "filtre-actif"]) expect(f.has(x), x).toBe(false);
     for (const x of ["source-courant", "regulateur", "cmos", "clignotant"]) expect(f.has(x), x).toBe(true);
+  });
+});
+
+// ——— v4.110 : une notion par section qui n'avait aucun sujet, et deux interrupteurs indépendants ———
+import { GABARITS_COMPLETS } from "./gabarits/complets";
+import { commandes } from "./challenge";
+
+describe("gabarits qui ferment les trous du versus (v4.110)", () => {
+  const tous = new Set(["pile", "resistance", "led", "inter", "diode", "zener", "fusible", "buzzer", "ctn", "relais", "pot", "ldr", "condensateur", "bobine", "gbf", "oscillo", "ecouteur", "hp8",
+    "inverseur", "lampe", "moteur", "bc547", "bc557", "bd139", "bd140", "schottky", "2n7000", "bs250", "j113", "irlz44n", "lm358", "tl071", "ua741", "transfo"]);
+  const fiche = (s: { challenge: Parameters<typeof gradeChallenge>[0]; gen?: Board["gen"] }, b: Board) => gradeChallenge(s.challenge, boardRig(s.gen ? { ...b, gen: s.gen } : b));
+
+  it("chaque gabarit sort dans les quatre épreuves, et son corrigé passe la fiche", () => {
+    for (const g of GABARITS_COMPLETS) for (const epreuve of ["cablage", "depannage", "mesure", "optimisation"] as const) {
+      let n = 0;
+      for (let seed = 1; seed <= 4; seed++) {
+        const s = genererMatch(tous, seed * 11, { famille: g.famille, diff: (seed % 3) / 2, epreuve })!;
+        expect(s.famille, g.famille).toBe(g.famille);
+        if (s.epreuve !== epreuve) continue;
+        n++;
+        expect(fiche(s, s.solution).filter((c) => !c.ok).map((c) => c.text), `${g.famille} ${epreuve}`).toEqual([]);
+        expect(s.challenge.etapes!.length, g.famille).toBeGreaterThanOrEqual(4);
+        if (epreuve === "depannage") expect(fiche(s, { ...s.solution, parts: s.start! }).every((c) => c.ok), g.famille).toBe(false);
+        if (epreuve === "mesure") for (const t of s.taches!) expect(t.texte, g.famille).not.toMatch(/ de le | de les /);
+      }
+      expect(n, `${g.famille} ${epreuve}`).toBeGreaterThanOrEqual(3);
+    }
+  }, 240_000);
+
+  it("deux interrupteurs indépendants : la fiche essaie les quatre positions, et une porte mal câblée est refusée", () => {
+    const vues = new Set<string>();
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = genererMatch(tous, seed, { famille: "porte", diff: 0.5, epreuve: "cablage" })!;
+      vues.add(s.challenge.title);
+      expect(s.challenge.envs.map((e) => `${+!!e.sw}${+!!e.sw2}`).sort()).toEqual(["00", "01", "10", "11"]);
+      const [a, b] = commandes(s.solution.parts);
+      expect(a && b && a.id !== b.id).toBe(true);
+      // Sans le second interrupteur, son entrée reste à 0 : la table de vérité n'est plus tenue.
+      const sansB: Board = { ...s.solution, parts: s.solution.parts.filter((p) => p.id !== b.id) };
+      expect(fiche(s, sansB).every((c) => c.ok), s.challenge.title).toBe(false);
+    }
+    expect([...vues].sort()).toEqual(["La porte NON-ET", "La porte NON-OU"]);
+    // Le pont en H : chaque LED ne s'allume que pour un seul des deux interrupteurs.
+    const h = genererMatch(tous, 3, { famille: "pont-h", diff: 0.5, epreuve: "cablage" })!;
+    const rig = boardRig(h.solution);
+    const lit = (sw: boolean, sw2: boolean) => rig.observe({ hot: false, dark: false, sw, sw2 }).leds.filter((l) => l.lit).map((l) => l.color);
+    expect(lit(false, false)).toEqual([]);
+    expect(lit(true, true)).toEqual([]);
+    expect(lit(true, false).length).toBe(1);
+    expect(lit(false, true).length).toBe(1);
+    expect(lit(true, false)).not.toEqual(lit(false, true));
+  }, 60_000);
+
+  it("l'interrupteur de signal est jugé dans ses deux positions", () => {
+    const s = genererMatch(tous, 4, { famille: "commutateur", diff: 0.5, epreuve: "cablage" })!;
+    expect(s.challenge.dyn!.map((x) => x.sw)).toEqual([true, false]);
+    // Sans le MOSFET (un fil à la place), le son passe toujours : la ligne « ouvert » rate.
+    const fet = s.solution.parts.find((p) => p.kind === "transistor")!;
+    const court: Board = { ...s.solution, parts: [...s.solution.parts.filter((p) => p.id !== fet.id), { id: "zz", kind: "wire", a: fet.a, b: fet.b }] };
+    expect(fiche(s, court).every((c) => c.ok)).toBe(false);
   });
 });

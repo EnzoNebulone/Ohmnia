@@ -14,52 +14,52 @@ import { Plaque } from "../plaque";
 import { ALIM, FIN, alim, budget, CLIENTS, COLOR_NAME, pick, PILES, plural, resistorFor, sait, sizeOf, SW, fV, type Gabarit, type Gen, type Rand } from "./outils";
 import { boardRig } from "../challenge";
 
-const sine = (peak: number, freq: number, offset?: number): Wave => ({ shape: "sine", peak, freq, ...(offset ? { offset } : {}) });
-const fHz = (f: number) => (f >= 1000 ? `${(f / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kHz` : `${f} Hz`);
-const fNum = (x: number, d = 1) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
-const fOhm = (x: number) => (x >= 1000 ? `${fNum(x / 1000)} kΩ` : `${x} Ω`);
-const fC = (f: number) => (f >= 1e-6 ? `${fNum(f * 1e6, 0)} µF` : `${fNum(f * 1e9, 0)} nF`);
+export const sine = (peak: number, freq: number, offset?: number): Wave => ({ shape: "sine", peak, freq, ...(offset ? { offset } : {}) });
+export const fHz = (f: number) => (f >= 1000 ? `${(f / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kHz` : `${f} Hz`);
+export const fNum = (x: number, d = 1) => x.toLocaleString("fr-FR", { maximumFractionDigits: d });
+export const fOhm = (x: number) => (x >= 1000 ? `${fNum(x / 1000)} kΩ` : `${x} Ω`);
+export const fC = (f: number) => (f >= 1e-6 ? `${fNum(f * 1e6, 0)} µF` : `${fNum(f * 1e9, 0)} nF`);
 const net = (x: number) => Math.round(x * 1000) / 1000;
-const floorTo = (x: number, s: number) => net(Math.floor(x / s + 1e-9) * s);
-const ceilTo = (x: number, s: number) => net(Math.ceil(x / s - 1e-9) * s);
+export const floorTo = (x: number, s: number) => net(Math.floor(x / s + 1e-9) * s);
+export const ceilTo = (x: number, s: number) => net(Math.ceil(x / s - 1e-9) * s);
 const nearest = (xs: number[], x: number) => xs.reduce((b, y) => (Math.abs(Math.log(y / x)) < Math.abs(Math.log(b / x)) ? y : b));
 const NONPOL = [22e-9, 47e-9, 100e-9, 220e-9, 470e-9];
-const vide = { hot: false, dark: false };
-const ear = { kind: "resistor", role: "ecouteur", ohms: 2000 } as const;
-const hp = { kind: "resistor", role: "ecouteur", ohms: 8 } as const;
-const cap = (farads: number) => ({ kind: "capacitor", farads } as const);
-const inter = { kind: "resistor", role: "inter", closed: false } as const;
+export const vide = { hot: false, dark: false };
+export const ear = { kind: "resistor", role: "ecouteur", ohms: 2000 } as const;
+export const hp = { kind: "resistor", role: "ecouteur", ohms: 8 } as const;
+export const cap = (farads: number) => ({ kind: "capacitor", farads } as const);
+export const inter = { kind: "resistor", role: "inter", closed: false } as const;
 /** L'entrée du signal : le générateur se branche sur la colonne 3 (trou a3), la pile reste sur les rails. */
-const ENTREE = "a3";
-const IN = "H3";
-const LIAISON = 470e-9;
+export const ENTREE = "a3";
+export const IN = "H3";
+export const LIAISON = 470e-9;
 
-function sur(board: Board, d: Omit<Dyn, "plage" | "texte">): number | null {
+export function sur(board: Board, d: Omit<Dyn, "plage" | "texte">): number | null {
   const r = mesurer(board, { ...d, plage: [0, Infinity], texte: "" });
   return "why" in r ? null : Math.min(...r.values);
 }
-const scopeSur = (u: Set<string>, cible: DynCible, ou: string) => (u.has("oscillo") ? { sur: cible, texte: `Montre le signal ${ou} à l'oscilloscope : sonde sur une borne, pince de masse sur l'autre.` } : undefined);
+export const scopeSur = (u: Set<string>, cible: DynCible, ou: string) => (u.has("oscillo") ? { sur: cible, texte: `Montre le signal ${ou} à l'oscilloscope : sonde sur une borne, pince de masse sur l'autre.` } : undefined);
 /** Le bac des sujets à signal : condensateurs et écouteurs en plus des pièces de commande. */
 const CAPS = [...NONPOL, 10e-6, 220e-6, 470e-6, 1000e-6];
-const BAC = (u: Set<string>) => ({ caps: CAPS, extras: [...(u.has("ecouteur") ? ["ecouteur:2000", "ecouteur:32"] : []), ...(u.has("hp8") ? ["ecouteur:8"] : []), ...(u.has("inter") ? ["inter"] : [])] });
-const signal = (dyn: Dyn[]): Pick<Challenge, "outputs" | "envs" | "want" | "led" | "dyn"> => ({ outputs: [], envs: [vide], want: () => ({}), led: [0, 100], dyn });
+export const BAC = (u: Set<string>) => ({ caps: CAPS, extras: [...(u.has("ecouteur") ? ["ecouteur:2000", "ecouteur:32"] : []), ...(u.has("hp8") ? ["ecouteur:8"] : []), ...(u.has("inter") ? ["inter"] : [])] });
+export const signal = (dyn: Dyn[]): Pick<Challenge, "outputs" | "envs" | "want" | "led" | "dyn"> => ({ outputs: [], envs: [vide], want: () => ({}), led: [0, 100], dyn });
 
 // ——— Les AOP ———
 
-const AOPS = ["lm358", "tl071", "ua741"] as const;
-const AOP_NOM: Record<(typeof AOPS)[number], string> = { lm358: "LM358", tl071: "TL071", ua741: "µA741" };
-const aopDe = (r: Rand, u: Set<string>) => { const xs = AOPS.filter((q) => u.has(q)); return xs.length ? pick(r, xs) : null; };
+export const AOPS = ["lm358", "tl071", "ua741"] as const;
+export const AOP_NOM: Record<(typeof AOPS)[number], string> = { lm358: "LM358", tl071: "TL071", ua741: "µA741" };
+export const aopDe = (r: Rand, u: Set<string>) => { const xs = AOPS.filter((q) => u.has(q)); return xs.length ? pick(r, xs) : null; };
 /** Pose l'AOP à la colonne c, alimenté par les rails. Rend ses bandes : sortie, entrée −, entrée +. */
-function poseAop(p: Plaque, c: number, op: (typeof AOPS)[number]) {
+export function poseAop(p: Plaque, c: number, op: (typeof AOPS)[number]) {
   p.opamp(c, op as Q8).wire(`H${c + 3}`, "B-", "#222");
   if (op === "lm358") { p.wire(`L${c}`, "B+", "#d33"); return { out: `H${c}`, inm: `H${c + 1}`, inp: `H${c + 2}` }; }
   p.wire(`L${c + 1}`, "B+", "#d33");
   return { out: `L${c + 2}`, inm: `H${c + 1}`, inp: `H${c + 2}` };
 }
-const brochage = (op: (typeof AOPS)[number]) => (op === "lm358"
+export const brochage = (op: (typeof AOPS)[number]) => (op === "lm358"
   ? "Pose le LM358 à cheval sur la rainure, encoche à gauche : broche 8 au rail +, broche 4 au rail −. On se sert de la moitié A : sortie broche 1, entrée − broche 2, entrée + broche 3."
   : `Pose le ${AOP_NOM[op]} à cheval sur la rainure, encoche à gauche : broche 7 au rail +, broche 4 au rail −. Entrée − broche 2, entrée + broche 3, sortie broche 6.`);
-const aopJouable = (u: Set<string>) => AOPS.some((q) => u.has(q)) && u.has("condensateur") && u.has("ecouteur");
+export const aopJouable = (u: Set<string>) => AOPS.some((q) => u.has(q)) && u.has("condensateur") && u.has("ecouteur");
 
 /** Le préampli micro : non inverseur, gain 1 + Rf / R1, un condensateur sous R1 pour ne pas amplifier le continu. */
 function preampli(r: Rand, u: Set<string>, d: number): Gen | null {
@@ -278,7 +278,7 @@ function clignotant(r: Rand, u: Set<string>, d: number): Gen | null {
 
 // ——— Les transistors du niveau 2 ———
 
-const npn = (model: "bc547" | "bd139") => ({ kind: "transistor", bjt: "npn", model } as const);
+export const npn = (model: "bc547" | "bd139") => ({ kind: "transistor", bjt: "npn", model } as const);
 
 /** Le suiveur : l'émetteur recopie la base, et fournit le courant que la source n'a pas. */
 function suiveur(r: Rand, u: Set<string>, d: number): Gen | null {

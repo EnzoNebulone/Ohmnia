@@ -11,13 +11,13 @@ import { CIBLE_NOM, fmtDyn, mesurer, type Dyn } from "./dynamique";
 import { MOTEUR, opPins, relayPins, simulate as simBoard, stripOf, type Board, type Part } from "./breadboard";
 
 /** Une situation du client : la thermistance à 25 ou 60 °C, la photorésistance à la lumière ou dans le noir. */
-export interface Env { hot: boolean; dark: boolean; /** Tension de la pile essayée (9 V sinon) : pile neuve ou usée. */ volts?: number; /** Interrupteurs et inverseurs : au repos (ouverts, commun sur la patte gauche) ou basculés. */ sw?: boolean; /** Curseur des potentiomètres, de 0 (contre la patte a) à 1. */ pot?: number }
+export interface Env { hot: boolean; dark: boolean; /** Tension de la pile essayée (9 V sinon) : pile neuve ou usée. */ volts?: number; /** Interrupteurs et inverseurs : au repos (ouverts, commun sur la patte gauche) ou basculés. */ sw?: boolean; /** Deux commandes (v4.110) : position du second interrupteur, compté de gauche à droite ; `sw` ne règle alors que le premier. */ sw2?: boolean; /** Curseur des potentiomètres, de 0 (contre la patte a) à 1. */ pot?: number }
 export const TEMP = { froid: 25, chaud: 60 } as const;
 /** Mêmes valeurs que sur l'établi : l'atelier éclairé (100 lux), la main posée sur la photorésistance (1 lux). */
 export const LUX = { jour: 100, nuit: 1 } as const;
 const fV = (v: number) => `${v.toLocaleString("fr-FR")} V`;
-export const envName = (e: Env, uses: { temp: boolean; lux: boolean; volts: boolean; sw?: boolean; pot?: boolean }) =>
-  [uses.volts ? ((e.volts ?? 9) < 0 ? "pile branchée à l'envers" : `pile à ${fV(e.volts ?? 9)}`) : "", uses.pot ? (e.pot === undefined ? "" : e.pot > 0 && e.pot < 1 ? "potentiomètre à mi-course" : e.pot ? "potentiomètre en butée d'un côté" : "potentiomètre en butée de l'autre") : "", uses.temp ? (e.hot ? "à 60 °C" : "à 25 °C") : "", uses.lux ? (e.dark ? "dans le noir" : "en plein jour") : "", uses.sw ? (e.sw ? "interrupteur basculé" : "interrupteur au repos") : ""].filter(Boolean).join(", ") || "sous tension";
+export const envName = (e: Env, uses: { temp: boolean; lux: boolean; volts: boolean; sw?: boolean; sw2?: boolean; pot?: boolean }) =>
+  [uses.volts ? ((e.volts ?? 9) < 0 ? "pile branchée à l'envers" : `pile à ${fV(e.volts ?? 9)}`) : "", uses.pot ? (e.pot === undefined ? "" : e.pot > 0 && e.pot < 1 ? "potentiomètre à mi-course" : e.pot ? "potentiomètre en butée d'un côté" : "potentiomètre en butée de l'autre") : "", uses.temp ? (e.hot ? "à 60 °C" : "à 25 °C") : "", uses.lux ? (e.dark ? "dans le noir" : "en plein jour") : "", uses.sw2 ? `interrupteur A ${e.sw ? "fermé" : "ouvert"}, B ${e.sw2 ? "fermé" : "ouvert"}` : uses.sw ? (e.sw ? "interrupteur basculé" : "interrupteur au repos") : ""].filter(Boolean).join(", ") || "sous tension";
 
 export type OutKey = `led:${LedColor}` | "buzzer" | "lampe" | "moteur";
 
@@ -113,7 +113,7 @@ export interface CCheck { ok: boolean; text: string; hard: boolean }
 
 const fmA = (x: number) => `${x.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mA`;
 const outName = (o: OutKey) => (o === "buzzer" ? "le buzzer" : o === "lampe" ? "les ampoules" : o === "moteur" ? "le moteur" : `les LED ${LEDS[o.slice(4) as LedColor].name.toLowerCase()}s`);
-const usesOf = (ch: Challenge) => ({ temp: ch.envs.some((e) => e.hot) && ch.envs.some((e) => !e.hot), lux: ch.envs.some((e) => e.dark) && ch.envs.some((e) => !e.dark), volts: new Set(ch.envs.map((e) => e.volts ?? 9)).size > 1, sw: ch.envs.some((e) => e.sw) && ch.envs.some((e) => !e.sw), pot: new Set(ch.envs.map((e) => e.pot)).size > 1 });
+const usesOf = (ch: Challenge) => ({ temp: ch.envs.some((e) => e.hot) && ch.envs.some((e) => !e.hot), lux: ch.envs.some((e) => e.dark) && ch.envs.some((e) => !e.dark), volts: new Set(ch.envs.map((e) => e.volts ?? 9)).size > 1, sw: ch.envs.some((e) => e.sw) && ch.envs.some((e) => !e.sw), sw2: ch.envs.some((e) => e.sw2 !== undefined), pot: new Set(ch.envs.map((e) => e.pot)).size > 1 });
 /** Ce que la correction attend d'une sortie, en mots. */
 const verbe = (k: OutKey, on: boolean) => (k === "buzzer" ? (on ? "devrait sonner" : "devrait se taire") : k === "moteur" ? (on ? "devrait tourner" : "devrait être à l'arrêt") : on ? "devraient être allumées" : "devraient être éteintes");
 
@@ -331,13 +331,19 @@ export function boardPartName(p: Part): string {
   return `La pièce${where}`;
 }
 
+/** Colonne d'une pièce sur la plaque : celle de sa patte la plus à gauche, rails exclus. */
+const colonne = (p: Part) => Math.min(...[p.a, p.b].map((h) => (/^[a-j]\d+$/.test(h) ? Number(h.slice(1)) : Infinity)));
+/** Les interrupteurs et inverseurs, de gauche à droite : le premier est « A », le second « B ». */
+export const commandes = (parts: Part[]) => parts.filter((p) => p.role === "inter" || p.role === "inverseur").sort((x, y) => colonne(x) - colonne(y) || x.id.localeCompare(y.id));
+
 export function boardRig(board: Board): Rig {
+  const second = commandes(board.parts)[1]?.id;
   const run = (e: Env, o: { without?: string[]; blowFuses?: boolean } = {}) => {
     const parts = board.parts
       .filter((p) => !o.without?.includes(p.id))
       .map((p) => (o.blowFuses && p.role === "fusible" ? { ...p, dead: true } : p))
       // Les situations « interrupteur » mettent chaque interrupteur ou inverseur dans sa position : repos (ouvert) ou basculé.
-      .map((p) => (e.sw !== undefined && (p.role === "inter" || p.role === "inverseur") ? { ...p, closed: e.sw } : p))
+      .map((p) => (e.sw !== undefined && (p.role === "inter" || p.role === "inverseur") ? { ...p, closed: e.sw2 !== undefined && p.id === second ? e.sw2 : e.sw } : p))
       .map((p) => (e.pot !== undefined && p.role === "pot" ? { ...p, ratio: e.pot } : p));
     return simBoard({ ...board, parts, power: true, volts: e.volts ?? board.volts, temp: e.hot ? TEMP.chaud : TEMP.froid, lux: e.dark ? LUX.nuit : LUX.jour });
   };

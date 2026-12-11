@@ -11,7 +11,8 @@ import { GABARITS_SIGNAUX } from "./signaux";
 import { GABARITS_FET } from "./fet";
 import { GABARITS_AOP } from "./aop";
 import { GABARITS_AMPLIS } from "./amplis";
+import { GABARITS_COMPLETS } from "./complets";
 import type { Gabarit } from "./outils";
 
 export type { Gabarit, Famille } from "./outils";
-export const GABARITS: Gabarit[] = [...GABARITS_CABLAGE, ...GABARITS_FET, ...GABARITS_AOP, ...GABARITS_AMPLIS, ...GABARITS_SIGNAUX];
+export const GABARITS: Gabarit[] = [...GABARITS_CABLAGE, ...GABARITS_FET, ...GABARITS_AOP, ...GABARITS_AMPLIS, ...GABARITS_COMPLETS, ...GABARITS_SIGNAUX];
