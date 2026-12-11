@@ -264,7 +264,7 @@ export function LabTonalite({ but, onGoal }: LabProps) {
 export function LabVumetre({ but, onGoal }: LabProps) {
   const [mode, setMode] = useState<"diode" | "precis">("diode");
   const [amp, setAmp] = useState(0.2);
-  const VD = 0.6;
+  const VD = 0.7;
   const out = (t: number) => {
     const v = amp * Math.sin(2 * Math.PI * t);
     return mode === "diode" ? Math.max(0, v - VD) : Math.max(0, v);
@@ -287,7 +287,7 @@ export function LabVumetre({ but, onGoal }: LabProps) {
         </svg>
       </div>
     }>
-      <Toggle items={[["diode", "Diode seule"], ["precis", "Redresseur de précision (diode dans la boucle)"]]} value={mode} onPick={setMode} />
+      <Toggle items={[["diode", "Diode seule"], ["precis", "Redresseur à AOP, sans seuil"]]} value={mode} onPick={setMode} />
       <Pick label="Crête du signal" values={[0.05, 0.1, 0.2, 0.5, 1, 2]} value={amp} onChange={setAmp} fmt={(x) => eng(x, "V")} />
       <Readouts items={[["Moyenne mesurée", eng(moy, "V")], ["Moyenne vraie (alternance positive)", eng(vrai, "V")], ["Erreur", `${fr(err * 100, 0)} %`, err < 0.02 ? "ok" : "bad"]]} />
     </LabBox>

@@ -341,6 +341,10 @@ export const LEXIQUE: Terme[] = [
   t4("4.7D", "filtre de Sallen et Key", "Filtre du deuxième ordre à un seul AOP : deux résistances, deux condensateurs, un suiveur.", re("Sallen", false)),
   t4("4.7D", "Butterworth", "Réglage d'un filtre qui garde la réponse plate le plus longtemps possible, sans bosse.", re("Butterworth", false)),
   t4("4.7G", "passe-bande", "Filtre qui ne laisse passer qu'une bande de fréquences : un passe-haut suivi d'un passe-bas.", re("passe-bande")),
+  t4("4.8A", "VU-mètre", "Rangée de LED, ou aiguille, qui montre le niveau du son."),
+  t4("4.8B", "redresseur de précision", "Redresseur construit avec un AOP : il n'a pas le seuil de 0,7 V d'une diode seule.", re("redresseurs? de précision")),
+  t4("4.8C", "détecteur de crête", "Diode, condensateur et résistance de décharge : il garde le sommet du signal pendant un temps τ = R × C.", re("détecteurs? de crête")),
+  t4("4.8G", "limiteur", "Montage qui plafonne un signal : ici, deux zeners tête-bêche sur la résistance de retour d'un inverseur."),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

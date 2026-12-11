@@ -202,24 +202,34 @@ export const S9 = {
     </Frame>
   ),
   "aop-vumetre": () => (
-    <Frame w={620} h={290} label="VU-mètre : redresseur de précision, puis une échelle de comparateurs qui allume les LED une à une">
-      <T at={[40, 89]} c={INK} anchor="end">son</T><W p={[[48, 85], [80, 85]]} />
-      <R a={[80, 85]} b={[150, 85]} label="10 kΩ" />
-      <W p={[[150, 85], [185, 85]]} /><Dot at={[165, 85]} />
-      <Op at={[230, 100]} />
-      <W p={[[185, 115], [175, 115], [175, 140]]} /><Gnd at={[175, 142]} />
-      <W p={[[165, 85], [165, 40], [210, 40]]} />
-      <D a={[290, 40]} b={[210, 40]} label="D2" />
-      <W p={[[275, 100], [290, 100]]} /><D a={[290, 100]} b={[330, 100]} label="D1" /><W p={[[290, 40], [290, 100]]} />
-      <W p={[[330, 100], [360, 100]]} /><Dot at={[360, 100]} />
-      <C a={[360, 100]} b={[360, 170]} label="1 µF" /><Gnd at={[360, 172]} />
-      <R a={[390, 100]} b={[390, 170]} label="100 kΩ" labelSide={1} /><W p={[[360, 100], [390, 100]]} />
-      <W p={[[330, 100], [330, 40], [300, 40]]} c={MUT} />
-      <Box x={430} y={70} w={170} h={70} title="4 comparateurs" sub="seuils 0,1 / 0,3 / 0,6 / 1 V" />
-      <W p={[[390, 100], [430, 100]]} />
-      {[0, 1, 2, 3].map((k) => <circle key={k} cx={460 + k * 36} cy={180} r={11} fill={k < 3 ? (k === 2 ? ACC : OK) : RED} stroke={INK} />)}
-      <T at={[520, 220]} c={MUT} size={12}>vert, vert, jaune, rouge</T>
-      <T at={[220, 260]} c={ACC} size={12} bold>la diode est dans la boucle : son seuil est divisé par le gain de l'AOP</T>
+    <Frame w={620} h={250} label="VU-mètre : redresser, garder la crête, comparer à quatre seuils">
+      <T at={[40, 74]} c={INK} anchor="end">son</T><W p={[[48, 70], [70, 70]]} />
+      <Box x={70} y={35} w={150} h={70} title="redresseur" sub="différence, × 2,7" />
+      <W p={[[220, 70], [245, 70]]} />
+      <Box x={245} y={35} w={150} h={70} title="crête" sub="10 µF, 100 kΩ : 1 s" />
+      <W p={[[395, 70], [430, 70]]} /><Dot at={[412, 70]} />
+      <Box x={430} y={35} w={170} h={70} title="4 comparateurs" sub="0,5 / 1 / 2 / 4 V" />
+      {[0, 1, 2, 3].map((k) => <circle key={k} cx={460 + k * 36} cy={145} r={11} fill={k < 2 ? OK : k === 2 ? ACC : RED} stroke={INK} />)}
+      <T at={[515, 185]} c={MUT} size={12}>vert, vert, jaune, rouge</T>
+      <W p={[[412, 70], [412, 145], [330, 145]]} />
+      <T at={[322, 149]} c={INK} anchor="end">voyant et fenêtre</T>
+      <T at={[310, 225]} c={ACC} size={12} bold>niveau = 2,7 × crête du son · une LED de plus = +6 dB</T>
+    </Frame>
+  ),
+  "aop-limiteur": () => (
+    <Frame w={560} h={260} label="Limiteur : deux zeners tête-bêche en parallèle sur la résistance de retour">
+      <T at={[50, 139]} c={INK} anchor="end">son</T><W p={[[58, 135], [90, 135]]} />
+      <R a={[90, 135]} b={[200, 135]} label="R1 10 kΩ" />
+      <W p={[[200, 135], [285, 135]]} /><Dot at={[240, 135]} />
+      <W p={[[240, 135], [240, 32]]} /><Dot at={[240, 98]} />
+      <R a={[240, 98]} b={[400, 98]} label="Rf 10 kΩ" />
+      <D a={[240, 32]} b={[320, 32]} zener /><D a={[400, 32]} b={[320, 32]} zener />
+      <T at={[320, 14]} c={ACC} size={12} bold>2 × 2,7 V</T>
+      <W p={[[400, 32], [400, 150]]} /><Dot at={[400, 98]} />
+      <Op at={[330, 150]} />
+      <W p={[[375, 150], [480, 150]]} /><Dot at={[400, 150]} /><T at={[490, 154]} c={ACC} anchor="start" bold>émetteur</T>
+      <W p={[[285, 165], [270, 165], [270, 205]]} /><T at={[270, 220]} c={MUT} size={11}>masse du signal (6 V)</T>
+      <T at={[280, 248]} c={ACC} size={12} bold>plafond = Uz + 0,7 V de part et d'autre du repos</T>
     </Frame>
   ),
   "aop-isolement": () => (

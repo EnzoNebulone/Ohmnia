@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.89.0 (2026-12-11)
+
+- **Niveau 4, section 8 réécrite pour un débutant complet** : les 4 leçons du VU-mètre et du limiteur deviennent 8, une idée neuve chacune. Voir le niveau, redresser sans seuil, garder la crête, la tension de niveau, une échelle de LED, des seuils en décibels, le limiteur et le projet.
+- **Le fil rouge se referme** : la tension de « niveau » que le voyant et la fenêtre de la section 1 comparaient est enfin construite (2,7 fois la crête du son, retour en 1 s).
+- **Tout le cours est réutilisé** : la diode, le détecteur et la zener du niveau 1, l'amplificateur de différence de la section 3, le « sous-sol manquant » et la référence de 5,1 V de la section 5, la diode dans la boucle comme le push-pull de la section 6.
+- **Un montage qui marche sur la batterie** : le redresseur est un amplificateur de différence dont la sortie s'arrête à 0 V, sans diode ni seuil.
+- **Moins de mathématiques** : plus de π ni d'exponentielle ; la chaîne des seuils se calcule à 1 mA (1 kΩ = 1 V).
+- **Schémas** : détecteur de crête et VU-mètre redessinés, limiteur créé.
+- **Lexique** : 4 mots de plus (VU-mètre, redresseur de précision, détecteur de crête, limiteur).
+
 ## 4.88.0 (2026-12-11)
 
 - **Niveau 4, section 7 réécrite pour un débutant complet** : les 4 leçons du correcteur de tonalité deviennent 8, une idée neuve chacune. Un filtre que rien ne dérange, un condensateur dans la boucle, deux filtres à la suite, le filtre de Sallen et Key, régler les graves, graves et aigus ensemble, le filtre de voix et le projet du correcteur.

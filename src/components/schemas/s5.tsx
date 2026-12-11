@@ -176,15 +176,16 @@ export const S5 = {
     </Frame>
   ),
   "aop-redresseur": () => (
-    <Frame w={560} h={240} label="Super-diode : l'AOP compense le seuil de la diode, on redresse des millivolts">
-      <T at={[60, 109]} c={INK} anchor="end">Ve</T><W p={[[70, 105], [205, 105]]} />
+    <Frame w={560} h={250} label="Détecteur de crête : la diode est dans la boucle, le condensateur garde la crête">
+      <T at={[60, 109]} c={INK} anchor="end">redressé</T><W p={[[70, 105], [205, 105]]} />
       <Op at={[250, 120]} flip />
       <D a={[295, 120]} b={[375, 120]} label="D" />
-      <W p={[[375, 120], [470, 120]]} /><Dot at={[385, 120]} /><Dot at={[430, 120]} /><T at={[480, 124]} c={ACC} anchor="start" bold>Vs</T>
-      <W p={[[385, 120], [385, 175], [190, 175], [190, 135], [205, 135]]} c={OK} />
-      <R a={[430, 120]} b={[430, 200]} label="charge" labelSide={1} /><Gnd at={[430, 200]} />
-      <T at={[280, 200]} c={OK} size={12}>contre-réaction prise après la diode</T>
-      <T at={[280, 228]} c={MUT} size={12}>Ve &gt; 0 : Vs = Ve · Ve &lt; 0 : diode bloquée, Vs = 0</T>
+      <W p={[[375, 120], [480, 120]]} /><Dot at={[385, 120]} /><Dot at={[420, 120]} /><Dot at={[460, 120]} /><T at={[490, 124]} c={ACC} anchor="start" bold>niveau</T>
+      <W p={[[385, 120], [385, 185], [190, 185], [190, 135], [205, 135]]} c={OK} />
+      <C a={[420, 120]} b={[420, 200]} label="10 µF" labelSide={1} /><Gnd at={[420, 200]} />
+      <R a={[460, 120]} b={[460, 200]} label="100 kΩ" /><Gnd at={[460, 200]} />
+      <T at={[285, 205]} c={OK} size={12}>retour pris sur le condensateur</T>
+      <T at={[280, 240]} c={MUT} size={12}>la diode charge aux crêtes, la 100 kΩ décharge en 1 s</T>
     </Frame>
   ),
   "aop-booster": () => (
