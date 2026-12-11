@@ -580,6 +580,53 @@ function isolement(r: Rand, u: Set<string>, d: number): Gen | null {
   return { famille: "isolement", challenge, solution, gen, scope: scopeSur(u, "ecouteur", "aux bornes de l'écouteur") };
 }
 
+/** Ampli casque : un AOP donne le gain, un push-pull BD139 / BD140 dans sa boucle donne le courant. */
+function casque(r: Rand, u: Set<string>, d: number): Gen | null {
+  const op = u.has("tl071") ? "tl071" as const : u.has("lm358") ? "lm358" as const : null;
+  if (!op) return null;
+  const [rf, r1] = pick(r, [[22000, 10000], [10000, 4700], [4700, 2200], [15000, 10000]] as const);
+  const gain = rf / r1;
+  const peak = pick(r, gain > 2 ? [0.7, 0.8] : [1, 1.1]);
+  const f = pick(r, [1000, 2000]);
+  const C = 220e-6;
+  const p = alim(new Plaque("c"), false);
+  const a = poseAop(p, 10, op);
+  p.r(10000, "B+", "L24").r(10000, "L24", "B-").wire("L24", a.inp)
+    .add(cap(LIAISON), IN, "H6").r(r1, "H6", a.inm)
+    .tri(npn("bd139"), 16, "L").wire("L17", "B+", "#d33").tri({ kind: "transistor", bjt: "pnp", model: "bd140" }, 20, "L").wire("L21", "B-", "#222")
+    .wire("L16", "L20").wire("L18", "L22").wire(a.out, "L18").r(rf, "L16", a.inm)
+    .add(cap(C), "L16", "H28").add({ kind: "resistor", role: "ecouteur", ohms: 32 }, "H28", "B-");
+  const gen: Generator = { wave: sine(peak, f), ohms: 50, label: `Console · ${fNum(peak * 2, 1)} V crête à crête · ${fHz(f)}`, at: ENTREE };
+  const solution: Board = { ...p.board(), gen };
+  const periodes = f === 1000 ? 25 : 45;
+  const pp = sur(solution, { mesure: "pp", cible: "ecouteur", periodes });
+  // Sans le push-pull, l'AOP seul ne donne que 25 mA : 1,6 V crête à crête dans 32 Ω. Le sujet doit en demander nettement plus.
+  if (pp === null || pp < 2.4 || pp < peak * 2 * gain * 0.8) return null;
+  const lo = floorTo(pp * 0.88, 0.05), hi = ceilTo(pp * 1.12, 0.05);
+  const dyn: Dyn[] = [{ mesure: "pp", cible: "ecouteur", periodes, plage: [lo, hi], texte: `Le casque de 32 Ω reçoit entre ${fNum(lo, 2)} et ${fNum(hi, 2)} V crête à crête : la console est amplifiée ${fNum(gain, 1)} fois, sans zone morte` }];
+  const client = pick(r, CLIENTS);
+  const challenge: Challenge = {
+    id: "vs", level: 4, title: "L'ampli casque", client,
+    pitch: "L'AOP donne le gain, deux transistors de puissance dans sa boucle donnent le courant.",
+    etapes: [
+      ALIM(),
+      brochage(op),
+      "Masse du signal : deux résistances de 10 kΩ en pont entre les rails ; leur point milieu (4,5 V) va sur l'entrée +.",
+      "Étage de sortie : un BD139 (collecteur au rail +) et un BD140 (collecteur au rail −), bases reliées ensemble, émetteurs reliés ensemble. La sortie de l'AOP va sur les deux bases.",
+      `Gain de ${fNum(gain, 1)} : la console, déjà branchée sur la colonne 3, entre par un condensateur de ${fC(LIAISON)} puis R1 = ${fOhm(r1)} jusqu'à l'entrée −. Rf = ${fOhm(rf)} part des émetteurs, pas de la sortie de l'AOP : le push-pull est dans la boucle, l'AOP efface sa zone morte.`,
+      `Sortie : un condensateur de ${fC(C)}, borne + sur les émetteurs, puis le casque de 32 Ω dont l'autre borne va au rail −.`,
+      FIN,
+    ],
+    story: `${client} veut écouter sa console au casque. Un casque de 32 Ω demande plus de courant qu'un AOP n'en donne : 25 mA, pas davantage. Ajoute un push-pull BD139 / BD140, et prends la contre-réaction après lui.`,
+    specs: [`La console (${fHz(f)}) entre sur la colonne 3 ; le casque de 32 Ω est la sortie.`, `${dyn[0].texte}.`, "L'AOP seul ne suffit pas : il ne donne que 25 mA."],
+    ...signal(dyn), needs: { aop: 1, ecouteur: 1, condensateur: 2 },
+    size: sizeOf(solution),
+    tips: ["Contre-réaction prise sur les émetteurs : l'AOP corrige lui-même les 0,65 V de chaque transistor.", `Gain = Rf / R1 : ${fOhm(rf)} et ${fOhm(r1)}.`],
+    xpPerStar: 0,
+  };
+  return { famille: "casque", challenge, solution, gen, scope: scopeSur(u, "ecouteur", "aux bornes du casque") };
+}
+
 /** Amplificateur d'instrumentation sur deux LM358 : le gain d'abord (1 + 2 × R / RG), la soustraction ensuite. */
 function instrumentation(r: Rand, u: Set<string>, d: number): Gen | null {
   if (!u.has("lm358")) return null;
@@ -642,6 +689,7 @@ export const GABARITS_COMPLETS: Gabarit[] = [
   { famille: "deux-etages", lecons: ["4.2D", "4.3D", "4.6G"], nom: "Deux étages", bonus: 1.9, bac: BAC, gen: deuxEtages, poids: (u, d) => (u.has("lm358") && son(u) ? 0.3 + 0.6 * d : 0) },
   { famille: "hacheur", lecons: ["3.6E", "3.6F"], signaux: true, nom: "Hacheur", bonus: 1.5, gen: hacheur, poids: (u, d) => (u.has("2n7000") && u.has("gbf") && u.has("led") ? 0.3 + 0.4 * d : 0) },
   { famille: "isolement", lecons: ["4.10D", "4.10E", "4.10F"], signaux: true, nom: "Résistance d'isolement", bonus: 1.8, bac: BAC, gen: isolement, poids: (u, d) => (u.has("tl071") && son(u) && u.has("gbf") ? 0.2 + 0.5 * d : 0) },
+  { famille: "casque", lecons: ["4.2D", "4.5D", "4.6B", "4.6C", "4.6D"], signaux: true, nom: "Ampli casque", bonus: 2.1, bac: BAC, gen: casque, poids: (u, d) => ((u.has("tl071") || u.has("lm358")) && u.has("bd139") && u.has("bd140") && son(u) && u.has("gbf") ? 0.1 + 0.7 * d : 0) },
   { famille: "instrumentation", lecons: ["4.3E", "4.4E", "4.4F"], nom: "Amplificateur d'instrumentation", bonus: 2.1, bac: BAC, gen: instrumentation, poids: (u, d) => (u.has("lm358") && son(u) ? 0.1 + 0.7 * d : 0) },
   { famille: "limiteur", lecons: ["4.2D", "4.5B", "4.8G"], nom: "Limiteur", bonus: 1.9, bac: BAC, gen: limiteur, poids: (u, d) => (aopJouable(u) && u.has("diode") ? 0.3 + 0.6 * d : 0) },
 ];
