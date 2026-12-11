@@ -3,7 +3,7 @@
  * Questions, schémas et montages inédits.
  */
 import { bjtPins, measureSignal, simulate } from "@/engine/schema";
-import { midHole } from "@/engine/breadboard";
+import { midHole, simulate as simulateBoard } from "@/engine/breadboard";
 import { nets } from "../niveau-1/montages";
 import type { BossContent } from "./types";
 import { XP, alive, allClosed, chk, fV, fmA, fr, groundOf, litLeds, mA, mc, measured, near, noDead, pointVolt, tail, withBeta, withLoad } from "./kit";
@@ -57,27 +57,35 @@ export const BOSS_2: BossContent[] = [
     montage: {
       id: "boss-2-1-e", level: 2, difficulty: "difficile", chapitre: 2,
       title: "Le PNP côté plus", client: "Le Commutateur",
-      radio: "Le Commutateur veut voir un PNP saturé sur la plaque, et il veut la mesure qui le prouve.",
+      radio: "Le Commutateur veut un PNP qui alimente un voyant et un buzzer par le côté +, que la lumière commande, et il veut la mesure qui prouve la saturation.",
       points: [
         "Pique le PNP, émetteur au rail +.",
-        "Câble la LED et sa résistance du collecteur vers le rail −.",
-        "Tire la base vers le rail − par une résistance, sous 1 mA.",
-        "Mesure la tension entre émetteur et collecteur.",
+        "Câble la LED et sa résistance du collecteur vers le rail −, puis le buzzer du collecteur vers le rail −.",
+        "La photorésistance tire la base vers le rail − : à la lumière, sous 1 mA.",
+        "Une résistance entre base et émetteur bloque le PNP dans le noir.",
+        "Mesure la tension entre émetteur et collecteur, puis cache la photorésistance : tout doit s'éteindre.",
       ],
-      lecons: ["2.2B", "2.2G"],
-      brief: "Sur la breadboard, un PNP alimente une LED rouge par le côté + : émetteur au rail +, la LED et sa résistance du collecteur vers le −, une résistance tire la base vers le −. LED entre 10 et 20 mA, courant de base sous 1 mA, et prouve au voltmètre que le PNP est saturé.",
+      lecons: ["2.2B", "2.2C", "2.2G"],
+      brief: "Sur la breadboard, un PNP alimente par le côté + une LED rouge et un buzzer : émetteur au rail +, la LED et sa résistance du collecteur vers le −, le buzzer du collecteur vers le −. C'est une photorésistance (10 kΩ environ à la lumière, 250 kΩ dans le noir) qui tire la base vers le − ; une résistance entre base et émetteur bloque le PNP dans le noir. À la lumière : LED entre 10 et 20 mA, buzzer sous au moins 6 V, courant de base sous 1 mA, et prouve au voltmètre que le PNP est saturé. Dans le noir : LED éteinte, buzzer muet.",
       tips: [],
       start: [],
-      tray: { resistors: [330, 470, 1000, 10000, 47000], leds: ["rouge"], transistors: ["pnp"] },
+      tray: { resistors: [330, 470, 1000, 10000, 47000], leds: ["rouge"], transistors: ["pnp"], extras: ["ldr", "buzzer"] },
       checks: (c) => {
         const q = alive(c, "transistor").find((p) => p.bjt === "pnp");
         const n = nets(c.board);
         const led = litLeds(c)[0];
         const ib = q ? Math.abs(c.sim.parts[q.id]?.ib ?? 0) * 1000 : 0;
         const pe = q ? pins(q) : null;
+        const ldr = alive(c, "resistor").find((p) => p.role === "ldr");
+        const bz = alive(c, "resistor").find((p) => p.role === "buzzer");
+        const nuit = simulateBoard({ ...c.board, power: true, lux: 1 });
+        const uneLed = alive(c, "led")[0];
         return [
           mc("Émetteur du PNP au rail +", !!pe && n(pe.e) === n("T+")),
+          mc("Photorésistance entre la base et le rail −", !!pe && !!ldr && [n(ldr.a), n(ldr.b)].includes(n(pe.b)) && [n(ldr.a), n(ldr.b)].includes(n("T-"))),
           mc("LED rouge entre 10 et 20 mA", !!led && mA(c, led.id) >= 10 && mA(c, led.id) <= 20),
+          mc("Buzzer alimenté par le collecteur : au moins 6 V", !!pe && !!bz && [n(bz.a), n(bz.b)].includes(n(pe.c)) && Math.abs(c.sim.parts[bz.id]?.voltage ?? 0) >= 6),
+          mc("Dans le noir : LED éteinte, buzzer muet", !!ldr && !!bz && !!uneLed && !nuit.parts[uneLed.id]?.lit && Math.abs(nuit.parts[bz.id]?.voltage ?? 0) < 1),
           mc("Courant de base entre 0,05 et 1 mA", ib > 0.05 && ib <= 1),
           mc("VEC mesuré : moins de 0,3 V (saturé)", !!pe && measured(c, "V", (v, a, b, p) => p && a === n(pe.e) && b === n(pe.c) && v >= 0 && v < 0.3)),
           mc("Aucun composant détruit", noDead(c)),

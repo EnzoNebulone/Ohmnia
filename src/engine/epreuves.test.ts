@@ -257,7 +257,7 @@ describe("mesure et dépannage de tous les gabarits (v4.108)", () => {
       expect(n, g.famille).toBeGreaterThan(12);
     }
     for (const k of ["led", "resistor", "fil", "diode", "capacitor", "inductor", "lampe"]) expect(natures, k).toContain(k);
-    // 52 gabarits, dont six à AOP notés dans le temps : le parcours complet prend plusieurs minutes.
+    // 55 gabarits, dont six à AOP notés dans le temps : le parcours complet prend plusieurs minutes.
   }, 480_000);
 });
 

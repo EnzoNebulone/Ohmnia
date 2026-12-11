@@ -16,7 +16,7 @@ import { BOSS_4 } from "./niveau-4";
 import { BOSS_4_STUDIO } from "./niveau-4-studio";
 
 export type P = Omit<SPart, "id">;
-export type Step = { parts?: (ps: Part[]) => Part[]; power?: boolean; m?: [MeterMode, string, string]; scope?: [string, string]; run?: number };
+export type Step = { parts?: (ps: Part[]) => Part[]; /** Température de la plaque (25 °C au départ) : clic sur la thermistance. */ temp?: number; power?: boolean; m?: [MeterMode, string, string]; scope?: [string, string]; run?: number };
 
 // ——— Schémas ———
 export const wire = (a: Pt, b: Pt): P => ({ kind: "fil", a, b });
@@ -148,11 +148,12 @@ const STEPS_1: Record<string, Step[]> = {
   "boss-1-3-e": [{ parts: add(Rb("r1", "T+:3", "a5", 4700), Rb("r2", "b5", "T-:7", 4700)), scope: ["c5", "T-:20"], power: true, run: 0.12 }],
   "boss-1-4-e": [{ parts: add(Rb("r", "T+:3", "a5", 1000), Cb("c", "b5", "T-:7", 100e-6)), scope: ["c5", "T-:20"], power: true, run: 1.2 }],
   "boss-1-5-e": [{ parts: add(Rb("r", "T+:3", "T-:4", 2200)), scope: ["T+:8", "T-:9"], power: true, run: 0.12 }],
-  "boss-1-6-e": [{ parts: add(Cb("c1", "T+:3", "a5", 470e-9), D("d1", "T-:7", "b5"), D("d2", "c5", "a10"), Cb("c2", "b10", "T-:11", 470e-9), Rb("r", "c10", "T-:13", 100000)), scope: ["d10", "T-:20"], power: true, run: 0.12 }],
+  "boss-1-6-e": [{ parts: add(Cb("c1", "T+:3", "a5", 470e-9), { id: "d1", kind: "diode", a: "T-:7", b: "b5", schottky: true }, { id: "d2", kind: "diode", a: "c5", b: "a10", schottky: true }, Cb("c2", "b10", "T-:11", 470e-9), Rb("r", "c10", "T-:13", 100000)), scope: ["d10", "T-:20"], power: true, run: 0.12 }],
   "boss-1-7-e": [{ parts: add(Rb("r", "T+:3", "a5", 1500), Cb("c", "b5", "T-:7", 100e-9)), scope: ["c5", "T-:20"], power: true, run: 0.12 }],
-  "boss-1-8-e": [{ parts: add(D("d", "T+:3", "a5"), Cb("c", "b5", "T-:7", 100e-9), Rb("r", "c5", "T-:7", 10000)), scope: ["d5", "T-:20"], power: true, run: 0.12 }],
+  "boss-1-8-e": [{ parts: add(D("d", "T+:3", "a5"), Cb("c", "b5", "T-:7", 470e-9), { id: "r", kind: "resistor", role: "ecouteur", ohms: 2000, a: "c5", b: "T-:8" }), scope: ["d5", "T-:20"], power: true, run: 0.12 }],
   "boss-1-9-e": [{ parts: add(W("w1", "T+:2", "a2"), Rb("r1", "b2", "b7", 1500), L("d1", "c7", "c11", "rouge"), W("w2", "d11", "T-:11"), W("w3", "T+:14", "a14"), Rb("r2", "b14", "b19", 1200), L("d2", "c19", "c23", "bleu"), W("w4", "d23", "T-:23")), power: true }, { m: ["V", "e19", "e23"] }],
-  "boss-1-10-e": [{ m: ["ohm", "e2", "e7"], parts: add(W("w1", "T+:2", "a2"), Rb("r1", "b2", "b7", 3300), L("d1", "c7", "c11", "rouge"), W("w2", "d11", "T-:11"), W("w3", "T+:14", "a14"), Rb("r2", "b14", "b19", 3300), L("d2", "c19", "c23", "vert"), W("w4", "d23", "T-:23")) }, { power: true }],
+  "boss-1-10-e": [{ m: ["ohm", "e2", "e7"], parts: add({ id: "f", kind: "resistor", role: "fusible", rating: 0.1, a: "T+:2", b: "a2" }, Rb("r1", "b2", "b7", 3300), L("d1", "c7", "c11", "rouge"), W("w2", "d11", "T-:11"), W("w3", "c2", "a14"), Rb("r2", "b14", "b19", 3300), L("d2", "c19", "c23", "vert"), W("w4", "d23", "T-:23"), { id: "t", kind: "resistor", role: "ctn", ohms: 10000, a: "a26", b: "a29" }) },
+    { m: ["ohm", "b26", "b29"] }, { temp: 60, m: ["ohm", "b26", "b29"] }, { temp: 25, power: true }],
 };
 
 // ——— Niveau 2 ———
@@ -269,7 +270,7 @@ const SOL_2: Record<string, (v: Variant, i: number) => P[]> = {
 };
 const Qb = (id: string, e: string, c: string, bjt: "npn" | "pnp" = "npn"): Part => ({ id, kind: "transistor", a: e, b: c, bjt });
 const STEPS_2: Record<string, Step[]> = {
-  "boss-2-1-e": [{ parts: add(Qb("q", "a10", "a12", "pnp"), W("e", "b10", "T+:10"), Rb("rc", "b12", "b17", 470), L("d", "c17", "c21", "rouge"), W("w", "d21", "T-:21"), Rb("rb", "c11", "T-:13", 10000)), power: true, m: ["V", "d10", "d12"] }],
+  "boss-2-1-e": [{ parts: add(Qb("q", "a10", "a12", "pnp"), W("e", "b10", "T+:10"), Rb("rc", "b12", "b17", 470), L("d", "c17", "c21", "rouge"), W("w", "d21", "T-:21"), { id: "l", kind: "resistor", role: "ldr", a: "c11", b: "T-:13" }, Rb("rbe", "c10", "d11", 10000), { id: "bz", kind: "resistor", role: "buzzer", a: "c12", b: "T-:15" }), power: true, m: ["V", "d10", "d12"] }],
   "boss-2-2-e": [{ parts: add(Qb("q", "a10", "a12"), Rb("rb", "T+:9", "b11", 4700), D("d1", "c11", "c15"), D("d2", "b15", "T-:16"), Rb("re", "b10", "T-:9", 68),
     L("l1", "T+:22", "b22", "rouge"), L("l2", "c22", "c26", "jaune"), L("l3", "d26", "d12", "vert")), power: true }],
   "boss-2-3-e": [{ parts: add(Qb("q", "a10", "a12"), W("bc", "b11", "b12"), W("e", "b10", "T-:10"), Rb("r", "T+:14", "c12", 10000)), power: true, m: ["V", "d11", "d10"] },

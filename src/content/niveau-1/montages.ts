@@ -1290,6 +1290,79 @@ export const MONTAGES: Montage[] = [
     },
     xpPerStar: 80,
   },
+  {
+    id: "schottky-etabli", difficulty: "facile", chapitre: 6,
+    title: "Ce que coûte une diode", client: "Radio-club",
+    radio: "Ta radio vivra sur une pile de 9 V, protégée par une diode en série. Chaque dixième de volt perdu dans cette diode manque au reste du poste : avant de choisir, tu mesures.",
+    brief: "Une diode en série depuis le rail +, puis une charge de 470 Ω vers le rail −. Mesure la tension aux bornes d'une diode ordinaire, puis remplace-la par la Schottky et mesure encore. Laisse la Schottky en place à la fin.",
+    points: [
+      "Câble la diode ordinaire (bague du côté de la charge) puis la résistance de 470 Ω vers le rail −.",
+      "Sous tension, mesure la tension aux bornes de la diode : pointe rouge côté +, noire côté bague.",
+      "Remplace la diode par la Schottky, dans le même sens, et refais la mesure.",
+      "Compare : la charge récupère la différence.",
+    ],
+    lecons: ["6B", "6D"],
+    tips: [
+      "Une diode ordinaire au silicium garde environ 0,7 V ; une Schottky, 0,3 V environ.",
+      "La bague marque la cathode : elle va du côté de la charge.",
+      "Pour changer de diode, coupe l'alimentation, retire l'ancienne, pose la nouvelle dans les mêmes trous.",
+    ],
+    start: [],
+    tray: { resistors: [47, 470, 10000], leds: [], extras: ["schottky"], diodes: true },
+    checks: (c) => {
+      const net = nets(c.board);
+      const sch = ofKind(c, "diode").find((d) => d.schottky);
+      const charge = sch ? ofKind(c, "resistor").find((r) => !r.role && [net(r.a), net(r.b)].includes(net(sch.b)) && [net(r.a), net(r.b)].includes(net("T-"))) : undefined;
+      const lu = (lo: number, hi: number) => c.log.some((m) => m.mode === "V" && m.power && Math.abs(m.value) >= lo && Math.abs(m.value) <= hi);
+      return [
+        { label: "Diode ordinaire mesurée : entre 0,55 et 0,9 V", ok: lu(0.55, 0.9) },
+        { label: "Schottky mesurée : entre 0,15 et 0,45 V", ok: lu(0.15, 0.45) },
+        { label: "À la fin : la Schottky en série depuis le rail +, la charge vers le rail −", ok: !!sch && net(sch.a) === net("T+") && !!charge },
+        { label: "La charge reçoit au moins 8,5 V", ok: !!charge && c.board.power && Math.abs(c.sim.parts[charge.id]?.voltage ?? 0) >= 8.5 },
+        { label: "Aucun composant détruit", ok: noDead(c) && noOverload(c) },
+      ];
+    },
+    xpPerStar: 50,
+  },
+  {
+    id: "alim-stable-etabli", difficulty: "difficile", chapitre: 6,
+    title: "L'alimentation stabilisée", client: "Pour aller plus loin · facultatif",
+    radio: "Le transformateur du club donne 12 V crête. Redressé et lissé, il ondule encore et suit les caprices du secteur. Ta radio veut 5 V qui ne bougent pas.",
+    brief: "Le transformateur sort 12 V crête à 50 Hz sur les rails du haut. Redresse avec une diode, lisse avec un condensateur, puis stabilise avec une résistance et une zener. À l'oscilloscope, sur la zener : une tension continue entre 4,6 et 5,6 V, avec moins de 0,3 V d'ondulation.",
+    points: [
+      "Redresse : une diode en série depuis T+, bague du côté du montage.",
+      "Lisse : un condensateur de la sortie de la diode vers T−, patte + du côté de la diode.",
+      "Stabilise : une résistance depuis le condensateur, puis la zener vers T−, bague du côté de la résistance.",
+      "Prouve-le à l'oscilloscope : pointe sur la bague de la zener, masse sur T−.",
+    ],
+    lecons: ["6E", "6G", "6I"],
+    tips: [
+      "Derrière la diode, le condensateur se charge vers 11 V et retombe un peu entre deux crêtes.",
+      "La résistance fait chuter la différence entre ces 11 V et la tension de la zener : avec 470 Ω, la zener reçoit une douzaine de milliampères.",
+      "La zener de 3,3 V stabilise aussi, mais pas à la tension demandée.",
+    ],
+    start: [],
+    tray: { resistors: [47, 470, 1000], leds: [], caps: [10e-6, 100e-6, 470e-6, 1000e-6], zeners: [3.3, 5.1], diodes: true },
+    gen: GBF("sine", 12, 50, "Transfo ∿ 50 Hz · 12 V crête", 0, 0.5),
+    scope: true,
+    checks: (c) => {
+      const net = nets(c.board);
+      const z = ofKind(c, "diode").find((d) => d.zener && net(d.a) === net("T-"));
+      const redr = ofKind(c, "diode").find((d) => !d.zener && net(d.a) === net("T+"));
+      const cap = redr ? ofKind(c, "capacitor").find((k) => [net(k.a), net(k.b)].includes(net(redr.b))) : undefined;
+      const st = c.scope?.stats;
+      const on = !!z && scopeOn(c, (tip) => tip === net(z.b));
+      return [
+        { label: "Une diode depuis T+, puis un condensateur de lissage", ok: !!redr && !!cap },
+        { label: "Une zener vers T−, bague du côté de sa résistance", ok: !!z && !!redr && net(z.b) !== net(redr.b) && ofKind(c, "resistor").some((r) => [net(r.a), net(r.b)].includes(net(z.b)) && [net(r.a), net(r.b)].includes(net(redr.b))) },
+        { label: "Pointe sur la bague de la zener, masse sur T−", ok: on },
+        { label: "Entre 4,6 et 5,6 V en moyenne", ok: on && !!st && st.mean >= 4.6 && st.mean <= 5.6 },
+        { label: "Moins de 0,3 V d'ondulation", ok: on && !!st && st.mean >= 4.6 && st.pp < 0.3 },
+        { label: "Aucun composant détruit", ok: noDead(c) && noOverload(c) },
+      ];
+    },
+    xpPerStar: 80,
+  },
 ];
 
 /** La diode de roue libre : en inverse aux bornes de la bobine (cathode sur la broche la plus positive). */

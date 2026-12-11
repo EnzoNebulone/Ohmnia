@@ -10,7 +10,7 @@ import { simulate, type Board, type Generator } from "../breadboard";
 import type { Wave } from "../circuit";
 import type { LedColor } from "../leds";
 import { Plaque } from "../plaque";
-import { FIN, CLIENTS, COLOR_NAME, pick, SW, VF, VS_RESISTORS, sizeOf, type Gabarit, type Gen, type Rand } from "./outils";
+import { FIN, CLIENTS, COLOR_NAME, pick, sait, SW, VF, VS_RESISTORS, sizeOf, type Gabarit, type Gen, type Rand } from "./outils";
 
 const sine = (peak: number, freq: number, offset?: number): Wave => ({ shape: "sine", peak, freq, ...(offset ? { offset } : {}) });
 const fHz = (f: number) => (f >= 1000 ? `${(f / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kHz` : `${f} Hz`);
@@ -286,10 +286,80 @@ function minuterie(r: Rand, u: Set<string>, d: number): Gen | null {
   return { famille: "minuterie", challenge, solution };
 }
 
+// ——— L'alimentation stabilisée : transformateur, redressement, lissage, zener (v4.116) ———
+
+/**
+ * Le transformateur, une diode, un condensateur réservoir, puis une zener de 4,7 V qui tient la tension du voyant
+ * même quand le secteur faiblit. Variante (carte Schottky, leçon 6D) : un petit transformateur de 7 V crête,
+ * où le seuil de la diode de redressement compte : la Schottky ne perd que 0,3 V.
+ */
+function alimStable(r: Rand, u: Set<string>, d: number): Gen | null {
+  const sch = u.has("schottky") && sait(u, "6D") && r() < 0.35 + 0.3 * d;
+  const vz = 4.7, crete = sch ? 7 : 12, faible = sch ? 6.5 : 10;
+  const c = pick(r, ["rouge", "vert", "jaune", "blanc"] as LedColor[]);
+  const iVise = pick(r, [6, 8, 10]);
+  const R = nearest(VS_RESISTORS, (vz - VF(c)) / (iVise / 1000));
+  const iLed = (vz - VF(c)) / (R + 2);
+  // Au creux du secteur faible, la zener doit garder quelques milliampères.
+  const creux = faible - (sch ? 0.3 : 0.7) - (sch ? 0.5 : 1);
+  const Rz = [...VS_RESISTORS].reverse().find((x) => (creux - vz) / x >= iLed + 0.004);
+  if (!Rz) return null;
+  const C = sch ? 1000e-6 : pick(r, d > 0.5 ? [470e-6] : [470e-6, 1000e-6]);
+  const p = new Plaque("s");
+  p.wire("T-", "B-", "#222").add({ kind: "diode", ...(sch ? { schottky: true } : {}) }, "T+", "L6").add({ kind: "capacitor", farads: C }, "L6", "B-");
+  p.r(Rz, "L6", "L12").add({ kind: "diode", zener: vz }, "B-", "L12").r(R, "L12", "L16").led(c, "L16", "L17").wire("L17", "B-", "#222");
+  const gen: Generator = { wave: sine(crete, 50), ohms: 1, label: `Transfo · ${crete} V crête ∿ 50 Hz` };
+  const solution: Board = { ...p.board(), gen };
+  const bas: Wave = sine(faible, 50);
+  const moy = sur(solution, { mesure: "dc", cible: "led", periodes: 12 });
+  const moyBas = sur(solution, { mesure: "dc", cible: "led", periodes: 12, wave: bas });
+  const lo = sur(solution, { mesure: "min", cible: "led", periodes: 12, wave: bas });
+  if (moy === null || moyBas === null || lo === null || lo < 2 || moyBas < moy * 0.9) return null;
+  const plage: [number, number] = [floorTo(Math.min(moy, moyBas) * 0.88, 0.5), ceilTo(Math.max(moy, moyBas) * 1.12, 0.5)];
+  const min = floorTo(lo * 0.85, 0.5);
+  const nom = COLOR_NAME[c][0];
+  const fP = (a: number, b: number) => `entre ${fNum(a)} et ${fNum(b)} mA`;
+  const dyn: Dyn[] = [
+    { mesure: "dc", cible: "led", periodes: 12, plage, texte: `Secteur normal (${fNum(crete)} V crête) : la ${nom} reçoit en moyenne ${fP(plage[0], plage[1])}` },
+    { mesure: "dc", cible: "led", periodes: 12, wave: bas, plage, texte: `Secteur faible (${fNum(faible)} V crête) : toujours ${fP(plage[0], plage[1])}` },
+    { mesure: "min", cible: "led", periodes: 12, wave: bas, plage: [min, 999], texte: `Elle ne scintille pas : jamais moins de ${fNum(min)} mA, même au creux du secteur faible` },
+  ];
+  const client = pick(r, CLIENTS);
+  const challenge: Challenge = {
+    id: "vs", level: 1, title: sch ? "Le voyant du petit transformateur" : "L'alimentation stabilisée", client,
+    pitch: "Redresser, lisser, puis stabiliser : le voyant ne voit plus les caprices du secteur.",
+    etapes: [
+      `Le transformateur est déjà branché entre T+ et T− (${fNum(crete)} V crête, 50 Hz) : pas de pile dans ce sujet.`,
+      sch
+        ? "Pose la diode Schottky en série depuis T+, bague du côté du montage. Avec si peu de tension, son seuil de 0,3 V laisse plus de marge qu'une diode ordinaire (0,7 V)."
+        : "Pose une diode en série depuis T+, bague du côté du montage : elle ne laisse passer que les alternances positives.",
+      `Derrière la diode, pose le condensateur réservoir de ${fC(C)} vers T−, patte + du côté de la diode.`,
+      `Stabilise : une résistance de ${Rz} Ω depuis le condensateur, puis la zener de 4,7 V vers T−, bague du côté de la résistance.`,
+      `Branche la ${nom} et sa résistance aux bornes de la zener : calcule avec 4,7 V, pour environ ${iVise} mA.`,
+      "Mets en marche : la fiche mesure le courant de la LED avec le secteur normal, puis avec le secteur faible.",
+    ],
+    story: sch
+      ? `${client} récupère un petit transformateur de ${fNum(crete)} V crête pour le voyant de son établi. Il veut une ${nom} dont l'éclat ne bouge pas quand le secteur faiblit. Il reste peu de tension au-dessus de la zener : redresse avec la Schottky, lisse, puis stabilise à 4,7 V.`
+      : `${client} alimente le voyant de son établi par un transformateur de ${fNum(crete)} V crête. Le secteur de l'atelier faiblit dès qu'une machine démarre, et la ${nom} pâlit. Redresse, lisse, puis stabilise à 4,7 V avec une zener : l'éclat ne doit plus bouger.`,
+    specs: dyn.map((x) => `${x.texte}.`),
+    outputs: [{ key: `led:${c}`, count: 1, name: nom }], envs: [vide], want: () => ({}), led: [0, 100],
+    needs: { condensateur: 1, zener: 1, ...(sch ? { schottky: 1 } : {}) }, dyn,
+    size: sizeOf(solution),
+    tips: [
+      sch ? "Schottky depuis T+ : le condensateur se charge à la crête moins 0,3 V." : "Diode depuis T+ : le condensateur se charge à la crête moins 0,7 V.",
+      "La zener, bague vers le +, garde 4,7 V à ses bornes tant qu'il lui reste du courant : sa résistance doit en laisser passer plus que la LED n'en prend.",
+      "La LED se calcule avec 4,7 V, plus avec la tension du transformateur : R = (4,7 − seuil) / courant.",
+    ],
+    xpPerStar: 0,
+  };
+  return { famille: "alim-stable", challenge, solution, gen, lecons: sch ? ["6D"] : [] };
+}
+
 export const GABARITS_SIGNAUX: Gabarit[] = [
   { famille: "ecoute", lecons: ["8C", "8E"], signaux: true, nom: "Écoute filtrée", bonus: 1.5, gen: ecoute, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("ecouteur") ? 0.5 + 0.5 * d : 0) },
   { famille: "accord", lecons: ["8G"], signaux: true, nom: "Accord d'une station", bonus: 1.7, gen: accord, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("bobine") ? 0.3 + 0.7 * d : 0) },
   { famille: "liaison", lecons: ["5G", "8E"], signaux: true, nom: "Liaison du haut-parleur", bonus: 1.4, gen: liaison, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("hp8") ? 0.4 + 0.4 * d : 0) },
   { famille: "lissage", lecons: ["6E", "6G"], signaux: true, nom: "Voyant sur transformateur", bonus: 1.4, gen: lissage, poids: (u, d) => (u.has("diode") && u.has("condensateur") ? 0.4 + 0.4 * d : 0) },
+  { famille: "alim-stable", lecons: ["6E", "6G", "6I"], signaux: true, nom: "Alimentation stabilisée", bonus: 1.6, bac: (u) => ({ zeners: [3.3, 4.7, 6.2], ...(u.has("schottky") ? { extras: [...(u.has("ecouteur") ? ["ecouteur:2000", "ecouteur:32"] : []), ...(u.has("hp8") ? ["ecouteur:8"] : []), ...(u.has("inter") ? ["inter"] : []), "schottky"] } : {}) }), gen: alimStable, poids: (u, d) => (u.has("diode") && u.has("condensateur") && u.has("zener") ? 0.3 + 0.5 * d : 0) },
   { famille: "minuterie", lecons: ["5H", "5I"], signaux: true, nom: "Minuterie de couloir", bonus: 1.3, gen: minuterie, poids: (u, d) => (u.has("condensateur") && u.has("inter") ? 0.5 + 0.3 * d : 0) },
 ];

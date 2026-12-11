@@ -1,5 +1,24 @@
 # Journal des versions
 
+## 4.116.0 (2026-12-11)
+
+Les composants peu servis : MCP6002, diode Schottky, photorésistance, transformateur, et huit pièces que les boss ignoraient.
+
+- **Versus : trois gabarits** (55 au total).
+  - « Voyant sur 4,7 V » (leçons 4.1E, 4.5F, 6I) : le premier sujet où le MCP6002 est la bonne pièce. Une zener lui fabrique un rail de 4,7 V ; sur la pile il claque, et la zener de 6,2 V est un piège.
+  - « Éclairage qui suit le jour » (3.1D, 3.1E) : une photorésistance et 10 kΩ en pont sur la grille d'un 2N7000. Rangs hauts : un second MOSFET inverse, et les LED s'allument la nuit (3.8A).
+  - « Alimentation stabilisée » (6E, 6G, 6I) : transformateur, diode, condensateur, zener. La fiche mesure le voyant avec le secteur normal puis faible. Variante avec la carte Schottky (6D) : un petit transformateur de 7 V crête.
+- **Établi : quatre montages.**
+  - Niveau 1, section 6 : « Ce que coûte une diode » (facile : mesurer une diode ordinaire puis la Schottky) et « L'alimentation stabilisée » (facultatif : transformateur, lissage, zener, preuve à l'oscilloscope).
+  - Niveau 3, section 1 : « Le voyant de plein jour » (photorésistance sur la grille d'un 2N7000).
+  - Niveau 4, section 5 : « Le rail à rail à sa place » (MCP6002 en suiveur sur un rail de 5,1 V fait par une zener).
+- **Boss : huit composants entrent dans les combats.**
+  - Le Clapet (1.6) : le doubleur doit atteindre 6,9 V, ce que seules deux Schottky donnent.
+  - La Porteuse (1.9) : la charge du détecteur est l'écouteur de 2 kΩ, celui de 32 Ω est un piège.
+  - Le Faussaire (1.10) : un fusible de 0,1 A en tête, et une thermistance à démasquer à l'ohmmètre, à froid puis à chaud.
+  - Le Commutateur (2.2) : le PNP côté + alimente une LED et un buzzer, commandé par une photorésistance ; dans le noir tout s'éteint.
+  - Le Pivot (4.5) et L'Instrumentiste (4.4) : le MCP6002 et le µA741 sont au bac comme pièges, annoncés dans la consigne.
+
 ## 4.115.0 (2026-12-11)
 
 - **Versus : l'ampli casque** (leçons 4.6B à 4.6D), 52 gabarits. Un AOP donne le gain, un push-pull BD139 / BD140 dans sa boucle donne le courant pour un casque de 32 Ω ; l'AOP seul, limité à 25 mA, ne passe pas la fiche. Le sujet avait été écarté parce que sa notation prenait 16 secondes : le calcul du point de repos ne se posait jamais (la sortie frémissait d'un millivolt dans la zone morte du push-pull). Il s'arrête maintenant quand la sortie ne fait plus que frémir : 0,2 seconde.

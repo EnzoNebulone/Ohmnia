@@ -953,6 +953,43 @@ export const MONTAGES_AOP: Montage[] = [
     },
     xpPerStar: 120,
   },
+  {
+    id: "st-m-rail", level: 4, chapitre: 5, difficulty: "moyen",
+    title: "Le rail à rail à sa place", client: "Studio de la radio",
+    radio: "L'enregistreur de reportage a une petite carte qui vit sur 5 V. Son signal monte presque jusqu'à ce rail : il faut un AOP qui le suive jusque-là, et qui ne claque pas.",
+    brief: "Fabrique un rail de 5,1 V avec une résistance de 470 Ω et une zener, et alimente le MCP6002 par ce rail, jamais par la pile. Monte-le en suiveur. Un pont 1 kΩ / 10 kΩ depuis le rail de 5,1 V donne une entrée vers 4,6 V : mesure l'entrée + puis la sortie, elles doivent se suivre à 0,1 V près.",
+    points: [
+      "Rail de 5,1 V : 470 Ω depuis le rail +, puis la zener vers le rail −, bague du côté de la résistance.",
+      "MCP6002 : broche 8 sur le rail de 5,1 V, broche 4 au rail −.",
+      "Suiveur : la sortie (broche 1) reliée à l'entrée − (broche 2).",
+      "Entrée : un pont 1 kΩ en haut, 10 kΩ en bas, depuis le rail de 5,1 V, sur l'entrée + (broche 3).",
+      "Mesure l'entrée + puis la sortie, pointe noire sur le rail −.",
+    ],
+    lecons: ["4.5F", "4.4G", "6I"],
+    tips: [
+      "Le MCP6002 ne supporte que 6 V : sur la pile de 9 V il claque. La zener de 5,1 V lui fait son rail.",
+      "Rail à rail : son entrée et sa sortie vont presque d'un rail à l'autre. Un LM358 sur ce même rail s'arrêterait vers 3,6 V.",
+      "La zener de 3,3 V donne un rail trop bas pour l'entrée demandée.",
+    ],
+    start: [],
+    tray: TRAY([470, 1000, 10000], ["mcp6002", "lm358"], { zeners: [3.3, 5.1] }),
+    checks: (c) => {
+      const a = amp(c, "mcp6002");
+      const n = nets(c.board);
+      const z = alive(c, "diode").find((d) => d.zener && n(d.a) === n("T-"));
+      const vp = a ? V(c, a.q.vp) : 0;
+      const vin = a ? vTo0(c, a.q.inp) : [], vout = a ? vTo0(c, a.q.out) : [];
+      return [
+        { label: "Un rail de 4,6 à 5,6 V tenu par la zener", ok: !!z && c.board.power && V(c, z.b) >= 4.6 && V(c, z.b) <= 5.6 },
+        { label: "MCP6002 alimenté par ce rail, broche 4 au rail −", ok: !!a && !!z && n(a.q.vp) === n(z.b) && n(a.q.vn) === n("T-") && vp <= 5.6 },
+        { label: "Monté en suiveur : sortie reliée à l'entrée −", ok: !!a && sameNet(c, a.q.out, a.q.inm) },
+        { label: "Entrée + mesurée à plus de 4,2 V", ok: vin.some((v) => v >= 4.2) },
+        { label: "La sortie suit l'entrée à 0,1 V près", ok: vin.some((i) => i >= 4.2 && vout.some((o) => Math.abs(o - i) <= 0.1)) },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 80,
+  },
 ];
 
 for (const m of MONTAGES_AOP) { const f = MONTAGES_STUDIO[m.id]; if (f) Object.assign(m, f); Object.assign(m, SUJETS_MONTAGES[m.id]); }

@@ -941,6 +941,43 @@ export const MONTAGES_FET: Montage[] = [
     },
     xpPerStar: 110,
   },
+  {
+    id: "n-m-jour", level: 3, chapitre: 1, difficulty: "moyen",
+    title: "Le voyant de plein jour", client: "Radio nomade",
+    radio: "En balade, l'écran de ta radio se lit mal au soleil. Un voyant doit s'allumer en plein jour, et s'éteindre tout seul quand la lumière baisse pour ne pas vider la batterie.",
+    brief: "Une photorésistance et une résistance forment un pont sur la grille d'un 2N7000 : au jour, la grille monte et le MOSFET allume une LED rouge par sa 470 Ω ; dans le noir, elle retombe et la LED s'éteint. Mesure la grille en plein jour. Cache la photorésistance sous ta main pour essayer.",
+    points: [
+      "Pont de lumière : la photorésistance du rail + vers la grille, une résistance de la grille au rail −.",
+      "Pose le 2N7000 : source au rail −, grille sur le point milieu du pont.",
+      "La LED rouge et sa 470 Ω vont du rail + au drain.",
+      "Mesure la grille en plein jour, puis cache la photorésistance : la LED doit s'éteindre.",
+    ],
+    lecons: ["3.1D", "3.1E"],
+    tips: [
+      "La photorésistance fait environ 10 kΩ à la lumière de l'atelier, 250 kΩ sous ta main.",
+      "Avec 10 kΩ vers le rail −, la grille passe de 4,5 V au jour à 0,3 V dans le noir. Avec 100 kΩ, elle resterait au-dessus du seuil même dans le noir.",
+      "2N7000, face plate vers toi : source, grille, drain.",
+    ],
+    start: [],
+    tray: { resistors: [470, 10000, 100000], leds: ["rouge"], transistors: ["nmos"], extras: ["ldr"] },
+    checks: (c) => {
+      const q = fets(c, "nmos")[0];
+      const ldr = c.board.parts.find((p) => p.role === "ldr" && !p.dead);
+      const led = alive(c, "led")[0];
+      const at = (lux: number) => simulate({ ...c.board, power: true, lux });
+      const jour = at(100), nuit = at(1);
+      const mA = led ? Math.abs(jour.parts[led.id]?.current ?? 0) * 1000 : 0;
+      return [
+        { label: "Photorésistance entre le rail + et la grille", ok: !!q && !!ldr && linked(c, ldr, "T+", pins(q).g) },
+        { label: "Une résistance de la grille au rail −", ok: !!q && resBetween(c, pins(q).g, "T-", 1000) },
+        { label: "En plein jour : LED allumée, entre 5 et 20 mA", ok: !!q && !!led && !!jour.parts[led.id]?.lit && mA >= 5 && mA <= 20 },
+        { label: "Dans le noir : LED éteinte", ok: !!q && !!led && !!ldr && !nuit.parts[led.id]?.lit },
+        { label: "Grille mesurée en plein jour : plus de 2,5 V", ok: !!q && vTo0(c, pins(q).g).some((v) => v > 2.5) },
+        { label: "Aucun composant détruit", ok: !c.board.parts.some((p) => p.dead) },
+      ];
+    },
+    xpPerStar: 90,
+  },
 ];
 
 for (const m of MONTAGES_FET) { const f = MONTAGES_NOMADE[m.id]; if (f) Object.assign(m, f); Object.assign(m, SUJETS_MONTAGES[m.id]); }

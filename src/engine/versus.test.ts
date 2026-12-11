@@ -114,7 +114,7 @@ describe("versus : familles", () => {
 
 describe("versus : gabarits et signaux (v4.46)", () => {
   const signaux = new Set([...tout, "condensateur", "bobine", "gbf", "oscillo", "ecouteur", "hp8"]);
-  const tous = new Set([...signaux, "inverseur", "lampe", "moteur", "bc547", "bc557", "bd139", "bd140", "schottky", "2n7000", "bs250", "j113", "irlz44n", "lm358", "tl071"]);
+  const tous = new Set([...signaux, "inverseur", "lampe", "moteur", "bc547", "bc557", "bd139", "bd140", "schottky", "2n7000", "bs250", "j113", "irlz44n", "lm358", "tl071", "mcp6002"]);
   const fails = (s: { challenge: Parameters<typeof gradeChallenge>[0] }, b: Board) => gradeChallenge(s.challenge, boardRig(b)).filter((c) => !c.ok).map((c) => c.text);
   const sans = (b: Board, f: (p: Part) => boolean) => ({ ...b, parts: b.parts.filter((p) => !f(p)) });
 

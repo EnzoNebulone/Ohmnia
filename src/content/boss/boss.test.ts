@@ -28,6 +28,7 @@ function play(mo: Montage, steps: Step[]) {
   for (const s of steps) {
     if (s.parts) board = { ...board, parts: s.parts(board.parts) };
     if (s.power !== undefined) board = { ...board, power: s.power };
+    if (s.temp !== undefined) board = { ...board, temp: s.temp };
     if (s.scope) [scope.tip, scope.gnd] = s.scope;
     if (s.run) {
       for (let k = 0; k < Math.round(s.run / 0.06); k++) {
