@@ -5,8 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setOrigine } from "@/lib/origine";
 import { useProgress } from "./ProgressProvider";
-import { LEVELS, type Progress } from "@/lib/progress";
-import { FINALE_OF, LAST_LEVEL, SECTIONS_OF, currentLevel, defiPass, defiRecord, nodeById } from "@/lib/parcours";
+import { LEVELS, courseOf, quizPassed, type Progress } from "@/lib/progress";
+import { FINALE_OF, LAST_LEVEL, SECTIONS_OF, chapterOpen, currentLevel, defiPass, defiRecord, nodeById } from "@/lib/parcours";
 import { levelOpen } from "@/lib/nextStep";
 import { bossOf, bossRecord } from "@/lib/boss";
 import { COURS } from "@/content/cours";
@@ -16,11 +16,13 @@ import { Lock } from "./Locked";
 import { ItemCard, MissionVisual, missionItems, type DiffItem } from "./niveau1/Missions";
 import { DefiCard } from "./niveau1/Defis";
 import { montageItems } from "./etabli/Etabli";
+import { MontageVisual } from "./etabli/PlaqueMini";
 import { BossCard } from "./boss/BossFight";
 
-export type RecueilKind = "missions" | "defis" | "etabli" | "boss";
+export type RecueilKind = "cours" | "missions" | "defis" | "etabli" | "boss";
 
 const PAGES: Record<RecueilKind, { title: string; lead: string; done: string }> = {
+  cours: { title: "Cours", lead: "Toutes les leçons de tous les niveaux, section par section. Une carte ouvre la première fiche que tu n'as pas lue, ou le quiz de la section.", done: "terminées" },
   missions: { title: "Missions", lead: "Les missions de schéma de tous les niveaux, section par section : un cahier des charges, une feuille blanche, puis la mise sous tension.", done: "réussies" },
   defis: { title: "Défis", lead: "Les défis de calcul et de réflexes de tous les niveaux, section par section, avec tes étoiles et tes records.", done: "validés" },
   etabli: { title: "Établi 3D", lead: "Les montages sur la plaque d'essai, section par section : on choisit les pièces dans les bacs, on câble, on mesure.", done: "réussis" },
@@ -62,7 +64,7 @@ function itemSections(progress: Progress, kind: "mission" | "montage", level: nu
   const secs = groups.filter((g) => g.list.length).map(({ ch, list }) => ({
     level, ch, title: ch ? COURS[level].chapitres[ch - 1] : "Autres épreuves",
     done: list.filter((m) => m.stars >= doneAt).length, total: list.length,
-    cards: list.map((m) => <li key={m.id}><ItemCard m={m} hot={m.id === hot} tags={tagsOf(kind, m)} visual={kind === "mission" ? <MissionVisual id={m.id} stars={m.stars} /> : undefined} /></li>),
+    cards: list.map((m) => <li key={m.id}><ItemCard m={m} hot={m.id === hot} tags={tagsOf(kind, m)} visual={kind === "mission" ? <MissionVisual id={m.id} stars={m.stars} /> : <MontageVisual id={m.id} stars={m.stars} />} /></li>),
   }));
   const certif = finale && (
     <section className="rc-sec rc-certif" data-sec={`${level}-c`} id={`s${level}-c`}>
@@ -73,6 +75,27 @@ function itemSections(progress: Progress, kind: "mission" | "montage", level: nu
   return { secs, certif };
 }
 
+/** La carte de cours d'une section : elle mène à la première fiche non lue, sinon au quiz. */
+function CoursCard({ level, ch, progress }: { level: number; ch: number; progress: Progress }) {
+  const { fiches, order } = COURS[level];
+  const read = courseOf(progress, level).read;
+  const ids = order.filter((i) => fiches[i].chapitre === ch);
+  const done = ids.filter((i) => read.includes(i)).length;
+  const quiz = quizPassed(progress, level, ch);
+  const unread = ids.find((i) => !read.includes(i));
+  const href = `/niveau/${level}/cours?f=${unread !== undefined ? unread + 1 : `quiz-${ch}`}`;
+  const body = (
+    <>
+      <b className="card-title">{done === 0 ? "Commencer la leçon" : done < ids.length ? "Reprendre la leçon" : quiz ? "Revoir la leçon" : "Passer le quiz"}</b>
+      <span className="muted small">{done}/{ids.length} fiche{ids.length > 1 ? "s" : ""} lue{done > 1 ? "s" : ""} · quiz {quiz ? "réussi ✓" : "à faire"}</span>
+      <span className="meter thin"><i style={{ width: `${ids.length ? (done / ids.length) * 100 : 0}%` }} /></span>
+    </>
+  );
+  return chapterOpen(progress, level, ch) || progress.sandbox
+    ? <Link href={href} className={`card${done === ids.length && quiz ? " done" : ""}`}>{body}</Link>
+    : <span className="card is-locked" aria-disabled="true">{body}<span className="card-meta locked-note"><Lock /> Verrouillé</span></span>;
+}
+
 function buildLevel(progress: Progress, kind: RecueilKind, level: number): Lvl {
   const open = levelOpen(progress, level) || !!progress.sandbox;
   let secs: Sec[] = [];
@@ -80,7 +103,14 @@ function buildLevel(progress: Progress, kind: RecueilKind, level: number): Lvl {
   const S = SECTIONS_OF[level];
   if (kind === "missions") ({ secs, certif } = itemSections(progress, "mission", level, missionItems(progress, level), 2, (ch) => S[ch - 1].missions));
   else if (kind === "etabli") ({ secs } = itemSections(progress, "montage", level, montageItems(progress, level), 1, (ch) => S[ch - 1].montages));
-  else if (kind === "defis") {
+  else if (kind === "cours") {
+    secs = S.map((s) => {
+      const ids = COURS[level].order.filter((i) => COURS[level].fiches[i].chapitre === s.ch);
+      const read = courseOf(progress, level).read;
+      const ok = ids.every((i) => read.includes(i)) && quizPassed(progress, level, s.ch);
+      return { level, ch: s.ch, title: COURS[level].chapitres[s.ch - 1], done: ok ? 1 : 0, total: 1, cards: [<li key={s.ch}><CoursCard level={level} ch={s.ch} progress={progress} /></li>] };
+    });
+  } else if (kind === "defis") {
     const all = defisOf(level);
     const used = new Set<string>();
     const groups = S.map((s) => {
@@ -217,13 +247,8 @@ export function Recueil({ kind }: { kind: RecueilKind }) {
                 <span id={`n${l.level}-t`}>Niveau {l.level}</span> {l.name}
                 <small className="muted">{l.open ? `${l.done}/${l.total} ${page.done}` : <><Lock /> verrouillé</>}</small>
               </h2>
-              {!l.open ? (
-                <div className="rc-locked">
-                  <p className="muted">Le niveau {l.level} s&apos;ouvre avec la certification du niveau {l.level - 1}.</p>
-                  <Link className="btn" href={`/fil-rouge#niveau-${l.level}`}>Voir sur le fil rouge</Link>
-                </div>
-              ) : (
-                <div className={kind === "defis" || kind === "boss" ? "rc-grid" : undefined}>
+              {!l.open && <p className="rc-locked-note muted"><Lock /> Le niveau {l.level} s&apos;ouvre avec la certification du niveau {l.level - 1}. Tout est déjà visible ici, verrouillé.</p>}
+                <div className={kind === "defis" || kind === "boss" || kind === "cours" ? "rc-grid" : undefined}>
                   {l.secs.map((s) => (
                     <section key={s.ch} id={`s${l.level}-${s.ch}`} data-sec={`${l.level}-${s.ch}`} className="rc-sec">
                       <h3 className="rc-sec-head">
@@ -235,7 +260,6 @@ export function Recueil({ kind }: { kind: RecueilKind }) {
                   ))}
                   {l.certif}
                 </div>
-              )}
             </section>
           ))}
         </div>

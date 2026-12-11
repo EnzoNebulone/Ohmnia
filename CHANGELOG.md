@@ -1,5 +1,25 @@
 # Journal des versions
 
+## 4.125.0 (2026-12-11)
+
+Les cartes de l'établi montrent la plaque câblée, comme les missions montrent leur correction.
+
+- **Étoiles, palier, titre, puis la plaque** : la plaque d'essai vue de dessus, avec le montage réussi (fils, résistances à bandes, LED, condensateurs, transistors, AOP…). Floutée tant que le montage n'est pas réussi, nette dès la première étoile.
+- Les corrections de référence des montages quittent `montages.test.ts` pour `content/corrections/montages.ts` ; le test les importe de là, aucune n'a changé.
+
+## 4.124.0 (2026-12-11)
+
+La page Cours rejoint le format des autres, une flèche remonte en haut, et les niveaux verrouillés montrent tout.
+
+- **Cours** : plus d'onglets, les quatre niveaux à la suite section par section, avec le fil des niveaux à gauche. Chaque carte mène à la première fiche non lue, sinon au quiz.
+- **Flèche jaune en bas à droite** sur toutes les pages qui défilent (posée dans la coque du site) : elle apparaît dès qu'on a défilé et remonte tout en haut. Elle remplace l'ancienne flèche « étape en cours » du fil rouge.
+- **Niveaux verrouillés visibles** : leurs sections et toutes leurs cartes s'affichent, verrouillées, avec la condition d'ouverture.
+- L'ancien composant `Hub` (onglets par niveau) est retiré.
+
+## 4.123.0 (2026-12-11)
+
+La vignette des missions non réussies est plus floutée (10 px), et la mention « Correction dévoilée une fois réussie » disparaît.
+
 ## 4.122.0 (2026-12-11)
 
 La correction en vignette des missions non réussies est floutée : on devine qu'un schéma est là, sans pouvoir lire le montage.
