@@ -67,7 +67,7 @@ describe("épreuves du versus", () => {
     for (let seed = 1; seed <= 30; seed++) vus.push(signature(genererMatch(tout, seed * 101, { diff: 0.5, avoid: vus })!));
     expect(new Set(vus).size).toBe(30);
   });
-  it("les sujets « signaux » se dépannent, mais ne se mesurent pas à l'arrêt", () => {
+  it("les sujets « signaux » se dépannent, et se mesurent à l'ohmmètre", () => {
     const u = new Set(["pile", "resistance", "led", "diode", "condensateur", "inter", "gbf", "ecouteur"]);
     let dep = 0;
     for (let seed = 1; seed <= 6; seed++) {
@@ -78,7 +78,10 @@ describe("épreuves du versus", () => {
         expect(gradeChallenge(s.challenge, boardRig(start)).some((c) => !c.ok)).toBe(true);
         expect(gradeChallenge(s.challenge, boardRig(s.solution)).every((c) => c.ok)).toBe(true);
       }
-      expect(genererMatch(u, seed, { epreuve: "mesure", famille: "ecoute" })!.epreuve).toBe("cablage");
+      // v4.108 : devant un générateur, la mesure se fait à l'ohmmètre, hors tension.
+      const m = genererMatch(u, seed, { epreuve: "mesure", famille: "ecoute" })!;
+      expect(m.epreuve).toBe("mesure");
+      expect(m.taches!.every((t) => t.mode === "ohm")).toBe(true);
     }
     expect(dep).toBeGreaterThan(3);
   });
@@ -187,4 +190,69 @@ describe("optimisation de tous les gabarits (v4.107)", () => {
       if (s?.epreuve === "optimisation") expect(s.famille).toBe("guirlande");
     }
   });
+});
+
+describe("mesure et dépannage de tous les gabarits (v4.108)", () => {
+  const tous = new Set(["pile", "resistance", "led", "inter", "diode", "zener", "fusible", "buzzer", "ctn", "relais", "pot", "ldr", "condensateur", "bobine", "gbf", "oscillo", "ecouteur", "hp8",
+    "inverseur", "lampe", "moteur", "bc547", "bc557", "bd139", "bd140", "schottky", "2n7000", "bs250", "j113", "irlz44n", "lm358", "transfo"]);
+  const passe = (s: { challenge: Parameters<typeof gradeChallenge>[0] }, b: Board) => gradeChallenge(s.challenge, boardRig(b)).every((c) => c.ok);
+
+  it("chaque gabarit se mesure, et chaque relevé se retrouve au multimètre sur la plaque livrée", () => {
+    const modes = new Set<string>();
+    for (const g of GABARITS) {
+      let n = 0;
+      for (let seed = 1; seed <= 6; seed++) for (const diff of [0, 0.5, 1]) {
+        const s = genererMatch(tous, seed * 13, { famille: g.famille, diff, epreuve: "mesure" })!;
+        if (s.epreuve !== "mesure") continue;
+        n++;
+        expect(s.taches!.length, g.famille).toBeGreaterThanOrEqual(s.gen ? 1 : 2);
+        // La plaque livrée, interrupteur fermé par le joueur, comme le voit le multimètre de l'établi.
+        const on: Board = { ...s.solution, parts: s.start!.map((p) => (p.role === "inter" ? { ...p, closed: true } : p)), power: true, volts: 9, ...(s.gen ? { gen: s.gen } : {}) };
+        const hole = (strip: string) => s.start!.flatMap((p) => [p.a, p.b]).find((h) => stripOf(h) === strip) ?? (/^[TB]/.test(strip) ? `${strip}:2` : `${strip[0] === "H" ? "e" : "f"}${strip.slice(1)}`);
+        for (const t of s.taches!) {
+          modes.add(t.mode);
+          expect(t.texte, g.famille).not.toMatch(/ de le | de les /);
+          if (t.mode === "A") { expect(t.attendu).toBeGreaterThan(1); expect(t.attendu).toBeLessThan(350); continue; }
+          const board = t.mode === "V" ? on : { ...on, power: false };
+          const m = measure(board, t.mode, hole(t.strips[0]), hole(t.strips[1]));
+          expect(tacheFaite(t, { mode: t.mode, red: hole(t.strips[0]), black: hole(t.strips[1]), value: m.value, power: board.power }), `${g.famille} : ${t.texte} ${m.display} vs ${t.attendu}`).toBe(true);
+        }
+        expect(passe(s, { ...s.solution, parts: s.start! }), g.famille).toBe(true);
+      }
+      expect(n, g.famille).toBeGreaterThan(8);
+    }
+    expect([...modes].sort()).toEqual(["A", "V", "ohm"]);
+  }, 120_000);
+
+  it("chaque gabarit se dépanne, chaque panne fait rater la fiche à elle seule, et les pannes suivent les pièces du sujet", () => {
+    const natures = new Set<string>();
+    for (const g of GABARITS) {
+      let n = 0;
+      for (let seed = 1; seed <= 6; seed++) for (const diff of [0, 0.5, 1]) {
+        const s = genererMatch(tous, seed * 13, { famille: g.famille, diff, epreuve: "depannage" })!;
+        if (s.epreuve !== "depannage") continue;
+        n++;
+        const ou = `${g.famille} ${seed} ${diff}`;
+        expect(passe(s, { ...s.solution, parts: s.start! }), ou).toBe(false);
+        expect(passe(s, s.solution), ou).toBe(true);
+        // Chaque pièce fautive, remise seule dans le corrigé, suffit à faire rater la fiche.
+        const fautives = s.start!.filter((p) => p.id.endsWith("f"));
+        for (const f of fautives) {
+          natures.add(f.kind === "resistor" ? f.role ?? "resistor" : f.kind);
+          expect(passe(s, { ...s.solution, parts: s.solution.parts.map((p) => (p.id === f.id.slice(0, -1) ? f : p)) }), `${ou} ${f.kind}`).toBe(false);
+        }
+        const ids = new Set(s.start!.map((p) => p.id.replace(/f$/, "")));
+        for (const p of s.solution.parts.filter((x) => !ids.has(x.id))) {
+          natures.add("fil");
+          expect(p.kind, ou).toBe("wire");
+          expect(passe(s, { ...s.solution, parts: s.solution.parts.filter((x) => x.id !== p.id) }), `${ou} fil`).toBe(false);
+        }
+        // L'énoncé ne parle de LED que si le montage en a.
+        if (!s.solution.parts.some((p) => p.kind === "led")) expect(s.challenge.etapes!.join(" ") + s.challenge.story, ou).not.toMatch(/LED/);
+        expect(botBoard(botPlan(s, genererBot(seed, 900), seed), 1e9).parts.map((p) => p.id).sort(), ou).toEqual(s.solution.parts.map((p) => p.id).sort());
+      }
+      expect(n, g.famille).toBeGreaterThan(12);
+    }
+    for (const k of ["led", "resistor", "fil", "diode", "capacitor", "inductor", "lampe"]) expect(natures, k).toContain(k);
+  }, 180_000);
 });
