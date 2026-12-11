@@ -27,7 +27,34 @@ export const pick = <T,>(r: Rand, xs: readonly T[]): T => xs[Math.floor(r() * xs
 export const VS_RESISTORS = [22, 33, 47, 100, 150, 220, 330, 470, 560, 680, 820, 1000, 1500, 2200, 4700, 10000];
 
 /** Ce que rend un gabarit : le sujet sans graine, bac ni prime (genererSujet les ajoute). */
-export type Gen = Omit<Sujet, "seed" | "tray" | "bonus">;
+export type Gen = Omit<Sujet, "seed" | "tray" | "bonus" | "lecons"> & { /** Leçons que cette variante demande en plus de celles du gabarit. */ lecons?: string[] };
+
+/**
+ * Ce que le joueur a vu (v4.106). Une carte de la collection ne sert en versus que si la leçon qui présente
+ * le composant est faite ; les cartes sans leçon (thermistance, photorésistance, buzzer) se découvrent en les posant
+ * dans une épreuve. Les notions (LED en série, pile usée, diode de roue libre…) sont des leçons exigées par les gabarits.
+ */
+export const CARTE_LECON: Record<string, string> = {
+  resistance: "2A", led: "3D", inter: "1B", lampe: "1B", inverseur: "3A", moteur: "3C", relais: "3C", pot: "2J", fusible: "4K",
+  gbf: "4C", oscillo: "4A", condensateur: "5A", transfo: "6A", diode: "6B", schottky: "6D", zener: "6I", bobine: "7A", ecouteur: "3F", hp8: "2J",
+  bc547: "2.1C", bc557: "2.1C", bd139: "2.1C", bd140: "2.1C",
+  "2n7000": "3.1C", j113: "3.2D", bs250: "3.7A", irlz44n: "3.6C",
+  tl071: "4.1B", lm358: "4.4G", mcp6002: "4.4G", ua741: "4.4G",
+};
+/** Le jeu du joueur : ses cartes dont la leçon est faite, et un repère « lecon:REF » par leçon faite. */
+export function acquis(cartes: Iterable<string>, lecons: Iterable<string>): Set<string> {
+  const vues = new Set(lecons);
+  const out = new Set<string>(["lecons"]);
+  for (const c of cartes) if (!CARTE_LECON[c] || vues.has(CARTE_LECON[c])) out.add(c);
+  for (const l of vues) out.add(`lecon:${l}`);
+  return out;
+}
+/** La leçon est-elle faite ? Un jeu sans repères de leçons (mode test, anciens appels) sait tout. */
+export const sait = (u: Set<string>, ref: string) => !u.has("lecons") || u.has(`lecon:${ref}`);
+/** La dernière étape de tout sujet. */
+export const FIN = "Mets sous tension et regarde la fiche de contrôle : tamponne-la dès qu'elle est toute verte.";
+/** La première étape d'un sujet sur pile. */
+export const ALIM = (fuse?: boolean) => (fuse ? "Relie la pile aux deux rails de la plaque : le − directement, le + à travers le fusible." : "Relie la pile aux deux rails de la plaque : un fil pour le +, un fil pour le −.");
 
 export const PILES: Env[] = [{ hot: false, dark: false, volts: 9.6 }, { hot: false, dark: false, volts: 7.5 }];
 export const NEUVE: Env[] = [{ hot: false, dark: false }];
@@ -102,6 +129,8 @@ export interface Gabarit {
   nom: string;
   /** Multiplicateur de prime (avant la difficulté). */
   bonus: number;
+  /** Leçons qui enseignent les notions du sujet (« 3D », « 2.2A ») : sans elles, le gabarit n'est pas tiré. */
+  lecons: string[];
   /** Poids du tirage selon les cartes de la collection et la difficulté (0 à 1) ; 0 = pas jouable. */
   poids: (u: Set<string>, d: number) => number;
   /** Montage jugé dans le temps : bac « signaux » (condensateurs, bobines, écouteurs, haut-parleur). */

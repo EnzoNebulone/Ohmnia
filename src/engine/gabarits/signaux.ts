@@ -10,7 +10,7 @@ import { simulate, type Board, type Generator } from "../breadboard";
 import type { Wave } from "../circuit";
 import type { LedColor } from "../leds";
 import { Plaque } from "../plaque";
-import { CLIENTS, COLOR_NAME, pick, SW, VF, VS_RESISTORS, sizeOf, type Gabarit, type Gen, type Rand } from "./outils";
+import { FIN, CLIENTS, COLOR_NAME, pick, SW, VF, VS_RESISTORS, sizeOf, type Gabarit, type Gen, type Rand } from "./outils";
 
 const sine = (peak: number, freq: number, offset?: number): Wave => ({ shape: "sine", peak, freq, ...(offset ? { offset } : {}) });
 const fHz = (f: number) => (f >= 1000 ? `${(f / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kHz` : `${f} Hz`);
@@ -71,6 +71,13 @@ function ecoute(r: Rand, u: Set<string>, d: number): Gen | null {
   const challenge: Challenge = {
     id: "vs", level: 1, title: bas ? "L'écoute sans sifflement" : "L'écoute sans ronflement", client,
     pitch: bas ? "Un filtre passe-bas devant l'écouteur." : "Un filtre passe-haut devant l'écouteur.",
+    etapes: [
+      "Le générateur est déjà branché entre T+ et T− : pas de pile dans ce sujet.",
+      bas ? "Monte un passe-bas : une résistance en série depuis T+, puis un condensateur vers T−." : "Monte un passe-haut : un condensateur en série depuis T+, puis une résistance vers T−.",
+      "Branche l'écouteur de 2 kΩ à la sortie du filtre, entre le point milieu et T−.",
+      `Choisis R et C pour placer la coupure entre les deux sons : fc = 1 / (6,28 × R × C), entre ${fHz(Math.min(fPass, fStop))} et ${fHz(Math.max(fPass, fStop))}.`,
+      "Mets en marche : la fiche essaie chaque son seul et mesure ce que reçoit l'écouteur.",
+    ],
     story: `${client} enregistre ${voix} avec ${bruit} par-dessus. Le GBF rejoue les deux à la fois, ${fHz(fPass)} et ${fHz(fStop)}, 4 V crête à crête, entre T+ et T−. Branche l'écouteur de 2 kΩ derrière un filtre RC qui garde ${voix} et coupe ${bruit}.`,
     specs: [`Le GBF joue ${fHz(fPass)} et ${fHz(fStop)} ensemble entre T+ et T− ; l'écouteur de 2 kΩ est la sortie.`, ...dyn.map((x) => `${x.texte}.`)],
     outputs: [], envs: [vide], want: () => ({}), led: [0, 100], needs: { condensateur: 1, ecouteur: 1 }, dyn,
@@ -112,6 +119,13 @@ function accord(r: Rand, u: Set<string>, d: number): Gen | null {
   const challenge: Challenge = {
     id: "vs", level: 1, title: "L'accord sur une station", client,
     pitch: "Une bobine et un condensateur qui choisissent une fréquence.",
+    etapes: [
+      "Le générateur joue l'antenne entre T+ et T− : pas de pile dans ce sujet.",
+      "Pose une résistance d'antenne en série depuis T+.",
+      "Derrière elle, mets une bobine et un condensateur en parallèle, jusqu'à T− : c'est le circuit d'accord.",
+      `Choisis la bobine et le condensateur dont la résonance tombe sur ${st} : f0 = 1 / (6,28 × √(L × C)).`,
+      "Mets en marche : la fiche fait jouer chaque station seule et mesure la tension sur la bobine.",
+    ],
     story: `${client} capte deux stations à la fois (le GBF joue l'antenne entre T+ et T−, 8 V crête à crête chacune). Monte un circuit d'accord : une résistance d'antenne depuis T+, puis une bobine et un condensateur en parallèle jusqu'à T−, accordés sur ${st}.`,
     specs: [`Bobine et condensateur en parallèle jusqu'à T−, derrière une résistance d'antenne.`, ...dyn.map((x) => `${x.texte}.`)],
     outputs: [], envs: [vide], want: () => ({}), led: [0, 100], needs: { condensateur: 1, bobine: 1 }, dyn,
@@ -153,6 +167,13 @@ function liaison(r: Rand, u: Set<string>, d: number): Gen | null {
   const challenge: Challenge = {
     id: "vs", level: 2, title: "La liaison du haut-parleur", client,
     pitch: "Le son passe, le continu reste dehors.",
+    etapes: [
+      "La sortie de l'ampli est déjà branchée entre T+ et T− : pas de pile dans ce sujet.",
+      "Mets un condensateur en série entre T+ et le haut-parleur de 8 Ω ; l'autre borne du haut-parleur va à T−.",
+      `Prends-le assez gros pour laisser passer ${fHz(f)} : il doit opposer bien moins que 8 Ω à cette fréquence.`,
+      "C'est un électrolytique : sa patte + du côté de l'ampli.",
+      "Mets en marche : la fiche mesure le son et le continu que reçoit le haut-parleur.",
+    ],
     story: `${client} branche un haut-parleur de 8 Ω sur une sortie d'ampli posée sur ${fNum(offset)} V de continu, avec le son par-dessus (2 V crête à crête à ${fHz(f)}), entre T+ et T−. En direct, ${fNum((offset / 10) * 1000, 0)} mA de continu chaufferaient sa bobine : relie-le pour que seul le son passe.`,
     specs: [`L'ampli sort ${fNum(offset)} V de continu et ${fHz(f)} entre T+ et T−.`, ...dyn.map((x) => `${x.texte}.`)],
     outputs: [], envs: [vide], want: () => ({}), led: [0, 100], needs: { condensateur: 1, hp: 1 }, dyn,
@@ -192,6 +213,13 @@ function lissage(r: Rand, u: Set<string>, d: number): Gen | null {
   const challenge: Challenge = {
     id: "vs", level: 1, title: "Le voyant sur transformateur", client,
     pitch: "Redresser, lisser, et plus de scintillement.",
+    etapes: [
+      "Le transformateur est déjà branché entre T+ et T− : pas de pile dans ce sujet.",
+      "Pose une diode en série depuis T+, bague du côté du montage : elle ne laisse passer que les alternances positives.",
+      "Derrière la diode, pose le condensateur réservoir vers T−, patte + du côté de la diode.",
+      `Branche la ${nom} et sa résistance aux bornes du condensateur : compte environ 11 V.`,
+      "Mets en marche : la fiche mesure le courant de la LED et son ondulation.",
+    ],
     story: `${client} n'a qu'un transformateur : 12 V crête, alternatif à 50 Hz, entre T+ et T−. Il veut une ${nom} qui ne scintille pas : redresse avec une diode, lisse avec un condensateur réservoir, et limite le courant.`,
     specs: dyn.map((x) => `${x.texte}.`),
     outputs: [{ key: `led:${c}`, count: 1, name: nom }], envs: [vide], want: () => ({}), led: [0, 100], needs: { condensateur: 1 }, dyn,
@@ -232,6 +260,13 @@ function minuterie(r: Rand, u: Set<string>, d: number): Gen | null {
   const challenge: Challenge = {
     id: "vs", level: 1, title: "La minuterie de couloir", client,
     pitch: "Un condensateur qui garde la lumière quelques secondes.",
+    etapes: [
+      "Relie la pile aux deux rails de la plaque : un fil pour le +, un fil pour le −.",
+      "L'interrupteur part du rail + ; derrière lui, une petite résistance (quelques dizaines d'ohms) limite l'appel de courant.",
+      `Pose ensuite le condensateur de ${fC(C)} vers le rail −, patte + du côté de l'interrupteur : il se charge quand on ferme.`,
+      `Branche la ${nom} et sa résistance aux bornes du condensateur : interrupteur ouvert, c'est lui qui l'alimente, le temps de τ = R × C.`,
+      FIN,
+    ],
     story: `${client} veut une veilleuse de couloir : la ${nom} s'allume quand on ferme l'interrupteur, et reste allumée quelques secondes après qu'on l'a rouvert, sans autre pile que celle de 9 V.`,
     specs: [
       `Interrupteur fermé : la ${nom} est allumée, entre ${ledR[0]} et ${ledR[1]} mA.`,
@@ -252,9 +287,9 @@ function minuterie(r: Rand, u: Set<string>, d: number): Gen | null {
 }
 
 export const GABARITS_SIGNAUX: Gabarit[] = [
-  { famille: "ecoute", signaux: true, nom: "Écoute filtrée", bonus: 1.5, gen: ecoute, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("ecouteur") ? 0.5 + 0.5 * d : 0) },
-  { famille: "accord", signaux: true, nom: "Accord d'une station", bonus: 1.7, gen: accord, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("bobine") ? 0.3 + 0.7 * d : 0) },
-  { famille: "liaison", signaux: true, nom: "Liaison du haut-parleur", bonus: 1.4, gen: liaison, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("hp8") ? 0.4 + 0.4 * d : 0) },
-  { famille: "lissage", signaux: true, nom: "Voyant sur transformateur", bonus: 1.4, gen: lissage, poids: (u, d) => (u.has("diode") && u.has("condensateur") ? 0.4 + 0.4 * d : 0) },
-  { famille: "minuterie", signaux: true, nom: "Minuterie de couloir", bonus: 1.3, gen: minuterie, poids: (u, d) => (u.has("condensateur") && u.has("inter") ? 0.5 + 0.3 * d : 0) },
+  { famille: "ecoute", lecons: ["8C", "8E"], signaux: true, nom: "Écoute filtrée", bonus: 1.5, gen: ecoute, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("ecouteur") ? 0.5 + 0.5 * d : 0) },
+  { famille: "accord", lecons: ["8G"], signaux: true, nom: "Accord d'une station", bonus: 1.7, gen: accord, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("bobine") ? 0.3 + 0.7 * d : 0) },
+  { famille: "liaison", lecons: ["5G", "8E"], signaux: true, nom: "Liaison du haut-parleur", bonus: 1.4, gen: liaison, poids: (u, d) => (u.has("gbf") && u.has("condensateur") && u.has("hp8") ? 0.4 + 0.4 * d : 0) },
+  { famille: "lissage", lecons: ["6E", "6G"], signaux: true, nom: "Voyant sur transformateur", bonus: 1.4, gen: lissage, poids: (u, d) => (u.has("diode") && u.has("condensateur") ? 0.4 + 0.4 * d : 0) },
+  { famille: "minuterie", lecons: ["5H", "5I"], signaux: true, nom: "Minuterie de couloir", bonus: 1.3, gen: minuterie, poids: (u, d) => (u.has("condensateur") && u.has("inter") ? 0.5 + 0.3 * d : 0) },
 ];

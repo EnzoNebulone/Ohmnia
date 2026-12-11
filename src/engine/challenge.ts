@@ -44,6 +44,8 @@ export interface Challenge {
   pitch: string;
   /** Le contexte du client. */
   story: string;
+  /** Versus (v4.106) : ce qu'il faut faire, étape par étape. */
+  etapes?: string[];
   /** Le cahier des charges, exigence par exigence. */
   specs: string[];
   /** Les sorties observées, et combien il en faut exactement. */
