@@ -74,7 +74,7 @@ export function MontageView({ m, boss, exit, versus }: { m: Montage; boss?: Mont
   const { ref: stage, full, toggle: toggleFull } = useFullscreen<HTMLDivElement>((w) => setMsg(w));
   const [impact, setImpact] = useState(0);
   const scene = useRef<EtabliScene | null>(null);
-  const [board, setBoard] = useState<Board>(() => ({ parts: m.start.map((p) => ({ ...p })), power: false, volts: 9, supply: true, gen: m.gen }));
+  const [board, setBoard] = useState<Board>(() => ({ parts: m.start.map((p) => ({ ...p })), power: false, volts: 9, supply: true, gen: m.gen, pileOhms: m.pileOhms }));
   // Le transformateur du banc (redresseurs) : sa carte se gagne en le mettant sous tension.
   useEffect(() => { if (board.power && m.gen?.label.startsWith("Transfo")) decouvre(["transfo"]); }, [board.power, m.gen, decouvre]);
   const [scopeP, setScopeP] = useState<ScopeProbes>({ tip: null, gnd: null });

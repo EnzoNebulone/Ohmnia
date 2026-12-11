@@ -567,7 +567,7 @@ export const BOSS_1: BossContent[] = [
     level: 1, chapter: 3, name: "Le Commutateur", pitch: "Il garde la façade de ta radio : contacts, relais, voyants et réglages. Une erreur de logique, et la radio reste muette.",
     quiz: [
       { question: "Pourquoi les connecteurs d'alimentation sont-ils détrompés ?", options: ["Pour qu'on ne puisse pas les brancher à l'envers", "Pour tenir plus de courant", "Pour réduire les parasites", "Pour être moins chers"], answer: 0, explain: "Un détrompeur rend l'inversion de polarité mécaniquement impossible : c'est la protection la moins chère qui soit." },
-      { question: "Un potentiomètre monté en résistance variable limite une LED. Curseur en butée, il tombe à 0 Ω. Que faut-il prévoir ?", options: ["Une résistance fixe en série, qui limite le courant même à 0 Ω", "Rien, un potentiomètre ne descend jamais à 0 Ω", "Une diode en parallèle", "Un condensateur sur le curseur"], answer: 0, explain: "En butée, il ne reste que la LED sur la pile : elle grille. Une résistance fixe en série garde un minimum de protection." },
+      { question: "Un potentiomètre monté en résistance variable limite une LED. Curseur en butée, il tombe à 0 Ω. Que faut-il prévoir ?", options: ["Une résistance fixe en série, qui limite le courant même à 0 Ω", "Rien, un potentiomètre ne descend jamais à 0 Ω", "Un second potentiomètre en parallèle", "Un interrupteur sur le curseur"], answer: 0, explain: "En butée, il ne reste que la LED sur la pile : elle grille. Une résistance fixe en série garde un minimum de protection." },
       { question: "Un interrupteur « DPDT » commande :", options: ["Deux circuits, chacun vers deux positions", "Un circuit, deux positions", "Deux circuits, une position", "Un seul contact momentané"], answer: 0, explain: "Double Pole (deux circuits commandés ensemble), Double Throw (deux positions chacun)." },
       { question: "Un poussoir « NC » est :", options: ["Fermé au repos, ouvert quand on appuie", "Ouvert au repos, fermé quand on appuie", "Toujours fermé", "Un inverseur"], answer: 0, explain: "NC = normalement fermé : l'appui ouvre le contact." },
       { question: "Le moteur du cadran ne doit tourner que si l'interrupteur de marche ET l'inverseur « cadran auto » sont fermés. Les deux contacts se montent :", options: ["En série", "En parallèle", "L'un en série, l'autre sur la masse", "Peu importe"], answer: 0, explain: "Série = ET : le courant ne passe que si les deux sont fermés." },
@@ -583,6 +583,14 @@ export const BOSS_1: BossContent[] = [
     ],
     mission: {
       id: "boss-1-9-m", level: 1, title: "L'interrupteur général de la façade", client: "Le Commutateur", difficulty: "difficile", chapitre: 3,
+      radio: "Le Commutateur garde la façade de ta radio. Il veut tout sur un seul schéma : une commande générale, un témoin, et un va-et-vient qui n'a le droit de marcher que si la commande générale est fermée.",
+      points: () => [
+        "Place l'interrupteur général juste après la pile : tout le courant doit passer par lui.",
+        "Derrière lui, ajoute la branche du témoin vert et sa résistance.",
+        "Sur une autre branche, dessine le va-et-vient de la lampe : deux inverseurs, deux navettes.",
+        "Ouvre l'interrupteur général et bascule les inverseurs : rien ne doit s'allumer.",
+      ],
+      lecons: ["2G", "3A", "3B", "3D"],
       brief: (v) => `La façade de ta radio, sur ${v.volts} V : un interrupteur général S, un témoin vert « sous tension », et la lampe de cadran commandée en va-et-vient depuis deux inverseurs K1 et K2. Interrupteur général ouvert, tout est éteint, quelle que soit la position des inverseurs.`,
       specs: (v) => ["S ouvert : lampe et témoin éteints.", "S fermé : le témoin vert est allumé, et K1 ou K2 change toujours l'état de la lampe.", `Témoin entre ${v.min} et ${v.max} mA.`],
       palette: { lampe: 1, led: ["vert"], inter: 1, inverseur: 2, resistances: 2 }, need: { lampe: 1, "led:vert": 1, inter: 1, inverseur: 2 }, range: true,
@@ -593,6 +601,14 @@ export const BOSS_1: BossContent[] = [
     montage: {
       id: "boss-1-9-e", level: 1, difficulty: "difficile", chapitre: 3,
       title: "Deux voyants au même courant", client: "Le Commutateur",
+      radio: "Le Commutateur pose deux LED sur la table, une rouge et une bleue. La même résistance pour les deux ? La bleue garde 3 V, la rouge 2 V : elles ne brilleraient pas pareil.",
+      points: [
+        "Calcule la résistance de la LED rouge pour environ 5 mA : elle reçoit 9 − 2 V.",
+        "Calcule celle de la bleue pour le même courant : elle ne reçoit que 9 − 3 V.",
+        "Câble les deux branches en parallèle sur les rails, chaque LED avec sa résistance.",
+        "Mesure la tension aux bornes de la LED bleue.",
+      ],
+      lecons: ["2G", "3D"],
       brief: "La façade a deux voyants en parallèle sur la pile 9 V : un rouge « marche » et un bleu « cadran ». Ils doivent briller pareil : chacun entre 4,3 et 5,5 mA, avec sa propre résistance. Prouve ensuite au voltmètre que la LED bleue a bien sa tension de seuil (2,8 à 3,3 V).",
       tips: [],
       start: [],

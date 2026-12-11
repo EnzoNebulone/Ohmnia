@@ -91,8 +91,8 @@ describe("arbre", () => {
   });
   it("les sommets difficiles sont facultatifs pour la certification", () => {
     const req = PARCOURS.find((n) => n.id === "certif")!.after;
-    expect(req).not.toContain("mission-va-et-vient");
-    expect(req).not.toContain("montage-trois-led");
+    expect(req).not.toContain("mission-couloir-temoin");
+    expect(req).not.toContain("montage-va-et-vient-etabli");
     expect(req).toContain("montage-panne");
     expect(req).toContain("mission-trois-postes");
     expect(req).not.toContain("mission-integrateur");

@@ -50,6 +50,8 @@ export interface Montage {
   tray: { resistors: number[] | "E12"; leds: LedColor[]; caps?: number[]; /** Bobines, en henrys. */ inductors?: number[]; /** Diodes zener, par tension. */ zeners?: number[]; /** Pièces spéciales : « pot:10000 », « ctn:10000 », « ldr », « fusible:0.1 », « buzzer », « ecouteur:32 », « schottky ». */ extras?: string[]; diodes?: boolean; hideValues?: boolean; transistors?: Q3[]; /** AOP en boîtier DIP-8. */ opamps?: Q8[] };
   /** Générateur à la place de la pile 9 V. */
   gen?: Generator;
+  /** Pile fatiguée : sa résistance interne, en ohms. */
+  pileOhms?: number;
   /** Un oscilloscope est posé sur la table. */
   scope?: boolean;
   checks: (c: MontageCtx) => Check[];
@@ -1012,6 +1014,39 @@ export const MONTAGES: Montage[] = [
     xpPerStar: 100,
   },
   // ——— v4.6 : les composants passifs du cours sur l'établi ———
+  {
+    id: "testeur-pile", difficulty: "moyen", chapitre: 2,
+    title: "Le testeur de pile", client: "Radio-club · tiroir à piles",
+    radio: "Une pile du tiroir affiche 9 V au voltmètre. Bonne pour la radio ? Pas si vite : une pile fatiguée garde sa tension à vide et s'écroule dès qu'elle débite. Le club veut un verdict chiffré.",
+    brief: "Mesure la pile à vide, puis sur une charge qui imite la radio (entre 20 et 30 mA). Mesure aussi le courant, et calcule sa résistance interne : au-delà de 10 Ω, la pile part au recyclage.",
+    points: [
+      "Mets sous tension, rien sur la plaque, et mesure la pile sur les rails : c'est la tension à vide.",
+      "Choisis dans le bac la résistance qui fait passer 20 à 30 mA sous 9 V, et pose-la entre les deux rails.",
+      "Mesure de nouveau la pile : c'est la tension en charge.",
+      "Mesure le courant de la charge, dans la boucle.",
+      "Calcule r = (tension à vide − tension en charge) / courant, et rends ton verdict.",
+    ],
+    lecons: ["2K", "2L"],
+    tips: [
+      "R = U / I : 9 / 0,025 = 360 Ω. Cherche la valeur du bac la plus proche.",
+      "Le voltmètre se pose sur les rails, sans rien débrancher. L'ampèremètre prend la place d'un fil de la boucle.",
+      "Une pile neuve fait 1 à 2 Ω de résistance interne.",
+    ],
+    start: [],
+    pileOhms: 30,
+    tray: { resistors: [33, 330, 3300], leds: [] },
+    checks: (c) => {
+      const rails = (m: Measure) => m.mode === "V" && m.power && across(m, "T+", "T-");
+      const i = c.sim.sourceCurrent * 1000;
+      return [
+        { label: "Tension à vide mesurée sur les rails (plus de 8,9 V)", ok: c.log.some((m) => rails(m) && m.value > 8.9) },
+        { label: "Tension en charge mesurée sur les rails (8,1 à 8,4 V)", ok: c.log.some((m) => rails(m) && m.value >= 8.1 && m.value <= 8.4) },
+        { label: "Courant de la charge mesuré (23 à 27 mA)", ok: c.log.some((m) => m.mode === "A" && m.power && m.value >= 23 && m.value <= 27) },
+        { label: "La charge imite la radio : la pile fournit 20 à 30 mA", ok: c.board.power && i >= 20 && i <= 30 },
+      ];
+    },
+    xpPerStar: 60,
+  },
   {
     id: "ctn-etabli", difficulty: "difficile", chapitre: 2,
     title: "Le thermomètre à CTN", client: "Radio-club",
