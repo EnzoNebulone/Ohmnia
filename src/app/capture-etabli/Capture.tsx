@@ -11,6 +11,29 @@ declare global {
   interface Window { __shots?: Record<string, string>; __shotsDone?: boolean }
 }
 
+/**
+ * La version floutée, cuite dans l'image : avant la réussite, la page ne reçoit que celle-ci,
+ * il n'y a donc pas de filtre à retirer dans l'inspecteur du navigateur.
+ */
+export async function flou(src: string, w = 640, h = 400, light = 0.6): Promise<string> {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#141416";
+  g.fillRect(0, 0, w, h);
+  g.filter = `grayscale(1) brightness(${light}) blur(${Math.round(w / 32)}px)`;
+  const k = 1.15;
+  g.drawImage(img, (w - w * k) / 2, (h - h * k) / 2, w * k, h * k);
+  // Et réduite : même agrandie, il n'y a plus rien à lire.
+  const t = document.createElement("canvas");
+  t.width = Math.round(w / 8); t.height = Math.round(h / 8);
+  t.getContext("2d")!.drawImage(c, 0, 0, t.width, t.height);
+  return t.toDataURL("image/jpeg", 0.8);
+}
+
 export default function Capture() {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -38,6 +61,7 @@ export default function Capture() {
         });
         await wait(120);
         shots[m.id] = s.shoot();
+        shots[`flou/${m.id}`] = await flou(shots[m.id]);
       }
       window.__shots = shots;
       window.__shotsDone = true;

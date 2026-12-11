@@ -333,7 +333,7 @@ export class EtabliScene {
   }
 
   /**
-   * Une photo fixe de la table pour les vignettes de la page Établi 3D (script scripts/vignettes-etabli.cjs) :
+   * Une photo fixe de la table pour les vignettes de la page Établi 3D (script scripts/vignettes.cjs) :
    * toujours le même plan, celui de la vue « plaque », posé d'un coup (sans glissement de caméra).
    */
   shoot(quality = 0.74): string {
