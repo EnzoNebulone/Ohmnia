@@ -254,6 +254,9 @@ export const LEXIQUE: Terme[] = [
   t2("2.8G", "effet Miller", "Une capacité entre collecteur et base paraît (1 + G) fois plus grande dans un étage de gain G.", re("effets? Miller", false)),
   t2("2.9C", "ballast", "Transistor de puissance d'un régulateur : il fournit le courant, la zener ne tient que sa base.", re("ballasts?")),
   t2("2.9G", "limitation de courant", "Protection qui plafonne le courant de sortie : Ilimite = 0,65 / Rs.", re("limitations? de courant")),
+  t2("2.10F", "hFE", "Nom de β dans les fiches techniques. On calcule avec sa valeur minimale.", re("hFE", false)),
+  t2("2.10F", "Ptot", "Puissance maximale qu'un transistor peut dissiper, donnée pour un boîtier à 25 °C.", re("Ptot", false)),
+  t2("2.10G", "zone de sécurité", "Graphique de la fiche technique : le courant permis pour chaque tension entre collecteur et émetteur.", re("zones? de sécurité")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

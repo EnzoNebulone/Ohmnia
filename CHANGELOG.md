@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.71.0 (2026-12-11)
+
+- **Niveau 2, section 10 réécrite pour un débutant complet** : les 4 leçons du contrôle deviennent 8, une idée neuve chacune. Les tensions de repos, mesurer un courant sans couper le fil, tester un transistor suspect, suivre le signal module par module, cas d'atelier, lire la fiche d'un transistor, la puissance qui fond avec la chaleur, puis le projet de la mise sous tension.
+- **Tout le cours est réutilisé** : chaque mesure renvoie à la leçon qui a calculé la valeur attendue (préampli 0,93 mA, queue de la paire, courant de repos de la sortie), et les cinq pannes d'atelier désignent chacune une leçon précise.
+- **Lexique** : 3 mots de plus (hFE, Ptot, zone de sécurité).
+- **Le niveau 2 est entièrement réécrit** : 84 leçons, toutes avec rappel, problème de l'ampli, exemple résolu avant le premier calcul et bilan. Le test du lexique couvre maintenant les niveaux 1 et 2 en entier.
+- **Reprise de la progression** : la lecture et les étoiles des anciennes leçons de la section 10 sont reportées sur les nouvelles.
+
 ## 4.70.0 (2026-12-11)
 
 - **Niveau 2, section 9 réécrite pour un débutant complet** : les 4 leçons de l'alimentation régulée deviennent 8, une idée neuve chacune. Une zener pour alimenter l'ampli, la zener qui cuit en silence, le ballast, calculer le régulateur, la chaleur du ballast, chasser le ronflement, survivre au court-circuit, puis le projet de l'alimentation.

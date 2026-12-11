@@ -366,12 +366,32 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     });
     expect(p.coursV).toBe(COURS_V);
     const fiches2 = COURS[2].fiches;
-    expect(p.courses?.[2]?.read.map((i) => fiches2[i].ref).sort()).toEqual(["2.10A", "2.1A", "2.9C", "2.9D", "2.9E", "2.9G", "2.9H"]);
-    expect(p.lecons).toEqual({ "2.9C": 3, "2.9D": 3, "2.9E": 3, "2.9G": 2, "2.9H": 2, "2.10A": 1 });
-    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:2.10A#2", "lecon:2.8A#1"]);
+    // v4.71 : l'ancienne 2.10A est reprise par 2.10A et 2.10B, et les erreurs de la section 10 partent.
+    expect(p.courses?.[2]?.read.map((i) => fiches2[i].ref).sort()).toEqual(["2.10A", "2.10B", "2.1A", "2.9C", "2.9D", "2.9E", "2.9G", "2.9H"]);
+    expect(p.lecons).toEqual({ "2.9C": 3, "2.9D": 3, "2.9E": 3, "2.9G": 2, "2.9H": 2, "2.10A": 1, "2.10B": 1 });
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:2.8A#1"]);
     const q = migrate({ ...EMPTY_PROGRESS, coursV: 64, courses: { 2: { read: [68, 69, 70, 71], quiz: {}, passed: [9] } } });
     expect(q.courses?.[2]?.acquis).toEqual([9]);
     expect(chapterDone(q, 2, 9)).toBe(true);
+  });
+
+  it("v4.71 : la section 10 du niveau 2, réécrite, reprend la lecture et les étoiles des anciennes leçons", () => {
+    // v4.70, niveau 2 : positions 76 à 79 = anciennes 2.10A à 2.10D.
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 65, lecons: { "2.10A": 3, "2.10D": 2 },
+      courses: { 2: { read: [0, 76, 79], quiz: {}, passed: [] } },
+      erreurs: { "lecon:2.10A#3": { n: 1 } as never, "lecon:2.9A#1": { n: 1 } as never },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    const fiches2 = COURS[2].fiches;
+    expect(p.courses?.[2]?.read.map((i) => fiches2[i].ref).sort()).toEqual(["2.10A", "2.10B", "2.10F", "2.10G", "2.10H", "2.1A"]);
+    expect(p.lecons).toEqual({ "2.10A": 3, "2.10B": 3, "2.10F": 2, "2.10G": 2, "2.10H": 2 });
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:2.9A#1"]);
+    const q = migrate({ ...EMPTY_PROGRESS, coursV: 65, courses: { 2: { read: [76, 77, 78, 79], quiz: {}, passed: [10] } } });
+    expect(q.courses?.[2]?.acquis).toEqual([10]);
+    expect(chapterDone(q, 2, 10)).toBe(true);
+    // Le niveau 2 est entièrement réécrit : 84 leçons.
+    expect(fiches2.length).toBe(84);
   });
 
   it("niveau 2 : chaque table de reprise suit l'ordre de lecture, section par section", () => {
