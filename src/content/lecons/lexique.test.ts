@@ -10,7 +10,7 @@ const NIVEAUX: Record<number, Lecon[]> = { 1: LECONS_1, 2: LECONS_2, 3: LECONS_3
 const REECRITES: [number, Lecon][] = [
   ...LECONS_1.map((l): [number, Lecon] => [1, l]),
   ...LECONS_2.map((l): [number, Lecon] => [2, l]),
-  ...LECONS_3.filter((l) => l.section <= 3).map((l): [number, Lecon] => [3, l]),
+  ...LECONS_3.filter((l) => l.section <= 4).map((l): [number, Lecon] => [3, l]),
 ];
 
 describe("lexique : aucun mot avant sa leçon", () => {

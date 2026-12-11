@@ -157,7 +157,7 @@ const SECTION_V47: Record<number, number> = { 1: 1, 2: 5, 3: 3, 4: 8, 5: 7, 6: 1
 const SECTION_V50: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 6, 5: 8, 6: 5, 7: 4, 8: 7, 9: 10 };
 
 /** Version actuelle du cours du niveau 1. */
-export const COURS_V = 69;
+export const COURS_V = 70;
 
 export const EMPTY_STATS: Stats = { ledsBurnt: 0, missionAttempts: 0, defiRuns: 0, defiCorrect: 0 };
 

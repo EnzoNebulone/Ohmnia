@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.75.0 (2026-12-11)
+
+- **Niveau 3, section 4 réécrite pour un débutant complet** : les 4 leçons du préampli d'antenne deviennent 8, une idée neuve chacune. FET contre bipolaire, l'ampli source commune, un gain qui ne dépend plus du JFET, placer le point de repos, vérifier avec les JFET extrêmes, l'effet Miller revient, d'abord le suiveur puis le gain, et le projet du préampli.
+- **Le problème d'abord** : l'antenne active ne perd plus de signal mais n'en gagne pas ; la section se termine sur 58 mV là où le fouet seul donnait 0,9 mV.
+- **Moins de mathématiques** : la pente reste en mA/V (plus de siemens), le gain se calcule en kΩ, et la pente d'un bipolaire se résume à 40 × IC.
+- **Labo et schémas** : le labo des deux JFET affiche la pente en mA/V ; le schéma de l'ampli source commune est simplifié pour la leçon qui le présente, et celui du préampli montre la résistance de source en deux morceaux en série, avec ses valeurs.
+- **Lexique** : 2 mots de plus (source commune, Cgd).
+
 ## 4.74.0 (2026-12-11)
 
 - **Niveau 3, section 3 réécrite pour un débutant complet** : les 4 leçons du voyant de marche deviennent 7, une idée neuve chacune. Un voyant qui pâlit avec la batterie, le JFET seul en source de courant à deux pattes, régler le courant avec RS, régler sur l'établi, mesurer IDSS et Vp, les limites de la source, puis le projet du voyant.

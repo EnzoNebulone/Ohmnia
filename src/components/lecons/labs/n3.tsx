@@ -157,7 +157,7 @@ export function LabFetSc({ but, onGoal }: LabProps) {
     }>
       <Pick label="Résistance de drain RD" values={[2200, 3300, 4700, 6800, 10000]} value={rd} onChange={setRd} fmt={(x) => eng(x, "Ω")} />
       <Pick label="Part de RS non découplée" values={[0, 100, 220, 330, 470, 680, 820, 1000]} value={rs} onChange={setRs} fmt={(x) => (x ? eng(x, "Ω") : "aucune")} />
-      <Readouts items={[["gm fort / faible", `${eng(GM_A, "S")} / ${eng(GM_B, "S")}`], ["Gain fort", fr(gA, 1)], ["Gain faible", fr(gB, 1), gB >= 5 ? "ok" : "bad"], ["Écart", `${fr((ratio - 1) * 100, 0)} %`, ratio <= 1.12 ? "ok" : "bad"]]} />
+      <Readouts items={[["Pente gm fort / faible", `${fr(GM_A * 1000, 2)} / ${fr(GM_B * 1000, 1)} mA/V`], ["Gain fort", fr(gA, 1)], ["Gain faible", fr(gB, 1), gB >= 5 ? "ok" : "bad"], ["Écart", `${fr((ratio - 1) * 100, 0)} %`, ratio <= 1.12 ? "ok" : "bad"]]} />
     </LabBox>
   );
 }

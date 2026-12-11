@@ -242,22 +242,22 @@ export const S8 = {
     </Frame>
   ),
   "fet-sc-pont": () => (
-    <Frame w={600} h={270} label="Préampli d'antenne : JFET source commune, RS en partie découplée">
+    <Frame w={600} h={310} label="Préampli d'antenne : source commune, RS en deux morceaux">
       <W p={[[320, 20], [320, 40]]} /><T at={[320, 14]} c={INK}>+12 V</T>
-      <R a={[320, 40]} b={[320, 100]} label="RD" labelSide={1} />
+      <R a={[320, 40]} b={[320, 100]} label="4,7 kΩ" labelSide={1} />
       <Dot at={[320, 100]} /><W p={[[320, 100], [460, 100]]} /><T at={[500, 104]} c={ACC} bold>sortie</T>
       <W p={[[320, 100], [320, 110]]} />
       <F at={[308, 150]} type="njfet" />
-      <Dot at={[320, 200]} /><W p={[[320, 190], [320, 200]]} />
-      <R a={[320, 200]} b={[320, 250]} label="RS1" labelSide={1} />
-      <W p={[[320, 200], [400, 200]]} />
-      <R a={[400, 200]} b={[400, 236]} label="RS2" labelSide={1} />
-      <C a={[400, 236]} b={[400, 262]} label="découplage" labelSide={1} />
-      <W p={[[320, 250], [320, 262], [400, 262]]} /><Gnd at={[360, 262]} />
-      <C a={[120, 160]} b={[200, 160]} label="liaison" />
-      <W p={[[200, 160], [278, 160]]} /><Dot at={[240, 160]} />
-      <R a={[240, 160]} b={[240, 250]} label="1 MΩ" labelSide={-1} /><Gnd at={[240, 250]} />
-      <W p={[[80, 160], [120, 160]]} /><T at={[60, 164]} c={INK}>antenne</T>
+      <R a={[320, 190]} b={[320, 240]} label="470 Ω" labelSide={1} />
+      <Dot at={[320, 240]} />
+      <R a={[320, 240]} b={[320, 290]} label="330 Ω" labelSide={1} />
+      <W p={[[320, 240], [420, 240]]} />
+      <C a={[420, 240]} b={[420, 290]} label="découplage" labelSide={-1} />
+      <W p={[[320, 290], [420, 290]]} /><Gnd at={[370, 290]} />
+      <C a={[90, 160]} b={[170, 160]} label="liaison" />
+      <W p={[[170, 160], [278, 160]]} /><Dot at={[200, 160]} />
+      <R a={[200, 160]} b={[200, 250]} label="1 MΩ" labelSide={1} /><Gnd at={[200, 250]} />
+      <W p={[[60, 160], [90, 160]]} /><T at={[36, 164]} c={INK}>suiveur</T>
     </Frame>
   ),
 };

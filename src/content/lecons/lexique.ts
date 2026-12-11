@@ -282,6 +282,8 @@ export const LEXIQUE: Terme[] = [
   t3("3.2F", "autopolarisation", "Montage où la résistance de source rend la grille négative et règle seule le courant du JFET.", re("autopolaris\\p{L}*")),
   t3("3.2G", "pente (gm)", "De combien de milliampères le courant d'un FET change quand sa grille bouge d'un volt. En mA/V.", re("gm", false)),
   t3("3.3F", "courant de fuite de grille", "Minuscule courant qui traverse la grille d'un JFET. Il double à peu près tous les 10 °C."),
+  t3("3.4B", "source commune", "Ampli à FET cousin de l'émetteur commun : résistance sur le drain, sortie sur le drain, inversée.", re("sources? communes?")),
+  t3("3.4F", "Cgd", "Petite capacité entre la grille et le drain d'un FET : 2 à 5 pF. L'effet Miller la multiplie dans un étage de gain.", re("Cgd", false)),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

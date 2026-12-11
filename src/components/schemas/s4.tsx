@@ -99,14 +99,14 @@ export const S4 = {
     </Frame>
   ),
   "fet-ampli": () => (
-    <Frame w={560} h={260} label="Amplificateur source commune : G ≈ −gm × RD (≈ −RD / RS avec RS non découplée)">
-      <W p={[[300, 30], [300, 50]]} /><T at={[300, 22]} c={INK}>+VDD</T>
+    <Frame w={560} h={260} label="Ampli source commune : la sortie se prend sur le drain, elle est inversée">
+      <W p={[[300, 30], [300, 50]]} /><T at={[300, 22]} c={INK}>+12 V</T>
       <R a={[300, 50]} b={[300, 100]} label="RD" labelSide={1} />
       <F at={[288, 140]} type="njfet" />
-      <R a={[300, 180]} b={[300, 230]} label="RS" labelSide={1} /><Gnd at={[300, 230]} />
+      <W p={[[300, 180], [300, 230]]} /><Gnd at={[300, 230]} />
       <C a={[140, 150]} b={[220, 150]} label="liaison" />
       <W p={[[220, 150], [258, 150]]} /><Dot at={[240, 150]} />
-      <R a={[240, 150]} b={[240, 230]} label="1 MΩ" labelSide={1} /><Gnd at={[240, 230]} />
+      <R a={[240, 150]} b={[240, 230]} label="1 MΩ" labelSide={-1} /><Gnd at={[240, 230]} />
       <Dot at={[300, 100]} /><W p={[[300, 100], [420, 100]]} /><T at={[440, 104]} c={ACC} bold>sortie</T>
       <W p={[[100, 150], [140, 150]]} /><T at={[80, 154]} c={INK}>entrée</T>
     </Frame>

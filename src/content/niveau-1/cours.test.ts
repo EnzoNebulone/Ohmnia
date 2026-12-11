@@ -442,10 +442,28 @@ describe("cours du niveau 1 (leçons interactives des sections 1 à 10)", () => 
     const fiches3 = COURS[3].fiches;
     expect(p.courses?.[3]?.read.map((i) => fiches3[i].ref).sort()).toEqual(["3.1A", "3.3C", "3.3D", "3.3F", "3.3G", "3.4A"]);
     expect(p.lecons).toEqual({ "3.3C": 3, "3.3D": 3, "3.3F": 2, "3.3G": 2, "3.4A": 1 });
-    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:3.2A#1", "lecon:3.4A#1"]);
+    // v4.75 : les erreurs de la section 4 partent avec sa réécriture.
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:3.2A#1"]);
     const q = migrate({ ...EMPTY_PROGRESS, coursV: 68, courses: { 3: { read: [19, 20, 21, 22], quiz: {}, passed: [3] } } });
     expect(q.courses?.[3]?.acquis).toEqual([3]);
     expect(chapterDone(q, 3, 3)).toBe(true);
+  });
+
+  it("v4.75 : la section 4 du niveau 3, réécrite, reprend la lecture et les étoiles des anciennes leçons", () => {
+    // v4.74, niveau 3 : positions 26 à 29 = anciennes 3.4A à 3.4D ; 30 = 3.5A.
+    const p = migrate({
+      ...EMPTY_PROGRESS, coursV: 69, lecons: { "3.4B": 3, "3.4D": 2, "3.5A": 1 },
+      courses: { 3: { read: [0, 27, 29, 30], quiz: {}, passed: [] } },
+      erreurs: { "lecon:3.4B#2": { n: 1 } as never, "lecon:3.5A#1": { n: 1 } as never, "lecon:3.3A#1": { n: 1 } as never },
+    });
+    expect(p.coursV).toBe(COURS_V);
+    const fiches3 = COURS[3].fiches;
+    expect(p.courses?.[3]?.read.map((i) => fiches3[i].ref).sort()).toEqual(["3.1A", "3.4B", "3.4C", "3.4F", "3.4G", "3.4H", "3.5A"]);
+    expect(p.lecons).toEqual({ "3.4B": 3, "3.4C": 3, "3.4F": 2, "3.4G": 2, "3.4H": 2, "3.5A": 1 });
+    expect(Object.keys(p.erreurs ?? {}).sort()).toEqual(["lecon:3.3A#1", "lecon:3.5A#1"]);
+    const q = migrate({ ...EMPTY_PROGRESS, coursV: 69, courses: { 3: { read: [26, 27, 28, 29], quiz: {}, passed: [4] } } });
+    expect(q.courses?.[3]?.acquis).toEqual([4]);
+    expect(chapterDone(q, 3, 4)).toBe(true);
   });
 
   it("niveaux 2 et 3 : chaque table de reprise suit l'ordre de lecture, section par section", () => {
