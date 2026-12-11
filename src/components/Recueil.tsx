@@ -180,22 +180,6 @@ function RecueilRail({ levels, here }: { levels: Lvl[]; here: number }) {
   );
 }
 
-/** La flèche jaune en bas à droite : elle remonte tout en haut de la page, dès qu'on a un peu défilé. */
-function EnHaut() {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const f = () => setOn(window.scrollY > 500);
-    f();
-    window.addEventListener("scroll", f, { passive: true });
-    return () => window.removeEventListener("scroll", f);
-  }, []);
-  return (
-    <button type="button" className={`en-haut${on ? " is-on" : ""}`} onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Remonter tout en haut" title="Remonter tout en haut" tabIndex={on ? 0 : -1}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" /></svg>
-    </button>
-  );
-}
-
 /**
  * Une page qui rassemble tous les éléments d'un type, niveau par niveau et section par section, sans onglets.
  * À gauche, le fil des niveaux et des sections ; à droite, toutes les cartes.
@@ -279,7 +263,6 @@ export function Recueil({ kind }: { kind: RecueilKind }) {
           ))}
         </div>
       </div>
-      <EnHaut />
     </main>
   );
 }

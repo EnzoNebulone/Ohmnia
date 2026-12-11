@@ -1616,3 +1616,5 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .en-haut:focus-visible{outline:3px solid #f2f2f2;outline-offset:3px}
 .en-haut svg{width:24px;height:24px}
 @media(max-width:760px){.en-haut{width:44px;height:44px}}
+/* Le bouton « étape en cours » du fil rouge monte au-dessus de la flèche quand elle est là. */
+body:has(.en-haut.is-on) .chemin-fab{bottom:calc(clamp(14px,2.4vw,28px) + 64px);transition:bottom .2s}
