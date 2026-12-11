@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 4.120.0 (2026-12-11)
+
+Les pages Missions, Défis, Établi 3D et Boss passent sans onglets : tout sur une page, avec un fil à gauche.
+
+- **Plus d'onglets par niveau** : chaque page montre les quatre niveaux à la suite, section par section, dans l'ordre du parcours (`SECTIONS_OF` dans `lib/parcours.ts`).
+- **Le fil à gauche**, sur le modèle du fil rouge : une bulle par niveau (avec sa jauge), et sous le niveau à l'écran, une perle par section. Un clic fait défiler jusqu'à la section ; la section à l'écran s'allume. Sur téléphone, le fil se réduit aux numéros.
+- **Cartes** : chaque mission et chaque montage porte son palier (facile, moyen, difficile) et l'étiquette « Module » ou « Facultatif ». La certification de chaque niveau a sa place à la fin des missions. Défis et boss se rangent en grille, une case par section.
+- **Retour au bon endroit** : la flèche retour d'une épreuve ramène à sa section (`?s=niveau-section`). Les anciens liens `?n=` mènent au niveau demandé ; sans paramètre, la page s'ouvre sur le niveau en cours.
+- **Progression et identifiants inchangés.** Un test vérifie que chaque mission, montage et défi a sa section.
+
 ## 4.119.0 (2026-12-11)
 
 La page Challenges est retirée.

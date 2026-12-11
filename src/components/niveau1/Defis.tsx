@@ -14,6 +14,37 @@ import { LockedNote } from "../Locked";
 const CHRONO = 60;
 const recordOf = (d: DefiDef, rec: Record<string, number>, best: number) => (d.id === "eclair" ? Math.max(best, rec.eclair ?? 0) : rec[d.id] ?? 0);
 
+/** La carte d'un défi : verrouillée, ou un lien qui le lance. */
+export function DefiCard({ d }: { d: DefiDef }) {
+  const { progress } = useProgress();
+  const level = d.level ?? 1;
+  const rec = recordOf(d, progress.defiRecords, progress.bestDefi);
+  const a = access(progress, "defi", d.id);
+  if (!a.open) {
+    return (
+      <div className="card is-locked" aria-disabled="true">
+        <span className="card-top"><span className="tag ghost">{d.mode === "chrono" ? `${CHRONO} s chrono` : `${SERIE_LENGTH} questions`}</span></span>
+        <b className="card-title">{d.title}</b>
+        <span className="muted small">{d.pitch}</span>
+        <LockedNote after={a.after} reason={a.reason} />
+      </div>
+    );
+  }
+  const goal = PARCOURS.some((n) => n.kind === "defi" && n.ref === d.id) ? defiPass(d.id) : null;
+  const cert = d.mode === "chrono" && goal !== null;
+  return (
+    <Link href={`/niveau/${level}/defi?d=${d.id}`} className={`card${cert ? " hot" : ""}`}>
+      <span className="card-top">
+        <span className="tag ghost">{d.mode === "chrono" ? `${CHRONO} s chrono` : `${SERIE_LENGTH} questions`}</span>
+        {cert && <span className="tag">Certification</span>}
+      </span>
+      <b className="card-title">{d.title}</b>
+      <span className="muted small">{d.pitch}</span>
+      <span className="card-meta"><Stars n={starsForScore(d, rec)} /> Record : {rec}{d.mode === "serie" ? `/${SERIE_LENGTH}` : ""}{goal !== null && (rec >= goal ? " · validé ✓" : ` · objectif ${goal}`)}</span>
+    </Link>
+  );
+}
+
 /** La liste des défis : un clic lance le défi choisi. */
 export function DefiList({ level = 1 }: { level?: number }) {
   const { progress } = useProgress();
@@ -25,37 +56,7 @@ export function DefiList({ level = 1 }: { level?: number }) {
         <p className="muted">Choisis un défi. Les séries de 10 questions entraînent un calcul précis ; {chronoNote}.</p>
       </header>
       <ul className="cards">
-        {defisOf(level).map((d) => {
-          const rec = recordOf(d, progress.defiRecords, progress.bestDefi);
-          const a = access(progress, "defi", d.id);
-          if (!a.open) {
-            return (
-              <li key={d.id}>
-                <div className="card is-locked" aria-disabled="true">
-                  <span className="card-top"><span className="tag ghost">{d.mode === "chrono" ? `${CHRONO} s chrono` : `${SERIE_LENGTH} questions`}</span></span>
-                  <b className="card-title">{d.title}</b>
-                  <span className="muted small">{d.pitch}</span>
-                  <LockedNote after={a.after} reason={a.reason} />
-                </div>
-              </li>
-            );
-          }
-          const goal = PARCOURS.some((n) => n.kind === "defi" && n.ref === d.id) ? defiPass(d.id) : null;
-          const cert = d.mode === "chrono" && goal !== null;
-          return (
-            <li key={d.id}>
-              <Link href={`/niveau/${level}/defi?d=${d.id}`} className={`card${cert ? " hot" : ""}`}>
-                <span className="card-top">
-                  <span className="tag ghost">{d.mode === "chrono" ? `${CHRONO} s chrono` : `${SERIE_LENGTH} questions`}</span>
-                  {cert && <span className="tag">Certification</span>}
-                </span>
-                <b className="card-title">{d.title}</b>
-                <span className="muted small">{d.pitch}</span>
-                <span className="card-meta"><Stars n={starsForScore(d, rec)} /> Record : {rec}{d.mode === "serie" ? `/${SERIE_LENGTH}` : ""}{goal !== null && (rec >= goal ? " · validé ✓" : ` · objectif ${goal}`)}</span>
-              </Link>
-            </li>
-          );
-        })}
+        {defisOf(level).map((d) => <li key={d.id}><DefiCard d={d} /></li>)}
       </ul>
     </section>
   );

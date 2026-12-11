@@ -8,6 +8,7 @@ import { monLook, monSetup } from "@/lib/boutique";
 import { mesTrophees } from "@/lib/mur";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access } from "@/lib/parcours";
+import type { Progress } from "@/lib/progress";
 import { Stars } from "../niveau1/ui";
 import { T_AIR, rthOf, peutRadiateur, type Q3, LAMPE, MOTEUR, threeLegs, BJT_PINS, BJT_TYPE, isBjtModel, isFetModel, Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, relayPins, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
 import { formatOhms } from "@/engine/e12";
@@ -27,15 +28,19 @@ const WIRES: [string, string][] = [["#d33", "rouge"], ["#222", "noir"], ["#2a5bd
 const MODES: [MeterMode, string, string][] = [["V", "V⎓", "Tension : sondes de part et d'autre du composant"], ["A", "mA", "Courant : ouvre le circuit et insère le multimètre en série"], ["ohm", "Ω", "Résistance : hors tension"], ["beep", "BIP", "Continuité : bipe si c'est relié"]];
 
 /** La liste des montages de l'établi, en trois paliers. */
-export function MontageList({ level = 1 }: { level?: number }) {
-  const { progress } = useProgress();
-  const items: DiffItem[] = MONTAGES.filter((m) => (m.level ?? 1) === level).map((m) => {
+export function montageItems(progress: Progress, level: number): DiffItem[] {
+  return MONTAGES.filter((m) => (m.level ?? 1) === level).map((m) => {
     const a = access(progress, "montage", m.id);
     return {
       id: m.id, title: m.title, client: m.client, meta: m.radio ?? m.brief, difficulty: m.difficulty, stars: progress.montages[m.id] ?? 0,
       href: `/niveau/${level}/etabli?m=${m.id}`, lock: a.open ? { open: true } : { open: false, reason: a.reason },
     };
   });
+}
+
+export function MontageList({ level = 1 }: { level?: number }) {
+  const { progress } = useProgress();
+  const items = montageItems(progress, level);
   // Un montage réussi l'est dès 1 étoile : on le compte comme fait.
   const hot = items.find((x) => x.lock.open && x.stars < 1)?.id;
   return (
