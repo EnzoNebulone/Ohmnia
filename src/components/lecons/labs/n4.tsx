@@ -149,7 +149,7 @@ export function LabLigne({ but, onGoal }: LabProps) {
         <Graph w={540} h={170} x={[0, 1]} y={[-1.4, 1.4]} curves={[
           { f: (t) => voix * Math.sin(2 * Math.PI * 8 * t) + residu * Math.sin(2 * Math.PI * t), c: rapport > 0.1 ? RED : ACC },
           { f: (t) => voix * Math.sin(2 * Math.PI * 8 * t), c: MUT, dash: true },
-        ]} xl="temps (le ronflement est la lente oscillation)" yl="sortie (V)" />
+        ]} xl="temps" yl="sortie (V)" />
       </div>
     }>
       <Toggle items={[["simple", "Câble simple"], ["sym", "Ligne symétrique + différence"]]} value={mode} onPick={setMode} />

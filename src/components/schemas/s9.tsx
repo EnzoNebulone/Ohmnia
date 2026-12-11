@@ -128,6 +128,24 @@ export const S9 = {
       <T at={[480, 230]} c={OK} size={12}>ronflement soustrait à lui-même</T>
     </Frame>
   ),
+  "aop-instru": () => (
+    <Frame w={620} h={280} label="Amplificateur d'instrumentation : deux non inverseurs reliés par RG, puis un amplificateur de différence de gain 1">
+      <T at={[50, 49]} c={INK} anchor="end">fil A</T><W p={[[58, 45], [185, 45]]} />
+      <T at={[50, 239]} c={INK} anchor="end">fil B</T><W p={[[58, 235], [185, 235]]} />
+      <Op at={[230, 60]} flip />
+      <Op at={[230, 220]} />
+      <W p={[[185, 75], [120, 75], [120, 105]]} /><W p={[[185, 205], [120, 205], [120, 175]]} />
+      <Dot at={[120, 105]} /><Dot at={[120, 175]} />
+      <R a={[120, 105]} b={[120, 175]} label="RG" labelSide={1} />
+      <R a={[120, 105]} b={[300, 105]} label="R" labelSide={1} /><W p={[[300, 105], [300, 60]]} /><Dot at={[300, 60]} />
+      <R a={[120, 175]} b={[300, 175]} label="R" /><W p={[[300, 175], [300, 220]]} /><Dot at={[300, 220]} />
+      <W p={[[275, 60], [400, 60], [400, 118]]} /><W p={[[275, 220], [400, 220], [400, 162]]} />
+      <Box x={340} y={118} w={120} h={44} title="différence" sub="gain 1" c={ACC} />
+      <W p={[[460, 140], [530, 140]]} /><T at={[540, 144]} c={ACC} anchor="start" bold>sortie</T>
+      <T at={[520, 50]} c={ACC} bold>G = 1 + 2 × R / RG</T>
+      <T at={[520, 230]} c={MUT} size={12}>mode commun : gain 1</T>
+    </Frame>
+  ),
   "aop-masse": () => (
     <Frame w={600} h={270} label="Masse virtuelle : un pont de 10 kΩ divise la batterie, un AOP suiveur tient le point milieu">
       <W p={[[120, 20], [120, 40]]} /><T at={[120, 14]} c={INK}>+12 V (batterie)</T>

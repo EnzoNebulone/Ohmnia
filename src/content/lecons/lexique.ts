@@ -326,6 +326,10 @@ export const LEXIQUE: Terme[] = [
   t4("4.3E", "amplificateur de différence", "Un AOP et quatre résistances : Vs = (Rf / R1) × (V2 − V1). Ce qui est commun aux deux entrées s'efface.", re("amplificateurs? de différence")),
   t4("4.3G", "sommateur pondéré", "Sommateur dont les voies n'ont pas le même poids : poids = Rf / R de la voie."),
   t4("4.3G", "convertisseur numérique-analogique", "Montage qui transforme un nombre, donné par des bits, en tension.", re("convertisseurs? numérique-analogique")),
+  t4("4.4B", "ligne symétrique", "Liaison à deux fils torsadés qui portent le signal en opposition : le parasite, commun aux deux, s'efface à l'arrivée.", re("lignes? symétriques?")),
+  t4("4.4C", "gain de mode commun", "Ce qu'un amplificateur de différence laisse passer d'un signal commun à ses deux entrées : environ la moitié de l'écart entre ses résistances."),
+  t4("4.4E", "amplificateur d'instrumentation", "Deux non inverseurs reliés par RG, puis un amplificateur de différence : G = 1 + 2 × R / RG, entrées de très grande résistance.", re("d'instrumentation")),
+  t4("4.4G", "rail à rail", "Se dit d'un AOP dont les entrées et la sortie couvrent toute la plage entre ses deux rails.", re("rail à rail")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

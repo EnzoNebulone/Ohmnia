@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.85.0 (2026-12-11)
+
+- **Niveau 4, section 4 réécrite pour un débutant complet** : les 4 leçons de la ligne symétrique deviennent 8, une idée neuve chacune. Le micro au bout du câble, la ligne symétrique, le taux de réjection, quand la source déséquilibre tout, l'amplificateur d'instrumentation, le gain d'abord et la soustraction ensuite, choisir l'AOP du studio et le projet de la ligne du micro.
+- **Le problème d'abord** : un ronflement cinq fois plus fort que la voix, des résistances à 0,1 % qui ne suffisent pas, puis des résistances ordinaires qui suffisent.
+- **Tout le cours est réutilisé** : le parasite sur deux fils, le mode commun et le TRMC du niveau 2, l'amplificateur de différence et « la moitié de l'écart » de la section 3, le suiveur et le non inverseur de la section 2.
+- **Moins de mathématiques** : les décibels se comptent sans logarithme (× 10 = 20 dB, × 2 = 6 dB) ; le gain de l'amplificateur d'instrumentation se déduit des deux règles d'or.
+- **Schéma** : l'amplificateur d'instrumentation a maintenant le sien.
+- **Lexique** : 4 mots de plus (ligne symétrique, gain de mode commun, amplificateur d'instrumentation, rail à rail).
+
 ## 4.84.0 (2026-12-11)
 
 - **Niveau 4, section 3 réécrite pour un débutant complet** : les 4 leçons du mélangeur deviennent 8, une idée neuve chacune. Deux sorties sur le même fil, additionner des courants, doser chaque voie, remettre le signal à l'endroit, soustraire, quatre résistances vraiment égales, le volume des jingles en deux interrupteurs et le projet du mélangeur.
