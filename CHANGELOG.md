@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.99.0 (2026-12-11)
+
+- **Niveau 2 : six nouveaux montages sur l'établi 3D**, pour que chaque section monte en difficulté.
+- **Deux câblages faciles** : « La zener, référence de tension » ouvre la section 9, et « Le carnet des tensions de repos » ouvre la section 10 sur un préampli sain à mesurer.
+- **Un montage moyen** en section 8 : « Deux résistances fixent le gain », la contre-réaction prouvée à l'oscilloscope avec un seul transistor.
+- **Trois sujets facultatifs pour aller plus loin** : « Bloqué, actif, saturé : la preuve » (section 1), « Le préampli ×20 » avec la résistance d'émetteur en deux morceaux (section 5), « Faire pencher la balance » (section 6).
+- Chaque section du niveau 2 a maintenant une épreuve facile et une moyenne avant l'épreuve du module. Les sections 8 et 10 n'ont pas encore de sujet facultatif.
+
 ## 4.98.0 (2026-12-11)
 
 - **Niveau 2 aligné sur ses leçons** : les 19 missions de schéma, les 17 montages et les 20 épreuves de boss reçoivent leur fiche de sujet (situation, points à traiter, leçons utiles), dans le fil rouge de l'ampli.

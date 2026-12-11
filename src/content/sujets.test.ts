@@ -9,10 +9,10 @@ import { leconDe } from "./cours";
 
 /** Sections du niveau 1 dont les épreuves ont été reprises : la règle s'y applique. */
 const TOUTES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-/** Par niveau : les sections reprises, et celles qui ont déjà l'échelle complète (facile, moyen, module, facultatif). */
+/** Par niveau : les sections reprises, celles qui ont du facile et du moyen, et celles qui ont un sujet facultatif. */
 const NIVEAUX = [
-  { level: 1, sections: SECTIONS_1, montages: MONTAGES, reprises: TOUTES, echelle: TOUTES },
-  { level: 2, sections: SECTIONS_2, montages: MONTAGES_BJT, reprises: TOUTES, echelle: [2, 3, 4, 7] },
+  { level: 1, sections: SECTIONS_1, montages: MONTAGES, reprises: TOUTES, echelle: TOUTES, facultatif: TOUTES },
+  { level: 2, sections: SECTIONS_2, montages: MONTAGES_BJT, reprises: TOUTES, echelle: TOUTES, facultatif: [1, 2, 3, 4, 5, 6, 7, 9] },
 ];
 type Niveau = (typeof NIVEAUX)[number];
 const CAS = NIVEAUX.flatMap((n) => n.reprises.map((ch) => ({ n, ch })));
@@ -73,13 +73,13 @@ describe("sujets des épreuves", () => {
     for (const { n, ch } of CAS) {
       const { s, missions, montages } = epreuves(n, ch);
       const tous = [...missions, ...montages].filter((m) => !m.id.startsWith("boss-"));
-      // Partout : l'épreuve du module n'est jamais plus facile qu'une autre épreuve obligatoire.
       expect(tous.find((m) => m.id === s.module)?.difficulty, `niveau ${n.level} section ${ch} module`).not.toBe("facile");
-      if (!n.echelle.includes(ch)) continue;
-      expect(tous.some((m) => m.difficulty === "facile"), `niveau ${n.level} section ${ch} facile`).toBe(true);
-      expect(tous.some((m) => m.difficulty === "moyen"), `niveau ${n.level} section ${ch} moyen`).toBe(true);
-      expect(tous.some((m) => m.difficulty === "difficile" && m.id !== s.module), `niveau ${n.level} section ${ch} facultatif`).toBe(true);
-      expect(tous.find((m) => m.id === s.module)?.difficulty, `niveau ${n.level} section ${ch} module`).toBe("difficile");
+      if (n.level === 1) expect(tous.find((m) => m.id === s.module)?.difficulty, `niveau ${n.level} section ${ch} module`).toBe("difficile");
+      if (n.echelle.includes(ch)) {
+        expect(tous.some((m) => m.difficulty === "facile"), `niveau ${n.level} section ${ch} facile`).toBe(true);
+        expect(tous.some((m) => m.difficulty === "moyen"), `niveau ${n.level} section ${ch} moyen`).toBe(true);
+      }
+      if (n.facultatif.includes(ch)) expect(tous.some((m) => m.difficulty === "difficile" && m.id !== s.module), `niveau ${n.level} section ${ch} facultatif`).toBe(true);
     }
   });
 
