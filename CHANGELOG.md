@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.70.0 (2026-12-11)
+
+- **Niveau 2, section 9 réécrite pour un débutant complet** : les 4 leçons de l'alimentation régulée deviennent 8, une idée neuve chacune. Une zener pour alimenter l'ampli, la zener qui cuit en silence, le ballast, calculer le régulateur, la chaleur du ballast, chasser le ronflement, survivre au court-circuit, puis le projet de l'alimentation.
+- **Le problème d'abord** : la zener qui fume quand on coupe la musique, le ballast brûlant, le ronflement à 100 Hz, le fil qui touche la masse ; chaque leçon répond à une panne.
+- **Un régulateur cohérent** : le ballast étant un Darlington, la référence passe à une zener de 12 V et deux diodes (13,3 V) et la résistance série à 470 Ω, dans les leçons comme dans le labo.
+- **Labo et schémas** : le labo du régulateur sert deux fois (pire cas de la zener, pire cas du ballast) ; schéma du régulateur relibellé.
+- **Lexique** : 2 mots de plus (ballast, limitation de courant).
+- **Reprise de la progression** : la lecture et les étoiles des anciennes leçons de la section 9 sont reportées sur les nouvelles.
+
 ## 4.69.0 (2026-12-11)
 
 - **Niveau 2, section 8 réécrite pour un débutant complet** : les 4 leçons de la contre-réaction deviennent 8, une idée neuve chacune. Un ampli qui se surveille, le gain de l'ampli bouclé, le gain de boucle, ce que la boucle achète, deux résistances fixent le gain, tenir le point milieu et le bon sens, quand la boucle se met à siffler, puis le projet de l'ampli bouclé.

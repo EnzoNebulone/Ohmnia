@@ -298,25 +298,25 @@ export function LabBoucle({ but, onGoal }: LabProps) {
   );
 }
 
-/** Régulateur zener 12,65 V + ballast Darlington, R = 620 Ω. */
+/** Régulateur zener 12 V + deux diodes (13,3 V) + ballast Darlington, R = 470 Ω. */
 export function LabRegulateur({ but, onGoal }: LabProps) {
   const [vin, setVin] = useState(17);
   const [il, setIl] = useState(0.1);
-  const vb = 12.65, rs = 620, beta = 1000;
+  const vb = 13.3, rs = 470, beta = 1000;
   const iR = Math.max(0, (vin - vb) / rs);
   const ib = il / beta;
   const iz = iR - ib;
   const regule = iz >= 0.001;
-  const vout = regule ? 12 : Math.max(0, vin - rs * ib - 0.65);
+  const vout = regule ? 12 : Math.max(0, vin - rs * ib - 1.3);
   const p = (vin - vout) * il;
-  useGoal(but === "regule" ? regule && vin >= 19 && il >= 0.4 : false, onGoal);
+  useGoal(but === "regule" ? regule && vin >= 19 && il >= 0.4 : but === "bas" ? regule && vin <= 16 && il >= 0.4 : false, onGoal);
   return (
     <LabBox view={
       <svg viewBox="0 0 540 240" className="lv">
         <W p={[[40, 60], [250, 60]]} /><T at={[40, 50]} c={INK} anchor="start">{`${fr(vin)} V`}</T>
-        <R a={[110, 60]} b={[110, 140]} label="620 Ω" labelSide={-1} />
+        <R a={[110, 60]} b={[110, 140]} label="470 Ω" labelSide={-1} />
         <W p={[[110, 140], [270, 140], [270, 110]]} /><Dot at={[110, 140]} />
-        <D a={[110, 220]} b={[110, 140]} zener label="12 V + diode" labelSide={-1} />
+        <D a={[110, 220]} b={[110, 140]} zener label="12 V + 2 diodes" labelSide={-1} />
         <W p={[[290, 60], [440, 60]]} />
         <rect x={250} y={44} width={40} height={40} rx={4} fill="none" stroke={p > 1.5 ? RED : INK} strokeWidth={2} />
         <T at={[270, 34]} c={p > 1.5 ? RED : MUT} size={11}>ballast</T>

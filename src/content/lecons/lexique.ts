@@ -252,6 +252,8 @@ export const LEXIQUE: Terme[] = [
   t2("2.8C", "gain de boucle", "Le produit A × B. S'il est grand, le gain bouclé vaut environ 1 / B.", re("gains? de boucle")),
   t2("2.8F", "réaction positive", "Boucle branchée à l'envers : la sortie renforce l'erreur au lieu de la corriger.", re("réactions? positives?")),
   t2("2.8G", "effet Miller", "Une capacité entre collecteur et base paraît (1 + G) fois plus grande dans un étage de gain G.", re("effets? Miller", false)),
+  t2("2.9C", "ballast", "Transistor de puissance d'un régulateur : il fournit le courant, la zener ne tient que sa base.", re("ballasts?")),
+  t2("2.9G", "limitation de courant", "Protection qui plafonne le courant de sortie : Ilimite = 0,65 / Rs.", re("limitations? de courant")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

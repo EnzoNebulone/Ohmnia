@@ -279,15 +279,15 @@ export const S3 = {
   ),
   "bjt-regul": () => (
     <Frame w={560} h={250} label="Régulateur à zener et transistor ballast">
-      <W p={[[60, 50], [270, 50]]} /><T at={[40, 54]} c={INK}>Ve</T>
+      <W p={[[60, 50], [270, 50]]} /><T at={[35, 54]} c={INK}>entrée</T>
       <W p={[[310, 50], [470, 50]]} />
       <g transform="rotate(-90 290 70)"><Q at={[290, 70]} /></g>
       <R a={[150, 50]} b={[150, 130]} label="R" labelSide={-1} />
       <W p={[[150, 130], [290, 130], [290, 100]]} /><Dot at={[150, 130]} />
-      <D a={[150, 210]} b={[150, 130]} zener label="DZ" labelSide={-1} />
+      <D a={[150, 210]} b={[150, 130]} zener label="zener" labelSide={-1} />
       <W p={[[60, 210], [470, 210]]} /><Gnd at={[260, 210]} />
       <R a={[470, 50]} b={[470, 210]} label="charge" labelSide={1} />
-      <T at={[400, 30]} c={ACC} bold>Vs = VZ − 0,65</T>
+      <T at={[290, 28]} c={MUT} size={12}>ballast</T><T at={[430, 30]} c={ACC} bold>Us = Ubase − 0,65</T>
     </Frame>
   ),
   "bjt-relais": () => (
