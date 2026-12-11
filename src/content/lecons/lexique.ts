@@ -20,6 +20,7 @@ const re = (src: string, souple = true) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${s
 const t = (ref: string | null, mot: string, def: string, motif?: RegExp): Terme => ({ mot, def, niveau: 1, ref, motif });
 const t2 = (ref: string, mot: string, def: string, motif?: RegExp): Terme => ({ mot, def, niveau: 2, ref, motif });
 const t3 = (ref: string, mot: string, def: string, motif?: RegExp): Terme => ({ mot, def, niveau: 3, ref, motif });
+const t4 = (ref: string, mot: string, def: string, motif?: RegExp): Terme => ({ mot, def, niveau: 4, ref, motif });
 
 export const LEXIQUE: Terme[] = [
   t("1B", "charge électrique", "Grain d'électricité contenu dans la matière. Ce sont les charges qui circulent dans un fil.", re("charges? électriques?")),
@@ -310,6 +311,14 @@ export const LEXIQUE: Terme[] = [
   t3("3.10A", "charge lente", "Recharge d'une batterie à un dixième de sa réserve par heure : longue, mais sans surveillance.", re("charges? lentes?")),
   t3("3.10E", "résistance thermique (Rth)", "Degrés gagnés par la puce d'un transistor pour chaque watt dissipé, en °C/W. Tpuce = Tair + P × Rth.", re("résistances? thermiques?")),
   t3("3.10F", "point chaud", "Coin de la puce d'un MOSFET à moitié ouvert qui prend plus de courant en chauffant, et chauffe encore.", re("points? chauds?")),
+  t4("4.1A", "amplificateur opérationnel (AOP)", "Ampli complet dans un petit boîtier : deux entrées, une sortie, un gain propre énorme. La brique du studio.", re("AOP", false)),
+  t4("4.1B", "entrée non inverseuse (+)", "Entrée d'un AOP qui fait monter la sortie quand elle monte.", re("non inverseuses?")),
+  t4("4.1B", "entrée inverseuse (−)", "Entrée d'un AOP qui fait descendre la sortie quand elle monte."),
+  t4("4.1C", "alimentation symétrique", "Deux alimentations, +12 V et −12 V, de part et d'autre de la masse : la sortie peut être positive ou négative.", re("alimentations? symétriques?")),
+  t4("4.1C", "rails", "Les deux lignes d'alimentation d'un AOP. Sa sortie ne peut pas les dépasser : ±10,5 V pour un TL071 sur ±12 V."),
+  t4("4.1E", "comparateur", "AOP sans boucle : sa sortie est haute si V+ dépasse V−, basse sinon."),
+  t4("4.1H", "comparateur à fenêtre", "Deux comparateurs et deux seuils : il signale qu'une tension est entre les deux."),
+  t4("4.1I", "règles d'or", "Avec une contre-réaction : la sortie amène V− au niveau de V+, et les entrées ne prennent aucun courant.", re("règles? d'or")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

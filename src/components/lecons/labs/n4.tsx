@@ -35,7 +35,7 @@ export function LabComparateur({ but, onGoal }: LabProps) {
         <Graph w={540} h={170} x={[0, 1]} y={[-0.2, 4.4]} curves={[
           { f: sig, c: MUT },
           { f: (t) => (out[Math.round(t * 400)] ? 4.2 : 0), c: ACC, n: 400 },
-        ]} marks={[{ y: seuil + hyst / 2, c: OK, label: hyst ? "seuil haut" : "seuil" }, ...(hyst ? [{ y: seuil - hyst / 2, c: RED, label: "seuil bas" }] : [])]} xl="temps" yl="niveau du micro (V) · sortie" />
+        ]} marks={[{ y: seuil + hyst / 2, c: OK, label: hyst ? "seuil haut" : "seuil" }, ...(hyst ? [{ y: seuil - hyst / 2, c: RED, label: "seuil bas" }] : [])]} xl="temps" yl="niveau du micro (V) · voyant" />
       </div>
     }>
       <Slider label="Seuil" value={seuil} onChange={setSeuil} min={0.5} max={3.5} step={0.05} fmt={(x) => `${fr(x)} V`} />

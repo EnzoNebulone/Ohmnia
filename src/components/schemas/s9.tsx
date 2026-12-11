@@ -43,18 +43,37 @@ export const S9 = {
     </Frame>
   ),
   "aop-fenetre": () => (
-    <Frame w={600} h={280} label="Voyant « À l'antenne » : deux comparateurs, la LED s'allume quand le micro est ouvert et le niveau correct">
+    <Frame w={600} h={280} label="Comparateur à fenêtre : la LED, entre les deux sorties, ne s'allume qu'entre les deux seuils">
       <T at={[50, 139]} c={INK} anchor="end">niveau</T><W p={[[58, 135], [120, 135]]} /><Dot at={[120, 135]} />
-      <W p={[[120, 135], [120, 95], [215, 95]]} /><W p={[[120, 135], [120, 185], [215, 185]]} />
+      <W p={[[120, 135], [120, 65], [215, 65]]} /><W p={[[120, 135], [120, 185], [215, 185]]} />
       <Op at={[260, 80]} flip label="A1" />
-      <Op at={[260, 200]} label="A2" />
-      <T at={[160, 59]} c={OK} anchor="end">seuil bas 1 V</T><W p={[[170, 65], [215, 65]]} />
-      <T at={[160, 219]} c={RED} anchor="end">seuil haut 4 V</T><W p={[[170, 215], [215, 215]]} />
-      <W p={[[305, 80], [340, 80], [340, 135]]} /><W p={[[305, 200], [340, 200], [340, 135]]} /><Dot at={[340, 135]} />
-      <D a={[340, 135]} b={[440, 135]} label="LED rouge" led={RED} />
-      <W p={[[440, 135], [470, 135]]} /><R a={[470, 135]} b={[470, 230]} label="1 kΩ" labelSide={1} /><Gnd at={[470, 232]} />
-      <T at={[440, 40]} c={ACC} size={12} bold>sorties à collecteur ouvert : l'une ou l'autre éteint la LED</T>
-      <T at={[300, 268]} c={MUT} size={12}>allumée seulement entre 1 V et 4 V : micro ouvert, pas de saturation</T>
+      <Op at={[260, 200]} flip label="A2" />
+      <T at={[160, 99]} c={OK} anchor="end" size={12}>seuil 1 V</T><W p={[[170, 95], [215, 95]]} />
+      <T at={[160, 219]} c={RED} anchor="end" size={12}>seuil 4 V</T><W p={[[170, 215], [215, 215]]} />
+      <W p={[[305, 80], [420, 80]]} /><W p={[[305, 200], [420, 200]]} />
+      <R a={[420, 80]} b={[420, 140]} label="1,8 kΩ" labelSide={1} />
+      <D a={[420, 140]} b={[420, 200]} label="LED" labelSide={1} led={OK} />
+      <T at={[530, 100]} c={MUT} size={12}>sous 1 V : éteinte</T>
+      <T at={[530, 140]} c={ACC} size={12} bold>de 1 à 4 V : allumée</T>
+      <T at={[530, 180]} c={MUT} size={12}>au-dessus de 4 V : éteinte</T>
+      <T at={[300, 268]} c={MUT} size={12}>A1 haute et A2 basse : 21 V entre les deux sorties</T>
+    </Frame>
+  ),
+  "aop-voyant": () => (
+    <Frame w={600} h={280} label="Voyant « À l'antenne » : comparateur à hystérésis, seuil sur l'entrée +, niveau sur l'entrée −">
+      <T at={[150, 22]} c={INK}>+12 V</T>
+      <R a={[150, 30]} b={[150, 115]} label="10 kΩ" labelSide={1} /><Dot at={[150, 115]} />
+      <R a={[150, 115]} b={[150, 195]} label="2,2 kΩ" labelSide={1} /><Gnd at={[150, 195]} />
+      <W p={[[150, 115], [255, 115]]} /><Dot at={[210, 115]} />
+      <Op at={[300, 130]} flip />
+      <T at={[60, 254]} c={INK} anchor="end">niveau</T><W p={[[68, 250], [235, 250], [235, 145], [255, 145]]} />
+      <W p={[[345, 130], [400, 130]]} /><Dot at={[370, 130]} />
+      <W p={[[370, 130], [370, 55], [340, 55]]} /><R a={[340, 55]} b={[240, 55]} label="100 kΩ" /><W p={[[240, 55], [210, 55], [210, 115]]} />
+      <R a={[400, 130]} b={[480, 130]} label="820 Ω" /><W p={[[480, 130], [540, 130]]} /><Dot at={[480, 130]} />
+      <D a={[480, 205]} b={[480, 130]} label="LED" labelSide={1} led={RED} /><Gnd at={[480, 205]} />
+      <D a={[540, 130]} b={[540, 205]} /><W p={[[480, 205], [540, 205]]} />
+      <T at={[400, 250]} c={ACC} size={12} bold>voix forte : sortie basse, la LED s'allume</T>
+      <T at={[330, 268]} c={MUT} size={12}>la 100 kΩ déplace le seuil : 2,31 V pour allumer, 1,93 V pour éteindre</T>
     </Frame>
   ),
   "aop-micro": () => (

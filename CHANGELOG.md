@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.82.0 (2026-12-11)
+
+- **Niveau 4, section 1 réécrite pour un débutant complet** : les 4 leçons de démarrage deviennent 10, une idée neuve chacune. Le studio de la radio, l'AOP et ses deux entrées, les rails, brancher un TL071, le comparateur, allumer le voyant, le voyant qui ne papillote pas, la fenêtre, les deux règles d'or et le projet du voyant « À l'antenne ».
+- **Un pas à la fois** : l'AOP est présenté comme l'ampli bouclé du niveau 2 dans un boîtier ; l'alimentation symétrique, les rails et le brochage ont chacun leur leçon ; le comparateur vient avant les règles d'or.
+- **Tout le cours est réutilisé** : le pont diviseur et la LED du niveau 1, la paire différentielle, le gain propre et la réaction positive du niveau 2, l'hystérésis du niveau 3.
+- **Schémas** : le voyant complet (seuil, hystérésis, LED retournée et sa diode) a son schéma ; la fenêtre place la LED entre les deux sorties, sans comparateur spécial.
+- **Lexique** : il s'ouvre au niveau 4, avec 8 mots (AOP, entrées inverseuse et non inverseuse, alimentation symétrique, rails, comparateur, comparateur à fenêtre, règles d'or).
+- **Progression** : la lecture et les étoiles des anciennes leçons du niveau 4 sont reprises.
+
 ## 4.81.0 (2026-12-11)
 
 - **Niveau 3, section 10 réécrite pour un débutant complet** : les 4 leçons du chargeur deviennent 9, une idée neuve chacune. Recharger sans abîmer, une résistance ne suffit pas, le MOSFET dosé par un NPN, où part la chaleur, la température de la puce, la zone de sécurité du MOSFET, FET ou bipolaire, le projet du chargeur et le contrôle final de la radio nomade. Le niveau 3 est maintenant entièrement réécrit (86 leçons).

@@ -3,14 +3,16 @@ import type { Lecon } from "./types";
 import { LECONS_1 } from "./niveau-1";
 import { LECONS_2 } from "./niveau-2";
 import { LECONS_3 } from "./niveau-3";
+import { LECONS_4 } from "./niveau-4";
 import { LEXIQUE, rangLecon, rangRef, texteLecon } from "./lexique";
 
-const NIVEAUX: Record<number, Lecon[]> = { 1: LECONS_1, 2: LECONS_2, 3: LECONS_3 };
+const NIVEAUX: Record<number, Lecon[]> = { 1: LECONS_1, 2: LECONS_2, 3: LECONS_3, 4: LECONS_4 };
 /** Sections déjà réécrites pour un débutant complet : la règle s'y applique. */
 const REECRITES: [number, Lecon][] = [
   ...LECONS_1.map((l): [number, Lecon] => [1, l]),
   ...LECONS_2.map((l): [number, Lecon] => [2, l]),
-  ...LECONS_3.filter((l) => l.section <= 10).map((l): [number, Lecon] => [3, l]),
+  ...LECONS_3.map((l): [number, Lecon] => [3, l]),
+  ...LECONS_4.filter((l) => l.section <= 1).map((l): [number, Lecon] => [4, l]),
 ];
 
 describe("lexique : aucun mot avant sa leçon", () => {

@@ -23,7 +23,7 @@ export const S5 = {
       <W p={[[60, 32], [500, 32]]} c={RED} dash /><T at={[490, 26]} c={RED} size={12} anchor="end">+12 V (rail)</T>
       <W p={[[60, 208], [500, 208]]} c={RED} dash /><T at={[490, 202]} c={RED} size={12} anchor="end">−12 V (rail)</T>
       <T at={[150, 62]} c={INK} size={12}>saturation : +10,5 V</T><T at={[400, 186]} c={INK} size={12}>saturation : −10,5 V</T>
-      <T at={[280, 248]} c={MUT} size={12}>la zone linéaire ne fait que quelques dizaines de µV de large</T>
+      <T at={[280, 248]} c={MUT} size={12}>entre les deux butées : une centaine de µV seulement</T>
     </Frame>
   ),
   "aop-regles": () => (

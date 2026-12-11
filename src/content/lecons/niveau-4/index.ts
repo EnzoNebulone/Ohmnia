@@ -41,3 +41,55 @@ export const CHAPITRES_4 = [
   "L'oscillateur de test : intégrer et basculer",
   "Stabilité et contrôle du studio",
 ];
+
+/** Ordre de lecture du niveau 4 en v4.81 (avant la réécriture de la section 1) : ancien repère → nouvelles leçons. */
+export const LECONS_4_V81: [string, string[]][] = [
+  ["4.1A", ["4.1A", "4.1B", "4.1C", "4.1D"]],
+  ["4.1B", ["4.1E", "4.1F", "4.1H"]],
+  ["4.1C", ["4.1I"]],
+  ["4.1D", ["4.1G", "4.1J"]],
+  ["4.2A", ["4.2A"]],
+  ["4.2B", ["4.2B"]],
+  ["4.2C", ["4.2C"]],
+  ["4.2D", ["4.2D"]],
+  ["4.3A", ["4.3A"]],
+  ["4.3B", ["4.3B"]],
+  ["4.3C", ["4.3C"]],
+  ["4.3D", ["4.3D"]],
+  ["4.4A", ["4.4A"]],
+  ["4.4B", ["4.4B"]],
+  ["4.4C", ["4.4C"]],
+  ["4.4D", ["4.4D"]],
+  ["4.5A", ["4.5A"]],
+  ["4.5B", ["4.5B"]],
+  ["4.5C", ["4.5C"]],
+  ["4.5D", ["4.5D"]],
+  ["4.6A", ["4.6A"]],
+  ["4.6B", ["4.6B"]],
+  ["4.6C", ["4.6C"]],
+  ["4.6D", ["4.6D"]],
+  ["4.7A", ["4.7A"]],
+  ["4.7B", ["4.7B"]],
+  ["4.7C", ["4.7C"]],
+  ["4.7D", ["4.7D"]],
+  ["4.8A", ["4.8A"]],
+  ["4.8B", ["4.8B"]],
+  ["4.8C", ["4.8C"]],
+  ["4.8D", ["4.8D"]],
+  ["4.9A", ["4.9A"]],
+  ["4.9B", ["4.9B"]],
+  ["4.9C", ["4.9C"]],
+  ["4.9D", ["4.9D"]],
+  ["4.10A", ["4.10A"]],
+  ["4.10B", ["4.10B"]],
+  ["4.10C", ["4.10C"]],
+  ["4.10D", ["4.10D"]],
+];
+
+/**
+ * Les réécritures « débutant complet » du niveau 4, de la plus ancienne à la plus récente (même principe que REPRISES_1 à REPRISES_3).
+ * v = version du cours (COURS_V) à partir de laquelle la reprise est faite ; ordre = l'ordre de lecture d'avant.
+ */
+export const REPRISES_4: { v: number; sections: number[]; ordre: [string, string[]][] }[] = [
+  { v: 77, sections: [1], ordre: LECONS_4_V81 },
+];
