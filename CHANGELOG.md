@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.100.0 (2026-12-11)
+
+- **Niveau 3 aligné sur ses leçons** : les 20 missions de schéma, les 12 montages et les 20 épreuves de boss reçoivent leur fiche de sujet (situation, points à traiter, leçons utiles), dans le fil rouge de la radio nomade.
+- **Difficulté croissante** : un câblage guidé ouvre les sections 2, 4, 5, 7 et 8 (suiveur, préampli au repos, interrupteur analogique, interrupteur général, porte de veille). Le relais du moteur d'accord devient un sujet facultatif.
+- **Histoires d'avant retirées** : la télécommande, la veilleuse, la guitare, le phare du vélo, la montre, le ventilateur, la gâche de porte et le robot laissent la place à la radio nomade.
+- **Boss du niveau 3** : deux questions qui employaient des mots d'un niveau suivant sont reprises.
+- **Niveau 2, deux sujets facultatifs de plus** sur l'établi 3D : « Un gain de 5, sans la recette » (section 8) et « Le préampli sans indice » (section 10). Toutes les sections du niveau 2 ont maintenant leur sujet pour aller plus loin.
+- Les sections 9 et 10 du niveau 3 n'ont pas encore d'épreuve facile.
+
 ## 4.99.0 (2026-12-11)
 
 - **Niveau 2 : six nouveaux montages sur l'établi 3D**, pour que chaque section monte en difficulté.

@@ -162,9 +162,9 @@ export const SECTIONS_2: Section1[] = [
   { ch: 5, defis: ["b-ec"], missions: ["b-ec", "b-ec-stable"], montages: ["a-m-preampli", "a-m-re-deux"], module: "b-ec-stable" },
   { ch: 6, defis: ["b-diff"], missions: ["a-diff-repos", "a-diff"], montages: ["a-m-paire", "a-m-penche"], module: "a-diff" },
   { ch: 7, defis: ["b-push"], missions: ["b-darlington", "b-pushpull"], montages: ["b-m-darlington", "a-m-sortie"], module: "a-m-sortie" },
-  { ch: 8, defis: ["b-cr"], missions: ["a-boucle"], montages: ["a-m-boucle", "a-m-retour"], module: "a-boucle" },
+  { ch: 8, defis: ["b-cr"], missions: ["a-boucle"], montages: ["a-m-boucle", "a-m-retour", "a-m-gain5"], module: "a-boucle" },
   { ch: 9, defis: ["b-alim"], missions: ["b-regul", "a-limite"], montages: ["a-m-zener", "a-m-regul"], module: "a-m-regul" },
-  { ch: 10, defis: ["b-panne", "b-eclair"], missions: ["a-panne"], montages: ["a-m-carnet", "a-m-panne"], module: "a-m-panne" },
+  { ch: 10, defis: ["b-panne", "b-eclair"], missions: ["a-panne"], montages: ["a-m-carnet", "a-m-panne", "a-m-panne2"], module: "a-m-panne" },
 ];
 /** L'épreuve finale du niveau 2 : assembler l'ampli. Elle vaut certification. */
 export const AMPLI_FINALE = "ampli-complet";

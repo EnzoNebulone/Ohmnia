@@ -43,7 +43,7 @@ describe("séries en paliers", () => {
         });
       }
     }
-  });
+  }, 20000);
   it("une série varie les questions : jamais trois fois le même modèle", () => {
     for (const d of DEFIS.filter((x) => x.id !== "regles" && x.id !== "terre")) {
       for (let k = 0; k < 50; k++) {

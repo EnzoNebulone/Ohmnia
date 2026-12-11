@@ -6,6 +6,7 @@ import type { Board, HoleId, Part } from "@/engine/breadboard";
 import { fetHoles, simulate, stripOf } from "@/engine/breadboard";
 import type { Measure, Montage, MontageCtx } from "../niveau-1/montages";
 import { MONTAGES_NOMADE } from "./fil-rouge";
+import { SUJETS_MONTAGES } from "../sujets";
 
 /** Les bandes reliées par des fils forment un même nœud. */
 function nets(board: Board): (h: HoleId | string) => string {
@@ -334,4 +335,4 @@ export const MONTAGES_FET: Montage[] = [
   },
 ];
 
-for (const m of MONTAGES_FET) { const f = MONTAGES_NOMADE[m.id]; if (f) Object.assign(m, f); }
+for (const m of MONTAGES_FET) { const f = MONTAGES_NOMADE[m.id]; if (f) Object.assign(m, f); Object.assign(m, SUJETS_MONTAGES[m.id]); }

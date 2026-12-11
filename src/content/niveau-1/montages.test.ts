@@ -123,6 +123,8 @@ const SOLUTIONS: Record<string, Step[]> = {
   "a-m-retour": [{ parts: add(QM("q", "f5", "f7", "bc547"), W("e", "g7", "T-:8"), R("rc", "T+:4", "g5", 4700), R("rf", "h5", "h6", 220000), R("ri", "g6", "g9", 22000), C("ci", "i9", "i3", 10e-6)), scope: ["i5", "T-:20"], power: true, run: 0.24 }],
   "a-m-zener": [{ parts: add(R("rz", "T+:10", "b10", 470), { id: "z", kind: "diode", a: "T-:11", b: "c10", zener: 6.8 }), power: true, m: ["V", "e10", "T-:20"] }],
   "a-m-carnet": [{ power: true, m: ["V", "h6", "T-:20"] }, { m: ["V", "h7", "T-:20"] }, { m: ["V", "h5", "T-:20"] }],
+  "a-m-gain5": [{ parts: add(QM("q", "f5", "f7", "bc547"), W("e", "g7", "T-:8"), R("rc", "T+:4", "g5", 4700), R("rf", "h5", "h6", 220000), R("ri", "g6", "g9", 47000), C("ci", "i9", "i3", 10e-6)), power: true, m: ["V", "j5", "T-:20"] }, { scope: ["i5", "T-:20"], run: 0.24 }],
+  "a-m-panne2": [{ parts: (ps) => [...del("ci", "r1", "re")(ps), C("ci", "i6", "i3", 10e-6), R("r1", "T+:5", "g6", 47000), R("re", "g7", "T-:8", 470)], scope: ["h5", "T-:20"], power: true, run: 0.12 }],
   "a-m-boucle": [{ parts: add(QM("q", "a10", "a12", "bc547"), W("e", "b12", "T-:13"), R("rc", "T+:9", "b10", 4700), R("rf", "c10", "c11", 680000)), power: true, m: ["V", "d10", "T-:14"] }],
   "a-m-regul": [{ parts: add(QM("q", "a20", "a22", "bd139"), FU("f", "T+:21", "b21", 0.5), R("rz", "T+:23", "b22", 470), { id: "z", kind: "diode", a: "T-:22", b: "c22", zener: 6.8 }, R("rl", "b20", "T-:19", 220)), scope: ["c20", "T-:20"], power: true, run: 0.2 }],
   "a-m-panne": [{ parts: (ps) => [...del("q", "r2", "re")(ps), QM("q", "f5", "f7", "bc547"), R("r2", "h6", "T-:7", 6800), R("re", "g7", "T-:8", 470)], scope: ["h5", "T-:20"], power: true, run: 0.12 }],
