@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.83.0 (2026-12-11)
+
+- **Niveau 4, section 2 réécrite pour un débutant complet** : les 4 leçons du préampli micro deviennent 9, une idée neuve chacune. Un micro trop discret, l'amplificateur non inverseur, quand la voix est trop forte, l'inverseur et la masse virtuelle, ce que chaque montage prend au micro, le suiveur, ne pas amplifier le continu, la liaison d'entrée et le projet du préampli.
+- **Le problème d'abord** : un micro de 600 Ω qui perd la moitié de son signal, 0,14 V en sortie sans rien dire, une sortie qui dérive jusqu'au rail.
+- **Tout le cours est réutilisé** : la résistance interne et le pont chargé du niveau 1, « deux résistances fixent le gain » et la tension de décalage du niveau 2, le chemin continu de la grille du niveau 3, les deux règles d'or de la section 1.
+- **Moins de mathématiques** : les fréquences de coupure s'écrivent 1 / (6,28 × R × C), comme au niveau 1.
+- **Lexique** : 3 mots de plus (amplificateur non inverseur, amplificateur inverseur, masse virtuelle).
+
 ## 4.82.0 (2026-12-11)
 
 - **Niveau 4, section 1 réécrite pour un débutant complet** : les 4 leçons de démarrage deviennent 10, une idée neuve chacune. Le studio de la radio, l'AOP et ses deux entrées, les rails, brancher un TL071, le comparateur, allumer le voyant, le voyant qui ne papillote pas, la fenêtre, les deux règles d'or et le projet du voyant « À l'antenne ».

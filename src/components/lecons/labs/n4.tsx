@@ -59,7 +59,7 @@ export function LabGain({ but, onGoal }: LabProps) {
   return (
     <LabBox view={
       <div>
-        <svg viewBox="0 0 540 150" className="lv">
+        <svg viewBox="0 0 540 165" className="lv">
           {mode === "inv" ? (
             <>
               <T at={[40, 79]} c={INK} anchor="end">micro</T><W p={[[50, 75], [90, 75]]} />

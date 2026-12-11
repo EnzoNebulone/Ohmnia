@@ -61,7 +61,7 @@ export const S5 = {
       <R a={[260, 175]} b={[410, 175]} label="Rf" labelSide={1} /><W p={[[410, 175], [410, 130]]} />
       <R a={[260, 175]} b={[260, 235]} label="R1" /><Gnd at={[260, 235]} />
       <T at={[150, 165]} c={ACC} bold>Vs = (1 + Rf / R1) × Ve</T>
-      <T at={[150, 188]} c={MUT} size={12}>entrée : quasi infinie</T>
+      <T at={[150, 188]} c={MUT} size={12}>la source ne fournit rien</T>
     </Frame>
   ),
   "aop-suiveur": () => (

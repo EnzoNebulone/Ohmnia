@@ -319,6 +319,9 @@ export const LEXIQUE: Terme[] = [
   t4("4.1E", "comparateur", "AOP sans boucle : sa sortie est haute si V+ dépasse V−, basse sinon."),
   t4("4.1H", "comparateur à fenêtre", "Deux comparateurs et deux seuils : il signale qu'une tension est entre les deux."),
   t4("4.1I", "règles d'or", "Avec une contre-réaction : la sortie amène V− au niveau de V+, et les entrées ne prennent aucun courant.", re("règles? d'or")),
+  t4("4.2B", "amplificateur non inverseur", "Signal sur l'entrée +, pont Rf et R1 de la sortie vers l'entrée − : G = 1 + Rf / R1.", re("non inverseurs?")),
+  t4("4.2D", "amplificateur inverseur", "Entrée + à la masse, signal par R1 sur l'entrée −, Rf en retour : Vs = −(Rf / R1) × Ve."),
+  t4("4.2D", "masse virtuelle", "Point maintenu à 0 V par la contre-réaction d'un AOP, sans être relié à la masse.", re("masses? virtuelles?")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
