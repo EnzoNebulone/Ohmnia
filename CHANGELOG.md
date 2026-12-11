@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.94.0 (2026-12-11)
+
+- **Niveau 1, section 4 alignée sur ses leçons** : 5 missions de schéma et 5 montages, chacun avec sa fiche de sujet (situation, mission, points à traiter, leçons utiles). Du signal de test au carré de contrôle, de l'atténuateur prouvé à l'oscilloscope aux niveaux logiques, puis l'épreuve du module en décibels.
+- **L'ohmmètre à sa place** : « Trier les résistances du kit » arrive en section 4, avec la leçon sur le multimètre.
+- **Pour aller plus loin** : le capteur de lumière devient un sujet facultatif de l'établi, qui présente lui-même la photorésistance. Son doublon en schéma est retiré.
+- **Nouvelle mission « La grosse lampe du banc »** (section 3) : le relais de la leçon 3C a enfin son épreuve, sans diode de roue libre, qui attend la section 7.
+- **Boss 4 « L'Oscillateur fou »** : fiches de sujet ajoutées.
+- Deux titres identiques séparés : « Diviser un signal, preuve à l'appui » et « L'atténuateur en décibels ».
+
 ## 4.93.0 (2026-12-11)
 
 - **Niveau 1, section 3 rééquilibrée** : 7 missions de schéma et 6 montages au lieu de 8 et 8, dans l'ordre des leçons (interrupteurs, logique des contacts, LED, potentiomètre). Chaque épreuve reçoit sa fiche de sujet : situation, mission, points à traiter, leçons utiles.

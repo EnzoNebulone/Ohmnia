@@ -196,6 +196,14 @@ export const BOSS_1: BossContent[] = [
     ],
     mission: {
       id: "boss-1-3-m", level: 1, title: "Le triangle derrière l'atténuateur", client: "L'Oscillateur fou", difficulty: "difficile", chapitre: 4,
+      radio: "L'Oscillateur fou change de forme sans prévenir. Cette fois, il exige un triangle décalé, et il a caché un atténuateur entre ton générateur et son module.",
+      points: () => [
+        "Pose l'atténuateur : deux résistances en pont entre le générateur et le module.",
+        "Calcule ce que le pont fait au signal : il divise la crête comme le décalage.",
+        "Remonte au réglage du générateur : crête et décalage avant le pont.",
+        "Vérifie à l'oscilloscope le bas, le haut et la période du triangle sur le module.",
+      ],
+      lecons: ["2I", "4H", "4J"],
       brief: (v) => `Un module de 100 kΩ doit recevoir un triangle qui va de ${fV(v.p!.lo)} à ${fV(v.p!.hi)}, à ${formatHz(v.p!.f)}. Mais il est branché derrière un atténuateur de deux résistances que tu dois poser : règle le générateur en conséquence.`,
       specs: (v) => [`Sur le module : triangle de ${fV(v.p!.lo)} à ${fV(v.p!.hi)} (à 0,15 V près), à ${formatHz(v.p!.f)}.`, "Deux résistances en pont entre le générateur et le module : la crête du générateur doit dépasser de 80 % celle du module.", "Voie 1 de l'oscilloscope aux bornes du module."],
       palette: { gbf: true, oscillo: 1, charge: true, resistances: 2 }, need: { gbf: 1, oscillo: 1, charge: 1 }, minR: 2,
@@ -218,6 +226,14 @@ export const BOSS_1: BossContent[] = [
     montage: {
       id: "boss-1-3-e", level: 1, difficulty: "difficile", chapitre: 4,
       title: "Moins 6 dB, pas un de plus", client: "L'Oscillateur fou",
+      radio: "L'Oscillateur fou envoie 4 V crête et te défie : moins 6 décibels, pas un de plus, pas un de moins.",
+      points: [
+        "Traduis −6 dB en rapport de tensions.",
+        "Choisis deux résistances du bac qui donnent ce rapport, avec plus de 1 kΩ au total.",
+        "Câble le pont entre les rails.",
+        "Mesure la sortie à l'oscilloscope, pince de masse sur le rail −.",
+      ],
+      lecons: ["2I", "4F", "4J"],
       brief: "Le GBF sort un sinus de 4 V crête à 1 kHz. Construis un atténuateur de −6 dB : l'oscilloscope, branché sur sa sortie, doit montrer 3,8 à 4,2 V crête à crête. La résistance totale du pont doit dépasser 1 kΩ.",
       tips: [],
       start: [],

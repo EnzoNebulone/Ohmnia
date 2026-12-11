@@ -246,6 +246,82 @@ export const SUJETS_MISSIONS: Record<string, SujetMission> = {
     ],
     lecons: ["2G", "2H", "3A", "3D"],
   },
+  "sch-relais-lampe": {
+    title: "La grosse lampe du banc", client: "Radio-club · banc d'essai",
+    radio: "La grosse lampe du banc d'essai consomme beaucoup. Le petit interrupteur du pupitre, lui, est fait pour de faibles courants : il noircirait en quelques semaines. Il lui faut un intermédiaire.",
+    brief: (v) => `Sur ${v.volts} V : l'interrupteur du pupitre commande un relais, et le contact du relais allume la lampe. Le courant de la lampe ne passe jamais par l'interrupteur.`,
+    points: () => [
+      "Dessine la boucle de commande : pile, interrupteur, électroaimant du relais.",
+      "Dessine la boucle commandée : pile, contact du relais, lampe.",
+      "Vérifie que les deux boucles ne partagent que la pile.",
+      "Ferme l'interrupteur : le relais colle, la lampe s'allume.",
+    ],
+    lecons: ["3A", "3C"],
+  },
+  // ——— Niveau 1 · section 4 : signaux, décibels, niveaux logiques, banc de test ———
+  "gbf-efficace": {
+    title: "Le signal de test audio", client: "Radio-club · banc d'essai",
+    radio: "Pour régler la partie audio de ta radio, il faut lui envoyer un signal parfaitement connu. Le cahier du club le donne en valeur efficace ; le générateur, lui, se règle en crête.",
+    brief: (v) => `Règle le générateur pour envoyer une sinusoïde de ${String(v.p!.rms).replace(".", ",")} V efficaces à ${v.p!.f} Hz dans un module de 10 kΩ, et contrôle-la à l'oscilloscope.`,
+    points: () => [
+      "Convertis la valeur efficace en crête : crête = efficace × 1,41.",
+      "Règle le générateur : forme, fréquence, amplitude.",
+      "Relie le générateur au module, et pose la voie 1 de l'oscilloscope sur le module.",
+      "Lis la crête et la période sur l'écran, et compare à tes calculs.",
+    ],
+    lecons: ["4C", "4E", "4J"],
+  },
+  "horloge-carre": {
+    title: "Le signal carré de contrôle", client: "Radio-club · banc d'essai",
+    radio: "Le compteur du banc avance d'un pas à chaque carré qu'il reçoit. Il veut un signal franc entre 0 V et son niveau haut. Une tension négative l'abîmerait.",
+    brief: (v) => `Règle le générateur pour un carré qui va de 0 V à ${String(v.p!.high).replace(".", ",")} V, à ${v.p!.f} Hz, et contrôle-le à l'oscilloscope. Jamais négatif.`,
+    points: () => [
+      "Un générateur dessine son signal de part et d'autre de son décalage : quelle crête et quel décalage donnent un carré de 0 V au niveau haut ?",
+      "Règle la forme, la fréquence, l'amplitude et le décalage.",
+      "Pose la voie 1 de l'oscilloscope sur le compteur.",
+      "Vérifie à l'écran le niveau bas, le niveau haut et la période.",
+    ],
+    lecons: ["4B", "4G", "4J"],
+    specs: (v) => [`Carré : bas à 0 V, haut à ${String(v.p!.high).replace(".", ",")} V (à 0,2 V près).`, `Fréquence ${v.p!.f} Hz.`, "Voie 1 de l'oscilloscope aux bornes du compteur."],
+  },
+  "oscillo-deux-voies": {
+    title: "Diviser un signal, preuve à l'appui", client: "Ta radio · entrée",
+    radio: "Un signal trop fort déforme le son dès l'entrée de ta radio. Deux résistances suffisent à le réduire, mais au club on ne croit un atténuateur que lorsqu'on voit l'entrée et la sortie sur le même écran.",
+    brief: (v) => `Fabrique un atténuateur qui divise le signal par ${v.p!.k}, et prouve-le à l'oscilloscope : voie 1 sur l'entrée, voie 2 sur la sortie.`,
+    points: () => [
+      "Un atténuateur est un pont diviseur : choisis le rapport des deux résistances.",
+      "Relie le générateur au pont.",
+      "Pose la voie 1 sur la sortie du générateur, la voie 2 sur la résistance du bas.",
+      "Compare les deux crêtes à l'écran : leur rapport est le gain.",
+    ],
+    lecons: ["2I", "4F", "4J"],
+    specs: (v) => [`Sortie = entrée ÷ ${v.p!.k}, à 5 % près.`, "Voie 1 : sortie du générateur. Voie 2 : sortie de l'atténuateur."],
+  },
+  "seuil-logique": {
+    title: "Un « 1 » qui ne dépasse pas", client: "Ta radio · façade",
+    radio: "Le module d'affichage de ta radio envoie ses « 1 » sous une tension trop haute pour l'entrée logique qui les lit. Il faut les abaisser, sans les faire tomber dans la zone où rien n'est garanti.",
+    brief: (v) => `Le module sort un niveau haut de ${v.volts} V ; l'entrée n'accepte que ${String(v.target).replace(".", ",")} V au plus. Ramène le niveau haut à ${String(v.target).replace(".", ",")} V avec deux résistances, sans tirer plus de ${String(v.total).replace(".", ",")} mA, et prouve-le au voltmètre.`,
+    points: () => [
+      "Calcule le rapport du pont diviseur : tension voulue sur tension de départ.",
+      "Choisis l'ordre de grandeur des résistances pour tenir le courant.",
+      "Pose le voltmètre à la place de l'entrée : entre le point milieu et la borne −.",
+      "Vérifie que la tension obtenue compte bien pour un « 1 ».",
+    ],
+    lecons: ["2I", "4I"],
+    specs: (v) => [`Le voltmètre lit ${String(v.target).replace(".", ",")} V à 5 % près.`, `Courant tiré sur la sortie : ${String(v.total).replace(".", ",")} mA au plus.`, "Le voltmètre remplace l'entrée : entre le point milieu et le −."],
+  },
+  "niveau-ligne": {
+    title: "L'atténuateur en décibels", client: "Épreuve du module · Le signal",
+    radio: "Le signal de test du club est bien trop fort pour l'entrée de ta radio. Le cahier donne l'atténuation en décibels, comme sur tous les appareils audio. À toi de la traduire en résistances.",
+    brief: (v) => `Le signal de test fait ${String(v.p!.vin).replace(".", ",")} V crête. L'entrée de ta radio le veut atténué de ${Math.abs(v.p!.db)} dB. Fabrique l'atténuateur avec deux résistances, sans tirer plus de ${String(v.p!.imax).replace(".", ",")} mA crête sur le générateur.`,
+    points: () => [
+      "Traduis les décibels en rapport de tensions : −20 dB divise par 10, −6 dB divise par 2.",
+      "Choisis deux résistances qui donnent ce rapport en pont diviseur.",
+      "Vérifie le courant crête tiré sur le générateur : crête / (R1 + R2).",
+      "Mesure la sortie à l'oscilloscope, voie 1 sur la résistance du bas.",
+    ],
+    lecons: ["2I", "4F", "4J"],
+  },
 };
 
 export const SUJETS_MONTAGES: Record<string, SujetMontage> = {
@@ -465,6 +541,85 @@ export const SUJETS_MONTAGES: Record<string, SujetMontage> = {
     tips: [
       "Le commun d'un inverseur est sa patte du milieu.",
       "La lampe doit changer d'état à chaque bascule, de l'un comme de l'autre.",
+    ],
+  },
+  // ——— Niveau 1 · section 4 ———
+  ohmmetre: {
+    title: "Trier les résistances du kit", client: "Radio-club · contrôle",
+    radio: "Le kit de ta radio est arrivé en vrac. Avant de souder quoi que ce soit, on vérifie chaque résistance : les anneaux disent une valeur, le multimètre dit la vraie.",
+    brief: "Deux résistances sont plantées sur la plaque, hors tension. Mesure chacune à l'ohmmètre et compare à ses anneaux.",
+    points: [
+      "Laisse la pile coupée : l'ohmmètre envoie son propre courant.",
+      "Tourne le multimètre sur Ω.",
+      "Pose une pointe dans la demi-colonne de chaque patte de la première résistance, et lis.",
+      "Recommence sur la seconde. Les valeurs tombent-elles dans la tolérance ?",
+    ],
+    lecons: ["2C", "4K"],
+    tips: [
+      "Sous tension, la mesure d'une résistance est fausse.",
+      "La tolérance est de 5 % : 4,7 kΩ peut afficher entre 4,47 et 4,94 kΩ.",
+    ],
+  },
+  "gbf-oscillo": {
+    title: "Premier signal à l'oscilloscope", client: "Radio-club · banc d'essai",
+    radio: "Sur le banc, le générateur remplace la pile : il fournit une tension qui bouge mille fois par seconde. Le multimètre n'y voit rien. Il te faut l'oscilloscope.",
+    brief: "Le générateur sort une sinusoïde de 5 V crête à 1 kHz. Charge-le avec une résistance d'au moins 1 kΩ entre les rails du haut, puis regarde la tension à l'oscilloscope.",
+    points: [
+      "Pose une résistance d'au moins 1 kΩ entre le rail + et le rail −.",
+      "Pose la pince de masse de l'oscilloscope sur le rail −, et sa pointe sur le rail +.",
+      "Mets sous tension et laisse le signal défiler.",
+      "Lis sur l'écran la crête et la période : retrouves-tu 5 V et 1 ms ?",
+    ],
+    lecons: ["4A", "4B", "4C", "4J"],
+    tips: [
+      "Une sinusoïde de 5 V crête va de +5 V à −5 V : 10 V crête à crête.",
+      "Le multimètre en continu affiche presque 0 : c'est la moyenne du signal.",
+    ],
+  },
+  "led-clignote": {
+    title: "Le voyant d'émission", client: "Ta radio · façade",
+    radio: "Le voyant d'émission de ta radio doit clignoter. Pas besoin d'un doigt sur un interrupteur : un signal carré lent fait le travail tout seul.",
+    brief: "Le générateur sort un carré de 0 à 9 V, deux fois par seconde. Branche une LED rouge et sa résistance pour qu'elle clignote, entre 5 et 20 mA quand elle est allumée.",
+    points: [
+      "Au niveau haut, le générateur donne 9 V, comme la pile : calcule la résistance de la LED.",
+      "Câble la résistance et la LED entre les deux rails, patte longue côté +.",
+      "Mets sous tension et laisse tourner : la fiche compte les allumages.",
+    ],
+    lecons: ["3D", "4B", "4G"],
+    tips: [
+      "Un carré, c'est une pile qu'on allume et qu'on éteint.",
+      "La LED rouge garde environ 2 V : la résistance reçoit 7 V.",
+    ],
+  },
+  "attenuateur-oscillo": {
+    title: "Atténuer avant l'entrée", client: "Ta radio · entrée",
+    radio: "Le générateur sort 10 V crête à crête : cinq fois trop pour l'entrée de ta radio. Sur la plaque, deux résistances vont ramener le signal à la bonne taille.",
+    brief: "Divise le signal par 5 (−14 dB) avec deux résistances : entre 1,9 et 2,2 V crête à crête à l'oscilloscope. Le générateur ne doit pas fournir plus de 1 mA crête.",
+    points: [
+      "Calcule le rapport : la résistance du haut vaut quatre fois celle du bas.",
+      "Choisis des valeurs dont la somme dépasse 5 kΩ, pour tenir le courant.",
+      "Câble le pont entre les rails.",
+      "Pose la pointe de l'oscilloscope sur le point milieu, la pince de masse sur le rail −, et lis la crête à crête.",
+    ],
+    lecons: ["2I", "4C", "4F", "4J"],
+    tips: [
+      "Sortie / entrée = R2 / (R1 + R2) = 1 / 5.",
+      "Diviser par 5, c'est −14 dB : −20 dB pour le dixième, +6 dB pour le double.",
+    ],
+  },
+  "ldr-etabli": {
+    title: "Le capteur de lumière", client: "Pour aller plus loin · facultatif",
+    radio: "Ta radio pourrait s'allumer seule à la nuit tombée. Dans le bac, un composant nouveau : la photorésistance, une résistance qui grandit dans le noir (environ 10 kΩ à la lumière de l'atelier, 250 kΩ sous ta main). Dans un pont diviseur, elle transforme la lumière en niveau logique.",
+    brief: "Monte un pont avec la photorésistance et une résistance du bac sur la pile 9 V : au moins 6 V dans le noir (un « 1 » franc), 3 V au plus à la lumière (un « 0 » franc). Mesure la sortie au voltmètre.",
+    points: [
+      "Décide de la place de la photorésistance : pour que la sortie monte dans le noir, va-t-elle côté + ou côté − ?",
+      "Calcule la sortie à la lumière et dans le noir pour deux valeurs du bac, et garde celle qui respecte les deux niveaux.",
+      "Câble le pont et mesure la sortie, pointe noire sur le rail −.",
+      "Cache la photorésistance sous ta main et regarde la tension monter.",
+    ],
+    lecons: ["2I", "4I"],
+    tips: [
+      "Trop faible, la résistance fixe ne laisse pas la sortie descendre à la lumière ; trop forte, elle l'empêche de monter dans le noir.",
     ],
   },
 };
