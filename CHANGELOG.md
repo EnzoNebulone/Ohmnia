@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.90.0 (2026-12-11)
+
+- **Niveau 4, section 9 réécrite pour un débutant complet** : les 4 leçons de l'oscillateur de test deviennent 8, une idée neuve chacune. Un signal pour régler le studio, le trigger de Schmitt, l'oscillateur à relaxation, l'intégrateur, triangle et carré, du triangle au signal de test, des fronts nets et une fréquence juste, et le projet.
+- **Un ordre plus naturel** : d'abord ce qu'est un oscillateur (une bascule et un temps de remplissage), puis la bascule, puis le premier oscillateur ; l'intégrateur n'arrive que lorsqu'on a besoin de rampes droites.
+- **Tout le cours est réutilisé** : le comparateur à hystérésis de la section 1, la rampe à courant constant et les condensateurs en série du niveau 1, le filtre de Sallen et Key de la section 7, la vitesse de balayage de la section 6, le VU-mètre de la section 8 (1 V = trois LED).
+- **Moins de mathématiques** : plus de logarithme, d'exponentielle ni d'intégrale ; la fréquence du générateur se calcule avec une pente et une distance.
+- **Lexique** : 4 mots de plus (oscillateur, trigger de Schmitt, oscillateur à relaxation, intégrateur).
+
 ## 4.89.0 (2026-12-11)
 
 - **Niveau 4, section 8 réécrite pour un débutant complet** : les 4 leçons du VU-mètre et du limiteur deviennent 8, une idée neuve chacune. Voir le niveau, redresser sans seuil, garder la crête, la tension de niveau, une échelle de LED, des seuils en décibels, le limiteur et le projet.

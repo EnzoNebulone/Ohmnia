@@ -345,6 +345,10 @@ export const LEXIQUE: Terme[] = [
   t4("4.8B", "redresseur de précision", "Redresseur construit avec un AOP : il n'a pas le seuil de 0,7 V d'une diode seule.", re("redresseurs? de précision")),
   t4("4.8C", "détecteur de crête", "Diode, condensateur et résistance de décharge : il garde le sommet du signal pendant un temps τ = R × C.", re("détecteurs? de crête")),
   t4("4.8G", "limiteur", "Montage qui plafonne un signal : ici, deux zeners tête-bêche sur la résistance de retour d'un inverseur."),
+  t4("4.9A", "oscillateur", "Montage qui fabrique un signal périodique tout seul : une bascule et quelque chose qui prend du temps."),
+  t4("4.9B", "trigger de Schmitt", "Comparateur à hystérésis dont les deux seuils sont fixés par un pont de la sortie vers l'entrée +.", re("Schmitt", false)),
+  t4("4.9C", "oscillateur à relaxation", "Trigger de Schmitt qui charge et décharge un condensateur entre ses deux seuils : il sort un carré.", re("oscillateurs? à relaxation")),
+  t4("4.9D", "intégrateur à AOP", "Inverseur dont Rf est remplacée par un condensateur : une tension constante à l'entrée donne une rampe en sortie."),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),

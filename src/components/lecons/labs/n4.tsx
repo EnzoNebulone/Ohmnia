@@ -317,8 +317,8 @@ export function LabOscillateur({ but, onGoal }: LabProps) {
     }>
       <Pick label="R" values={[4700, 6800, 10000, 15000, 22000, 33000, 47000]} value={r} onChange={setR} fmt={(x) => eng(x, "Ω")} />
       <Pick label="C" values={[10e-9, 22e-9, 47e-9, 100e-9, 220e-9]} value={c} onChange={setC} fmt={(x) => eng(x, "F")} />
-      <Pick label="Rapport R1 / R2 du pont de réaction (R1 à la masse)" values={[0.5, 0.86, 1, 2]} value={k} onChange={setK} fmt={(x) => fr(x)} />
-      <Readouts items={[["Fréquence", eng(f, "Hz"), ok ? "ok" : undefined], ["Seuils du trigger", `± ${fr(seuil * 100, 0)} % du rail`], ["Période", eng(1 / f, "s")]]} />
+      <Pick label="Rapport R1 / R2 du pont du trigger" values={[0.5, 0.86, 1, 2]} value={k} onChange={setK} fmt={(x) => fr(x)} />
+      <Readouts items={[["Fréquence", eng(f, "Hz"), ok ? "ok" : undefined], ["Seuils du trigger", `± ${fr(seuil * 100, 0)} % de la course`], ["Période", eng(1 / f, "s")]]} />
     </LabBox>
   );
 }

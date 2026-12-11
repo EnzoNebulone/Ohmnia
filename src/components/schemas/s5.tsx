@@ -115,7 +115,7 @@ export const S5 = {
       <Axes x={470} y={150} w={110} h={80} />
       <Plot x={470} y={160} w={110} h={60} from={0} to={2} min={-1.2} max={1.2} f={(t) => ((t % 1) < 0.5 ? 1 : -1)} c={MUT} n={200} />
       <Plot x={470} y={160} w={110} h={60} from={0} to={2} min={-1.2} max={1.2} f={(t) => { const ph = t % 1; return ph < 0.5 ? 1 - 4 * ph : -1 + 4 * (ph - 0.5); }} c={ACC} />
-      <T at={[290, 235]} c={ACC} bold>Vs = −(1 / RC) × ∫ Ve dt</T>
+      <T at={[290, 235]} c={ACC} bold>pente = Ve / (R × C), vers le bas</T>
       <T at={[525, 250]} c={MUT} size={11}>carré → triangle</T>
     </Frame>
   ),
@@ -131,8 +131,8 @@ export const S5 = {
       <Axes x={420} y={30} w={160} h={180} xl="Ve" yl="Vs" zero={120} />
       <W p={[[500, 30], [500, 210]]} c={MUT} />
       <path d="M425 50 H520 V190 H575 M575 190 H480 V50" stroke={ACC} strokeWidth={2.4} fill="none" />
-      <T at={[480, 230]} c={INK} size={12}>−Vt</T><T at={[520, 230]} c={INK} size={12}>+Vt</T>
-      <T at={[300, 262]} c={ACC} bold>Vt = Vsat × R1 / (R1 + R2)</T>
+      <T at={[472, 230]} c={INK} size={12}>seuil bas</T><T at={[532, 230]} c={INK} size={12}>seuil haut</T>
+      <T at={[400, 258]} c={ACC} bold>seuil = ± course × R1 / (R1 + R2)</T>
     </Frame>
   ),
   "aop-bode": () => (
