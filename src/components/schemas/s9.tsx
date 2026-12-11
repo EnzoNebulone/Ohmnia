@@ -185,20 +185,20 @@ export const S9 = {
   "aop-baxandall": () => (
     <Frame w={620} h={280} label="Correcteur de tonalité : un potentiomètre de graves et un d'aigus dans la boucle d'un inverseur">
       <T at={[50, 79]} c={INK} anchor="end">entrée</T><W p={[[58, 75], [100, 75]]} /><Dot at={[100, 75]} />
-      <R a={[100, 75]} b={[170, 75]} label="10 kΩ" />
-      <Pot a={[170, 75]} b={[300, 75]} label="graves" />
-      <R a={[300, 75]} b={[370, 75]} label="10 kΩ" />
-      <C a={[170, 45]} b={[300, 45]} label="22 nF" /><W p={[[170, 45], [170, 75]]} /><W p={[[300, 45], [300, 75]]} />
+      <R a={[100, 75]} b={[170, 75]} label="3,3 kΩ" />
+      <Pot a={[170, 75]} b={[300, 75]} /><T at={[282, 100]} c={ACC} size={12} bold>graves</T>
+      <R a={[300, 75]} b={[370, 75]} label="3,3 kΩ" />
+      <C a={[170, 45]} b={[300, 45]} label="47 nF" /><W p={[[170, 45], [170, 75]]} /><W p={[[300, 45], [300, 75]]} />
       <W p={[[235, 75], [235, 130], [380, 130]]} /><Dot at={[235, 130]} />
-      <W p={[[100, 75], [100, 190]]} /><C a={[100, 190]} b={[170, 190]} label="2,2 nF" labelSide={1} />
-      <Pot a={[170, 190]} b={[300, 190]} label="aigus" />
-      <C a={[300, 190]} b={[370, 190]} label="2,2 nF" labelSide={1} />
+      <W p={[[100, 75], [100, 190]]} /><C a={[100, 190]} b={[170, 190]} label="4,7 nF" labelSide={1} />
+      <Pot a={[170, 190]} b={[300, 190]} /><T at={[235, 218]} c={ACC} size={12} bold>aigus</T>
+      <C a={[300, 190]} b={[370, 190]} label="4,7 nF" labelSide={1} />
       <W p={[[235, 190], [235, 130]]} />
       <Op at={[425, 145]} />
-      <W p={[[380, 160], [370, 160], [370, 225]]} /><Gnd at={[370, 227]} />
+      <W p={[[380, 160], [370, 160], [370, 225]]} /><T at={[370, 240]} c={MUT} size={11}>masse du signal (6 V)</T>
       <W p={[[370, 75], [480, 75], [480, 145]]} /><W p={[[370, 190], [480, 190], [480, 145]]} />
       <W p={[[470, 145], [540, 145]]} /><Dot at={[480, 145]} /><T at={[550, 149]} c={ACC} anchor="start" bold>sortie</T>
-      <T at={[310, 262]} c={MUT} size={12}>curseurs au milieu : réponse plate, gain −1</T>
+      <T at={[310, 262]} c={MUT} size={12}>curseurs au milieu : réponse plate, gain de 1 (inversé)</T>
     </Frame>
   ),
   "aop-vumetre": () => (

@@ -250,16 +250,16 @@ export const S5 = {
     </Frame>
   ),
   "aop-sallen": () => (
-    <Frame w={560} h={250} label="Filtre passe-bas actif de Sallen et Key : deux pôles, un AOP en suiveur">
+    <Frame w={560} h={250} label="Filtre passe-bas de Sallen et Key : deuxième ordre, un AOP en suiveur">
       <T at={[50, 119]} c={INK} anchor="end">Ve</T><W p={[[58, 115], [70, 115]]} />
       <R a={[70, 115]} b={[160, 115]} label="R" /><Dot at={[170, 115]} /><W p={[[160, 115], [180, 115]]} />
       <R a={[180, 115]} b={[270, 115]} label="R" /><W p={[[270, 115], [335, 115]]} /><Dot at={[290, 115]} />
-      <C a={[290, 115]} b={[290, 190]} label="C" /><Gnd at={[290, 190]} />
-      <C a={[170, 115]} b={[170, 50]} label="C" /><W p={[[170, 50], [440, 50], [440, 130]]} />
+      <C a={[290, 115]} b={[290, 190]} label="C2" labelSide={1} /><Gnd at={[290, 190]} />
+      <C a={[170, 115]} b={[170, 50]} label="C1" labelSide={1} /><W p={[[170, 50], [440, 50], [440, 130]]} />
       <Op at={[380, 130]} flip />
       <W p={[[425, 130], [500, 130]]} /><Dot at={[440, 130]} /><T at={[510, 134]} c={ACC} anchor="start" bold>Vs</T>
       <W p={[[440, 130], [440, 175], [320, 175], [320, 145], [335, 145]]} />
-      <T at={[280, 235]} c={ACC} bold>fc = 1 / (2π RC) · −40 dB par décade</T>
+      <T at={[280, 235]} c={ACC} bold>fc = 1 / (6,28 × R × √(C1 × C2)) · −40 dB par décade</T>
     </Frame>
   ),
   "aop-source-courant": () => (

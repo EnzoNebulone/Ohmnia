@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.88.0 (2026-12-11)
+
+- **Niveau 4, section 7 réécrite pour un débutant complet** : les 4 leçons du correcteur de tonalité deviennent 8, une idée neuve chacune. Un filtre que rien ne dérange, un condensateur dans la boucle, deux filtres à la suite, le filtre de Sallen et Key, régler les graves, graves et aigus ensemble, le filtre de voix et le projet du correcteur.
+- **Le problème d'abord** : une voix qui gronde, un souffle dans les aigus, un coude trop mou, un auditeur au téléphone noyé dans le ronflement.
+- **Tout le cours est réutilisé** : les filtres RC, la décade et le facteur de qualité du niveau 1, le suiveur et l'inverseur de la section 2, la masse du signal de la section 5.
+- **Moins de mathématiques** : plus de 2π ni de puissances de 10 ; +12 dB se compte en deux fois +6 dB ; le réglage des graves se calcule comme un simple inverseur (3,3 kΩ et 10 kΩ, de ÷ 4 à × 4).
+- **Schémas** : Sallen et Key avec C1 et C2, correcteur aux valeurs du cours.
+- **Lexique** : 5 mots de plus (filtre actif, ordre d'un filtre, filtre de Sallen et Key, Butterworth, passe-bande).
+
 ## 4.87.0 (2026-12-11)
 
 - **Niveau 4, section 6 réécrite pour un débutant complet** : les 4 leçons de l'ampli casque deviennent 8, une idée neuve chacune. S'écouter au casque, la limite de courant d'un AOP, des transistors pour le courant, le push-pull dans la boucle, la vitesse de balayage, le gain propre qui baisse avec la fréquence, répartir le gain sur deux étages et le projet de l'ampli casque.

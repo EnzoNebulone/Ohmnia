@@ -336,6 +336,11 @@ export const LEXIQUE: Terme[] = [
   t4("4.6E", "vitesse de balayage", "Pente maximale de la sortie d'un AOP, en volts par microseconde. Au-delà, une sinusoïde devient un triangle.", re("vitesses? de balayage")),
   t4("4.6F", "bande passante", "Plage de fréquences dans laquelle un montage tient son gain.", re("bandes? passantes?")),
   t4("4.6F", "produit gain-bande (fT)", "Gain × bande passante d'un AOP, constant : la fréquence où son gain propre tombe à 1.", re("produits? gain-bande")),
+  t4("4.7A", "filtre actif", "Filtre construit avec un AOP : sa coupure ne dépend plus de ce qui le suit.", re("filtres? actifs?")),
+  t4("4.7C", "ordre d'un filtre", "Nombre de condensateurs qui filtrent. Premier ordre : −20 dB par décade. Deuxième ordre : −40 dB par décade.", re("deuxième ordre")),
+  t4("4.7D", "filtre de Sallen et Key", "Filtre du deuxième ordre à un seul AOP : deux résistances, deux condensateurs, un suiveur.", re("Sallen", false)),
+  t4("4.7D", "Butterworth", "Réglage d'un filtre qui garde la réponse plate le plus longtemps possible, sans bosse.", re("Butterworth", false)),
+  t4("4.7G", "passe-bande", "Filtre qui ne laisse passer qu'une bande de fréquences : un passe-haut suivi d'un passe-bas.", re("passe-bande")),
   // Mots réservés aux sections suivantes : interdits tant que leur leçon n'est pas passée.
   ...(["conductance", "siemens", "logarithmique", "Norton"] as const)
     .map((m) => t(null, m, "", re(`${m}[\\p{L}]*`))),
