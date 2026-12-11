@@ -176,16 +176,16 @@ const NIVEAU_2: PathNode[] = [...NIVEAU_2_ALL, certif(2, "Certification · L'amp
  * Chaque boss installe un module ; l'assemblage de la radio nomade vaut certification.
  */
 export const SECTIONS_3: Section1[] = [
-  { ch: 1, defis: ["f-mos"], missions: ["f-commande"], montages: ["f-m-inter", "f-m-pluie"], module: "f-m-pluie" },
-  { ch: 2, defis: ["f-antenne"], missions: ["f-suiveur", "f-apparie"], montages: ["f-m-suiveur"], module: "f-apparie" },
-  { ch: 3, defis: ["f-jfet"], missions: ["f-jfet-led", "f-jfet-regle"], montages: ["f-m-idss", "f-m-jfet-led"], module: "f-m-jfet-led" },
-  { ch: 4, defis: ["f-lin"], missions: ["n-repos", "f-ampli"], montages: ["n-m-repos"], module: "f-ampli" },
-  { ch: 5, defis: ["f-select"], missions: ["f-analog", "n-selecteur"], montages: ["n-m-selecteur"], module: "n-selecteur" },
-  { ch: 6, defis: ["f-com"], missions: ["f-lampe", "f-mli"], montages: ["f-m-bandeau"], module: "f-mli" },
-  { ch: 7, defis: ["f-general"], missions: ["f-high-side", "f-protection", "n-general"], montages: ["f-m-high"], module: "n-general" },
-  { ch: 8, defis: ["f-veille"], missions: ["f-cmos", "n-nand"], montages: ["f-m-cmos"], module: "n-nand" },
-  { ch: 9, defis: ["f-puiss"], missions: ["f-gache", "f-pont-h"], montages: ["n-m-accord"], module: "f-pont-h" },
-  { ch: 10, defis: ["f-soa", "f-eclair"], missions: ["n-panne", "f-puits"], montages: ["n-m-puits"], module: "f-puits" },
+  { ch: 1, defis: ["f-mos"], missions: ["f-commande"], montages: ["f-m-inter", "f-m-pluie", "f-m-seuil"], module: "f-m-pluie" },
+  { ch: 2, defis: ["f-antenne"], missions: ["f-suiveur", "f-apparie"], montages: ["f-m-suiveur", "f-m-deux-jfet"], module: "f-apparie" },
+  { ch: 3, defis: ["f-jfet"], missions: ["f-jfet-led", "f-jfet-regle"], montages: ["f-m-idss", "f-m-jfet-led", "f-m-vp"], module: "f-m-jfet-led" },
+  { ch: 4, defis: ["f-lin"], missions: ["n-repos", "f-ampli"], montages: ["n-m-repos", "n-m-deux-etages"], module: "f-ampli" },
+  { ch: 5, defis: ["f-select"], missions: ["f-analog", "n-selecteur"], montages: ["n-m-selecteur", "n-m-voie-haute"], module: "n-selecteur" },
+  { ch: 6, defis: ["f-com"], missions: ["f-lampe", "f-mli"], montages: ["f-m-bandeau", "f-m-grille-faible"], module: "f-mli" },
+  { ch: 7, defis: ["f-general"], missions: ["f-high-side", "f-protection", "n-general"], montages: ["f-m-high", "n-m-np"], module: "n-general" },
+  { ch: 8, defis: ["f-veille"], missions: ["f-cmos", "n-nand"], montages: ["f-m-cmos", "f-m-nand"], module: "n-nand" },
+  { ch: 9, defis: ["f-puiss"], missions: ["f-gache", "f-pont-h"], montages: ["n-m-moteur", "n-m-accord"], module: "f-pont-h" },
+  { ch: 10, defis: ["f-soa", "f-eclair"], missions: ["n-panne", "f-puits"], montages: ["n-m-controle", "n-m-puits", "n-m-limite"], module: "f-puits" },
 ];
 /** L'épreuve finale du niveau 3 : assembler la radio nomade. Elle vaut certification. */
 export const NOMADE_FINALE = "nomade-complete";

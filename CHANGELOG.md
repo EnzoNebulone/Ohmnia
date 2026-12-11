@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 4.101.0 (2026-12-11)
+
+- **Niveau 3 : onze nouveaux montages sur l'établi 3D**, pour que chaque section monte en difficulté et propose un sujet pour aller plus loin.
+- **Une épreuve facile aux sections 9 et 10** : « L'appel du moteur au démarrage » (ohmmètre et division, avant de choisir le transistor) et « Contrôler le courant de charge » (le chargeur est câblé, il reste à le mesurer).
+- **Un sujet facultatif par section** : trouver le seuil du 2N7000, un second JFET à la place de RS, mesurer la tension de pincement, un suiveur derrière le préampli, laisser passer une tension haute (canal N ou canal P ?), le seuil ne suffit pas, un petit N pour commander le P, une porte NON-ET en quatre MOSFET, le MOSFET dosé par un NPN.
+- Le test des sujets exige maintenant l'échelle complète (facile, moyen, épreuve du module, sujet facultatif) dans toutes les sections des niveaux 1 à 3.
+
 ## 4.100.0 (2026-12-11)
 
 - **Niveau 3 aligné sur ses leçons** : les 20 missions de schéma, les 12 montages et les 20 épreuves de boss reçoivent leur fiche de sujet (situation, points à traiter, leçons utiles), dans le fil rouge de la radio nomade.

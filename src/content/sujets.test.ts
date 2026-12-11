@@ -14,7 +14,7 @@ const TOUTES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const NIVEAUX = [
   { level: 1, sections: SECTIONS_1, montages: MONTAGES, reprises: TOUTES, echelle: TOUTES, facultatif: TOUTES },
   { level: 2, sections: SECTIONS_2, montages: MONTAGES_BJT, reprises: TOUTES, echelle: TOUTES, facultatif: TOUTES },
-  { level: 3, sections: SECTIONS_3, montages: MONTAGES_FET, reprises: TOUTES, echelle: [1, 2, 3, 4, 5, 6, 7, 8], facultatif: [9] },
+  { level: 3, sections: SECTIONS_3, montages: MONTAGES_FET, reprises: TOUTES, echelle: TOUTES, facultatif: TOUTES },
 ];
 type Niveau = (typeof NIVEAUX)[number];
 const CAS = NIVEAUX.flatMap((n) => n.reprises.map((ch) => ({ n, ch })));
