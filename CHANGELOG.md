@@ -1,5 +1,41 @@
 # Journal des versions
 
+## 4.105.0 (2026-12-11)
+
+- **Défis des niveaux 2 à 4 : des schémas dans les questions**, comme au niveau 1. Huit nouvelles figures de travaux dirigés : étage à transistor (bipolaire, MOSFET, JFET), paire différentielle, push-pull, ampli bouclé, MOSFET P sur le fil du +, inverseur CMOS, montages à AOP. Un tiers au moins des modèles de chaque défi porte son schéma.
+- **Niveau 2** : le défi de la section 1 est réécrit sur les leçons de la section 1 (pattes, 0,65 V, IC = β × IB, trois états, test au multimètre) ; ses anciennes questions sur re rejoignent le défi du préampli (section 5). Les défis disent « gain propre », « gain bouclé », « résistance d'entrée et de sortie », comme les leçons.
+- **Niveau 3** : notations du cours (RDS, pente en mA/V, Vp, K, 6,28), « résistance de rappel », « zone de sécurité », « MOSFET à moitié ouvert », portes NON-ET, commande de façade en 5 V.
+- **Niveau 4** : chaque question revient dans la section qui l'enseigne. Le mélangeur ne parle plus d'intégrateur ni de trigger de Schmitt (section 9) ; le VU-mètre porte sur le redresseur sans seuil, la crête, l'échelle de LED et le limiteur ; l'oscillateur sur le trigger, la relaxation (T ≈ 2,2 × R × C) et le triangle ; la stabilité sur le décalage, le courant d'entrée, le câble et le découplage. Les décibels se comptent sans logarithme.
+- Deux tests nouveaux : aucun défi des niveaux 2 à 4 n'emploie un mot expliqué dans une section suivante, et chaque défi des niveaux 1 à 4 a ses schémas.
+
+## 4.104.0 (2026-12-11)
+
+- **Certifications** : les quatre épreuves finales (« Assemble ta radio AM », « Assemble ton ampli », « Assemble ta radio nomade », « Assemble ton studio ») reçoivent leur fiche de sujet : la situation, cinq points à traiter dans l'ordre, et les leçons à revoir.
+- La certification du niveau 4 parle de « masse du signal », comme la leçon 4.5D.
+- Le test des sujets couvre maintenant ces quatre épreuves : points à traiter, leçons du niveau ou d'avant, aucun mot d'un niveau suivant.
+
+## 4.103.0 (2026-12-11)
+
+- **Niveau 4 : onze nouveaux montages sur l'établi 3D**, pour que chaque section monte en difficulté et propose un sujet pour aller plus loin.
+- **Épreuves faciles** : « Deux voies sur le même fil » (section 3), « L'écart entre deux fils » (section 4), « Ce que la diode garde pour elle » (section 8), « Régler la cadence du clignotant » (section 9, montage déjà câblé).
+- **Sujets facultatifs** : un voyant qui ne papillote pas, ne pas amplifier le continu, le mélangeur complet sur la plaque, ce que les deux fils ont en commun, le Sallen et Key sur la plaque, redresser sans seuil, le préampli en panne sans schéma.
+- Le test des sujets exige maintenant l'échelle complète (facile, moyen, épreuve du module, sujet facultatif) dans toutes les sections des niveaux 1 à 4.
+
+## 4.102.0 (2026-12-11)
+
+- **Niveau 4 aligné sur ses leçons** : les 24 missions de schéma, les 14 montages et les 20 épreuves de boss reçoivent leur fiche de sujet (situation, points à traiter, leçons utiles), dans le fil rouge du studio de la radio.
+- **Difficulté croissante** : le non-inverseur passe avant l'inverseur, le trigger de Schmitt avant l'intégrateur, comme dans les leçons. « Le gain 100 jusque dans l'aigu » rejoint la section 6 (ampli casque), où la bande passante est expliquée, et devient un sujet facultatif. « Le préampli qui crache » devient l'épreuve du module de la section 10.
+- **Histoires d'avant retirées** : la station météo, l'alarme de porte, la serre, la balance, l'enceinte, le sonar et le capteur à ultrasons laissent la place au studio.
+- **Mots du cours** : « masse du signal » pour la mi-tension, « tension de décalage », « Sallen et Key », « redresser sans seuil », et les formules écrites avec 6,28.
+- **Boss du niveau 4** : six questions qui portaient sur des sections suivantes sont remplacées ; le montage du Filtreur devient « Deux filtres à la suite », dans le sujet de sa section.
+
+## 4.101.0 (2026-12-11)
+
+- **Niveau 3 : onze nouveaux montages sur l'établi 3D**, pour que chaque section monte en difficulté et propose un sujet pour aller plus loin.
+- **Une épreuve facile aux sections 9 et 10** : « L'appel du moteur au démarrage » (ohmmètre et division, avant de choisir le transistor) et « Contrôler le courant de charge » (le chargeur est câblé, il reste à le mesurer).
+- **Un sujet facultatif par section** : trouver le seuil du 2N7000, un second JFET à la place de RS, mesurer la tension de pincement, un suiveur derrière le préampli, laisser passer une tension haute (canal N ou canal P ?), le seuil ne suffit pas, un petit N pour commander le P, une porte NON-ET en quatre MOSFET, le MOSFET dosé par un NPN.
+- Le test des sujets exige maintenant l'échelle complète (facile, moyen, épreuve du module, sujet facultatif) dans toutes les sections des niveaux 1 à 3.
+
 ## 4.100.0 (2026-12-11)
 
 - **Niveau 3 aligné sur ses leçons** : les 20 missions de schéma, les 12 montages et les 20 épreuves de boss reçoivent leur fiche de sujet (situation, points à traiter, leçons utiles), dans le fil rouge de la radio nomade.

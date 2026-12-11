@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { SECTIONS_2, SECTIONS_3, SECTIONS_4 } from "@/lib/parcours";
+import { LEXIQUE, rangRef } from "@/content/lecons/lexique";
 import { DEFIS, SERIE_LENGTH, SERIE_PALIERS, checkAnswer, defisOf, generateQuestion, generateSerie, questionFromTpl, tplIdsOf } from "./defi";
 
 describe("défi", () => {
@@ -62,13 +64,37 @@ describe("séries en paliers", () => {
 });
 
 describe("schémas des questions", () => {
-  it("chaque défi du niveau 1 a un schéma sur un tiers de ses modèles au moins", () => {
-    for (const d of defisOf(1)) {
+  it("chaque défi des niveaux 1 à 4 a un schéma sur un tiers de ses modèles au moins", () => {
+    for (const d of [1, 2, 3, 4].flatMap((n) => defisOf(n))) {
       // Les conversions d'unités et le code couleur n'ont pas de circuit à dessiner.
       if (d.mode !== "serie" || ["unites", "couleurs"].includes(d.id)) continue;
       const ids = tplIdsOf(d.kinds);
       const avecFig = ids.filter((id) => questionFromTpl(id)?.fig);
       expect(avecFig.length / ids.length, `${d.id} : ${avecFig.length} sur ${ids.length}`).toBeGreaterThanOrEqual(1 / 3);
     }
+  });
+});
+
+describe("vocabulaire des défis", () => {
+  it("aux niveaux 2 à 4, aucun défi n'emploie un mot expliqué dans une section suivante", () => {
+    const fautes = new Set<string>();
+    [SECTIONS_2, SECTIONS_3, SECTIONS_4].forEach((sections, k) => {
+      const level = k + 2;
+      for (const s of sections) for (const id of s.defis) {
+        const d = DEFIS.find((x) => x.id === id)!;
+        if (d.mode !== "serie") continue;
+        const textes: [string, string][] = [["titre", `${d.title}\n${d.pitch}`]];
+        for (const tpl of tplIdsOf(d.kinds)) for (let n = 0; n < 12; n++) {
+          const q = questionFromTpl(tpl)!;
+          textes.push([tpl, [q.text, ...(q.options ?? []), q.explain, q.fig?.q ?? "", q.fig?.legende ?? ""].join("\n")]);
+        }
+        for (const [tpl, txt] of textes) for (const x of LEXIQUE) {
+          if (!x.motif) continue;
+          const tard = !x.ref || x.niveau > level || (x.niveau === level && Math.floor(rangRef(x.ref) / 100) > s.ch);
+          if (tard && x.motif.test(txt)) fautes.add(`N${level} section ${s.ch} ${id} ${tpl} : « ${x.mot} »`);
+        }
+      }
+    });
+    expect([...fautes]).toEqual([]);
   });
 });

@@ -44,6 +44,20 @@ export type DefiFig = { q?: string; legende?: string } & (
   | { t: "pot"; u: string; nom?: string; vs?: string }
   | { t: "blocs"; entree?: string; blocs: string[]; sortie?: string }
   | { t: "contacts"; mode: "serie" | "parallele" }
+  /** Un étage à transistor : ce qui est en haut (collecteur ou drain), en bas (émetteur ou source), et ce qui tient la base ou la grille. */
+  | { t: "etage"; q3?: "npn" | "nmos" | "njfet"; vcc: string; haut?: ["r" | "lampe" | "relais" | "led", string]; bas?: string; entree?: string; rb?: string; pont?: [string, string]; zener?: boolean; masse?: boolean; sortie?: "haut" | "bas"; vs?: string; nom?: string }
+  /** Une paire différentielle : deux résistances de collecteur, une queue commune. */
+  | { t: "paire"; vcc: string; rc: string; queue: string; source?: boolean; vee?: string }
+  /** Un étage de sortie : un NPN qui pousse, un PNP qui tire, la charge au milieu. */
+  | { t: "pushpull"; haut: string; bas: string; charge: string; diodes?: boolean }
+  /** Un ampli bouclé : le bloc A, et le retour B qui ramène une part de la sortie. */
+  | { t: "retour"; a: string; b: string; entree?: string; sortie?: string }
+  /** Un MOSFET P sur le fil du + : sa résistance de rappel, et la commande qui tire la grille vers la masse. */
+  | { t: "cotehaut"; u: string; charge: string; rappel?: string; ferme?: boolean }
+  /** Un inverseur logique CMOS : un MOSFET P en haut, un N en bas, grilles réunies. */
+  | { t: "cmos"; u: string; entree: string; sortie?: string }
+  /** Un montage à AOP : inverseur, non-inverseur, suiveur, comparateur, sommateur, différence, intégrateur, comparateur à hystérésis. */
+  | { t: "aop"; m: "inv" | "noninv" | "suiveur" | "comp" | "somme" | "diff" | "integ" | "hyst"; ve?: string; ve2?: string; r1?: string; r2?: string; rf?: string; vs?: string }
 );
 
 export interface DefiQuestion {

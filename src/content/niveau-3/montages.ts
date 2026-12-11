@@ -3,7 +3,7 @@
  * Le FET (TO-92, face plate vers soi) occupe trois trous voisins : source, grille, drain.
  */
 import type { Board, HoleId, Part } from "@/engine/breadboard";
-import { fetHoles, simulate, stripOf } from "@/engine/breadboard";
+import { bjtHoles, fetHoles, simulate, stripOf } from "@/engine/breadboard";
 import type { Measure, Montage, MontageCtx } from "../niveau-1/montages";
 import { MONTAGES_NOMADE } from "./fil-rouge";
 import { SUJETS_MONTAGES } from "../sujets";
@@ -29,6 +29,7 @@ const vTo0 = (c: MontageCtx, node: string) => { const n = nets(c.board); return 
 /** Une résistance d'au moins `min` ohms entre deux nœuds. */
 const resBetween = (c: MontageCtx, x: string, y: string, min = 0) => { const n = nets(c.board); return alive(c, "resistor").some((r) => (r.ohms ?? 0) >= min && ((n(r.a) === n(x) && n(r.b) === n(y)) || (n(r.a) === n(y) && n(r.b) === n(x)))); };
 
+const FAC = "Pour aller plus loin · facultatif";
 const linked = (c: MontageCtx, p: Part, x: string, y: string) => { const n = nets(c.board); const a = n(p.a), b = n(p.b); return (a === n(x) && b === n(y)) || (a === n(y) && b === n(x)); };
 const volt = (c: MontageCtx, h: string, sim = c.sim) => sim.volts[stripOf(h)] ?? 0;
 /** La plaque avec l'interrupteur basculé : ce que ferait le montage dans l'autre position. */
@@ -332,6 +333,392 @@ export const MONTAGES_FET: Montage[] = [
       ];
     },
     xpPerStar: 100,
+  },
+  // Échelle complète : un sujet facultatif par section, une épreuve facile aux sections 9 et 10.
+  {
+    id: "f-m-seuil", level: 3, chapitre: 1, difficulty: "difficile",
+    title: "Trouver le seuil du 2N7000", client: FAC,
+    radio: "La fiche du 2N7000 annonce un seuil vers 2 V. Avant de lui confier ta radio, tu vérifies toi-même à quelle tension de grille il s'ouvre.",
+    brief: "Une LED rouge et sa 470 Ω dans le drain d'un 2N7000, la source au rail −. Un pont de deux résistances fixe la grille : 100 kΩ depuis le rail +, et une résistance vers le rail − que tu choisis. Trouve un pont qui laisse la LED éteinte et mesure la grille, puis un pont qui l'allume et mesure encore : le seuil est entre les deux.",
+    points: [
+      "Câble la LED et sa résistance du rail + au drain, la source au rail −.",
+      "Fixe la grille par un pont : 100 kΩ en haut, 22 kΩ en bas. Mesure la grille, regarde la LED.",
+      "Change la résistance du bas pour faire monter la grille, et mesure de nouveau.",
+      "Encadre le seuil : une mesure LED éteinte, une mesure LED allumée.",
+    ],
+    lecons: ["3.1C", "3.1D"],
+    tips: [
+      "Grille = 9 × Rbas / (100 kΩ + Rbas) : 22 kΩ donnent 1,6 V, 47 kΩ donnent 2,9 V.",
+      "La grille ne prend aucun courant : le pont donne exactement la tension calculée.",
+      "Mesure : sonde rouge dans la bande de la grille, noire sur le rail −.",
+    ],
+    start: [],
+    tray: { resistors: [470, 22000, 47000, 100000], leds: ["rouge"], transistors: ["nmos"] },
+    checks: (c) => {
+      const q = fets(c, "nmos")[0];
+      const vg = q ? vTo0(c, pins(q).g) : [];
+      const n = nets(c.board);
+      const led = litLeds(c)[0];
+      return [
+        { label: "Grille fixée par un pont de deux résistances", ok: !!q && resBetween(c, pins(q).g, "T-", 10000) && resBetween(c, pins(q).g, "T+", 10000) },
+        { label: "Sous le seuil : grille mesurée à moins de 1,9 V", ok: vg.some((v) => v > 0.5 && v < 1.9) },
+        { label: "Au-dessus du seuil : grille mesurée à plus de 2,5 V", ok: vg.some((v) => v > 2.5) },
+        { label: "LED allumée à la fin, dans le drain", ok: !!q && !!led && n(led.b) === n(pins(q).d) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "f-m-deux-jfet", level: 3, chapitre: 2, difficulty: "difficile",
+    title: "Un second JFET à la place de RS", client: FAC,
+    radio: "Le suiveur de l'antenne active recopie mieux quand un second JFET remplace sa résistance de source : il tire un courant fixe, et la source se cale sur la grille.",
+    brief: "Un pont de deux 100 kΩ fixe la grille du JFET du haut à 4,5 V ; son drain va au rail +. Sous sa source, pas de résistance : un second JFET, grille et source au rail −, drain sur la source du premier. Mesure la grille du haut, puis sa source : l'écart doit rester sous 0,3 V.",
+    points: [
+      "Pose le JFET du haut : drain au rail +, grille sur le pont de deux 100 kΩ.",
+      "Pose le JFET du bas : grille et source au rail −, drain sur la source du premier.",
+      "Mesure la grille du JFET du haut, puis sa source.",
+      "Vérifie que la source recopie la grille à moins de 0,3 V près.",
+    ],
+    lecons: ["3.2D", "3.2F", "3.2H"],
+    tips: [
+      "J113 face plate vers toi : source, grille, drain.",
+      "Le JFET du bas, grille à la source, laisse passer IDSS. Le JFET du haut, pareil au premier, passe ce même courant avec VGS = 0 : sa source est à la tension de sa grille.",
+      "Mesures : sonde rouge dans la bande de la grille (puis de la source), noire sur le rail −.",
+    ],
+    start: [],
+    tray: { resistors: [1000, 100000], leds: [], transistors: ["njfet", "nmos"] },
+    checks: (c) => {
+      const js = fets(c, "njfet");
+      const n = nets(c.board);
+      const bas = js.find((q) => n(pins(q).s) === n("T-") && n(pins(q).g) === n("T-"));
+      const haut = js.find((q) => q !== bas && n(pins(q).d) === n("T+"));
+      const vg = haut ? vTo0(c, pins(haut).g) : [], vs = haut ? vTo0(c, pins(haut).s) : [];
+      return [
+        { label: "JFET du bas : grille et source au rail −", ok: !!bas },
+        { label: "Son drain est sur la source du JFET du haut", ok: !!bas && !!haut && n(pins(bas).d) === n(pins(haut).s) },
+        { label: "Grille du haut mesurée (3,5 à 5,5 V)", ok: vg.some((v) => v > 3.5 && v < 5.5) },
+        { label: "Source mesurée à moins de 0,3 V de la grille", ok: !!bas && vg.some((g) => g > 3.5 && vs.some((s) => Math.abs(g - s) < 0.3)) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "f-m-vp", level: 3, chapitre: 3, difficulty: "difficile",
+    title: "Mesurer la tension de pincement", client: FAC,
+    radio: "Deux J113 du même sachet n'ont pas la même tension de pincement. Pour calculer la résistance du voyant, il faut celle du tien, mesurée.",
+    brief: "Grille au rail −, drain au rail +, et une très grande résistance entre la source et le rail −. Le JFET ne laisse alors passer presque rien : il se pince tout seul, et sa source monte jusqu'à la valeur de Vp. Mesure la source.",
+    points: [
+      "Relie la grille au rail − et le drain au rail +.",
+      "Choisis la résistance de source qui laisse passer le moins de courant.",
+      "Mesure la tension de la source : c'est Vp, au signe près.",
+      "Compare avec la fiche du J113 : −1,5 V environ.",
+    ],
+    lecons: ["3.3C", "3.3E"],
+    tips: [
+      "Avec 1 MΩ, il passe à peine plus d'un microampère : le JFET est au bord du blocage, donc VGS ≈ Vp.",
+      "Avec 330 Ω, il passerait près de 2 mA et la source ne monterait qu'à 0,6 V : ce n'est pas Vp.",
+      "Mesure : sonde rouge dans la bande de la source, noire sur le rail −.",
+    ],
+    start: [],
+    tray: { resistors: [330, 10000, 1000000], leds: [], transistors: ["njfet"] },
+    checks: (c) => {
+      const q = fets(c, "njfet")[0];
+      const n = nets(c.board);
+      return [
+        { label: "Grille au rail −, drain au rail +", ok: !!q && n(pins(q).g) === n("T-") && n(pins(q).d) === n("T+") },
+        { label: "Au moins 470 kΩ entre la source et le rail −", ok: !!q && resBetween(c, pins(q).s, "T-", 470000) },
+        { label: "Source mesurée : 1,2 à 1,7 V", ok: !!q && resBetween(c, pins(q).s, "T-", 470000) && vTo0(c, pins(q).s).some((v) => v >= 1.2 && v <= 1.7) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "n-m-deux-etages", level: 3, chapitre: 4, difficulty: "difficile",
+    title: "Un suiveur derrière le préampli", client: FAC,
+    radio: "Le drain du préampli ne supporte pas d'être chargé. Un second JFET, monté en suiveur, prend sa tension sans rien lui demander et la tient à la disposition du reste de la radio.",
+    brief: "Premier étage, le préampli au repos : RS de 330 Ω, RD de 2,2 kΩ, grille tenue au rail − par 1 MΩ. Second étage : un JFET dont la grille est sur le drain du premier, le drain au rail +, et 2,2 kΩ entre la source et le rail −. Mesure le drain du premier étage, puis la source du second.",
+    points: [
+      "Monte le préampli au repos et mesure son drain.",
+      "Ajoute le suiveur : grille sur le drain du premier JFET, drain au rail +.",
+      "Place la résistance de source du suiveur.",
+      "Mesure la source du suiveur, et vérifie que le drain du préampli n'a pas bougé.",
+    ],
+    lecons: ["3.2F", "3.4B", "3.4D", "3.4G"],
+    tips: [
+      "La grille du suiveur ne prend aucun courant : le drain du préampli reste où il était.",
+      "La source d'un JFET suiveur se place un peu au-dessus de sa grille, de moins de 1,5 V.",
+      "Mesures : sonde rouge dans la bande du drain (puis de la source du suiveur), noire sur le rail −.",
+    ],
+    start: [],
+    tray: { resistors: [330, 2200, 10000, 1000000], leds: [], transistors: ["njfet", "nmos"] },
+    checks: (c) => {
+      const js = fets(c, "njfet");
+      const n = nets(c.board);
+      const q2 = js.find((q) => n(pins(q).d) === n("T+") && js.some((x) => x !== q && n(pins(x).d) === n(pins(q).g)));
+      const q1 = q2 ? js.find((x) => x !== q2 && n(pins(x).d) === n(pins(q2).g)) : undefined;
+      const vd = q1 ? vTo0(c, pins(q1).d) : [], vs = q2 ? vTo0(c, pins(q2).s) : [];
+      return [
+        { label: "Préampli : RS, RD, et la grille tenue au rail −", ok: !!q1 && resBetween(c, pins(q1).s, "T-") && resBetween(c, pins(q1).d, "T+") && resBetween(c, pins(q1).g, "T-", 470000) },
+        { label: "Suiveur : grille sur le drain du préampli, drain au rail +", ok: !!q2 && resBetween(c, pins(q2).s, "T-") },
+        { label: "Drain du préampli mesuré entre 3,5 et 6,5 V", ok: vd.some((v) => v >= 3.5 && v <= 6.5) },
+        { label: "Source du suiveur mesurée, moins de 1,5 V au-dessus", ok: vd.some((d) => d >= 3.5 && d <= 6.5 && vs.some((v) => v - d > 0 && v - d < 1.5)) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "n-m-voie-haute", level: 3, chapitre: 5, difficulty: "difficile",
+    title: "Laisser passer une tension haute", client: FAC,
+    radio: "Une source du sélecteur monte presque jusqu'au + de la batterie. Un MOSFET N seul la raboterait : il lui faut un canal P.",
+    brief: "Un pont 1 kΩ / 10 kΩ joue la source : environ 8,2 V. Fais-la passer vers le « préampli » (100 kΩ vers le rail −) par un MOSFET, commandé par un interrupteur. Le bac contient un canal N et un canal P : un seul recopie une tension aussi haute. Interrupteur fermé, la sortie recopie la source ; ouvert, elle tombe à zéro.",
+    points: [
+      "Fabrique la source : 1 kΩ depuis le rail +, 10 kΩ vers le rail −.",
+      "Choisis le MOSFET qui reste grand ouvert pour une tension proche du +.",
+      "Câble sa grille : une résistance la rappelle du côté où il est bloqué, l'interrupteur l'amène de l'autre.",
+      "Mesure la sortie, interrupteur fermé.",
+    ],
+    lecons: ["3.5A", "3.5B", "3.5C"],
+    tips: [
+      "Un canal N s'ouvre si sa grille dépasse sa source de 2 V : avec 9 V sur la grille, il ne recopie rien au-dessus de 7 V.",
+      "Un canal P s'ouvre quand sa grille est plus basse que sa source : grille au rail −, il passe 8,2 V sans rien perdre.",
+      "BS250 : source sur le pont, drain vers le préampli. 100 kΩ rappellent la grille au rail +, l'interrupteur la met au rail −.",
+    ],
+    start: [],
+    tray: { resistors: [1000, 10000, 100000], leds: [], transistors: ["nmos", "pmos"], extras: ["inter"] },
+    checks: (c) => {
+      const q = fets(c)[0];
+      const sw = c.board.parts.find((p) => p.role === "inter");
+      const off = flipped(c);
+      const a = q ? volt(c, pins(q).s) : 0, b = q ? volt(c, pins(q).d) : 0;
+      const vin = Math.max(a, b), vout = Math.min(a, b);
+      const out = q ? (a > b ? pins(q).d : pins(q).s) : "";
+      const outOff = q && off ? volt(c, out, off) : 99;
+      const on = c.board.power && !!sw?.closed && !!q && vin > 7.5;
+      return [
+        { label: "Source à plus de 7,5 V sur le MOSFET", ok: c.board.power && !!q && vin > 7.5 },
+        { label: "Interrupteur fermé : la sortie recopie la source (écart < 0,1 V)", ok: on && vin - vout < 0.1 },
+        { label: "Interrupteur ouvert : la sortie tombe sous 0,5 V", ok: on && vin - vout < 0.1 && outOff < 0.5 },
+        { label: "Sortie mesurée au voltmètre (plus de 7,5 V)", ok: !!q && vTo0(c, out).some((v) => v > 7.5) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "f-m-grille-faible", level: 3, chapitre: 6, difficulty: "difficile",
+    title: "Le seuil ne suffit pas", client: FAC,
+    radio: "Juste au-dessus de son seuil, le MOSFET du cadran laisse passer un peu de courant, mais il garde des volts pour lui : le cadran pâlit et le MOSFET chauffe. Tu le constates au voltmètre.",
+    brief: "Deux LED, chacune avec sa 330 Ω, sur le drain d'un 2N7000. Commande d'abord la grille juste au-dessus du seuil (pont 100 kΩ en haut, 33 kΩ en bas) et mesure VDS. Puis commande-la franchement (10 kΩ en haut, 100 kΩ en bas) et mesure encore : VDS doit tomber sous 0,3 V.",
+    points: [
+      "Câble les deux LED et leurs résistances du rail + au drain, la source au rail −.",
+      "Grille à 2,2 V environ : mesure la tension entre drain et source.",
+      "Refais le pont pour amener la grille vers 8 V, et mesure de nouveau.",
+      "Compare : c'est la tension perdue dans le MOSFET, donc sa chaleur.",
+    ],
+    lecons: ["3.1D", "3.1H", "3.6B", "3.6C"],
+    tips: [
+      "Grille = 9 × Rbas / (Rhaut + Rbas) : 100 kΩ / 33 kΩ donnent 2,2 V ; 10 kΩ / 100 kΩ donnent 8,2 V.",
+      "Puissance perdue = VDS × courant. Grand ouvert, le MOSFET ne garde que quelques centièmes de volt.",
+      "Pour VDS : sonde rouge dans la bande du drain, noire dans celle de la source.",
+    ],
+    start: [],
+    tray: { resistors: [330, 10000, 33000, 100000], leds: ["rouge", "jaune"], transistors: ["nmos"] },
+    checks: (c) => {
+      const q = fets(c, "nmos")[0];
+      const n = nets(c.board);
+      const inD = litLeds(c).filter((l) => q && n(l.b) === n(pins(q).d));
+      const vds = q ? c.log.filter((m) => m.mode === "V" && m.power && between(c, m, pins(q).d, pins(q).s)).map((m) => m.value) : [];
+      return [
+        { label: "Grille trop juste : VDS mesuré à plus de 1 V", ok: vds.some((v) => v > 1 && v < 8) },
+        { label: "Grille franche : VDS mesuré sous 0,3 V", ok: vds.some((v) => v >= 0 && v < 0.3) },
+        { label: "Deux LED allumées sur le drain à la fin", ok: inD.length >= 2 && !!q && idMA(c, q) > 30 },
+        { label: "Aucun composant détruit", ok: noDead(c) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "n-m-np", level: 3, chapitre: 7, difficulty: "difficile",
+    title: "Un petit N pour commander le P", client: FAC,
+    radio: "L'interrupteur général coupe le fil du + avec un MOSFET P. Sa grille doit descendre au rail − pour l'ouvrir : c'est un petit MOSFET N, commandé par le bouton, qui s'en charge.",
+    brief: "La LED verte et sa 470 Ω jouent la radio, cathode au rail −. Un MOSFET P coupe leur + : source au rail +, grille rappelée au + par 100 kΩ. Un MOSFET N tire cette grille vers le rail − : son drain sur la grille du P, sa source au rail −. L'interrupteur amène le + sur la grille du N par 10 kΩ ; une 100 kΩ la tire au rail −.",
+    points: [
+      "Câble le MOSFET P en haut : source au rail +, la LED et sa résistance entre le drain et le rail −.",
+      "Rappelle sa grille au rail + par 100 kΩ : au repos, la radio est éteinte.",
+      "Ajoute le MOSFET N : drain sur la grille du P, source au rail −.",
+      "Commande la grille du N par l'interrupteur, avec sa résistance vers le rail −.",
+    ],
+    lecons: ["3.7A", "3.7B", "3.7C"],
+    tips: [
+      "BS250 et 2N7000, face plate vers toi : source, grille, drain.",
+      "Interrupteur fermé : le N conduit, la grille du P tombe à 0 V, le P s'ouvre. Interrupteur ouvert : la 100 kΩ remonte la grille du P au +, il se bloque.",
+      "Sans la résistance vers le rail −, la grille du N resterait chargée et la radio ne s'éteindrait plus.",
+    ],
+    start: [],
+    tray: { resistors: [470, 10000, 100000], leds: ["vert"], transistors: ["nmos", "pmos"], extras: ["inter"] },
+    checks: (c) => {
+      const p = fets(c, "pmos")[0], q = fets(c, "nmos")[0];
+      const n = nets(c.board);
+      const sw = c.board.parts.find((x) => x.role === "inter");
+      const off = flipped(c);
+      const led = litLeds(c)[0];
+      const on = c.board.power && !!sw?.closed && !!led && n(led.b) === n("T-");
+      return [
+        { label: "Interrupteur fermé : LED allumée, cathode au rail −", ok: on },
+        { label: "Interrupteur ouvert : elle s'éteint", ok: on && !!off && !off.parts[led!.id]?.lit },
+        { label: "MOSFET P : source au rail +, grille rappelée au + par une résistance", ok: !!p && n(pins(p).s) === n("T+") && resBetween(c, pins(p).g, "T+", 10000) },
+        { label: "MOSFET N : drain sur la grille du P, source au rail −", ok: !!p && !!q && n(pins(q).d) === n(pins(p).g) && n(pins(q).s) === n("T-") },
+        { label: "Grille du N tirée au rail − par une résistance", ok: !!q && resBetween(c, pins(q).g, "T-", 10000) },
+      ];
+    },
+    xpPerStar: 100,
+  },
+  {
+    id: "f-m-nand", level: 3, chapitre: 8, difficulty: "difficile",
+    title: "Une porte NON-ET en quatre MOSFET", client: FAC,
+    radio: "La veille de la radio ne s'arrête que si deux conditions sont réunies. Une porte NON-ET le dit avec quatre MOSFET, et tu la construis pièce par pièce.",
+    brief: "Deux MOSFET P en parallèle en haut : sources au rail +, drains reliés, c'est la sortie. Deux MOSFET N en série en bas : le premier a son drain sur la sortie, le second sa source au rail −. Chaque entrée commande un P et un N. Mets les deux entrées au rail + et mesure la sortie, puis une entrée au rail − et mesure encore.",
+    points: [
+      "Pose les deux MOSFET P : sources au rail +, drains reliés ensemble.",
+      "Pose les deux MOSFET N en série entre la sortie et le rail −.",
+      "Relie chaque entrée à la grille d'un P et à la grille d'un N.",
+      "Mesure la sortie pour deux entrées au +, puis avec une entrée au rail −.",
+    ],
+    lecons: ["3.8B", "3.8D"],
+    tips: [
+      "La sortie ne tombe à 0 V que si les deux N conduisent, donc si les deux entrées sont au +.",
+      "Une entrée ne reste jamais en l'air : un fil la pique au rail + ou au rail −.",
+      "Mesure la sortie (bande des drains des P) par rapport au rail −.",
+    ],
+    start: [],
+    tray: { resistors: [1000], leds: ["vert"], transistors: ["pmos", "nmos"] },
+    checks: (c) => {
+      const ps = fets(c, "pmos"), ns = fets(c, "nmos");
+      const n = nets(c.board);
+      const g = (x: Part) => n(pins(x).g);
+      const out = ps[0] ? n(pins(ps[0]).d) : "";
+      const haut = ps.length >= 2 && ps.slice(0, 2).every((p) => n(pins(p).s) === n("T+") && n(pins(p).d) === out);
+      const top = ns.find((q) => n(pins(q).d) === out), bot = ns.find((q) => q !== top && n(pins(q).s) === n("T-"));
+      const bas = !!top && !!bot && n(pins(top).s) === n(pins(bot).d);
+      const paires = haut && bas && g(top!) !== g(bot!) && [g(ps[0]), g(ps[1])].sort().join() === [g(top!), g(bot!)].sort().join();
+      const vo = paires ? vTo0(c, pins(ps[0]).d) : [];
+      return [
+        { label: "Deux MOSFET P en parallèle entre le rail + et la sortie", ok: haut },
+        { label: "Deux MOSFET N en série entre la sortie et le rail −", ok: bas },
+        { label: "Chaque entrée commande un P et un N", ok: paires },
+        { label: "Deux entrées au + : sortie mesurée sous 0,5 V", ok: vo.some((v) => v >= 0 && v < 0.5) },
+        { label: "Une entrée au rail − : sortie mesurée à plus de 8 V", ok: vo.some((v) => v > 8) },
+      ];
+    },
+    xpPerStar: 110,
+  },
+  {
+    id: "n-m-moteur", level: 3, chapitre: 9, difficulty: "facile",
+    title: "L'appel du moteur au démarrage", client: "Ta radio nomade · accord motorisé",
+    radio: "Avant de choisir le transistor du moteur d'accord, il faut savoir ce que ce moteur appelle au démarrage. Tu le trouves avec l'ohmmètre et une division.",
+    brief: "Pose le moteur seul sur la plaque et mesure son bobinage à l'ohmmètre. Branche-le ensuite sur la pile, à travers l'interrupteur, et mesure sa tension. Tension divisée par résistance : c'est le courant qu'il appelle au démarrage. Compare avec les 200 mA que supporte un 2N7000.",
+    points: [
+      "Mesure la résistance du bobinage à l'ohmmètre, moteur seul, pile coupée.",
+      "Câble la boucle : rail +, interrupteur, moteur, rail −.",
+      "Mesure la tension aux bornes du moteur qui tourne.",
+      "Calcule le courant de démarrage, et compare-le aux 200 mA d'un 2N7000.",
+    ],
+    lecons: ["3.6C", "3.9A"],
+    tips: [
+      "L'ohmmètre se pose aux deux bornes du moteur, avant de le relier à quoi que ce soit.",
+      "Courant de démarrage = tension / résistance du bobinage. Ici, plus d'un demi-ampère.",
+      "N'essaie pas l'ampèremètre dans cette boucle : son fusible fond à 0,4 A.",
+    ],
+    start: [],
+    tray: { resistors: [], leds: [], extras: ["inter", "moteur"] },
+    checks: (c) => {
+      const mot = c.board.parts.find((p) => p.role === "moteur");
+      const sw = c.board.parts.find((p) => p.role === "inter");
+      const spin = (s: typeof c.sim) => !!mot && Math.abs(s.parts[mot.id]?.voltage ?? 0) >= 4;
+      const off = flipped(c);
+      return [
+        { label: "Bobinage mesuré à l'ohmmètre : 10 à 20 Ω", ok: c.log.some((m) => m.mode === "ohm" && m.value >= 10 && m.value <= 20) },
+        { label: "Interrupteur fermé : le moteur tourne", ok: c.board.power && !!sw?.closed && spin(c.sim) },
+        { label: "Interrupteur ouvert : il s'arrête", ok: c.board.power && !!sw?.closed && spin(c.sim) && !!off && !spin(off) },
+        { label: "Tension du moteur mesurée (plus de 7 V)", ok: !!mot && c.log.some((m) => m.mode === "V" && m.power && Math.abs(m.value) > 7 && (between(c, m, mot.a, mot.b) || between(c, m, mot.b, mot.a))) },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "n-m-controle", level: 3, chapitre: 10, difficulty: "facile",
+    title: "Contrôler le courant de charge", client: "Ta radio nomade · chargeur",
+    radio: "Le chargeur est déjà câblé : une LED blanche joue la batterie. Avant de le brancher sur une vraie batterie, tu contrôles ce qu'il débite et ce que son MOSFET doit dissiper.",
+    brief: "Le montage est fait : zener sur la grille, résistance de 180 Ω sous la source, LED dans le drain. Mesure la tension aux bornes de la résistance de source et déduis-en le courant. Vérifie-le à l'ampèremètre, en série avec la LED. Mesure enfin la tension entre drain et source : multipliée par le courant, c'est la chaleur du MOSFET.",
+    points: [
+      "Mesure la tension aux bornes de la résistance de source.",
+      "Calcule le courant : cette tension divisée par 180 Ω.",
+      "Vérifie à l'ampèremètre, à la place du fil qui amène le + à la LED, puis remets le fil.",
+      "Mesure la tension entre drain et source, et calcule la puissance perdue dans le MOSFET.",
+    ],
+    lecons: ["3.10A", "3.10B", "3.10D"],
+    tips: [
+      "Résistance de source : sonde rouge dans la bande de la source, noire sur le rail −.",
+      "Le fil rouge, colonne 15, amène le + à la LED : retire-le à la pince et pique l'ampèremètre à sa place.",
+      "Puissance = tension entre drain et source × courant. Ici, quelques dizaines de milliwatts.",
+    ],
+    start: [
+      { id: "rz", kind: "resistor", a: "T+:2", b: "a2", ohms: 1000 },
+      { id: "z", kind: "diode", a: "T-:3", b: "b2", zener: 5.1 },
+      { id: "q", kind: "transistor", a: "a10", b: "a12", fet: "nmos" },
+      { id: "g", kind: "wire", a: "c2", b: "b11", wire: "#d9a400" },
+      { id: "rs", kind: "resistor", a: "b10", b: "T-:10", ohms: 180 },
+      { id: "d", kind: "led", a: "b15", b: "c12", color: "blanc" },
+      { id: "w", kind: "wire", a: "T+:15", b: "a15", wire: "#d33" },
+    ],
+    tray: { resistors: [], leds: [] },
+    checks: (c) => {
+      const q = fets(c, "nmos")[0];
+      const led = litLeds(c)[0];
+      const vrs = q ? vTo0(c, pins(q).s) : [];
+      return [
+        { label: "Tension de la résistance de source mesurée (2 à 4 V)", ok: vrs.some((v) => v >= 2 && v <= 4) },
+        { label: "Courant de charge mesuré : 12 à 20 mA", ok: ammeter(c, 12, 20) },
+        { label: "Tension entre drain et source mesurée", ok: !!q && c.log.some((m) => m.mode === "V" && m.power && between(c, m, pins(q).d, pins(q).s) && m.value > 0.3) },
+        { label: "Fil remis : la LED est allumée à la fin", ok: !!led },
+      ];
+    },
+    xpPerStar: 60,
+  },
+  {
+    id: "n-m-limite", level: 3, chapitre: 10, difficulty: "difficile",
+    title: "Le MOSFET dosé par un NPN", client: FAC,
+    radio: "Autre façon de fixer le courant de charge : un NPN surveille la résistance de mesure. Dès qu'elle atteint 0,65 V, il retient la grille du MOSFET.",
+    brief: "La LED blanche joue la batterie, dans le drain d'un MOSFET N. Sa grille reçoit le + par 10 kΩ. Entre la source et le rail −, une résistance de mesure. Un NPN a sa base sur la source, son émetteur au rail −, son collecteur sur la grille. Choisis la résistance de mesure pour un courant de 10 à 18 mA, et vérifie-le à l'ampèremètre.",
+    points: [
+      "Câble la LED dans le drain, et amène le + sur la grille par 10 kΩ.",
+      "Place la résistance de mesure entre la source et le rail −.",
+      "Branche le NPN : base sur la source, émetteur au rail −, collecteur sur la grille.",
+      "Choisis la résistance pour 10 à 18 mA, et vérifie à l'ampèremètre, en série avec la LED.",
+    ],
+    lecons: ["3.10B", "3.10C"],
+    tips: [
+      "Le courant se règle tout seul à 0,65 V / R : 47 Ω donnent environ 14 mA.",
+      "2N3904 face plate vers toi : émetteur, base, collecteur.",
+      "Pour l'ampèremètre, amène le + à l'anode de la LED par un fil, puis remplace ce fil par le multimètre.",
+    ],
+    start: [],
+    tray: { resistors: [22, 47, 150, 10000], leds: ["blanc"], transistors: ["nmos", "npn"] },
+    checks: (c) => {
+      const q = fets(c, "nmos")[0];
+      const t = alive(c, "transistor").find((p) => !p.fet);
+      const n = nets(c.board);
+      const led = alive(c, "led").find((p) => q && n(p.b) === n(pins(q).d));
+      const i = led ? ledMA(c, led) : 0;
+      const b = t ? bjtHoles(t) : null;
+      const hi = led ? (simulate({ ...c.board, volts: c.board.volts + 3 }).parts[led.id]?.current ?? 0) * 1000 : 0;
+      return [
+        { label: "NPN : base sur la source, collecteur sur la grille, émetteur au rail −", ok: !!q && !!b && n(b.b) === n(pins(q).s) && n(b.c) === n(pins(q).g) && n(b.e) === n("T-") },
+        { label: "LED dans le drain : 10 à 18 mA", ok: i >= 10 && i <= 18 },
+        { label: "Courant vérifié à l'ampèremètre", ok: ammeter(c, 10, 18) },
+        { label: "Avec 3 V de plus, le courant change de moins de 5 %", ok: i > 0 && Math.abs(hi - i) / i < 0.05 },
+      ];
+    },
+    xpPerStar: 110,
   },
 ];
 

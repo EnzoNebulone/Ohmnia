@@ -176,16 +176,16 @@ const NIVEAU_2: PathNode[] = [...NIVEAU_2_ALL, certif(2, "Certification · L'amp
  * Chaque boss installe un module ; l'assemblage de la radio nomade vaut certification.
  */
 export const SECTIONS_3: Section1[] = [
-  { ch: 1, defis: ["f-mos"], missions: ["f-commande"], montages: ["f-m-inter", "f-m-pluie"], module: "f-m-pluie" },
-  { ch: 2, defis: ["f-antenne"], missions: ["f-suiveur", "f-apparie"], montages: ["f-m-suiveur"], module: "f-apparie" },
-  { ch: 3, defis: ["f-jfet"], missions: ["f-jfet-led", "f-jfet-regle"], montages: ["f-m-idss", "f-m-jfet-led"], module: "f-m-jfet-led" },
-  { ch: 4, defis: ["f-lin"], missions: ["n-repos", "f-ampli"], montages: ["n-m-repos"], module: "f-ampli" },
-  { ch: 5, defis: ["f-select"], missions: ["f-analog", "n-selecteur"], montages: ["n-m-selecteur"], module: "n-selecteur" },
-  { ch: 6, defis: ["f-com"], missions: ["f-lampe", "f-mli"], montages: ["f-m-bandeau"], module: "f-mli" },
-  { ch: 7, defis: ["f-general"], missions: ["f-high-side", "f-protection", "n-general"], montages: ["f-m-high"], module: "n-general" },
-  { ch: 8, defis: ["f-veille"], missions: ["f-cmos", "n-nand"], montages: ["f-m-cmos"], module: "n-nand" },
-  { ch: 9, defis: ["f-puiss"], missions: ["f-gache", "f-pont-h"], montages: ["n-m-accord"], module: "f-pont-h" },
-  { ch: 10, defis: ["f-soa", "f-eclair"], missions: ["n-panne", "f-puits"], montages: ["n-m-puits"], module: "f-puits" },
+  { ch: 1, defis: ["f-mos"], missions: ["f-commande"], montages: ["f-m-inter", "f-m-pluie", "f-m-seuil"], module: "f-m-pluie" },
+  { ch: 2, defis: ["f-antenne"], missions: ["f-suiveur", "f-apparie"], montages: ["f-m-suiveur", "f-m-deux-jfet"], module: "f-apparie" },
+  { ch: 3, defis: ["f-jfet"], missions: ["f-jfet-led", "f-jfet-regle"], montages: ["f-m-idss", "f-m-jfet-led", "f-m-vp"], module: "f-m-jfet-led" },
+  { ch: 4, defis: ["f-lin"], missions: ["n-repos", "f-ampli"], montages: ["n-m-repos", "n-m-deux-etages"], module: "f-ampli" },
+  { ch: 5, defis: ["f-select"], missions: ["f-analog", "n-selecteur"], montages: ["n-m-selecteur", "n-m-voie-haute"], module: "n-selecteur" },
+  { ch: 6, defis: ["f-com"], missions: ["f-lampe", "f-mli"], montages: ["f-m-bandeau", "f-m-grille-faible"], module: "f-mli" },
+  { ch: 7, defis: ["f-general"], missions: ["f-high-side", "f-protection", "n-general"], montages: ["f-m-high", "n-m-np"], module: "n-general" },
+  { ch: 8, defis: ["f-veille"], missions: ["f-cmos", "n-nand"], montages: ["f-m-cmos", "f-m-nand"], module: "n-nand" },
+  { ch: 9, defis: ["f-puiss"], missions: ["f-gache", "f-pont-h"], montages: ["n-m-moteur", "n-m-accord"], module: "f-pont-h" },
+  { ch: 10, defis: ["f-soa", "f-eclair"], missions: ["n-panne", "f-puits"], montages: ["n-m-controle", "n-m-puits", "n-m-limite"], module: "f-puits" },
 ];
 /** L'épreuve finale du niveau 3 : assembler la radio nomade. Elle vaut certification. */
 export const NOMADE_FINALE = "nomade-complete";
@@ -197,16 +197,16 @@ const NIVEAU_3: PathNode[] = [...NIVEAU_3_ALL, certif(3, "Certification · La ra
  * Chaque boss installe un module ; l'assemblage du studio vaut certification.
  */
 export const SECTIONS_4: Section1[] = [
-  { ch: 1, defis: ["o-antenne"], missions: ["a-suiveur", "a-comparateur"], montages: ["o-m-suiveur", "o-m-comparateur"], module: "o-m-comparateur" },
-  { ch: 2, defis: ["o-gain"], missions: ["a-inverseur", "a-noninv", "st-micro"], montages: ["o-m-noninv"], module: "st-micro" },
-  { ch: 3, defis: ["o-montage"], missions: ["a-cna", "st-mixage"], montages: ["st-m-mixage"], module: "st-mixage" },
-  { ch: 4, defis: ["o-ligne"], missions: ["a-difference", "st-ligne"], montages: ["st-m-ligne"], module: "st-ligne" },
-  { ch: 5, defis: ["o-unique"], missions: ["a-unique", "a-rail", "a-alim-labo"], montages: ["o-m-inverseur", "o-m-alim"], module: "a-unique" },
-  { ch: 6, defis: ["o-reel"], missions: ["a-sature", "a-source-courant", "a-slew", "a-booster"], montages: ["o-m-source", "o-m-dynamique"], module: "a-booster" },
-  { ch: 7, defis: ["o-tonalite"], missions: ["a-filtre", "st-grondement"], montages: ["st-m-tonalite"], module: "st-grondement" },
-  { ch: 8, defis: ["o-precis"], missions: ["a-redresseur"], montages: ["st-m-vumetre"], module: "a-redresseur" },
-  { ch: 9, defis: ["o-typique"], missions: ["a-integrateur", "a-schmitt", "a-oscillateur"], montages: ["o-m-oscillateur", "o-m-triangle"], module: "a-oscillateur" },
-  { ch: 10, defis: ["o-stab", "o-eclair"], missions: ["st-panne", "a-bande"], montages: ["o-m-tl071"], module: "a-bande" },
+  { ch: 1, defis: ["o-antenne"], missions: ["a-suiveur", "a-comparateur"], montages: ["o-m-suiveur", "o-m-comparateur", "o-m-hysteresis"], module: "o-m-comparateur" },
+  { ch: 2, defis: ["o-gain"], missions: ["a-noninv", "a-inverseur", "st-micro"], montages: ["o-m-noninv", "o-m-continu"], module: "st-micro" },
+  { ch: 3, defis: ["o-montage"], missions: ["a-cna", "st-mixage"], montages: ["st-m-deux-voies", "st-m-mixage", "st-m-console"], module: "st-mixage" },
+  { ch: 4, defis: ["o-ligne"], missions: ["a-difference", "st-ligne"], montages: ["st-m-ecart", "st-m-ligne", "st-m-commun"], module: "st-ligne" },
+  { ch: 5, defis: ["o-unique"], missions: ["a-rail", "a-unique", "a-alim-labo"], montages: ["o-m-inverseur", "o-m-alim"], module: "a-unique" },
+  { ch: 6, defis: ["o-reel"], missions: ["a-sature", "a-slew", "a-booster", "a-source-courant", "a-bande"], montages: ["o-m-dynamique", "o-m-source"], module: "a-booster" },
+  { ch: 7, defis: ["o-tonalite"], missions: ["a-filtre", "st-grondement"], montages: ["st-m-tonalite", "st-m-sallen"], module: "st-grondement" },
+  { ch: 8, defis: ["o-precis"], missions: ["a-redresseur"], montages: ["st-m-diode", "st-m-vumetre", "st-m-sans-seuil"], module: "a-redresseur" },
+  { ch: 9, defis: ["o-typique"], missions: ["a-schmitt", "a-integrateur", "a-oscillateur"], montages: ["o-m-cadence", "o-m-oscillateur", "o-m-triangle"], module: "a-oscillateur" },
+  { ch: 10, defis: ["o-stab", "o-eclair"], missions: ["st-panne"], montages: ["o-m-tl071", "st-m-depannage"], module: "st-panne" },
 ];
 /** L'épreuve finale du niveau 4 : assembler le studio. Elle vaut certification. */
 export const STUDIO_FINALE = "studio-complet";
