@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 4.103.0 (2026-12-11)
+
+- **Niveau 4 : onze nouveaux montages sur l'établi 3D**, pour que chaque section monte en difficulté et propose un sujet pour aller plus loin.
+- **Épreuves faciles** : « Deux voies sur le même fil » (section 3), « L'écart entre deux fils » (section 4), « Ce que la diode garde pour elle » (section 8), « Régler la cadence du clignotant » (section 9, montage déjà câblé).
+- **Sujets facultatifs** : un voyant qui ne papillote pas, ne pas amplifier le continu, le mélangeur complet sur la plaque, ce que les deux fils ont en commun, le Sallen et Key sur la plaque, redresser sans seuil, le préampli en panne sans schéma.
+- Le test des sujets exige maintenant l'échelle complète (facile, moyen, épreuve du module, sujet facultatif) dans toutes les sections des niveaux 1 à 4.
+
 ## 4.102.0 (2026-12-11)
 
 - **Niveau 4 aligné sur ses leçons** : les 24 missions de schéma, les 14 montages et les 20 épreuves de boss reçoivent leur fiche de sujet (situation, points à traiter, leçons utiles), dans le fil rouge du studio de la radio.
@@ -7,7 +14,6 @@
 - **Histoires d'avant retirées** : la station météo, l'alarme de porte, la serre, la balance, l'enceinte, le sonar et le capteur à ultrasons laissent la place au studio.
 - **Mots du cours** : « masse du signal » pour la mi-tension, « tension de décalage », « Sallen et Key », « redresser sans seuil », et les formules écrites avec 6,28.
 - **Boss du niveau 4** : six questions qui portaient sur des sections suivantes sont remplacées ; le montage du Filtreur devient « Deux filtres à la suite », dans le sujet de sa section.
-- Les sections 3, 4, 8, 9 et 10 n'ont pas encore toute leur échelle (épreuve facile ou sujet facultatif) : des montages restent à créer.
 
 ## 4.101.0 (2026-12-11)
 
