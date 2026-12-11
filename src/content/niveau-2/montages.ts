@@ -6,6 +6,7 @@
 import type { Board, HoleId, Part } from "@/engine/breadboard";
 import { bjtHoles, midHole, relayPins, simulate, stripOf } from "@/engine/breadboard";
 import { MONTAGES_AMPLI } from "./fil-rouge";
+import { SUJETS_MONTAGES } from "../sujets";
 import type { Measure, Montage, MontageCtx } from "../niveau-1/montages";
 
 /** Les bandes reliées par des fils forment un même nœud. */
@@ -232,7 +233,7 @@ export const MONTAGES_BJT: Montage[] = [
   {
     id: "a-m-sourdine", level: 2, chapitre: 2, difficulty: "moyen",
     title: "Le PNP de la sourdine", client: "Ton ampli · sourdine",
-    brief: "Le voyant vert « préampli alimenté » s'allume quand le PNP conduit : un BC557 côté haut, émetteur au rail +. Une résistance de 4,7 kΩ tire la base vers le rail −, une de 10 kΩ relie la base à l'émetteur. Une résistance et la LED vont du collecteur au rail −. Puis mesure la tension entre émetteur et collecteur : saturé, il n'en reste presque rien.",
+    brief: "Le voyant vert « préampli alimenté » s'allume quand le PNP conduit : un BC557 côté +, émetteur au rail +. Une résistance de 4,7 kΩ tire la base vers le rail −, une de 10 kΩ relie la base à l'émetteur. Une résistance et la LED vont du collecteur au rail −. Puis mesure la tension entre émetteur et collecteur : saturé, il n'en reste presque rien.",
     tips: [
       "BC557, face plate vers toi : collecteur, base, émetteur. L'émetteur va au rail + par un fil.",
       "La 10 kΩ entre base et émetteur bloque le PNP si la commande lâche : la sourdine se met d'elle-même.",
@@ -469,7 +470,7 @@ export const MONTAGES_BJT: Montage[] = [
   {
     id: "a-m-moteur", level: 2, chapitre: 2, difficulty: "moyen",
     title: "Le ventilateur du radiateur", client: "Ton ampli · refroidissement",
-    brief: "Le radiateur du push-pull a son petit ventilateur. Un transistor le commande depuis un interrupteur : moteur du rail + au collecteur, émetteur au rail −, l'interrupteur et une résistance du rail + vers la base, et une diode de roue libre aux bornes du moteur, cathode côté +. Le moteur tire plus d'un demi-ampère : choisis le transistor qui tient ce courant.",
+    brief: "Le radiateur de l'étage de sortie a son petit ventilateur. Un transistor le commande depuis un interrupteur : moteur du rail + au collecteur, émetteur au rail −, l'interrupteur et une résistance du rail + vers la base, et une diode de roue libre aux bornes du moteur, cathode côté +. Le moteur tire plus d'un demi-ampère : choisis le transistor qui tient ce courant.",
     tips: [
       "Un BC547 supporte 100 mA : le moteur le grillerait. Le BD139 tient 1,5 A ; face imprimée vers toi : émetteur, collecteur, base.",
       "Pour saturer le BD139, il faut au moins 5 à 10 mA dans sa base. Avec 4,7 kΩ il n'en passe pas 2 mA : il reste à moitié ouvert et chauffe.",
@@ -498,5 +499,5 @@ export const MONTAGES_BJT: Montage[] = [
   },
 ];
 
-for (const m of MONTAGES_BJT) { const f = MONTAGES_AMPLI[m.id]; if (f) Object.assign(m, f); }
+for (const m of MONTAGES_BJT) { const f = MONTAGES_AMPLI[m.id]; if (f) Object.assign(m, f); Object.assign(m, SUJETS_MONTAGES[m.id]); }
 
