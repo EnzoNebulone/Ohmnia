@@ -1673,8 +1673,8 @@ export class EtabliScene {
     plate.rotation.x = -Math.PI / 2;
     plate.position.set(0, 2.015, 1.1);
     g.add(plate, tag);
-    g.position.set(-21.5, FRONT_Y, 23);
-    g.rotation.y = 0.2;
+    g.position.set(23, FRONT_Y, 21);
+    g.rotation.y = -0.2;
     g.name = "neuves";
     this.scene.add(this.tool(g, "tool:replace", "Pièces neuves : clique la boîte, puis la pièce à changer (hors tension)"));
   }
