@@ -8,6 +8,7 @@ import { ITEMS, LOOK_DEFAUT, SLOTS_PERSO, itemsOf, type Forme, type SlotPerso } 
 import { animate, buildCharacter, type Character } from "../opponent";
 import { insideUpperBody } from "./corps";
 import { eyeBox, hairPress } from "./tete";
+import { rayonEnv } from "./mesh";
 
 /** Des silhouettes extrêmes de l'éditeur : chaque test passe sur chacune. */
 const SILHOUETTES: Record<string, Forme> = {
@@ -169,5 +170,26 @@ describe("personnage : chevelure sous un couvre-chef", () => {
       }
       expect(min, x.id).toBeLessThan(2.5);
     }
+  });
+});
+
+describe("personnage : rien ne se traverse", () => {
+  it("l'enveloppe du corps se lit entre ses cases, et boucle autour du corps", () => {
+    const e = { y0: 0, dy: 2, ny: 2, na: 4, R: new Float32Array([10, 20, 30, 40, 12, 22, 32, 42]) };
+    expect(rayonEnv(e, 0, 0)).toBeCloseTo(10);
+    expect(rayonEnv(e, Math.PI / 2, 0)).toBeCloseTo(20);
+    expect(rayonEnv(e, Math.PI / 4, 1)).toBeCloseTo(16);
+    // Juste avant le tour complet : entre la dernière case et la première.
+    expect(rayonEnv(e, -Math.PI / 4, 0)).toBeCloseTo(25);
+    expect(rayonEnv(e, 0, 99)).toBeCloseTo(12);
+  });
+  it("devant la table, il revient à sa place en quittant le poste (ni recul ni marchepied debout)", () => {
+    const c = buildCharacter({ ...LOOK_DEFAUT, forme: { taille: -1, "jambes-longueur": -1 } }, "", "");
+    for (let i = 0; i < 200; i++) animate(c, i / 30, "idle", null);
+    const y = c.body.position.y;
+    for (let i = 200; i < 500; i++) animate(c, i / 30, "stand", null);
+    expect(c.body.position.z).toBeCloseTo(0, 3);
+    expect(c.body.position.y).toBeLessThanOrEqual(y + 1e-6);
+    expect(c.root.getObjectByName("marchepied")?.visible ?? false).toBe(false);
   });
 });

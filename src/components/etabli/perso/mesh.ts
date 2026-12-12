@@ -48,6 +48,14 @@ export interface MeshRig {
   fore: Record<"L" | "R", THREE.Quaternion>;
   /** Au repos, le repère d'un bracelet sur l'avant-bras : +y vers la main, ±z sur le dos et l'intérieur du poignet. */
   wristRest: Record<"L" | "R", THREE.Quaternion>;
+  /** L'orientation de la main posée (repère du modèle), par côté. */
+  handQ: Record<"L" | "R", THREE.Quaternion>;
+  /** Le pourtour de la main et de l'avant-bras (repère de leur os ; t = position le long de l'avant-bras). */
+  contact: Record<"L" | "R", { hand: THREE.Vector3[]; fore: { p: THREE.Vector3; t: number }[] }>;
+  /** De combien relever les doigts pour que la main posée repose sur le talon de la paume et le bout des doigts. */
+  assise: Record<"L" | "R", number>;
+  /** L'enveloppe du corps au repos, jupe comprise : son rayon autour de l'axe vertical, par hauteur et direction. */
+  env: Enveloppe;
   /** Rotation de repos des os des jambes (pieds ramenés sous les hanches). */
   legRest: Record<string, THREE.Euler>;
 }
@@ -310,6 +318,7 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
   const scene = cloneSkinned(g.scene);
   scene.position.set(0, 0, bodyZ);
   const bones: Record<string, THREE.Bone> = {};
+  const jupePts: number[] = [];
   let body: THREE.SkinnedMesh | null = null;
   scene.traverse((o) => {
     if ((o as THREE.Bone).isBone) bones[o.name] = o as THREE.Bone;
@@ -720,7 +729,7 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
         if (k) for (let b = 0; b < NA; b++) R[k][b] = Math.max(R[k][b], R[k - 1][b]);
         for (let it2 = 0; it2 < 3; it2++) R[k] = R[k].map((r, b) => Math.max(r, (R[k][(b + NA - 1) % NA] + 2 * r + R[k][(b + 1) % NA]) / 4));
       }
-      const hipsJ = names.indexOf("hips");
+      const hipsJ = names.indexOf("hips"), legL = names.indexOf("upperleg.L"), legR = names.indexOf("upperleg.R");
       const near = (x: number, y: number, z: number) => { let best = lower[0], bd = Infinity; for (const i of lower) { const d = (pos.getX(i) - x) ** 2 + (pos.getY(i) - y) ** 2 + (pos.getZ(i) - z) ** 2; if (d < bd) { bd = d; best = i; } } return best; };
       const build = (k0: number, k1: number, mat: THREE.Material, extra: number) => {
         const P: number[] = [], N: number[] = [], J: number[] = [], W: number[] = [], T: number[] = [];
@@ -733,13 +742,24 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
           const nb = near(x, y, z), w = new Map<number, number>();
           const ws = [sw.getX(nb), sw.getY(nb), sw.getZ(nb), sw.getW(nb)], js = [si.getX(nb), si.getY(nb), si.getZ(nb), si.getW(nb)];
           const keepSkin = Math.max(0, 1 - t * 2.2);
-          js.forEach((j, q) => w.set(j, (w.get(j) ?? 0) + ws[q] * keepSkin));
-          w.set(hipsJ, (w.get(hipsJ) ?? 0) + 1 - keepSkin);
+          // Le buste qui se penche n'emporte pas la jupe (elle découvrait les fesses) : sous la taille, sa part va au bassin.
+          const buste = Math.max(0, 1 - t * 12);
+          const add = (j: number, v: number) => { if (v > 0) w.set(j, (w.get(j) ?? 0) + v); };
+          js.forEach((j, q) => {
+            const v = ws[q] * keepSkin, haut = /^(spine|chest)/.test(names[j]);
+            if (haut) { add(j, v * buste); add(hipsJ, v * (1 - buste)); } else add(j, v);
+          });
+          // Vers l'ourlet, le tissu suit la cuisse qui le pousse (jambes croisées, allongé) : chaque côté la sienne,
+          // le milieu un peu des deux, et le reste le bassin.
+          const cuisse = (1 - keepSkin) * 0.92 * Math.min(1, Math.max(0, (t - 0.12) / 0.4));
+          const cote = Math.min(1, Math.max(0, 0.5 + (x * Math.sign(restPos["upperleg.L"].x || 1)) / 14));
+          add(legL, cuisse * cote); add(legR, cuisse * (1 - cote)); add(hipsJ, 1 - keepSkin - cuisse);
           const top = [...w].sort((p, q) => q[1] - p[1]).slice(0, 4);
           while (top.length < 4) top.push([0, 0]);
           const sum = top.reduce((s2, [, v]) => s2 + v, 0) || 1;
           J.push(...top.map(([j]) => j)); W.push(...top.map(([, v]) => v / sum));
         }
+        jupePts.push(...P);
         const row = NA + 1;
         for (let k = 0; k < k1 - k0; k++) for (let b = 0; b < NA; b++) { const q = k * row + b; T.push(q, q + row, q + 1, q + 1, q + row, q + row + 1); }
         const g2 = new THREE.BufferGeometry();
@@ -808,7 +828,62 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
     const z = palm[sd].clone().addScaledVector(y, -palm[sd].dot(y)).normalize();
     wristRest[sd].setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z));
   }
-  return { scene, bones, restPos, restLocal, face, palm, legRest, wristRest, fore: { L: new THREE.Quaternion(), R: new THREE.Quaternion() } };
+  // ── De quoi empêcher les traversées : le pourtour des mains et des avant-bras, et l'enveloppe du corps ──
+  const contact: MeshRig["contact"] = { L: { hand: [], fore: [] }, R: { hand: [], fore: [] } };
+  const assise = { L: 0, R: 0 };
+  const env: Enveloppe = { y0: -44, dy: 2, ny: 68, na: 48, R: new Float32Array(68 * 48) };
+  if (body) {
+    const sm = body as THREE.SkinnedMesh, pos = sm.geometry.getAttribute("position"), si = sm.geometry.getAttribute("skinIndex");
+    const names = sm.skeleton.bones.map((b) => Object.keys(BONES).find((n) => bones[n] === b) ?? b.name);
+    const DIRS: THREE.Vector3[] = [];
+    for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) DIRS.push(new THREE.Vector3(x, y, z).normalize());
+    const v = new THREE.Vector3();
+    const best: Record<string, { d: number; p: THREE.Vector3 }[]> = {};
+    const keep = (key: string, k: number, d: number) => { const l = (best[key] ??= []); if (!l[k] || d > l[k].d) l[k] = { d, p: v.clone() }; };
+    const envAdd = (x: number, y: number, z: number) => {
+      const k = Math.round((y - env.y0) / env.dy);
+      if (k < 0 || k >= env.ny) return;
+      const r = Math.hypot(x, z), b0 = Math.round((Math.atan2(x, -z) / (Math.PI * 2) + 1) * env.na) % env.na;
+      for (const db of [-1, 0, 1]) { const q = k * env.na + ((b0 + db + env.na) % env.na); env.R[q] = Math.max(env.R[q], r * (db ? 0.985 : 1)); }
+    };
+    // Le profil du dessous de la main (le long de la main, vers la paume) : sur quoi elle repose une fois à plat.
+    const NB = 16, prof = { L: new Array<number>(NB).fill(-Infinity), R: new Array<number>(NB).fill(-Infinity) };
+    const axe = { L: restPos["hand.L"].clone().sub(restPos["lowerarm.L"]).normalize(), R: restPos["hand.R"].clone().sub(restPos["lowerarm.R"]).normalize() };
+    const U0 = -1.5, U1 = 12;
+    for (let i = 0; i < pos.count; i++) {
+      const n = names[si.getX(i)];
+      v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+      if (/^(hips|spine|chest|upperleg|lowerleg|neck|head|jaw)/.test(n)) envAdd(v.x, v.y, v.z);
+      const sd = n.endsWith(".L") ? "L" : n.endsWith(".R") ? "R" : null;
+      if (sd && n.startsWith("hand.")) {
+        v.sub(restPos[n]);
+        DIRS.forEach((d, k) => keep(`h${sd}`, k, v.dot(d)));
+        const b = Math.floor(((v.dot(axe[sd]) - U0) / (U1 - U0)) * NB);
+        if (b >= 0 && b < NB) prof[sd][b] = Math.max(prof[sd][b], v.dot(palm[sd]));
+      } else if (sd && n.startsWith("lowerarm.")) {
+        const A = restPos[n], len = restPos[`hand.${sd}`].distanceTo(A);
+        v.sub(A);
+        const t = v.dot(axe[sd]) / len, st = t < 0.38 ? 0 : t < 0.68 ? 1 : 2;
+        if (t > 0.15 && t < 1.02) DIRS.forEach((d, k) => { if (Math.abs(d.dot(axe[sd])) < 0.5) keep(`f${sd}${st}`, k, v.dot(d)); });
+      }
+    }
+    for (let q = 0; q < jupePts.length; q += 3) envAdd(jupePts[q], jupePts[q + 1], jupePts[q + 2]);
+    for (const sd of ["L", "R"] as const) {
+      const uniq = (l: { d: number; p: THREE.Vector3 }[] | undefined) => { const out: THREE.Vector3[] = []; for (const e of l ?? []) if (e && !out.some((q) => q.distanceToSquared(e.p) < 0.04)) out.push(e.p); return out; };
+      contact[sd].hand = uniq(best[`h${sd}`]);
+      contact[sd].fore = [0, 1, 2].flatMap((st) => uniq(best[`f${sd}${st}`]).map((p) => ({ p, t: Math.max(0.2, Math.min(1, p.dot(axe[sd]) / restPos[`hand.${sd}`].distanceTo(restPos[`lowerarm.${sd}`]))) })));
+      // La droite d'appui : celle qui touche le dessous de la main de part et d'autre de son milieu, sans la couper.
+      const pr = prof[sd].map((h, b) => ({ u: U0 + ((b + 0.5) / NB) * (U1 - U0), h })).filter((e) => e.h > -Infinity);
+      const um = pr.reduce((a, e) => a + e.u, 0) / Math.max(1, pr.length);
+      for (const a of pr) for (const b of pr) {
+        if (!(a.u < um && b.u >= um)) continue;
+        const k = (b.h - a.h) / (b.u - a.u);
+        if (pr.every((e) => e.h <= a.h + k * (e.u - a.u) + 1e-4)) assise[sd] = Math.atan(k);
+      }
+    }
+  }
+  const q4 = () => ({ L: new THREE.Quaternion(), R: new THREE.Quaternion() });
+  return { scene, bones, restPos, restLocal, face, palm, legRest, wristRest, fore: q4(), handQ: q4(), contact, assise, env };
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -826,6 +901,16 @@ function pivotAbout(rig: MeshRig, name: string, q: THREE.Quaternion, pivot: THRE
  * passe devant l'autre, genou un peu plié, le pied posé devant ; celle du dessous plie légèrement le genou.
  * Repère des os = repère du modèle : rotation.x > 0 avance la jambe (−z), rotation.z > 0 la porte vers +x.
  */
+export interface Enveloppe { y0: number; dy: number; ny: number; na: number; R: Float32Array }
+
+/** Le rayon de l'enveloppe du corps au repos, à la hauteur y (repère du modèle) et dans la direction phi (0 = devant). */
+export function rayonEnv(e: Enveloppe, phi: number, y: number): number {
+  const fy = Math.max(0, Math.min(e.ny - 1, (y - e.y0) / e.dy)), k0 = Math.floor(fy), k1 = Math.min(e.ny - 1, k0 + 1), ty = fy - k0;
+  const fa = ((phi / (Math.PI * 2)) % 1 + 1) % 1 * e.na, b0 = Math.floor(fa) % e.na, b1 = (b0 + 1) % e.na, ta = fa - Math.floor(fa);
+  const at = (k: number) => e.R[k * e.na + b0] * (1 - ta) + e.R[k * e.na + b1] * ta;
+  return at(k0) * (1 - ty) + at(k1) * ty;
+}
+
 export function poseLegs(rig: MeshRig, k: number) {
   const set = (n: string, x: number, z = 0) => { const r = rig.legRest[n]; rig.bones[n].rotation.set(r.x + x * k, r.y, r.z + z * k); };
   set("upperleg.L", 0.55, 0.17);
@@ -854,35 +939,41 @@ export function poseMeshRig(rig: MeshRig, torso: THREE.Object3D, head: THREE.Obj
   // Les bras, dans le repère du modèle (root décalé de BODY_Z).
   for (const a of arms) {
     const s = a.side < 0 ? "L" : "R";
-    const U = rig.bones[`upperarm.${s}`], F = rig.bones[`lowerarm.${s}`], H = rig.bones[`hand.${s}`];
-    const u0 = rig.restPos[`lowerarm.${s}`].clone().sub(rig.restPos[`upperarm.${s}`]).normalize();
-    const f0 = rig.restPos[`hand.${s}`].clone().sub(rig.restPos[`lowerarm.${s}`]).normalize();
-    const dU = a.elbow.clone().sub(a.shoulder).normalize(), dF = a.wrist.clone().sub(a.elbow).normalize();
-    const QU = new THREE.Quaternion().setFromUnitVectors(u0, dU);
+    const { QU, QF, QH } = orienterBras(rig, a);
     // Le parent du bras (la poitrine) est tourné comme le buste.
-    U.quaternion.copy(qs.clone().invert().multiply(QU));
-    const QF = _q2.setFromUnitVectors(_w.copy(f0).applyQuaternion(QU), dF).multiply(QU);
-    F.quaternion.copy(QU.clone().invert().multiply(QF));
-    if (a.handDir) {
-      const QH = new THREE.Quaternion().setFromUnitVectors(_w.copy(f0).applyQuaternion(QF), a.handDir).multiply(QF);
-      if (a.palmDir) {
-        // La paume tournée vers palmDir : une rotation autour de l'axe de la main ; l'avant-bras en prend la moitié.
-        const ax = a.handDir.clone().normalize();
-        const n = rig.palm[s].clone().applyQuaternion(QH), want = a.palmDir.clone();
-        n.addScaledVector(ax, -n.dot(ax)); want.addScaledVector(ax, -want.dot(ax));
-        if (n.lengthSq() > 1e-6 && want.lengthSq() > 1e-6) {
-          n.normalize(); want.normalize();
-          const ang = Math.atan2(n.clone().cross(want).dot(ax), n.dot(want)) * (a.palmK ?? 1);
-          const half = new THREE.Quaternion().setFromAxisAngle(dF, ang * 0.5);
-          QF.premultiply(half);
-          F.quaternion.copy(QU.clone().invert().multiply(QF));
-          QH.premultiply(new THREE.Quaternion().setFromAxisAngle(ax, ang));
-        }
-      }
-      H.quaternion.copy(QF.clone().invert().multiply(QH));
-    } else H.quaternion.identity();
+    rig.bones[`upperarm.${s}`].quaternion.copy(qs.clone().invert().multiply(QU));
+    rig.bones[`lowerarm.${s}`].quaternion.copy(QU.clone().invert().multiply(QF));
+    rig.bones[`hand.${s}`].quaternion.copy(QF.clone().invert().multiply(QH));
+    rig.handQ[s].copy(QH);
     rig.fore[s].copy(QF);
   }
+}
+
+type BrasPose = { elbow: THREE.Vector3; wrist: THREE.Vector3; shoulder: THREE.Vector3; side: number; handDir: THREE.Vector3 | null; palmDir?: THREE.Vector3; palmK?: number };
+
+/** L'orientation du bras, de l'avant-bras et de la main (repère du modèle) pour une pose épaule → coude → poignet. */
+export function orienterBras(rig: MeshRig, a: BrasPose) {
+  const s = a.side < 0 ? "L" : "R";
+  const u0 = rig.restPos[`lowerarm.${s}`].clone().sub(rig.restPos[`upperarm.${s}`]).normalize();
+  const f0 = rig.restPos[`hand.${s}`].clone().sub(rig.restPos[`lowerarm.${s}`]).normalize();
+  const dU = a.elbow.clone().sub(a.shoulder).normalize(), dF = a.wrist.clone().sub(a.elbow).normalize();
+  const QU = new THREE.Quaternion().setFromUnitVectors(u0, dU);
+  const QF = new THREE.Quaternion().setFromUnitVectors(f0.clone().applyQuaternion(QU), dF).multiply(QU);
+  if (!a.handDir) return { QU, QF, QH: QF.clone() };
+  const QH = new THREE.Quaternion().setFromUnitVectors(f0.clone().applyQuaternion(QF), a.handDir).multiply(QF);
+  if (a.palmDir) {
+    // La paume tournée vers palmDir : une rotation autour de l'axe de la main ; l'avant-bras en prend la moitié.
+    const ax = a.handDir.clone().normalize();
+    const n = rig.palm[s].clone().applyQuaternion(QH), want = a.palmDir.clone();
+    n.addScaledVector(ax, -n.dot(ax)); want.addScaledVector(ax, -want.dot(ax));
+    if (n.lengthSq() > 1e-6 && want.lengthSq() > 1e-6) {
+      n.normalize(); want.normalize();
+      const ang = Math.atan2(n.clone().cross(want).dot(ax), n.dot(want)) * (a.palmK ?? 1);
+      QF.premultiply(new THREE.Quaternion().setFromAxisAngle(dF, ang * 0.5));
+      QH.premultiply(new THREE.Quaternion().setFromAxisAngle(ax, ang));
+    }
+  }
+  return { QU, QF, QH };
 }
 
 /** La position de repos d'un os, dans le repère root (z décalé de bodyZ). */
