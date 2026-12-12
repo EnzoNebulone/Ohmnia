@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.137.0 (2026-12-12)
+
+Collection en deux onglets.
+
+- **Cartes** : les cartes de composants, comme avant (compteurs par rareté, une rangée par niveau, la fiche qui se retourne).
+- **Éléments** : ce que tu montes au fil rouge. Quatre vignettes (la radio AM, l'ampli, la radio nomade, le studio) avec leurs modules installés, puis l'élément choisi, vivant. S'ouvre sur le dernier élément commencé. Lien direct : /collection?onglet=elements.
+- Avant, les quatre éléments étaient empilés au-dessus des cartes : il fallait descendre très bas pour les atteindre.
+
 ## 4.136.0 (2026-12-12)
 
 Badges par rareté, et un mur des trophées qui ne déborde plus.
