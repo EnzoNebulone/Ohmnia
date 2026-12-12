@@ -14,8 +14,8 @@ import { etoilesMax } from "@/lib/mur";
 import { LAST_LEVEL, currentLevel } from "@/lib/parcours";
 import { CloudPanel } from "./CloudPanel";
 import {
-  AVATAR_COLORS, EMPTY_PROGRESS, GOALS, LEVELS, TITLES, dayKey, formatDay, levelProgress,
-  migrate, parseDay, streak, titleOf, type Goal, type Profile,
+  AVATAR_COLORS, GOALS, LEVELS, TITLES, dayKey, formatDay, levelProgress,
+  parseDay, streak, titleOf, type Goal, type Profile,
 } from "@/lib/progress";
 import { NIVEAUX_STATS, allBadges, etoilesTotales, statsOf } from "@/lib/recompenses";
 
@@ -128,8 +128,7 @@ const ICONE_DE: Record<string, ReactNode> = {
 const NOM_COURT: Record<string, string> = { "Missions de schéma": "Missions" };
 
 function ProfileView() {
-  const { progress, update } = useProgress();
-  const [editing, setEditing] = useState(false);
+  const { progress } = useProgress();
   const niveau = currentLevel(progress);
   const [lvl, setLvl] = useState(Math.min(niveau, LAST_LEVEL));
   const profile = progress.profile!;
@@ -148,39 +147,28 @@ function ProfileView() {
       <div className="wrap">
         {/* --- L'identité : qui tu es, ton titre, ton rang. --- */}
         <section className="pf-hero">
-          {editing ? (
-            <ProfileForm
-              initial={profile}
-              submitLabel="Enregistrer"
-              onCancel={() => setEditing(false)}
-              onSubmit={(p) => {
-                update((s) => ({ ...s, profile: { ...profile, ...p } }));
-                setEditing(false);
-              }}
-            />
-          ) : (
-            <>
-              <Link href="/personnage" className="pf-portrait" title="Modifier mon personnage">
-                {progress.avatar?.look ? <Portrait look={progress.avatar.look} /> : <Avatar name={profile.name} color={profile.color} size={132} />}
-              </Link>
-              <div className="pf-id">
-                <small>{GOALS[profile.goal]}</small>
-                <h1>{profile.name}</h1>
-                <p className="pf-titre">{tt.name}</p>
-                <p className="muted">{tt.motto}</p>
-                <div className="seg">
-                  <button className="btn" onClick={() => setEditing(true)}>Modifier le profil</button>
-                  <Link className="btn" href="/personnage">Mon personnage</Link>
-                </div>
+          <Link href="/personnage" className="pf-portrait" title="Modifier mon personnage">
+            {progress.avatar?.look ? <Portrait look={progress.avatar.look} /> : <Avatar name={profile.name} color={profile.color} size={132} />}
+          </Link>
+          <div className="pf-id">
+            <small>{GOALS[profile.goal]}</small>
+            <h1>{profile.name}</h1>
+            <p className="pf-titre">{tt.name}</p>
+            <p className="muted">{tt.motto}</p>
+            <div className="seg">
+              <Link className="btn" href="/personnage?onglet=profil">Modifier mon profil</Link>
+            </div>
+          </div>
+          <div className="pf-activite">
+            <small>Activité</small>
+            <Activity days={progress.activeDays} />
+          </div>
+          <div className="pf-xp">
+            <Anneau ratio={tt.ratio} size={148} trait={12} label={`${fr(progress.xp)} XP, ${Math.round(tt.ratio * 100)} % vers le titre suivant`}>
+              <b>{fr(progress.xp)}</b><span>XP</span>
+            </Anneau>
+            <p>{tt.next ? <>Encore <b>{fr(tt.next.xp - progress.xp)} XP</b><br />avant « {tt.next.name} »</> : "Titre maximal atteint"}</p>
               </div>
-              <div className="pf-xp">
-                <Anneau ratio={tt.ratio} size={148} trait={12} label={`${fr(progress.xp)} XP, ${Math.round(tt.ratio * 100)} % vers le titre suivant`}>
-                  <b>{fr(progress.xp)}</b><span>XP</span>
-                </Anneau>
-                <p>{tt.next ? <>Encore <b>{fr(tt.next.xp - progress.xp)} XP</b><br />avant « {tt.next.name} »</> : "Titre maximal atteint"}</p>
-              </div>
-            </>
-          )}
         </section>
 
         {/* --- Quatre chiffres, pas plus. --- */}
@@ -260,11 +248,6 @@ function ProfileView() {
           </div>
         </section>
 
-        <section className="pf-bloc">
-          <h2>Activité</h2>
-          <Activity days={progress.activeDays} />
-        </section>
-
         {/* --- Tous les badges, par catégorie, à la couleur de leur rareté. --- */}
         <section className="pf-bloc">
           <h2>Badges <small>{eus.length}/{badges.length}</small></h2>
@@ -272,56 +255,8 @@ function ProfileView() {
         </section>
 
         {/* --- Le reste, replié : rien n'est perdu, rien n'encombre. --- */}
-        <section className="pf-replis">
-          <details className="pf-plus">
-            <summary>Statistiques détaillées du niveau {lvl}</summary>
-            <div className="stat-groups">
-              {groupes.map((g) => (
-                <div key={g.title} className="stat-group">
-                  <h3>{g.title}</h3>
-                  <dl>
-                    {g.rows.map((r) => (
-                      <div key={r.label}>
-                        <dt>{r.label}</dt>
-                        <dd>{r.value}</dd>
-                        {r.ratio !== undefined && <span className="meter thin"><i style={{ width: `${Math.min(1, r.ratio) * 100}%` }} /></span>}
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              ))}
-            </div>
-          </details>
-          <details className="pf-plus">
-            <summary>Réglages, sauvegarde et données</summary>
-            <p className="muted small">Membre depuis le {formatDay(profile.createdAt)}. Certificats internes à Ohmnia : ils ne remplacent ni un diplôme ni une habilitation électrique.</p>
-            <h3>Mode test</h3>
-            <TestMode />
-            <h3>Sauvegarde en ligne</h3>
-            <CloudPanel />
-            <h3>Mes données</h3>
-            <DataTools />
-          </details>
-        </section>
       </div>
     </main>
-  );
-}
-
-/** Interrupteur du mode test : tout ouvrir sans toucher à la vraie progression. */
-function TestMode() {
-  const { testMode, setTestMode } = useProgress();
-  return (
-    <div className="testmode">
-      <p className="muted">
-        Tout est débloqué et fini à 3 étoiles : cours, missions, défis, établis, boss, certificats de tous les niveaux,
-        tous les badges, toute la collection, tous les articles de la boutique et 1 000 000 de crédits.
-        Rien n&apos;est enregistré : en quittant le mode test, ta vraie progression revient telle quelle.
-      </p>
-      <button className={testMode ? "btn" : "btn pri"} onClick={() => setTestMode(!testMode)}>
-        {testMode ? "Quitter le mode test" : "Activer le mode test"}
-      </button>
-    </div>
   );
 }
 
@@ -363,66 +298,4 @@ function Activity({ days }: { days: string[] }) {
   );
 }
 
-function DataTools() {
-  const { progress, replace, toast } = useProgress();
-  const [importing, setImporting] = useState(false);
-  const [text, setText] = useState("");
-  const [error, setError] = useState("");
-  const [confirmReset, setConfirmReset] = useState(false);
-
-  const exportFile = () => {
-    const blob = new Blob([JSON.stringify(progress, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `ohmnia-progression-${dayKey()}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
-  const doImport = (raw: string) => {
-    try {
-      const p = migrate(JSON.parse(raw));
-      if (!p.profile) throw new Error("profil manquant");
-      replace(p);
-      setImporting(false);
-      setText("");
-      setError("");
-      toast("Progression importée");
-    } catch {
-      setError("Ce fichier n'est pas une sauvegarde Ohmnia valide.");
-    }
-  };
-
-  return (
-    <div className="data">
-      <p>Ta progression est toujours gardée dans ce navigateur, et en ligne si tu es connecté. L&apos;export te donne en plus une copie dans un fichier.</p>
-      <div className="seg">
-        <button className="btn" onClick={exportFile}>Exporter ma progression</button>
-        <button className="btn" onClick={() => setImporting((v) => !v)}>Importer une sauvegarde</button>
-        <button className="btn danger" onClick={() => setConfirmReset(true)}>Tout remettre à zéro</button>
-      </div>
-      {importing && (
-        <div className="importbox">
-          <label className="lab" htmlFor="impfile">Fichier de sauvegarde (.json)</label>
-          <input id="impfile" type="file" accept="application/json,.json" onChange={async (e) => {
-            const f = e.target.files?.[0];
-            if (f) doImport(await f.text());
-          }} />
-          <label className="lab" htmlFor="imptext">ou colle son contenu</label>
-          <textarea id="imptext" className="field" rows={4} value={text} onChange={(e) => setText(e.target.value)} />
-          <button className="btn pri" disabled={!text.trim()} onClick={() => doImport(text)}>Importer</button>
-          {error && <p className="st bad">{error}</p>}
-        </div>
-      )}
-      {confirmReset && (
-        <div className="st bad">
-          Tout ton profil, ton XP, tes badges et tes certifications seront effacés de ce navigateur, et de ta sauvegarde en ligne si tu es connecté.
-          <div className="seg" style={{ marginTop: 10 }}>
-            <button className="btn danger" onClick={() => { replace(EMPTY_PROGRESS); setConfirmReset(false); toast("Progression remise à zéro"); }}>Oui, tout effacer</button>
-            <button className="btn" onClick={() => setConfirmReset(false)}>Annuler</button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 

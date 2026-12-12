@@ -8,6 +8,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useProgress } from "../ProgressProvider";
+import { Avatar } from "../Avatar";
+import { AVATAR_COLORS, GOALS, type Goal } from "@/lib/progress";
 import dynamic from "next/dynamic";
 import { Chargement3D } from "../Chargement3D";
 import type { Plan } from "./Studio";
@@ -18,8 +20,9 @@ import { FORMES, FORME_GROUPES } from "../etabli/perso/corps";
 import { itemsOf, type Forme, type Look, type SlotPerso } from "@/content/boutique";
 import { equiper, monLook, possede, reglerForme } from "@/lib/boutique";
 
-type Onglet = "visage" | "corps" | "style";
+type Onglet = "profil" | "visage" | "corps" | "style";
 const ONGLETS: { id: Onglet; nom: string; groupes: string[]; plan: Plan }[] = [
+  { id: "profil", nom: "Profil", groupes: [], plan: "visage" },
   { id: "visage", nom: "Visage", groupes: ["tete", "yeux", "nez", "bouche", "oreilles", "cou"], plan: "visage" },
   { id: "corps", nom: "Corps", groupes: ["corps", "buste", "jambes"], plan: "corps" },
   { id: "style", nom: "Style", groupes: [], plan: "visage" },
@@ -36,11 +39,18 @@ const TAILLE = { id: "taille", nom: "Taille", groupe: "corps", gauche: "Petite",
 export function Editeur() {
   const { progress, update } = useProgress();
   const router = useRouter();
-  const debut = useSearchParams().get("debut") === "1";
+  const params = useSearchParams();
+  const debut = params.get("debut") === "1";
   const depart = useMemo(() => monLook(progress), [progress]);
   const [forme, setForme] = useState<Forme>(() => ({ ...(depart.forme ?? {}) }));
   const [style, setStyle] = useState<Partial<Record<SlotPerso, string>>>(() => Object.fromEntries(STYLE.map(({ slot }) => [slot, depart[slot]])));
-  const [onglet, setOnglet] = useState<Onglet>("visage");
+  const [onglet, setOnglet] = useState<Onglet>(() => (ONGLETS.some((o) => o.id === params.get("onglet")) ? (params.get("onglet") as Onglet) : "visage"));
+  // Le profil (pseudo, couleur, objectif) se règle ici aussi : un seul endroit, un seul « Enregistrer ».
+  const prof = progress.profile;
+  const [nom, setNom] = useState(prof?.name ?? "");
+  const [couleur, setCouleur] = useState(prof?.color ?? AVATAR_COLORS[0]);
+  const [but, setBut] = useState<Goal>(prof?.goal ?? "decouverte");
+  const nomPropre = nom.trim().slice(0, 40);
   const [pret, setPret] = useState(false);
   const look: Look = useMemo(() => ({ ...depart, ...style, forme }), [depart, style, forme]);
   const tab = ONGLETS.find((o) => o.id === onglet)!;
@@ -51,8 +61,10 @@ export function Editeur() {
     setForme(f);
   };
   const enregistrer = () => {
+    if (!nomPropre) { setOnglet("profil"); return; }
     update((p) => {
       let q = reglerForme(p, forme);
+      if (q.profile) q = { ...q, profile: { ...q.profile, name: nomPropre, color: couleur, goal: but } };
       for (const id of Object.values(style)) if (id) q = equiper(q, id);
       return q;
     });
@@ -68,9 +80,9 @@ export function Editeur() {
       </div>
       <aside className="ed-panneau">
         <header>
-          <p className="eyebrow">{debut ? "Étape 2 sur 2" : "Mon personnage"}</p>
-          <h1>{debut ? "Crée ton personnage" : "Ton personnage"}</h1>
-          <p className="muted small">Règle chaque partie à ton goût, des traits les plus fins aux plus marqués. Tu pourras y revenir à tout moment depuis ton profil.</p>
+          <p className="eyebrow">{debut ? "Étape 2 sur 2" : "Mon profil"}</p>
+          <h1>{debut ? "Crée ton personnage" : "Toi et ton personnage"}</h1>
+          <p className="muted small">Ton pseudo, puis ton personnage, réglé partie par partie à ton goût. Tu pourras y revenir à tout moment depuis ton profil.</p>
         </header>
         <nav className="ed-onglets" role="tablist">
           {ONGLETS.map((o) => (
@@ -78,7 +90,29 @@ export function Editeur() {
           ))}
         </nav>
         <div className="ed-liste">
-          {onglet === "style"
+          {onglet === "profil" ? (
+            <section className="ed-groupe ed-profil">
+              <div className="ed-profil-carte">
+                <Avatar name={nomPropre || "?"} color={couleur} size={64} />
+                <div><b>{nomPropre || "Ton pseudo"}</b><span className="muted">{GOALS[but]}</span></div>
+              </div>
+              <label className="lab" htmlFor="ed-nom">Pseudo</label>
+              <input id="ed-nom" className="field" value={nom} maxLength={40} autoComplete="nickname" onChange={(e) => setNom(e.target.value)} aria-invalid={!nomPropre} />
+              {!nomPropre && <p className="st bad">Il te faut un pseudo pour enregistrer.</p>}
+              <span className="lab" id="ed-couleur">Couleur de ta pastille</span>
+              <div className="swatches" role="radiogroup" aria-labelledby="ed-couleur">
+                {AVATAR_COLORS.map((c) => (
+                  <button key={c} type="button" role="radio" aria-checked={c === couleur} aria-label={`Couleur ${c}`} style={{ background: c }} onClick={() => setCouleur(c)} />
+                ))}
+              </div>
+              <span className="lab" id="ed-but">Ton objectif</span>
+              <div className="goals" role="radiogroup" aria-labelledby="ed-but">
+                {(Object.keys(GOALS) as Goal[]).map((g) => (
+                  <button key={g} type="button" role="radio" aria-checked={g === but} onClick={() => setBut(g)}>{GOALS[g]}</button>
+                ))}
+              </div>
+            </section>
+          ) : onglet === "style"
             ? STYLE.map(({ slot, nom }) => (
                 <section key={slot} className="ed-groupe">
                   <h2>{nom}</h2>
@@ -109,8 +143,10 @@ export function Editeur() {
               ))}
         </div>
         <footer className="ed-actions">
-          <button className="btn" onClick={hasard}>Au hasard</button>
-          <button className="btn" onClick={() => setForme({})}>Tout au milieu</button>
+          {onglet !== "profil" && <>
+            <button className="btn" onClick={hasard}>Au hasard</button>
+            <button className="btn" onClick={() => setForme({})}>Tout au milieu</button>
+          </>}
           <span className="sp" />
           {!debut && <Link className="btn" href="/profil">Annuler</Link>}
           <button className="btn pri" onClick={enregistrer}>{debut ? "C'est moi, on y va" : "Enregistrer"}</button>

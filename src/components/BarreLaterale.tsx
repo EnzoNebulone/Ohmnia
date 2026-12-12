@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
 import { monRang } from "@/lib/rang";
 import { RangEmblem } from "./versus/Rang";
-import { IcoBoss, IcoBoutique, IcoCarnet, IcoCollection, IcoCours, IcoDefis, IcoEtabli, IcoFil, IcoMissions, IcoRevision } from "./icones";
+import { IcoBoss, IcoBoutique, IcoCarnet, IcoCollection, IcoCours, IcoDefis, IcoEtabli, IcoFil, IcoMissions, IcoReglages, IcoRevision } from "./icones";
 
 interface Lien { href: string; nom: string; icone: ReactNode; /** Autres débuts d'adresse qui allument ce lien. */ aussi?: RegExp }
 
@@ -40,13 +40,14 @@ export function BarreLaterale() {
       { href: "/collection", nom: "Collection", icone: <IcoCollection /> },
       { href: "/boutique", nom: "Boutique", icone: <IcoBoutique /> },
     ],
+    [{ href: "/reglages", nom: "Réglages", icone: <IcoReglages /> }],
   ];
   const actif = (l: Lien) => (path === l.href || path.startsWith(`${l.href}/`) || !!l.aussi?.test(path));
 
   return (
     <nav className="side-barre" aria-label="Navigation">
       {groupes.map((g, k) => (
-        <ul key={k} className="side-groupe">
+        <ul key={k} className={`side-groupe${k === groupes.length - 1 ? " side-bas" : ""}`}>
           {g.map((l) => {
             const on = actif(l);
             return (

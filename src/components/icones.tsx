@@ -121,3 +121,12 @@ export function IcoJoueur() {
   );
 }
 
+export function IcoReglages() {
+  return (
+    <svg viewBox="0 0 120 90" aria-hidden="true">
+      <path className="ic-sheet c1" d="M60 10l7 1 3 10 8 4 9-5 6 6-5 9 4 8 10 3v10l-10 3-4 8 5 9-6 6-9-5-8 4-3 10h-14l-3-10-8-4-9 5-6-6 5-9-4-8-10-3V40l10-3 4-8-5-9 6-6 9 5 8-4 3-10z" />
+      <circle className="ic-ring" cx="60" cy="45" r="15" />
+      <circle className="ic-node live" cx="60" cy="45" r="5" />
+    </svg>
+  );
+}

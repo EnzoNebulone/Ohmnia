@@ -1688,7 +1688,7 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .pf h2{font-size:22px;margin-bottom:14px}
 .pf h2 small{font:600 14px var(--font-text),sans-serif;color:var(--mut);margin-left:6px}
 .pf-bloc,.pf-hero{padding:22px;border-radius:20px;background:linear-gradient(160deg,#1e1e22,#151517 70%);border:1px solid #2e2e33}
-.pf-hero{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:26px;align-items:center;overflow:hidden}
+.pf-hero{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:26px;align-items:center;overflow:hidden}
 .pf-hero::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:repeating-linear-gradient(135deg,#ffc700 0 10px,#0f0f10 10px 20px)}
 .pf-portrait{display:block;width:132px;height:132px;border-radius:24px;overflow:hidden;background:#232327;border:2px solid #ffc700;flex:none}
 .pf-portrait .portrait{display:block;width:100%;height:100%}
@@ -1754,6 +1754,7 @@ a.hub-lvl:hover{border-color:var(--c3)}
 @media(max-width:980px){
   .pf-hero{grid-template-columns:auto minmax(0,1fr)}
   .pf-xp{grid-column:1/-1;justify-self:center}
+  .pf-activite{grid-column:1/-1;justify-self:center}
   .pf-duo{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:700px){
@@ -1847,3 +1848,27 @@ a.hub-lvl:hover{border-color:var(--c3)}
 @media(max-width:900px){.pf-titres{grid-template-columns:repeat(8,minmax(0,1fr));row-gap:16px}.pf-titres li{grid-template-rows:90px 32px auto}}
 @media(max-width:520px){.pf-titres{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.pf-titres li{grid-template-rows:70px 30px auto}.pf-titres b{font-size:11.5px}.pf-titres li.ici b{font-size:12px}.pf-titres em{font-size:10px;white-space:normal}}
 .pf .cal{overflow-x:auto;scrollbar-width:thin}
+/* L'activité, dans le haut du profil, entre l'identité et l'anneau d'XP. */
+.pf-activite{display:grid;gap:4px;min-width:0}
+.pf-activite>small{font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.pf .pf-activite .cal{margin-top:2px;gap:3px}
+.pf .pf-activite .calcol{grid-template-rows:16px repeat(7,13px);gap:3px}
+.pf .pf-activite .cal i{width:13px;height:13px;border-radius:3px}
+.pf .pf-activite .calm{width:13px;font-size:11px}
+.pf-activite p.small{margin:2px 0 0;font-size:12.5px}
+@media(max-width:1180px) and (min-width:981px){.pf-hero{grid-template-columns:auto minmax(0,1fr) auto}.pf-activite{grid-column:1/-1;justify-self:start}}
+/* L'onglet Profil de l'éditeur : pseudo, couleur, objectif. */
+.ed-profil{display:grid;gap:6px}
+.ed-profil-carte{display:flex;gap:14px;align-items:center;padding:12px;border-radius:14px;background:#17171a;border:1px solid #26262b;margin-bottom:6px}
+.ed-profil-carte b{display:block;font:700 22px var(--font-title),sans-serif}
+.ed-profil-carte .muted{font-size:13.5px}
+.ed-profil .lab{margin-top:8px}
+/* Réglages : la page, le lien de l'accueil, la place en bas de la barre latérale. */
+.reg .wrap{display:grid;gap:16px;max-width:900px}
+.reg-bloc{padding:20px 22px;border-radius:18px;background:linear-gradient(160deg,#1e1e22,#151517 70%);border:1px solid #2e2e33}
+.reg-bloc h2{font-size:22px;margin-bottom:10px}
+.acc-reglages{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-left:auto;padding:6px 14px 6px 8px;border-radius:12px;border:1px solid #2e2e33;background:#151517;color:var(--ink);font-weight:700;font-size:14px;text-decoration:none}
+.acc-reglages .side-ico{height:28px}
+.acc-reglages:hover{border-color:#ffc700}
+.side-barre .side-bas{margin-top:auto}
+@media(max-width:760px){.side-barre .side-bas{margin-top:0}}
