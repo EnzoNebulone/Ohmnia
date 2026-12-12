@@ -30,9 +30,9 @@ function usePaint(ref: React.RefObject<HTMLCanvasElement | null>, strokes: Strok
 }
 
 /** Aperçu punaisé en haut à gauche : lisible pendant qu'on câble. Un clic l'ouvre en grand. */
-export function TableauMini({ strokes, open, versus, onInset }: { strokes: Stroke[]; open: () => void; versus?: boolean; /** Largeur occupée à gauche et bas de l'aperçu, pour que la scène l'évite. */ onInset?: (px: number, bottom: number) => void }) {
+export function TableauMini({ strokes, open, versus, onInset }: { strokes: Stroke[]; open: () => void; versus?: boolean; /** Largeur occupée à gauche et bas de l'aperçu (ou de sa pastille repliée), pour que la scène l'évite. */ onInset?: (px: number, bottom: number) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLElement>(null);
   const [size, setSize] = useState<0 | 1 | 2>(1);
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
@@ -52,10 +52,10 @@ export function TableauMini({ strokes, open, versus, onInset }: { strokes: Strok
     return () => { ro.disconnect(); onInset(0, 0); };
   }, [hidden, onInset]);
   if (hidden) {
-    return <button className="tab-mini-pill" onClick={() => { setHidden(false); remember(String(size)); }}>Mon tableau{strokes.length ? " ●" : ""}</button>;
+    return <button ref={box as React.RefObject<HTMLButtonElement>} className="tab-mini-pill" onClick={() => { setHidden(false); remember(String(size)); }}>Mon tableau{strokes.length ? " ●" : ""}</button>;
   }
   return (
-    <div ref={box} className={`tab-mini s${size}${versus ? " vs" : ""}`}>
+    <div ref={box as React.RefObject<HTMLDivElement>} className={`tab-mini s${size}${versus ? " vs" : ""}`}>
       <div className="tab-mini-bar">
         <b>Mon tableau</b>
         <button aria-label="Taille de l'aperçu" title="Taille de l'aperçu" onClick={() => { const n = ((size + 1) % 3) as 0 | 1 | 2; setSize(n); remember(String(n)); }}>{size === 2 ? "⤡" : "⤢"}</button>

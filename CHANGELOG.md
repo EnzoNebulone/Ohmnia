@@ -4,7 +4,13 @@
 
 Établi 3D : à l'ouverture d'un montage, la caméra est centrée sur la table. L'image n'est plus décalée vers la droite pour laisser la place à « Mon tableau » (ce décalage montrait la table de biais et coupait son bord droit) : la table reste au milieu, et la caméra recule juste assez pour que le tableau ne cache ni la pile ni la fiche. Tableau replié, la table remplit l'image comme avant.
 
-Vignettes de l'établi régénérées : le plan vise maintenant le centre exact de la table.
+Objets de la table qui se chevauchaient, revus sur tous les montages :
+- le générateur à part (Radio, Micro, Signal, Préampli, Détecteur) était posé sur la fiche : il passe derrière la pile, à sa gauche, et son câble jaune enjambe la pile. « Mon tableau », ouvert ou replié, ne le cache plus ;
+- les sondes du multimètre mordaient sur le bord du bac : elles sont posées un peu plus à droite ;
+- la pince coupante touchait la fiche : redressée, elle tient entre la fiche et le bac ;
+- le transformateur de l'alimentation est écarté du boîtier.
+
+Vignettes de l'établi régénérées : le plan vise maintenant le centre exact de la table, avec les objets à leur nouvelle place.
 
 ## 4.143.0 (2026-12-12)
 

@@ -161,7 +161,7 @@ export class EtabliScene {
   private partHits: THREE.Object3D[] = [];
   private trayKey = "";
   private current: View = "board";
-  private probeRest = new THREE.Vector3(19, 0, 13);
+  private probeRest = new THREE.Vector3(21.5, 0, 13);
   private fx: Fx;
   /** LED déjà grillées : l'explosion ne se joue qu'une fois, au moment où ça arrive. */
   private deadSeen = new Set<string>();
@@ -361,6 +361,8 @@ export class EtabliScene {
   /** Coin bas droit (px) de l'aperçu du tableau, en haut à gauche : la vue plaque recule pour qu'il ne cache ni la pile ni la fiche. */
   private inset = 0;
   private insetBottom = 0;
+  /** Le générateur à part (derrière la pile), quand le montage en a un : l'aperçu du tableau ne doit pas le cacher. */
+  private genAt: THREE.Vector3 | null = null;
   setInset(px: number, bottom = 0) {
     if (Math.abs(px - this.inset) < 1 && Math.abs(bottom - this.insetBottom) < 1) return;
     this.inset = px;
@@ -404,8 +406,9 @@ export class EtabliScene {
   /** Recule la caméra (même axe, table toujours centrée) jusqu'à ce que la pile et la fiche sortent de l'aperçu du tableau. */
   private clearOfInset(dir: THREE.Vector3, c: THREE.Vector3, dist: number, W: number, H: number) {
     const cam = new THREE.PerspectiveCamera(this.camera.fov, W / Math.max(H, 1), 0.1, 2000);
-    // Les coins gauches de la pile (derrière) et de la fiche (devant).
+    // Les coins gauches de la pile (derrière) et de la fiche (devant), et du générateur s'il y en a un.
     const pts = [new THREE.Vector3(-30 - DX, 4, -7), new THREE.Vector3(-30 - DX, 0, 3), new THREE.Vector3(-29 - DX, 0, 25)];
+    if (this.genAt) pts.push(this.genAt.clone().add(new THREE.Vector3(-3, 4.6, -4.5)), this.genAt.clone().add(new THREE.Vector3(-3, 4.6, 4.5)));
     const margin = this.inset + 12;
     const bottom = this.insetBottom > 0 ? this.insetBottom + 8 : H;
     for (let i = 0; i < 30; i++) {
@@ -1350,6 +1353,9 @@ export class EtabliScene {
     if (band) band.visible = !label || !!at;
     const sw = this.tools.find((t) => t.userData.action === "power");
     if (sw) sw.userData.label = label && !at ? "Sortie du générateur : clique pour l'activer ou la couper" : at ? "Interrupteur de la pile et du générateur : clique pour mettre sous tension ou couper" : "Interrupteur de la pile : clique pour mettre sous tension ou couper";
+    const hadGen = this.genAt;
+    this.genAt = null;
+    if (hadGen && this.inset > 0) this.view(this.current);
     if (!label) return;
     const cv = document.createElement("canvas");
     Object.assign(cv, { width: 256, height: 384 });
@@ -1377,19 +1383,22 @@ export class EtabliScene {
       if (label.startsWith("Transfo")) nine?.parent?.add(this.transfoMesh());
       return;
     }
-    // Générateur à part, devant la pile : son câble jaune arrive sur le trou d'entrée, sa masse est reliée au rail −.
+    // Générateur à part, derrière la pile à sa gauche (devant la pile, il cachait la fiche) : son câble jaune passe
+    // au-dessus de la pile et arrive sur le trou d'entrée, sa masse est reliée au rail −.
     const box = new THREE.Group();
     box.name = "genbox";
     const dev = new THREE.Group();
-    dev.position.set(-26 - DX, FRONT_Y, 9.5);
+    dev.position.set(-34 - DX, FRONT_Y, -13);
     const body = new THREE.Mesh(new THREE.BoxGeometry(6, 4.6, 9), new THREE.MeshStandardMaterial({ color: 0x1d1d21, roughness: 0.5 }));
     body.position.y = 2.3;
     panel.position.set(0, 4.63, 0);
     dev.add(body, panel);
     box.add(dev);
     this.scene.add(box);
+    this.genAt = dev.position.clone();
+    if (this.inset > 0) this.view(this.current);
     const hp = holePos(at);
-    box.add(this.tube([new THREE.Vector3(dev.position.x + 3, FRONT_Y + 2.5, dev.position.z), new THREE.Vector3(hp.x, 3, hp.z), new THREE.Vector3(hp.x, 0.4, hp.z)], 0.12, 0xffc700, 0.5));
+    box.add(this.tube([new THREE.Vector3(dev.position.x + 3, FRONT_Y + 2.5, dev.position.z), new THREE.Vector3((dev.position.x + hp.x) / 2, 7, (dev.position.z + hp.z) / 2), new THREE.Vector3(hp.x, 3, hp.z), new THREE.Vector3(hp.x, 0.4, hp.z)], 0.12, 0xffc700, 0.5));
     const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.2, 12), new THREE.MeshStandardMaterial({ color: 0xffc700 }));
     plug.position.set(hp.x, 0.6, hp.z);
     box.add(plug, this.label("ENTRÉE", hp.x, hp.z - 1.4, 1.6, "#FFC700"));
@@ -1399,7 +1408,7 @@ export class EtabliScene {
   private transfoMesh() {
     const t = new THREE.Group();
     t.name = "genbox";
-    t.position.set(-7.5, 0, -3);
+    t.position.set(-8.5, 0, -3);
     const std = (color: number, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, ...o });
     const core = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.6, 2.4), std(0x3a3a40, { metalness: 0.6 }));
     core.position.y = 1.8;
@@ -1668,8 +1677,8 @@ export class EtabliScene {
     head.position.z = -1.1;
     head.castShadow = true;
     g.add(head);
-    g.position.set(-21, FRONT_Y + 0.4, 15);
-    g.rotation.y = 0.5;
+    g.position.set(-20.3, FRONT_Y + 0.4, 15);
+    g.rotation.y = 0.2;
     g.name = "cutter";
     this.scene.add(this.tool(g, "tool:remove", "Pince coupante : clique-la, puis clique une pièce pour la retirer"));
   }
