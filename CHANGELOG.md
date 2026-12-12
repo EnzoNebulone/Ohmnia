@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.133.0 (2026-12-12)
+
+Personnage : plus rien ne se traverse. Chaque pose a été mesurée sur le vrai modèle (5 silhouettes, 12 poses, jupes, gants, tenues complètes) avant et après.
+
+- **Mains et corps.** Le pourtour de la main et de l'avant-bras est comparé à l'enveloppe du corps (vêtements et jupe compris) : la main s'arrête à son contact au lieu d'y entrer. Debout, les mains pendaient jusqu'à 6 unités dans les hanches ; allongé, la main de la hanche et celle de la joue s'enfonçaient. Mesuré à zéro partout.
+- **Mains et table.** Les mains se posent vraiment sur le plateau, sur le talon de la paume et le bout des doigts (ils passaient 2 à 3,6 unités sous le bois), à la bonne hauteur selon qu'elles sont sur le bois, le tapis ou la plaque. Un gant ou un bracelet les relève de son épaisseur.
+- **Corps et table.** Le corps recule de ce que son ventre, ses hanches ou sa jupe dépassent du bord de la table. Un petit gabarit, dont la poitrine arrivait dans le plateau, monte sur un marchepied.
+- **Jupes.** Vers l'ourlet, la jupe suit les cuisses (allongé jambes croisées, les jambes la traversaient de 4 à 8 unités), et elle ne remonte plus avec le buste quand il se penche.
+
 ## 4.132.0 (2026-12-12)
 
 Personnage : plus léger, des mouvements plus fluides, et tous les cosmétiques revus ensemble, debout et allongé sur l'accueil. Revue faite sur le vrai modèle, article par article puis par tenues complètes (17 tenues qui couvrent chaque forme d'article, 5 silhouettes).

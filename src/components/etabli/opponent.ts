@@ -11,7 +11,8 @@ import { BODY_Z, FLOOR, HIP, buildBody, plierCape } from "./perso/tenue";
 import { HAND_R, dressHand, handGeometry } from "./perso/mains";
 import { stepFx, type Fx } from "./perso/fx";
 import { toile } from "./perso/toile";
-import { HIDDEN, addStrands, armLengths, buildMeshRig, loadPerso, mechesDe, persoReady, poseLegs, poseMeshRig, restBone, type Band, type MeshRig } from "./perso/mesh";
+import { COLS } from "@/engine/breadboard";
+import { HIDDEN, addStrands, armLengths, buildMeshRig, loadPerso, mechesDe, persoReady, orienterBras, poseLegs, poseMeshRig, rayonEnv, restBone, type Band, type MeshRig } from "./perso/mesh";
 
 export { BODY_Z, FLOOR, HIP };
 
@@ -22,7 +23,7 @@ export interface Character {
   arms: {
     shoulder: THREE.Vector3; upper: THREE.Mesh; fore: THREE.Mesh; hand: THREE.Mesh; elbowOut: number; target: THREE.Vector3; cur: THREE.Vector3; vel?: THREE.Vector3;
     /** Lissés d'une image à l'autre : le point vers lequel plie le coude, l'axe de la main, sa paume et le poids de celle-ci. */
-    pole?: THREE.Vector3; hd?: THREE.Vector3; pd?: THREE.Vector3; pw?: number;
+    pole?: THREE.Vector3; hors?: THREE.Vector3; hd?: THREE.Vector3; pd?: THREE.Vector3; pw?: number;
   }[];
   /** L'état de ce qui dépend de la pose allongée (voir allonger). */
   pose?: { couche: boolean; roll: number; capes: THREE.Mesh[]; pret: boolean };
@@ -30,6 +31,8 @@ export interface Character {
   anim?: Record<"lean" | "vLean" | "roll" | "vRoll" | "yaw" | "vYaw" | "pitch" | "vPitch" | "joie" | "vJoie" | "cross" | "vCross", number>;
   /** Instant de l'image précédente (ressorts des mains). */
   lastT?: number;
+  /** Devant la table : la hauteur du marchepied et le recul du corps (avec leurs élans). */
+  sol?: { haut: number; vHaut: number; recul: number; vRecul: number; veutRecul: number };
   tag: THREE.Sprite;
   /** Les cosmétiques animés (hélice, étincelles, drone…). */
   fx: Fx[];
@@ -62,8 +65,82 @@ const TABLE_TOP = 0;
 /** Longueur du bras tendu, de l'épaule à la main. */
 const REACH = 58;
 /** Mains au repos : posées sur le bord de la table, devant lui. */
-const restHand = (side: number) => new THREE.Vector3(side * 13, 1.2, TABLE_EDGE - 8);
+const restHand = (side: number) => new THREE.Vector3(side * 13, -3, TABLE_EDGE - 8);
 const restIn = (c: Character, side: number) => restHand(side).sub(c.body.position).divideScalar(c.body.scale.y);
+
+/**
+ * La hauteur du poste au point (x, z), dans le repère du personnage : la plaque d'essai, le tapis, puis le bois.
+ * Au-delà du bord (côté personnage), il n'y a plus de table. Mêmes mesures que poste.ts, à l'échelle du personnage.
+ */
+const POSTE_K = 1 / 0.62;
+function plateau(x: number, z: number): number {
+  if (z > TABLE_EDGE + 0.4 || Math.abs(x) > 75 * POSTE_K) return -Infinity;
+  const ax = Math.abs(x) / POSTE_K, sz = z / POSTE_K;
+  if (ax < (COLS + 2) / 2 + 0.3 && Math.abs(sz) < 10.8) return TABLE_TOP;
+  if (ax < 42 + (COLS - 30) / 2 + 0.3 && sz > -19.3 && sz < 37.3) return -1.3 * POSTE_K;
+  return -1.6 * POSTE_K;
+}
+/** Le dessous du bois : entre lui et le plateau, c'est la table. */
+const SOUS_TABLE = -3.6 * POSTE_K;
+
+/** Sous cette hauteur de hanches (repère du poste), les bras ne passent plus au-dessus du plateau : il lui faut un marchepied. */
+const HANCHE_MIN = 2.5;
+
+/** De combien reculer pour que rien du corps (ventre, hanches, jupe) ne dépasse le bord de la table, dans son épaisseur. */
+function reculTable(c: Character): number {
+  const env = c.mesh!.env, B = c.body, s = B.scale.y;
+  const q = _qe.setFromEuler(c.torso.rotation);
+  let need = 0;
+  for (let y = -16; y <= HIP + 26; y += 2) for (let phi = -1.35; phi <= 1.351; phi += 0.15) {
+    const r = rayonEnv(env, phi, y) + 2.2;
+    if (r < 3) continue;
+    _e.set(r * Math.sin(phi), y, -r * Math.cos(phi));
+    if (y > HIP) _e.setY(y - HIP).applyQuaternion(q).setY(_e.y + c.torso.position.y);
+    const yr = _e.y * s + B.position.y;
+    if (yr < SOUS_TABLE - 0.2 || yr > -1.6 * POSTE_K + 0.2) continue;
+    need = Math.max(need, TABLE_EDGE + 0.5 - (_e.z + BODY_Z) * s);
+  }
+  return need;
+}
+
+/** Le marchepied des petits gabarits : une caisse sombre sous les pieds, de la hauteur dont il est monté. */
+function marchepied(c: Character, haut: number) {
+  let m = c.root.getObjectByName("marchepied") as THREE.Mesh | undefined;
+  if (haut < 0.3) { if (m) m.visible = false; return; }
+  if (!m) {
+    m = new THREE.Mesh(new THREE.BoxGeometry(46, 1, 30), std("#26262a", { roughness: 0.8 }));
+    m.name = "marchepied";
+    m.castShadow = m.receiveShadow = true;
+    c.root.add(m);
+  }
+  m.visible = true;
+  m.scale.y = haut;
+  m.position.set(0, FLOOR + haut / 2, BODY_Z + c.body.position.z + 2);
+}
+
+const _e = new THREE.Vector3(), _qe = new THREE.Quaternion();
+/**
+ * De combien le point p (repère du modèle) est entré dans le corps (jupe et vêtements compris), et par où en sortir
+ * (dans out). Le buste est comparé dans son repère (il se penche), le bassin et les cuisses dans celui du corps.
+ */
+function dansCorps(c: Character, p: THREE.Vector3, out: THREE.Vector3): number {
+  const env = c.mesh!.env, MARGE = 0.9;
+  let best = 0;
+  // Bassin et cuisses.
+  if (p.y < HIP + 3) {
+    const d = rayonEnv(env, Math.atan2(p.x, -p.z), p.y) + MARGE - Math.hypot(p.x, p.z);
+    if (d > best) { best = d; out.set(p.x, 0, p.z).normalize(); }
+  }
+  // Buste : jusque sous les aisselles (plus haut, ce sont les épaules, d'où part le bras).
+  _qe.setFromEuler(c.torso.rotation);
+  _e.copy(p).sub(_v0.set(0, c.torso.position.y, 0)).applyQuaternion(_qe.clone().invert());
+  if (_e.y > -1 && (_e.y < 30 || _e.y > HEAD_Y - 9)) {
+    const d = rayonEnv(env, Math.atan2(_e.x, -_e.z), _e.y + HIP) + (_e.y < 30 ? MARGE : 0.2) - Math.hypot(_e.x, _e.z);
+    if (d > best) { best = d; out.set(_e.x, 0, _e.z).normalize().applyQuaternion(_qe); }
+  }
+  return best;
+}
+const _v0 = new THREE.Vector3();
 
 /** Une étiquette au-dessus de la tête : nom et titre. */
 export function nameTag(name: string, sub: string): THREE.Sprite {
@@ -302,14 +379,24 @@ function ressort3(x: THREE.Vector3, v: THREE.Vector3, cible: THREE.Vector3, w: n
 /** Anime le personnage : respiration, regard vers la main, bras qui vont chercher la cible. */
 export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3 | null, opts?: AnimOpts) {
   setForme(c.forme);
-  // Les repères extérieurs (table, pièce à poser) passent dans le repère du corps (relevé, mis à sa taille).
-  const B = c.body, inB = (v: THREE.Vector3) => v.clone().sub(B.position).divideScalar(B.scale.y);
-  const tableTop = (TABLE_TOP - B.position.y) / B.scale.y;
-  work = work ? inB(work) : null;
-  const [ARM_L1, ARM_L2] = armLengths();
   // Le pas de temps, borné : un onglet qui revient d'arrière-plan ne fait pas bondir les mains.
   const dt = c.lastT === undefined ? 1 / 60 : Math.min(0.05, Math.max(0, t - c.lastT));
   c.lastT = t;
+  // Devant la table, le corps ne la traverse pas : il recule de ce que son ventre, ses hanches ou sa jupe dépassent
+  // du bord, et monte sur un marchepied s'il est trop petit pour que ses bras passent au-dessus du plateau.
+  const B = c.body, sol = (c.sol ??= { haut: 0, vHaut: 0, recul: 0, vRecul: 0, veutRecul: 0 });
+  const aTable = mood !== "stand" && mood !== "couche";
+  const pied = FLOOR - B.scale.y * (FLOOR + FOOT_DROP);
+  [sol.haut, sol.vHaut] = ressort(sol.haut, sol.vHaut, aTable && c.mesh ? Math.max(0, HANCHE_MIN - (pied + B.scale.y * HIP)) : 0, 6, dt);
+  [sol.recul, sol.vRecul] = ressort(sol.recul, sol.vRecul, aTable ? sol.veutRecul : 0, 6, dt);
+  B.position.y = pied + sol.haut;
+  B.position.z = sol.recul;
+  marchepied(c, sol.haut);
+  // Les repères extérieurs (table, pièce à poser) passent dans le repère du corps (relevé, mis à sa taille).
+  const inB = (v: THREE.Vector3) => v.clone().sub(B.position).divideScalar(B.scale.y);
+  const tableTop = (TABLE_TOP - B.position.y) / B.scale.y;
+  work = work ? inB(work) : null;
+  const [ARM_L1, ARM_L2] = armLengths();
   const an = (c.anim ??= { lean: c.torso.rotation.x, vLean: 0, roll: c.torso.rotation.z, vRoll: 0, yaw: c.head.rotation.y, vYaw: 0, pitch: c.head.rotation.x, vPitch: 0, joie: 0, vJoie: 0, cross: 0, vCross: 0 });
   const ease = (rate: number) => 1 - Math.exp(-rate * dt);
   // La respiration : le buste monte et s'ouvre un peu, les épaules suivent ; un souffle lent, jamais mécanique.
@@ -327,6 +414,7 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
   // La joie de la victoire arrive et repart en douceur : des petits sauts, sans cassure au sol.
   [an.joie, an.vJoie] = ressort(an.joie, an.vJoie, mood === "won" ? 1 : 0, 7, dt);
   c.torso.position.y = HIP + souffle * 0.4 + an.joie * Math.sin(t * 6) ** 2 * 2.5;
+  if (c.mesh && aTable) sol.veutRecul = reculTable(c);
   // Les épaules suivent le buste (pivot à sa base).
   const shoulderOf = (base: THREE.Vector3) => {
     const p = base.clone().sub(new THREE.Vector3(0, HIP, BODY_Z));
@@ -364,7 +452,7 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
     } else if (mood === "won") goal = new THREE.Vector3(a.elbowOut * 24, HIP + 74 + Math.sin(t * 6 + i) * 3, BODY_Z - 6);
     // Bras le long du corps : ils se balancent à peine, chacun à son rythme, et suivent le souffle.
     else if (mood === "stand") goal = new THREE.Vector3(a.elbowOut * flanc + Math.sin(t * 0.43) * 0.5, HIP - 15 + Math.sin(t * 1.6 + i) * 0.6, BODY_Z - 1 + Math.sin(t * 0.52 + i * 2.1) * 1.1);
-    else if (mood === "lost") goal = inB(new THREE.Vector3(a.elbowOut * 10, 1.5, TABLE_EDGE - 6));
+    else if (mood === "lost") goal = inB(new THREE.Vector3(a.elbowOut * 10, -3, TABLE_EDGE - 6));
     else if (i === worker && work) {
       // Le geste de câblage : la main descend poser, se relève un peu, ajuste ; un rythme lent et irrégulier.
       const press = Math.pow(Math.max(0, Math.sin(t * 2.1 + Math.sin(t * 0.9) * 0.8)), 3);
@@ -383,11 +471,13 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
     if (onTable) {
       const flat = a.cur.clone().sub(sh).setY(0).normalize();
       const working = i === worker && !!work && mood === "work";
-      handDir = working ? flat.clone().multiplyScalar(0.6).add(new THREE.Vector3(0, -0.8, 0)).normalize() : flat.clone().add(new THREE.Vector3(0, -0.1, 0)).normalize();
+      // Posée, la main repose sur le talon de la paume et le bout des doigts : ils se relèvent de ce qu'il faut.
+      const assise = c.mesh ? c.mesh.assise[a.elbowOut < 0 ? "L" : "R"] : -0.1;
+      handDir = working ? flat.clone().multiplyScalar(0.6).add(new THREE.Vector3(0, -0.8, 0)).normalize() : flat.clone().multiplyScalar(Math.cos(assise)).add(new THREE.Vector3(0, Math.sin(assise), 0)).normalize();
       // Paume vers la table ; la main qui travaille tourne la paume vers lui, pouce en avant, pour pincer la pièce.
       palmDir = working ? flat.clone().negate().add(new THREE.Vector3(0, -0.6, 0)).normalize() : new THREE.Vector3(0, -1, 0);
       // Le bout des doigts (≈ 2 PALM du poignet) reste au-dessus du plateau.
-      const minY = working ? tableTop + 0.6 - handDir.y * PALM : tableTop + 1.3;
+      const minY = working ? tableTop + 0.6 - handDir.y * PALM : tableTop - 4;
       if (a.cur.y < minY) { a.cur.y = minY; if (vel.y < 0) vel.y = 0; }
     }
     // Coude : au milieu, poussé vers l'extérieur et vers le bas. Il glisse d'une pose à l'autre au lieu de sauter.
@@ -402,18 +492,49 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
     hd.lerp(handDir ?? libre, ease(10)).normalize();
     if (palmDir) { if (a.pd) a.pd.lerp(palmDir, ease(10)).normalize(); else a.pd = palmDir.clone(); }
     a.pw = (a.pw ?? (palmDir ? 1 : 0)) + ((palmDir ? 1 : 0) - (a.pw ?? (palmDir ? 1 : 0))) * ease(8);
+    // Où est la main, une fois écartée de ce qu'elle traverserait (corps, jupe, table).
+    const main = a.cur.clone();
     if (c.mesh) {
       // Le vrai bras a ses longueurs : coude placé par cinématique inverse, plié du côté indiqué par mid.
       // Le poignet est en retrait de la paume, le long de la main : c'est lui que vise le bras.
-      const wristT = a.cur.clone().addScaledVector(hd, -PALM);
-      const e = ik(sh, wristT, ARM_L1, ARM_L2, mid);
-      mid.copy(e);
-      const wrist = e.clone().add(wristT.clone().sub(e).setLength(ARM_L2));
-      poses.push({ shoulder: sh.clone().sub(ROOT_Z), elbow: e.clone().sub(ROOT_Z), wrist: wrist.sub(ROOT_Z), side: a.elbowOut, handDir: hd, palmDir: a.pd && a.pw > 0.001 ? a.pd : undefined, palmK: a.pw });
+      const rig = c.mesh, s = a.elbowOut < 0 ? "L" : "R";
+      const resoudre = () => {
+        const wristT = main.clone().addScaledVector(hd, -PALM);
+        const e = ik(sh, wristT, ARM_L1, ARM_L2, a.pole!);
+        const wrist = e.clone().add(wristT.clone().sub(e).setLength(ARM_L2));
+        return { shoulder: sh.clone().sub(ROOT_Z), elbow: e.sub(ROOT_Z), wrist: wrist.sub(ROOT_Z), side: a.elbowOut, handDir: hd, palmDir: a.pd && (a.pw ?? 0) > 0.001 ? a.pd : undefined, palmK: a.pw };
+      };
+      // Un gant, une montre ou un bracelet épaissit la main : elle se pose un peu plus haut.
+      const jeu = a.hand.children.length ? 1.3 : 0.3;
+      let pose = resoudre();
+      // Rien ne traverse : chaque point du pourtour de la main et de l'avant-bras est comparé au plateau et à
+      // l'enveloppe du corps ; la main recule de ce qu'il faut, et le bras est recalculé (quelques passes suffisent).
+      const p = new THREE.Vector3(), pousse = new THREE.Vector3();
+      for (let passe = 0; passe < 4; passe++) {
+        const { QF, QH } = orienterBras(rig, pose);
+        let haut = 0, corps = 0;
+        pousse.set(0, 0, 0);
+        const voir = (k: number) => {
+          if (onTable) {
+            const d = (plateau(p.x * B.scale.x + B.position.x, (p.z + BODY_Z) * B.scale.z + B.position.z) - B.position.y) / B.scale.y + jeu - p.y;
+            if (d * k > haut) haut = d * k;
+          }
+          const d = dansCorps(c, p, pousse);
+          if (d * k > corps) { corps = d * k; a.hors = (a.hors ?? new THREE.Vector3()).copy(pousse); }
+        };
+        for (const q of rig.contact[s].hand) { p.copy(q).applyQuaternion(QH).add(pose.wrist); voir(1); }
+        for (const q of rig.contact[s].fore) { p.copy(q.p).applyQuaternion(QF).add(pose.elbow); voir(1 / q.t); }
+        if (haut < 1e-3 && corps < 1e-3) break;
+        main.y += Math.min(haut, 12);
+        if (corps > 1e-3 && a.hors) main.add(a.hors.clone().setLength(Math.min(corps, 12)));
+        pose = resoudre();
+      }
+      mid.copy(pose.elbow).add(ROOT_Z);
+      poses.push(pose);
     }
     between(a.upper, sh, mid);
-    between(a.fore, mid, a.cur);
-    a.hand.position.copy(a.cur);
+    between(a.fore, mid, main);
+    a.hand.position.copy(main);
     // La main suit l'avant-bras : gants et montre restent alignés sur le poignet.
     a.hand.quaternion.copy(a.fore.quaternion);
   });
