@@ -8,6 +8,8 @@ Versus : **l'adversaire passe sur une tablette posée sur la table**, devant à 
 
 Versus : **30 secondes pour lire le sujet**. Le bouton « Prêt · lancer le match » affiche le compte à rebours, avec une barre qui se vide ; à zéro, le match part tout seul. « Prêt » (ou Entrée) le lance avant.
 
+Versus, écran du sujet : le bandeau jaune entre « Épreuve · … » et le titre (« Câble le montage sur la plaque vide. »…) est retiré.
+
 Versus, écran du sujet : les portraits des deux joueurs reviennent sur les écrans de moins de 960 px de haut (ils y étaient masqués pour gagner de la place). Ils sont plus petits, à côté du nom et du rang.
 
 Portraits des personnages (versus, profil, boutique, en-tête) : le cadrage suit la tête. Un personnage grand, petit, au long cou ou à la grande tête n'a plus la tête coupée ou hors du cadre. Les vignettes en cache sont refaites (nouvelle version).

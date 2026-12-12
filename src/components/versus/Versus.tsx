@@ -294,7 +294,6 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
               </div>
               <div className="vs-card vs-brief">
                 <p className="kicker">Épreuve · {EPREUVES[epreuve].nom} · {FAMILLES[sujet.famille]}{epreuve === "cablage" ? ` · ${sujet.challenge.size.parts} pièces, ${sujet.challenge.size.wires} fils` : ""}</p>
-                <p className={`vs-epreuve e-${epreuve}`}>{EPREUVES[epreuve].verbe}</p>
                 <h2>{sujet.challenge.title}</h2>
                 <p className="muted">{sujet.challenge.story}</p>
                 <div className="vs-cols">

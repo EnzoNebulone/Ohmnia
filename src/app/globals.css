@@ -1599,9 +1599,6 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .lp-quiz .lp-fin .lp-q{margin:.2em 0}
 .lp-score{margin:0;font:800 clamp(54px,6vw,84px)/1 var(--font-title),sans-serif;color:var(--red)}
 .lp-score.ok{color:var(--ok)}
-.vs-epreuve{margin:2px 0 8px;padding:8px 12px;border-radius:10px;background:#1f1a08;border-left:4px solid var(--acc);font-weight:700;color:var(--acc-ink)}
-.vs-epreuve.e-depannage{border-left-color:var(--red)}
-.vs-epreuve.e-optimisation{border-left-color:var(--ok)}
 .lp-suite{margin-top:1em;padding:10px 14px;border-radius:12px;border:1px dashed var(--acc);color:var(--ink)}
 .lp-suite b{color:var(--acc);margin-right:.5em;text-transform:uppercase;font-size:13px;letter-spacing:.04em}
 .lp-lex-btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--acc);background:var(--c0);color:var(--acc);font-weight:700;font-size:14px}
