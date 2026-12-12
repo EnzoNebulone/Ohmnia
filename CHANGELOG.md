@@ -8,7 +8,7 @@ Révision : pendant les questions, la flèche « ← Accueil » est remplacée p
 
 Carnet : la liste « Corrigées récemment » est retirée. Une erreur corrigée disparaît du carnet (elle reste affichée « Corrigée ✓ » le temps de la visite, puis n'y est plus).
 
-Aperçu de la place sur le fil rouge (carte verrouillée) : le bloc « Par où commencer » et le bouton « Voir sur le fil rouge » sont retirés.
+Aperçu de la place sur le fil rouge (carte verrouillée) : le bloc « Par où commencer » et les boutons « Reprendre » et « Voir sur le fil rouge » sont retirés.
 
 ## 4.141.0 (2026-12-12)
 

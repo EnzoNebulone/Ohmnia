@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
 import { Lock } from "./Locked";
-import { nextStep, stepOf } from "@/lib/nextStep";
+import { stepOf } from "@/lib/nextStep";
 import { isBossNode, placeOf, type NodeStatus, type PathNode } from "@/lib/parcours";
 import { COURS } from "@/content/cours";
 import { DIFFICULTES } from "@/engine/conceptions";
@@ -47,7 +47,6 @@ function Apercu({ cible, fermer }: { cible: Cible; fermer: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { node } = cible;
   const place = useMemo(() => placeOf(progress, node), [progress, node]);
-  const suite = nextStep(progress);
 
   useEffect(() => {
     const d = ref.current;
@@ -59,7 +58,6 @@ function Apercu({ cible, fermer }: { cible: Cible; fermer: () => void }) {
   const lignes = PALIERS.map((nom, k) => ({ nom, etapes: place.section.filter((s) => palierDe(s.node) === k) })).filter((l) => l.etapes.length);
   const montres = place.avant.slice(0, 4);
   const autres = place.avant.length - montres.length;
-  const liens = new Set(montres.filter((a) => a.open).map((a) => stepOf(progress, a.node).href));
   const ligne = (n: PathNode, open: boolean) => {
     const corps = <><span className="apf-ico">{icone(n)}</span><span className="apf-nom"><small>{typeDe(n)}</small>{n.title}</span></>;
     return (
@@ -124,11 +122,6 @@ function Apercu({ cible, fermer }: { cible: Cible; fermer: () => void }) {
           </p>
         </div>
 
-        {!liens.has(suite.href) && (
-          <div className="apf-actions">
-            <Link className="btn pri" href={suite.href} onClick={() => ref.current?.close()}>Reprendre : {suite.title} →</Link>
-          </div>
-        )}
       </div>
     </dialog>
   );
