@@ -13,7 +13,7 @@ Badges par rareté, et un mur des trophées qui ne déborde plus.
 Profil refait : plus visuel, moins chargé. La page passe d'une dizaine de sections à cinq blocs.
 
 - **Identité.** Le portrait de ton personnage, ton titre et un anneau d'XP vers le titre suivant.
-- **Quatre chiffres.** Jours de suite, étoiles, badges, boss battus.
+- **Quatre chiffres.** Jours de suite, étoiles sur le total possible, badges, certifications sur 15.
 - **Rang.** Les sept rangs du versus sur une échelle, du Cuivre à la Légende : ceux franchis, le tien en grand avec ses points, ceux qui restent en gris.
 - **Parcours.** Un anneau par niveau (coche et « Certifié » une fois le certificat obtenu). Le niveau choisi affiche cinq jauges, avec les illustrations de l'accueil (Cours, Missions, Établi 3D, Défis, Boss).
 - **Activité et badges.** Le calendrier des 16 dernières semaines et les six derniers badges gagnés.

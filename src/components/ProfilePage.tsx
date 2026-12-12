@@ -10,7 +10,7 @@ import { Avatar } from "./Avatar";
 import { BadgeGrid, certDate } from "./BadgeGrid";
 import { Portrait } from "./boutique/Portrait";
 import { IcoBoss, IcoCours, IcoDefis, IcoEtabli, IcoMissions } from "./icones";
-import { bossCount } from "@/lib/boss";
+import { etoilesMax } from "@/lib/mur";
 import { LAST_LEVEL, currentLevel } from "@/lib/parcours";
 import { CloudPanel } from "./CloudPanel";
 import {
@@ -109,7 +109,7 @@ const PICTO = {
   serie: <path d="M12 2c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .2 2 1 3 2 3 0-3-1-5 1-9z" />,
   etoile: <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" />,
   badge: <path d="M12 2l8 4.5v9L12 20l-8-4.5v-9zM13 6l-4 7h3l-1 5 4.5-7.5h-3z" fillRule="evenodd" />,
-  boss: <path d="M12 2C7 2 4 5.5 4 10c0 2.6 1.2 4.4 3 5.6V19h10v-3.4c1.8-1.2 3-3 3-5.6C20 5.5 17 2 12 2zM9 12.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm6 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" fillRule="evenodd" />,
+  certif: <path d="M12 2a7 7 0 0 0-4.5 12.4V22l4.5-2.2L16.5 22v-7.6A7 7 0 0 0 12 2zm-1.2 10.2L8 9.4l1.300-1.300 1.500 1.500 3.900-3.900L16 7z" fillRule="evenodd" />,
 };
 
 function Chiffre({ picto, valeur, sur, nom }: { picto: keyof typeof PICTO; valeur: string; sur?: string; nom: string }) {
@@ -138,7 +138,6 @@ function ProfileView() {
   const lp = levelProgress(progress);
   const badges = allBadges(progress);
   const eus = badges.filter((b) => progress.badges.includes(b.id));
-  const boss = NIVEAUX_STATS.reduce((s, l) => { const b = bossCount(progress, l); return { beaten: s.beaten + b.beaten, total: s.total + b.total }; }, { beaten: 0, total: 0 });
   const groupes = statsOf(progress, lvl);
   const jauges = groupes.filter((g) => ICONE_DE[g.title]).map((g) => ({ titre: g.title, ...g.rows.find((r) => r.ratio !== undefined)! }));
   const rs = rangState(progress);
@@ -187,9 +186,9 @@ function ProfileView() {
         {/* --- Quatre chiffres, pas plus. --- */}
         <section className="pf-chiffres" aria-label="Chiffres clés">
           <Chiffre picto="serie" valeur={String(days)} nom={`jour${days > 1 ? "s" : ""} de suite`} />
-          <Chiffre picto="etoile" valeur={fr(etoilesTotales(progress))} nom="étoiles gagnées" />
+          <Chiffre picto="etoile" valeur={fr(etoilesTotales(progress))} sur={fr(etoilesMax())} nom="étoiles" />
           <Chiffre picto="badge" valeur={String(eus.length)} sur={String(badges.length)} nom="badges" />
-          <Chiffre picto="boss" valeur={String(boss.beaten)} sur={String(boss.total)} nom="boss battus" />
+          <Chiffre picto="certif" valeur={String(Object.keys(progress.certificates).length)} sur={String(LEVELS.length)} nom="certifications" />
         </section>
 
         {/* --- L'ascension : tous les rangs du versus, celui atteint et ceux qui restent. --- */}
