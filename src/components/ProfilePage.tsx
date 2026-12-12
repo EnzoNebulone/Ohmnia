@@ -1,10 +1,10 @@
 "use client";
 
 import { RangEmblem } from "./versus/Rang";
-import { rangOf, rangState } from "@/lib/rang";
+import { LEGENDE, PALIERS, PAR_PALIER, rangOf, rangState } from "@/lib/rang";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
 import { Avatar } from "./Avatar";
 import { BadgeGrid, BadgeIcon, certDate } from "./BadgeGrid";
@@ -14,8 +14,8 @@ import { bossCount } from "@/lib/boss";
 import { LAST_LEVEL, currentLevel } from "@/lib/parcours";
 import { CloudPanel } from "./CloudPanel";
 import {
-  AVATAR_COLORS, EMPTY_PROGRESS, GOALS, LEVELS, TITLES, XP_SOURCES, dayKey, formatDay, levelProgress,
-  migrate, parseDay, skills, streak, titleOf, type Goal, type Profile, type Progress, type XpSource,
+  AVATAR_COLORS, EMPTY_PROGRESS, GOALS, LEVELS, TITLES, dayKey, formatDay, levelProgress,
+  migrate, parseDay, streak, titleOf, type Goal, type Profile,
 } from "@/lib/progress";
 import { NIVEAUX_STATS, allBadges, etoilesTotales, statsOf } from "@/lib/recompenses";
 
@@ -142,8 +142,8 @@ function ProfileView() {
   const boss = NIVEAUX_STATS.reduce((s, l) => { const b = bossCount(progress, l); return { beaten: s.beaten + b.beaten, total: s.total + b.total }; }, { beaten: 0, total: 0 });
   const groupes = statsOf(progress, lvl);
   const jauges = groupes.filter((g) => ICONE_DE[g.title]).map((g) => ({ titre: g.title, ...g.rows.find((r) => r.ratio !== undefined)! }));
-  const competences = skills(progress).filter((s) => s.level === lvl);
   const rs = rangState(progress);
+  const rang = rangOf(rs.points);
 
   return (
     <main className="band pf">
@@ -181,11 +181,6 @@ function ProfileView() {
                 </Anneau>
                 <p>{tt.next ? <>Encore <b>{fr(tt.next.xp - progress.xp)} XP</b><br />avant « {tt.next.name} »</> : "Titre maximal atteint"}</p>
               </div>
-              <Link href="/versus" className="pf-rang" title="Lancer un match de versus">
-                <RangEmblem rang={rangOf(rs.points)} size={92} />
-                <b>{rangOf(rs.points).nom}</b>
-                <span>{fr(rs.points)} pts{rs.serie > 1 ? ` · série de ${rs.serie}` : ""}</span>
-              </Link>
             </>
           )}
         </section>
@@ -196,6 +191,24 @@ function ProfileView() {
           <Chiffre picto="etoile" valeur={fr(etoilesTotales(progress))} nom="étoiles gagnées" />
           <Chiffre picto="badge" valeur={String(eus.length)} sur={String(badges.length)} nom="badges" />
           <Chiffre picto="boss" valeur={String(boss.beaten)} sur={String(boss.total)} nom="boss battus" />
+        </section>
+
+        {/* --- L'ascension : tous les rangs du versus, celui atteint et ceux qui restent. --- */}
+        <section className="pf-bloc">
+          <h2>Rang <small>{rang.suivant ? `encore ${rang.manque} pts avant ${rang.suivant}` : "sommet atteint"}</small></h2>
+          <ol className="pf-rangs" style={{ "--fait": Math.min(1, rs.points / LEGENDE) } as CSSProperties}>
+            {PALIERS.map((pl, k) => {
+              const etat = k < rang.index ? "fait" : k === rang.index ? "ici" : "reste";
+              return (
+                <li key={pl.id} className={etat} aria-current={etat === "ici" ? "step" : undefined}>
+                  <RangEmblem rang={etat === "ici" ? rang : rangOf(k * PAR_PALIER + (etat === "fait" ? PAR_PALIER - 1 : 0))} size={etat === "ici" ? 84 : 58} />
+                  <b>{etat === "ici" ? rang.nom : pl.nom}</b>
+                  <span>{etat === "ici" ? `${fr(rs.points)} pts` : `${fr(k * PAR_PALIER)} pts`}</span>
+                </li>
+              );
+            })}
+          </ol>
+          <Link href="/versus" className="btn pf-rangs-go">Jouer un match</Link>
         </section>
 
         {/* --- Le parcours : un anneau par niveau, le détail du niveau choisi dessous. --- */}
@@ -227,47 +240,29 @@ function ProfileView() {
                 </div>
               ))}
             </div>
-            {competences.length > 0 && (
-              <ul className="pf-skills" aria-label={`Compétences du niveau ${lvl}`}>
-                {competences.map((s) => (
-                  <li key={s.name} title={s.detail}>
-                    <span>{s.name}</span>
-                    <span className="meter thin"><i style={{ width: `${s.value}%` }} /></span>
-                    <em>{s.value} %</em>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         </section>
 
-        {/* --- Régularité et origine de l'XP, côte à côte. --- */}
+        {/* --- Régularité et derniers badges, côte à côte. --- */}
         <div className="pf-duo">
           <section className="pf-bloc">
             <h2>Activité</h2>
             <Activity days={progress.activeDays} />
           </section>
           <section className="pf-bloc">
-            <h2>D&apos;où vient ton XP</h2>
-            <XpSources p={progress} />
+            <h2>Badges <small>{eus.length}/{badges.length}</small></h2>
+            {recents.length > 0 ? (
+              <div className="pf-badges">
+                {recents.map((b) => (
+                  <div key={b.id} className="pf-badge" title={b.description}>
+                    <BadgeIcon on />
+                    <span>{b.name}</span>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="muted">Ton premier badge arrive avec ta première leçon.</p>}
           </section>
         </div>
-
-        {/* --- Les derniers badges ; la collection entière se déplie. --- */}
-        <section className="pf-bloc">
-          <h2>Badges <small>{eus.length}/{badges.length}</small></h2>
-          {recents.length > 0 ? (
-            <div className="pf-badges">
-              {recents.map((b) => (
-                <div key={b.id} className="pf-badge" title={b.description}>
-                  <BadgeIcon on />
-                  <span>{b.name}</span>
-                </div>
-              ))}
-            </div>
-          ) : <p className="muted">Ton premier badge arrive avec ta première leçon.</p>}
-          <details className="pf-plus"><summary>Voir tous les badges</summary><BadgeGrid /></details>
-        </section>
 
         {/* --- Le reste, replié : rien n'est perdu, rien n'encombre. --- */}
         <section className="pf-replis">
@@ -290,6 +285,7 @@ function ProfileView() {
               ))}
             </div>
           </details>
+          <details className="pf-plus"><summary>Tous les badges</summary><BadgeGrid /></details>
           <details className="pf-plus">
             <summary>Titres</summary>
             <TitleLadder xp={progress.xp} />
@@ -451,29 +447,6 @@ function TitleLadder({ xp }: { xp: number }) {
           </li>
         ))}
       </ol>
-    </div>
-  );
-}
-
-/** L'XP gagnée par famille d'épreuves (suivie depuis la v4.11). */
-function XpSources({ p }: { p: Progress }) {
-  const by = p.xpBy ?? {};
-  // Les sources qui ont rapporté, de la plus grosse à la plus petite : six lignes au plus.
-  const entries = (Object.keys(XP_SOURCES) as XpSource[]).map((k) => [k, by[k] ?? 0] as const).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).slice(0, 6);
-  if (!entries.length) return <p className="muted">Ta première leçon lancera le compteur.</p>;
-  const tracked = entries.reduce((s, [, v]) => s + v, 0);
-  const max = Math.max(1, ...entries.map(([, v]) => v));
-  const before = p.xp - tracked;
-  return (
-    <div className="xp-src">
-      {entries.map(([k, v]) => (
-        <div key={k} className="xp-row">
-          <span>{XP_SOURCES[k]}</span>
-          <span className="meter thin"><i style={{ width: `${(v / max) * 100}%` }} /></span>
-          <b>{fr(v)}</b>
-        </div>
-      ))}
-      {before > 0 && <p className="muted small">{fr(before)} XP gagnés avant le suivi par catégorie.</p>}
     </div>
   );
 }

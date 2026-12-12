@@ -4,12 +4,12 @@
 
 Profil refait : plus visuel, moins chargé. La page passe d'une dizaine de sections à cinq blocs.
 
-- **Identité.** Le portrait de ton personnage, ton titre, un anneau d'XP vers le titre suivant et l'emblème de ton rang.
+- **Identité.** Le portrait de ton personnage, ton titre et un anneau d'XP vers le titre suivant.
 - **Quatre chiffres.** Jours de suite, étoiles, badges, boss battus.
-- **Parcours.** Un anneau par niveau (coche et « Certifié » une fois le certificat obtenu). Le niveau choisi affiche cinq jauges, avec les illustrations de l'accueil (Cours, Missions, Établi 3D, Défis, Boss), et ses compétences.
-- **Activité et XP.** Le calendrier des 16 dernières semaines, et les sources d'XP triées de la plus grosse à la plus petite.
-- **Badges.** Les six derniers gagnés ; la collection entière se déplie.
-- **Replié en bas de page** : statistiques détaillées du niveau, échelle des titres, mode test, sauvegarde et données. Le tableau des missions est retiré (il double la page Missions).
+- **Rang.** Les sept rangs du versus sur une échelle, du Cuivre à la Légende : ceux franchis, le tien en grand avec ses points, ceux qui restent en gris.
+- **Parcours.** Un anneau par niveau (coche et « Certifié » une fois le certificat obtenu). Le niveau choisi affiche cinq jauges, avec les illustrations de l'accueil (Cours, Missions, Établi 3D, Défis, Boss).
+- **Activité et badges.** Le calendrier des 16 dernières semaines et les six derniers badges gagnés.
+- **Replié en bas de page** : statistiques détaillées du niveau, tous les badges, échelle des titres, mode test, sauvegarde et données. Retirés : le tableau des missions (il double la page Missions), les barres de compétences et « D'où vient ton XP ».
 
 ## 4.134.0 (2026-12-12)
 
