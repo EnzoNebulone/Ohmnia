@@ -249,18 +249,42 @@ const CRACK = [[54, 0], [46, 18], [58, 36], [43, 55], [57, 74], [47, 100]];
 const SHARD_A = `polygon(0 0, ${CRACK.map(([x, y]) => `${x}% ${y}%`).join(", ")}, 0 100%)`;
 const SHARD_B = `polygon(100% 0, ${CRACK.map(([x, y]) => `${x}% ${y}%`).join(", ")}, 100% 100%)`;
 const CRACK_D = CRACK.map(([x, y], k) => `${k ? "L" : "M"}${x} ${y}`).join(" ");
-/** Durée de l'éclatement. La page suivante se charge pendant ce temps : il n'y a plus d'attente après. */
-const ZAP_MS = 620;
 
 /**
- * Fend la tuile : une copie de sa face, posée en position fixe au-dessus de tout, hors de React. Elle survit au
- * changement de page, si bien que la navigation part dès le clic et que les éclats s'envolent par-dessus la page
- * suivante au lieu de la faire attendre.
+ * Fend la tuile. Au clic, l'accueil est figé tel quel dans une copie posée au-dessus de la page (sous la barre du haut),
+ * et la tuile s'éclate par-dessus. La navigation part tout de suite, cachée derrière cette copie : la page suivante se
+ * prépare pendant l'éclatement, et la copie s'efface au moment exact où il finit. Si la page n'est pas encore prête,
+ * l'accueil figé reste jusqu'à ce qu'elle le soit : on ne voit jamais les éclats sur l'autre page.
  */
 function fendre(tile: HTMLElement, big: boolean) {
-  window.dispatchEvent(new Event("ohmnia:depart"));
+  const main = tile.closest("main");
   const face = tile.querySelector(".tile-face");
-  if (!face) return;
+  if (!main || !face) return;
+  // Le personnage 3D dessine une dernière image, la confie à la copie, puis s'arrête.
+  const cliches = new Map<HTMLCanvasElement, HTMLCanvasElement>();
+  window.dispatchEvent(new CustomEvent("ohmnia:depart", { detail: { cliches } }));
+
+  // 1. L'accueil figé, sans la tuile.
+  tile.style.visibility = "hidden";
+  const m = main.getBoundingClientRect();
+  const fige = document.createElement("div");
+  fige.className = "accueil-fige";
+  fige.setAttribute("aria-hidden", "true");
+  const copie = main.cloneNode(true) as HTMLElement;
+  copie.removeAttribute("id");
+  Object.assign(copie.style, { position: "absolute", left: `${m.left}px`, top: `${m.top}px`, width: `${m.width}px`, margin: "0" });
+  const origines = main.querySelectorAll("canvas"), copies = copie.querySelectorAll("canvas");
+  origines.forEach((o, k) => {
+    const c = copies[k], img = cliches.get(o);
+    if (!c) return;
+    if (!img) { c.remove(); return; }
+    img.className = c.className; img.style.cssText = c.style.cssText;
+    img.style.width = `${o.clientWidth}px`; img.style.height = `${o.clientHeight}px`;
+    c.replaceWith(img);
+  });
+  fige.appendChild(copie);
+
+  // 2. La tuile qui s'éclate.
   const r = tile.getBoundingClientRect();
   const fx = document.createElement("div");
   fx.className = `tile-fx${big ? " big" : ""}`;
@@ -276,8 +300,15 @@ function fendre(tile: HTMLElement, big: boolean) {
   fx.append(shard("a", SHARD_A), shard("b", SHARD_B));
   fx.insertAdjacentHTML("beforeend",
     `<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="crack-glow" d="${CRACK_D}"/><path class="crack-core" d="${CRACK_D}"/></svg><span class="tile-flash"></span>`);
-  document.body.appendChild(fx);
-  window.setTimeout(() => fx.remove(), ZAP_MS + 80);
+  document.body.append(fige, fx);
+
+  // 3. Le passage : quand l'éclatement est vraiment fini (fin de son animation), et dès que la page suivante a
+  // remplacé l'accueil. Un filet de sécurité retire tout si l'un des deux n'arrivait jamais.
+  let fini = false;
+  const finir = () => { fige.remove(); fx.remove(); };
+  const guetter = () => { if (!main.isConnected) finir(); else requestAnimationFrame(guetter); };
+  fx.querySelector(".shard.a")?.addEventListener("animationend", () => { if (!fini) { fini = true; guetter(); } }, { once: true });
+  window.setTimeout(finir, 6000);
 }
 
 function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon, at }: TileProps & { i: number; onHot: (i: number | null) => void; at: { col: number; row: number; span: number } }) {
