@@ -110,6 +110,8 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
   const [pourRien, setPourRien] = useState(0);
   // Le mode d'emploi de la carte en panne reste affiché jusqu'au premier changement de pièce (ou un clic sur « Compris »).
   const [guide, setGuide] = useState(neuves);
+  // La pièce cliquée mains libres : un bouton propose de la changer.
+  const [choisie, setChoisie] = useState<string | null>(null);
   const vus = useRef(new Set<string>());
   const compte = useCallback((k: string) => { if (vus.current.has(k)) return; vus.current.add(k); setMesures((n) => n + 1); }, []);
   const versusRef = useRef(versus);
@@ -386,6 +388,23 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
     setTool((cur) => (cur === t ? "" : t));
   };
 
+  /** Change une pièce par une neuve (carte en panne, dépannage) : hors tension, et une pièce saine changée est pénalisée. */
+  const changer = (id: string) => {
+    setChoisie(null);
+    const part = board.parts.find((p) => p.id === id);
+    if (!part) return;
+    if (board.power) { setMsg("Coupe d'abord l'alimentation : on ne change pas une pièce sous tension."); return; }
+    const fresh = neuve(part);
+    setBoard((b) => ({ ...b, parts: b.parts.map((p) => (p.id === id ? fresh : p)) }));
+    setGuide(false);
+    if (part.panne) setMsg(`${partName(fresh, m.tray.hideValues)} : pièce neuve posée à la place. Remets sous tension et regarde la fiche.`);
+    else {
+      setPourRien((n) => n + 1);
+      versusRef.current?.onPourRien?.();
+      setMsg(`${partName(fresh, m.tray.hideValues)} changée… mais elle était saine : pièce changée pour rien${versusRef.current ? ` (+${VS_POUR_RIEN} s)` : m.panne ? " (une étoile de moins)" : ""}. Mesure avant de changer.`);
+    }
+  };
+
   handlers.current = {
     hover: (h, l) => {
       setHover(h);
@@ -440,21 +459,9 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
         setMsg(dark ? "Tu caches la photorésistance sous ta main : presque le noir. Clique-la encore pour la découvrir." : "La photorésistance revoit la lumière de l'atelier.");
         return;
       }
-      if (tool === "tool:replace") {
-        const part = board.parts.find((p) => p.id === id);
-        if (!part) return;
-        if (board.power) { setMsg("Coupe d'abord l'alimentation : on ne change pas une pièce sous tension."); return; }
-        const fresh = neuve(part);
-        setBoard((b) => ({ ...b, parts: b.parts.map((p) => (p.id === id ? fresh : p)) }));
-        setGuide(false);
-        if (part.panne) setMsg(`${partName(fresh, m.tray.hideValues)} : pièce neuve posée à la place. Remets sous tension et regarde la fiche.`);
-        else {
-          setPourRien((n) => n + 1);
-          versusRef.current?.onPourRien?.();
-          setMsg(`${partName(fresh, m.tray.hideValues)} changée… mais elle était saine : pièce changée pour rien${versusRef.current ? ` (+${VS_POUR_RIEN} s)` : m.panne ? " (une étoile de moins)" : ""}. Mesure avant de changer.`);
-        }
-        return;
-      }
+      if (tool === "tool:replace") { changer(id); return; }
+      // Carte en panne, mains libres : la pièce cliquée est choisie, un bouton propose de la changer.
+      if (!tool && neuves) { setChoisie(id); return; }
       if (tool === "tool:remove") {
         const part = board.parts.find((p) => p.id === id);
         setBoard((b) => ({ ...b, parts: b.parts.filter((p) => p.id !== id) }));
@@ -602,12 +609,26 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
             <ol>
               <li><b>Mets sous tension</b> (interrupteur de la pile) et lis la <b>fiche</b> : les lignes rouges disent ce qui ne marche pas.</li>
               <li><b>Mesure</b> au multimètre ou à l'oscilloscope pour trouver la pièce coupable. Elle a l'air saine : seule la mesure la trahit.{m.panne ? ` Tu as ${m.panne.budget} mesures pour garder 3 étoiles.` : ""}</li>
-              <li><b>Coupe l'alimentation</b>, prends la boîte <b>RECHANGE</b> (à droite, devant le multimètre), puis clique la pièce : elle est changée par une neuve.</li>
+              <li><b>Coupe l'alimentation</b>, clique la pièce suspecte, puis <b>Changer cette pièce</b> : elle est remplacée par une neuve. (La boîte <b>RECHANGE</b>, devant le multimètre, fait la même chose.)</li>
             </ol>
             <p className="muted">Une pièce saine changée pour rien {versus ? `te coûte ${VS_POUR_RIEN} s` : "coûte une étoile"}.</p>
             <button className="btn small pri" onClick={() => setGuide(false)}>Compris</button>
           </div>
         )}
+        {choisie && (() => {
+          const part = board.parts.find((p) => p.id === choisie);
+          if (!part) return null;
+          return (
+            <div className="etabli-choix" role="dialog" aria-label="Pièce choisie">
+              <span>Pièce choisie : <b>{partName(part, m.tray.hideValues)}</b></span>
+              {board.power && <small className="muted">Coupe l'alimentation pour la changer.</small>}
+              <span className="etabli-choix-btns">
+                <button className="btn small pri" disabled={board.power || !!versus?.over} onClick={() => changer(part.id)}>Changer cette pièce</button>
+                <button className="btn small" onClick={() => setChoisie(null)}>Annuler</button>
+              </span>
+            </div>
+          );
+        })()}
         {msg && <div className="etabli-msg" role="status">{msg}</div>}
       </div>
     </div>

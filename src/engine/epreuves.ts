@@ -139,7 +139,7 @@ export function depannage(s: Sujet, r: Rand, d: number, u: Set<string> = new Set
       cache
         ? "Corrige chaque pièce fautive : retourne-la, remplace-la par la bonne valeur, repose le fil qui manque, ou change par une neuve celle qui a l'air saine mais ne marche plus."
         : `Corrige : ${natures.map((k) => REPARE[k]).join(", ")}.`,
-      ...(aCachee || (cache && cachees.length) ? ["Une pièce peut avoir l'air saine et être coupée, dérivée, sèche, claquée ou en faux contact : mesure-la, puis coupe l'alimentation, prends la boîte RECHANGE et clique-la. Chaque pièce saine changée te coûte 8 s."] : []),
+      ...(aCachee || (cache && cachees.length) ? ["Une pièce peut avoir l'air saine et être coupée, dérivée, sèche, claquée ou en faux contact : mesure-la, puis coupe l'alimentation, clique-la et choisis « Changer cette pièce ». Chaque pièce saine changée te coûte 8 s."] : []),
       cache ? `${marche === "Mets en marche" ? "Remets en marche" : "Remets sous tension"} et recommence tant qu'une ligne de la fiche reste rouge : le nombre de pannes n'est pas donné.` : `${marche === "Mets en marche" ? "Remets en marche" : "Remets sous tension"} et recommence jusqu'à avoir réparé ${pannes > 1 ? `les ${pannes} pannes` : "la panne"}.`,
       "Tamponne la fiche dès qu'elle est toute verte.",
     ],
