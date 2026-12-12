@@ -103,9 +103,16 @@ export interface Sujet {
   gen?: Generator;
   /** Oscilloscope sur la table : il faut montrer le signal de cette pièce à l'écran. */
   scope?: { sur: DynCible; texte: string };
+  /** Sabotage (v4.145) : les pièges possibles, celui que le bot a posé dans ta carte, et celui que tu poses dans la sienne. */
+  pieges?: Piege[];
+  subi?: Piege;
+  contre?: Piege;
 }
 
-export type Epreuve = "cablage" | "depannage" | "mesure" | "optimisation";
+/** Un piège de sabotage : la pièce du corrigé visée, sa panne cachée, son nom pour l'écran et sa ruse (temps de recherche). */
+export interface Piege { id: string; panne: import("./breadboard").PanneKind; nom: string; ruse: number; /** La panne fait rater la fiche (caché au joueur). */ casse: boolean }
+
+export type Epreuve = "cablage" | "depannage" | "mesure" | "optimisation" | "sabotage";
 /** Un relevé demandé : où poser les sondes, sur quel calibre, et la valeur attendue (V, mA ou Ω). */
 export interface Tache { mode: "V" | "A" | "ohm"; texte: string; /** Les deux bandes sous les sondes (V, Ω) ; vide pour l'ampèremètre. */ strips: string[]; attendu: number }
 
@@ -256,6 +263,30 @@ export type Step =
 /** Le plan du bot : la plaque de départ, puis le corrigé pièce par pièce (ou ses relevés), avec ses hésitations et ses erreurs. */
 export function botPlan(s: Sujet, bot: Bot, seed: number): Step[] {
   const r = rngOf(seed ^ 0x9e3779b9);
+  if (s.epreuve === "sabotage") {
+    // Le bot répare la carte que tu as piégée : il cherche d'autant plus longtemps que le piège est rusé et la carte grande.
+    const pg = s.contre ?? s.pieges![0];
+    const start = s.solution.parts.map((p) => (p.id === pg.id ? { ...p, id: `${p.id}f`, panne: pg.panne } : p));
+    const steps: Step[] = start.map((p) => ({ t: 0, kind: "add", part: p }));
+    const n = s.solution.parts.filter((p) => p.kind !== "wire").length;
+    let t = 2.5 + 2 + r() * 2; // il met sous tension et lit sa fiche
+    if (!pg.casse) {
+      // Un piège qui ne casse rien : sa fiche est déjà verte, il la tamponne.
+      steps.push({ t, kind: "power" });
+      t += 2 + r() * 2;
+      steps.push({ t, kind: "done" });
+      return steps;
+    }
+    t += bot.perPart * (1.4 + 0.3 * n) * pg.ruse * (0.7 + r() * 0.6);
+    steps.push({ t, kind: "remove", id: `${pg.id}f` });
+    t += bot.perPart * (0.65 + r() * 0.7);
+    steps.push({ t, kind: "add", part: s.solution.parts.find((p) => p.id === pg.id)! });
+    t += 2 + r() * 2;
+    steps.push({ t, kind: "power" });
+    t += 3 + r() * 2;
+    steps.push({ t, kind: "done" });
+    return steps;
+  }
   const start = s.start ?? [];
   // La plaque livrée est là dès le départ (t = 0, hors progression).
   const steps: Step[] = start.map((p) => ({ t: 0, kind: "add", part: p }));
