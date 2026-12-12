@@ -15,6 +15,8 @@
 
 **Accueil et barre latérale** : une partie où rien n'est encore disponible (Missions, Défis, Établi 3D, Boss, Versus, Révision, Carnet) est grisée, sans lien, et dit ce qui l'ouvre.
 
+**Flèche de retour** d'une mission, d'un défi, d'un montage de l'établi 3D et d'un boss : la même partout, un rond jaune avec la flèche seule, dessinée pour être exactement au centre. Le libellé (« Fil rouge », « Missions »…) est retiré ; la destination reste dans l'info-bulle.
+
 ## 4.139.0 (2026-12-12)
 
 Accueil : le quadrillage du fond devient une **plaque d'essai** dessinée en traits fins : trous, rainures, rails d'alimentation, et par-dessus des résistances, LED, circuits intégrés, condensateurs, transistors, potentiomètres et fils de liaison, en gris très atténué pour rester en arrière-plan (`public/fonds/breadboard.svg`).

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { hubOrigine, useOrigine } from "@/lib/origine";
+import { Retour } from "../Retour";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { monLook, monSetup } from "@/lib/boutique";
@@ -504,7 +505,7 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
         <div className="etabli-canvas" ref={host} />
         {!versus && <Chargement3D on={!pret} titre="Préparation de l'établi" sous="Plaque, composants et outils se mettent en place" />}
         <div className="etabli-top">
-          <Link href={boss?.exit ?? origine.href} className="etabli-back" aria-label={boss ? "Abandonner le combat" : `Retour : ${origine.label}`} title={boss ? undefined : `Retour : ${origine.label}`}>←</Link>
+          <Retour href={boss?.exit ?? origine.href} label={boss ? "Abandonner le combat" : `Retour : ${origine.label}`} />
           <b>{m.title}</b>
           {done !== null && !boss && <span className="etabli-done"><Stars n={done} /></span>}
         </div>

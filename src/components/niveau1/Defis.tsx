@@ -4,6 +4,7 @@ import { Fig } from "../schemas/td";
 import { DefiVisual } from "../CardFigure";
 import Link from "next/link";
 import { hubOrigine, useOrigine } from "@/lib/origine";
+import { Retour } from "../Retour";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { PALIERS, SERIE_LENGTH, checkAnswer, colorName, defisOf, generateQuestion, generateSerie, type DefiDef, type DefiQuestion } from "@/engine/defi";
@@ -187,7 +188,7 @@ export function DefiRun({ d }: { d: DefiDef }) {
   return (
     <section className="arena">
       <div className="arena-bar">
-        <Link href={origine.href} className="back">← {origine.label}</Link>
+        <Retour href={origine.href} label={`Retour : ${origine.label}`} />
         <b>{d.title}</b>
       </div>
 
