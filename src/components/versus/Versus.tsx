@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Portrait } from "../boutique/Portrait";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
-import { MontageView, type MontageVersus } from "../etabli/Etabli";
+import { MontageView, VS_POUR_RIEN, type MontageVersus } from "../etabli/Etabli";
 import type { OppInput } from "../etabli/scene";
 import type { Trophees } from "../etabli/trophees";
 import { EMPTY_PROGRESS, LEVELS } from "@/lib/progress";
@@ -236,7 +236,9 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
   const prog = botProgress(plan, phase === "race" || phase === "won" || phase === "lost" || phase === "review" ? elapsed : 0);
   const epreuve = sujet.epreuve ?? "cablage";
   const unite = epreuve === "mesure" ? "relevés" : epreuve === "depannage" ? "réparations" : "pièces";
-  const versus: MontageVersus = { opp, over: phase === "won" || phase === "lost" || phase === "review", couvert: phase === "search" || phase === "found" };
+  // Dépannage : une pièce saine changée pour rien avance l'horloge, donc le bot, de quelques secondes.
+  const pourRien = () => { if (phaseRef.current !== "race") return; start.current -= VS_POUR_RIEN * 1000; toast(`Pièce saine changée : +${VS_POUR_RIEN} s`); };
+  const versus: MontageVersus = { opp, over: phase === "won" || phase === "lost" || phase === "review", couvert: phase === "search" || phase === "found", onPourRien: pourRien };
   const hud = (
     <div className="vs-hud" role="status">
       <span className="vs-side me"><RangEmblem rang={moi} size={30} /><b>Toi</b></span>

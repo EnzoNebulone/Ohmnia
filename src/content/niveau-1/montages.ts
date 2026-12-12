@@ -9,6 +9,7 @@ import type { LiveEvents, ScopeStats } from "@/engine/live";
 import { MONTAGES_BJT } from "../niveau-2/montages";
 import { MONTAGES_RADIO, RETIRES } from "./fil-rouge";
 import { SUJETS_MONTAGES } from "../sujets";
+import { CARTES_1, cartesPanne } from "../cartes-panne";
 import { MONTAGES_FET } from "../niveau-3/montages";
 import { MONTAGES_AOP } from "../niveau-4/montages";
 
@@ -56,6 +57,8 @@ export interface Montage {
   scope?: boolean;
   checks: (c: MontageCtx) => Check[];
   xpPerStar: number;
+  /** Carte en panne (v4.144) : le montage réussi dont elle vient, les mesures permises pour 3 étoiles, le nombre de pannes. */
+  panne?: { base: string; budget: number; pannes: number };
 }
 
 const leds = (c: MontageCtx) => c.board.parts.filter((p) => p.kind === "led");
@@ -1410,6 +1413,7 @@ function selectivite(board: Board, tip: HoleId, gnd: HoleId) {
 for (const m of MONTAGES) { const f = MONTAGES_RADIO[m.id]; if (f) Object.assign(m, f); Object.assign(m, SUJETS_MONTAGES[m.id]); }
 // Épreuves retirées en v4.5 : on les enlève de la liste.
 for (const id of RETIRES.montages) { const i = MONTAGES.findIndex((m) => m.id === id); if (i >= 0) MONTAGES.splice(i, 1); }
+MONTAGES.push(...cartesPanne(CARTES_1, MONTAGES));
 MONTAGES.push(...MONTAGES_BJT, ...MONTAGES_FET, ...MONTAGES_AOP);
 
 /** Ordre d'affichage et du parcours : par difficulté. */

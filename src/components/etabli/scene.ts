@@ -88,6 +88,8 @@ export interface SceneInput {
   genAt?: HoleId | null;
   /** Oscilloscope sur la table : où sont la pointe et la pince de masse. */
   scope?: { tip: HoleId | null; gnd: HoleId | null } | null;
+  /** Carte en panne : la boîte de pièces neuves est posée sur la table. */
+  neuves?: boolean;
   /** Contenu de la fiche de contrôle posée sur la table. */
   sheet: { title: string; radio?: string; brief: string; points?: string[]; lecons?: string[]; checks: { label: string; ok: boolean }[]; footer: string; canValidate: boolean; done: number | null };
 }
@@ -1650,6 +1652,33 @@ export class EtabliScene {
     this.scene.add(this.tool(g, "tool:remove", "Pince coupante : clique-la, puis clique une pièce pour la retirer"));
   }
 
+  /** Carte en panne : la boîte de pièces neuves, à côté de la pince. On la prend, puis on clique la pièce à changer. */
+  private buildNeuves() {
+    const g = new THREE.Group();
+    const carton = new THREE.MeshStandardMaterial({ color: 0xb98a4e, roughness: 0.9 });
+    const box = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2, 3.6), carton);
+    box.position.y = 1;
+    box.castShadow = true;
+    g.add(box);
+    // Des pièces neuves dépassent de la boîte : résistances beiges et un condensateur bleu nuit.
+    for (let i = 0; i < 4; i++) {
+      const r = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1, 10), new THREE.MeshStandardMaterial({ color: i === 3 ? 0x23324a : 0xd9c39a, roughness: 0.6 }));
+      r.rotation.z = Math.PI / 2 + (i - 1.5) * 0.25;
+      r.position.set(-1.6 + i * 1.05, 2.15, (i % 2) * 0.6 - 0.3);
+      g.add(r);
+    }
+    const tag = this.label("NEUVES", 0, 0, 4.4, "#1b1b1d");
+    tag.position.set(0, 2.03, 1.1);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1.4), new THREE.MeshStandardMaterial({ color: 0xffc700, roughness: 0.6 }));
+    plate.rotation.x = -Math.PI / 2;
+    plate.position.set(0, 2.015, 1.1);
+    g.add(plate, tag);
+    g.position.set(-21.5, FRONT_Y, 23);
+    g.rotation.y = 0.2;
+    g.name = "neuves";
+    this.scene.add(this.tool(g, "tool:replace", "Pièces neuves : clique la boîte, puis la pièce à changer (hors tension)"));
+  }
+
   /** Fiche de contrôle : consignes et contrôles, et le tampon « Valider ». */
   private buildSheet() {
     const g = new THREE.Group();
@@ -2110,6 +2139,7 @@ export class EtabliScene {
     if (input.scope !== undefined && input.scope !== null && !this.scopeGroup) this.buildScope();
     this.rebuildScopeProbes(input);
     this.setGen(input.gen, input.genAt);
+    if (input.neuves && !this.scene.getObjectByName("neuves")) this.buildNeuves();
     this.built = true;
     this.select(input.tool);
     this.drawPreview();

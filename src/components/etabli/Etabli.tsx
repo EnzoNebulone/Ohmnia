@@ -11,7 +11,7 @@ import { DiffGroups, type DiffItem } from "../niveau1/Missions";
 import { access, nodeOf } from "@/lib/parcours";
 import type { Progress } from "@/lib/progress";
 import { Stars } from "../niveau1/ui";
-import { T_AIR, rthOf, peutRadiateur, type Q3, LAMPE, MOTEUR, threeLegs, BJT_PINS, BJT_TYPE, isBjtModel, isFetModel, Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, relayPins, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
+import { neuve, T_AIR, rthOf, peutRadiateur, type Q3, LAMPE, MOTEUR, threeLegs, BJT_PINS, BJT_TYPE, isBjtModel, isFetModel, Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, relayPins, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
 import { formatOhms } from "@/engine/e12";
 import { formatFarads, formatHenries } from "@/engine/schema";
 import { LiveBench, type ScopeProbes } from "@/engine/live";
@@ -74,7 +74,12 @@ export interface MontageVersus {
   couvert?: boolean;
   /** Le match est fini : on ne peut plus rien poser. */
   over: boolean;
+  /** Dépannage : une pièce saine vient d'être changée pour rien (pénalité de temps). */
+  onPourRien?: () => void;
 }
+
+/** Pénalité du versus pour une pièce saine changée, en secondes. */
+export const VS_POUR_RIEN = 8;
 
 export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: MontageBoss; versus?: MontageVersus; /** La scène 3D affiche sa première image. */ onReady?: () => void }) {
   const { progress, update, award, badge, toast, erreur, corrige, decouvre } = useProgress();
@@ -99,6 +104,14 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
   const [fuse, setFuse] = useState(true);
   const [log, setLog] = useState<Measure[]>([]);
   const [incidents, setIncidents] = useState(0);
+  // Carte en panne (v4.144) : la boîte de pièces neuves est sur la table, on compte les mesures et les pièces changées pour rien.
+  const neuves = !!m.panne || m.start.some((p) => p.panne);
+  const [mesures, setMesures] = useState(0);
+  const [pourRien, setPourRien] = useState(0);
+  const vus = useRef(new Set<string>());
+  const compte = useCallback((k: string) => { if (vus.current.has(k)) return; vus.current.add(k); setMesures((n) => n + 1); }, []);
+  const versusRef = useRef(versus);
+  useEffect(() => { versusRef.current = versus; });
   const [done, setDone] = useState<number | null>(null);
   const [view, setView] = useState<View>("board");
   // Tableau blanc : notes gardées par montage, en aperçu pendant le câblage.
@@ -288,6 +301,7 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
       return;
     }
     if (reading.warning) setMsg(reading.warning);
+    compte(`${probes.mode}|${stripOf(probes.red)}|${stripOf(probes.black)}|${+board.power}`);
     if (Number.isFinite(reading.value)) {
       const entry: Measure = { mode: probes.mode, red: probes.red, black: probes.black, value: reading.value, power: board.power };
       setLog((l) => (l.some((x) => x.mode === entry.mode && x.red === entry.red && x.black === entry.black && Math.abs(x.value - entry.value) < 1e-6 && x.power === entry.power) ? l : [...l.slice(-40), entry]));
@@ -298,7 +312,10 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
       const entry: Measure = { mode: "ohm", red: probes.red, black: probes.black, value: NaN, power: board.power };
       setLog((l) => (l.some((x) => x.mode === "ohm" && x.red === entry.red && x.black === entry.black && Number.isNaN(x.value) && x.power === entry.power) ? l : [...l.slice(-40), entry]));
     }
-  }, [reading, probes, board.power, incident, badge]);
+  }, [reading, probes, board.power, incident, badge, compte]);
+
+  // Une sonde d'oscilloscope posée (pointe et masse) compte aussi comme une mesure.
+  useEffect(() => { if (scopeP.tip && scopeP.gnd) compte(`scope|${stripOf(scopeP.tip)}|${stripOf(scopeP.gnd)}`); }, [scopeP, compte]);
 
   // La scène ne se reconstruit que si ce qu'on voit change (LED, surchauffe), pas à chaque pas de calcul.
   const visKey = JSON.stringify(Object.entries(sim.parts).map(([id, p]) => [id, p.lit ? Math.round(p.current * 2000) : 0, !!p.overloaded, !!p.burnt, p.voltage >= 3, !!p.closed]));
@@ -306,7 +323,9 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
   const ctx = { board, sim, log, events: { ...bench.current.events }, scope: { ...scopeP, stats: bench.current.stats(board) } };
   const checks = m.checks(ctx);
   const allOk = checks.length > 0 && checks.every((c) => c.ok);
-  const stars = Math.max(1, 3 - incidents);
+  // Carte en panne : une étoile de moins au-delà du budget de mesures, une par pièce saine changée.
+  const horsBudget = m.panne && mesures > m.panne.budget ? 1 : 0;
+  const stars = Math.max(1, 3 - incidents - (m.panne ? pourRien + horsBudget : 0));
 
   const validate = () => {
     if (done !== null) return;
@@ -328,14 +347,14 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
     points: m.points,
     lecons: m.lecons,
     checks: m.xpPerStar > 0 ? checks : [{ label: "Montage libre : expérimente, rien à valider", ok: true }],
-    footer: boss ? `Incidents : ${incidents}. Chaque incident coûte une vie.` : `Incidents : ${incidents} · ${incidents === 0 ? "3 étoiles possibles" : `${stars} étoile${stars > 1 ? "s" : ""} au mieux`}. Astuce : ${m.tips[0] ?? ""}`,
+    footer: boss ? `Incidents : ${incidents}. Chaque incident coûte une vie.${neuves ? ` Pièces saines changées : ${pourRien}${versus ? ` (+${VS_POUR_RIEN} s chacune)` : ""}.` : ""}` : m.panne ? `Mesures : ${mesures} / ${m.panne.budget} · pièces saines changées : ${pourRien} · incidents : ${incidents} · ${stars} étoile${stars > 1 ? "s" : ""} au mieux. Astuce : ${m.tips[0] ?? ""}` : `Incidents : ${incidents} · ${incidents === 0 ? "3 étoiles possibles" : `${stars} étoile${stars > 1 ? "s" : ""} au mieux`}. Astuce : ${m.tips[0] ?? ""}`,
     canValidate: m.xpPerStar > 0 && allOk && done === null,
     done,
-  }), [m, JSON.stringify(checks), incidents, stars, allOk, done]);
+  }), [m, JSON.stringify(checks), incidents, stars, allOk, done, mesures, pourRien, neuves]);
 
   useEffect(() => {
-    scene.current?.update({ parts: board.parts, sim: sceneSim, power: board.power, board: { temp: board.temp, lux: board.lux }, red: probes.red, black: probes.black, pending, lcd, mode: probes.mode, tool, fuse, tray, sheet, gen: m.gen?.label ?? null, genAt: m.gen?.at ?? null, scope: m.scope ? scopeP : null });
-  }, [board, sceneSim, probes, pending, lcd, tool, fuse, tray, sheet, tick, scopeP, m]);
+    scene.current?.update({ parts: board.parts, sim: sceneSim, power: board.power, board: { temp: board.temp, lux: board.lux }, red: probes.red, black: probes.black, pending, lcd, mode: probes.mode, tool, fuse, tray, sheet, neuves, gen: m.gen?.label ?? null, genAt: m.gen?.at ?? null, scope: m.scope ? scopeP : null });
+  }, [board, sceneSim, probes, pending, lcd, tool, fuse, tray, sheet, tick, scopeP, m, neuves]);
 
   useEffect(() => { scene.current?.drawScope(scopeView.v, scopeView.info, scopeView.vdiv); }, [scopeView, tick]);
 
@@ -414,6 +433,20 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
         setMsg(dark ? "Tu caches la photorésistance sous ta main : presque le noir. Clique-la encore pour la découvrir." : "La photorésistance revoit la lumière de l'atelier.");
         return;
       }
+      if (tool === "tool:replace") {
+        const part = board.parts.find((p) => p.id === id);
+        if (!part) return;
+        if (board.power) { setMsg("Coupe d'abord l'alimentation : on ne change pas une pièce sous tension."); return; }
+        const fresh = neuve(part);
+        setBoard((b) => ({ ...b, parts: b.parts.map((p) => (p.id === id ? fresh : p)) }));
+        if (part.panne) setMsg(`${partName(fresh, m.tray.hideValues)} : pièce neuve posée à la place. Remets sous tension et regarde la fiche.`);
+        else {
+          setPourRien((n) => n + 1);
+          versusRef.current?.onPourRien?.();
+          setMsg(`${partName(fresh, m.tray.hideValues)} changée… mais elle était saine : pièce changée pour rien${versusRef.current ? ` (+${VS_POUR_RIEN} s)` : m.panne ? " (une étoile de moins)" : ""}. Mesure avant de changer.`);
+        }
+        return;
+      }
       if (tool === "tool:remove") {
         const part = board.parts.find((p) => p.id === id);
         setBoard((b) => ({ ...b, parts: b.parts.filter((p) => p.id !== id) }));
@@ -427,7 +460,7 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
     },
     clickHole: (h) => {
       if (!tool) { setMsg("Prends d'abord un outil ou un composant sur la table : bac, pince ou sondes."); return; }
-      if (tool === "tool:remove") {
+      if (tool === "tool:remove" || tool === "tool:replace") {
         const part = board.parts.find((p) => holesOf(p).includes(h));
         if (part) handlers.current.clickPart(part.id);
         return;
@@ -507,6 +540,7 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
         <div className="etabli-top">
           <Retour href={boss?.exit ?? origine.href} label={boss ? "Abandonner le combat" : `Retour : ${origine.label}`} />
           <b>{m.title}</b>
+          {m.panne && <span className={`etabli-compte${horsBudget ? " bad" : ""}`} title="Mesures faites, sur le nombre permis pour garder trois étoiles">Mesures {mesures}/{m.panne.budget}{pourRien ? ` · ${pourRien} pièce${pourRien > 1 ? "s" : ""} changée${pourRien > 1 ? "s" : ""} pour rien` : ""}</span>}
           {done !== null && !boss && <span className="etabli-done"><Stars n={done} /></span>}
         </div>
         {boss?.hud}
@@ -578,6 +612,7 @@ function InHand({ tool, pending, drop, pick, hide }: { tool: string; pending: Ho
   else if (kind === "scope") { icon = <span className="sw ico">∿</span>; name = "Sonde de l'oscilloscope"; }
   else if (kind === "led") { icon = <span className="sw led" style={{ background: LEDS[value as LedColor].hex }} />; name = `LED ${LEDS[value as LedColor].name.toLowerCase()}`; }
   else if (kind === "remove") { icon = <span className="sw ico">✂</span>; name = "Pince coupante"; }
+  else if (kind === "replace") { icon = <span className="sw ico">♻</span>; name = "Pièces neuves"; }
   else if (kind === "probe") { icon = <span className="sw ico">⚡</span>; name = "Sondes du multimètre"; }
   return (
     <div className="inhand" role="status">
@@ -600,6 +635,7 @@ function toolLine(tool: string, probes: Probes, scope: ScopeProbes, hide?: boole
   const [, kind, value] = tool.split(":");
   if (!kind) return "Clique un objet sur la table : bobine de fil, composant du bac, pince, sondes, multimètre, alimentation ou fiche.";
   if (kind === "wire") return "Fil en main : clique un trou, puis un autre.";
+  if (kind === "replace") return "Pièces neuves en main : clique la pièce à changer (hors tension). Elle est remplacée par une neuve, au même endroit.";
   if (kind === "resistor") return `${hide ? "Résistance" : `Résistance ${formatOhms(Number(value))}`} en main : clique les deux trous.`;
   if (kind === "capacitor") return electro(Number(value)) ? `Électrolytique ${formatFarads(Number(value))} en main : d'abord la borne + (patte longue), puis la borne −.` : `Condensateur ${formatFarads(Number(value))} en main : clique les deux trous (pas de sens).`;
   if (kind === "inductor") return `Bobine ${formatHenries(Number(value))} en main : clique les deux trous (pas de sens). Son fil a ${Math.round(bobineOhms(Number(value)))} Ω de résistance.`;

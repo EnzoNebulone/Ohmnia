@@ -109,7 +109,7 @@ export const SECTIONS_1: Section1[] = [
   { ch: 7, defis: ["bobines", "magnetisme"], missions: ["roue-libre", "relais-moteur", "rl-tau"], montages: ["bobine-continu", "bobine-oscillo", "bobine-filtre", "relais-etabli"], module: "rl-tau" },
   { ch: 8, defis: ["filtres", "impedance"], missions: ["passe-bas", "rl-passe-bas", "passe-haut", "passe-bande", "rejecteur"], montages: ["passe-haut-oscillo", "passe-bas-oscillo", "coude-3db"], module: "rejecteur" },
   { ch: 9, defis: ["radio", "accord"], missions: ["circuit-accorde", "detecteur-am", "ecoute-casque", "cable-accord", "selectivite"], montages: ["accord-etabli", "detecteur-etabli"], module: "selectivite", requis: ["circuit-accorde", "detecteur-am"] },
-  { ch: 10, defis: ["couleurs", "depannage", "eclair"], missions: ["marquages-filtre", "fusible-protection", "fusible-general", "anti-ronflement", "alarme-chaud", "passe-bande-rc"], montages: ["code-couleur", "fusible-etabli", "alarme-chaud-etabli", "resistance-court", "led-inversee", "panne"], module: "panne" },
+  { ch: 10, defis: ["couleurs", "depannage", "eclair"], missions: ["marquages-filtre", "fusible-protection", "fusible-general", "anti-ronflement", "alarme-chaud", "passe-bande-rc"], montages: ["code-couleur", "fusible-etabli", "alarme-chaud-etabli", "resistance-court", "led-inversee", "panne", "p1-voyant", "p1-alim", "p1-accord"], module: "panne" },
 ];
 /** L'épreuve finale : assembler la radio. Elle vaut certification du niveau 1. */
 export const RADIO_FINALE = "radio-complete";
@@ -178,7 +178,7 @@ export const SECTIONS_2: Section1[] = [
   { ch: 7, defis: ["b-push"], missions: ["b-bip", "b-darlington", "b-pushpull"], montages: ["b-m-darlington", "a-m-sortie", "a-m-emballement"], module: "a-m-sortie" },
   { ch: 8, defis: ["b-cr"], missions: ["a-boucle"], montages: ["a-m-boucle", "a-m-retour", "a-m-gain5"], module: "a-boucle" },
   { ch: 9, defis: ["b-alim"], missions: ["b-regul", "a-limite"], montages: ["a-m-zener", "a-m-regul"], module: "a-m-regul" },
-  { ch: 10, defis: ["b-panne", "b-eclair"], missions: ["a-panne"], montages: ["a-m-carnet", "a-m-panne", "a-m-panne2"], module: "a-m-panne" },
+  { ch: 10, defis: ["b-panne", "b-eclair"], missions: ["a-panne"], montages: ["a-m-carnet", "a-m-panne", "a-m-panne2", "p2-inter", "p2-preampli", "p2-relais"], module: "a-m-panne" },
 ];
 /** L'épreuve finale du niveau 2 : assembler l'ampli. Elle vaut certification. */
 export const AMPLI_FINALE = "ampli-complet";
@@ -199,7 +199,7 @@ export const SECTIONS_3: Section1[] = [
   { ch: 7, defis: ["f-general"], missions: ["f-high-side", "f-protection", "n-general"], montages: ["f-m-high", "n-m-grille", "n-m-np"], module: "n-general" },
   { ch: 8, defis: ["f-veille"], missions: ["f-cmos", "n-nand"], montages: ["f-m-cmos", "n-m-rebonds", "f-m-nand"], module: "n-nand" },
   { ch: 9, defis: ["f-puiss"], missions: ["f-gache", "f-pont-h"], montages: ["n-m-moteur", "n-m-logique", "n-m-accord"], module: "f-pont-h" },
-  { ch: 10, defis: ["f-soa", "f-eclair"], missions: ["n-panne", "f-puits"], montages: ["n-m-controle", "n-m-chaleur", "n-m-puits", "n-m-limite"], module: "f-puits" },
+  { ch: 10, defis: ["f-soa", "f-eclair"], missions: ["n-panne", "f-puits"], montages: ["n-m-controle", "n-m-chaleur", "n-m-puits", "n-m-limite", "p3-general", "p3-jour", "p3-np"], module: "f-puits" },
 ];
 /** L'épreuve finale du niveau 3 : assembler la radio nomade. Elle vaut certification. */
 export const NOMADE_FINALE = "nomade-complete";
@@ -220,7 +220,7 @@ export const SECTIONS_4: Section1[] = [
   { ch: 7, defis: ["o-tonalite"], missions: ["a-filtre", "st-grondement"], montages: ["st-m-tonalite", "st-m-sallen"], module: "st-grondement" },
   { ch: 8, defis: ["o-precis"], missions: ["a-redresseur"], montages: ["st-m-diode", "st-m-vumetre", "st-m-sans-seuil"], module: "a-redresseur" },
   { ch: 9, defis: ["o-typique"], missions: ["a-schmitt", "a-integrateur", "a-oscillateur"], montages: ["o-m-cadence", "o-m-oscillateur", "o-m-triangle"], module: "a-oscillateur" },
-  { ch: 10, defis: ["o-stab", "o-eclair"], missions: ["st-panne"], montages: ["st-m-decalage", "o-m-tl071", "st-m-cable", "st-m-depannage", "st-m-courant"], module: "st-panne" },
+  { ch: 10, defis: ["o-stab", "o-eclair"], missions: ["st-panne"], montages: ["st-m-decalage", "o-m-tl071", "st-m-cable", "st-m-depannage", "st-m-courant", "p4-suiveur", "p4-tonalite", "p4-mixage"], module: "st-panne" },
 ];
 /** L'épreuve finale du niveau 4 : assembler le studio. Elle vaut certification. */
 export const STUDIO_FINALE = "studio-complet";

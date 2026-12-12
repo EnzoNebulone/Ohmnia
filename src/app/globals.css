@@ -479,6 +479,8 @@ a.nav-item:hover{background:color-mix(in srgb,var(--c4) 6%,transparent);color:va
 .etabli{display:block}
 .etabli-stage{position:relative;top:0;height:calc(100vh - 150px);min-height:520px}
 .etabli-top{position:absolute;top:12px;left:12px;display:flex;gap:10px;align-items:center;padding:6px 12px 6px 6px;border-radius:999px;background:rgba(15,15,16,.8);border:1px solid var(--line);font-size:15px}
+.etabli-compte{font-size:13px;padding:2px 9px;border-radius:999px;background:rgba(255,199,0,.14);color:var(--acc);white-space:nowrap}
+.etabli-compte.bad{background:rgba(255,90,74,.16);color:var(--red)}
 .etabli-back{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--line);color:var(--ink);text-decoration:none}
 .etabli-back:hover{background:var(--c3);color:#0f0f10}
 .etabli-msg{top:60px;left:50%;right:auto;transform:translateX(-50%);max-width:min(640px,90%)}

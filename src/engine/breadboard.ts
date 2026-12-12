@@ -127,6 +127,42 @@ export interface Part {
    * Relais (kind "relay", rating = tension nominale de la bobine) : boîtier à cheval sur la tranchée, quatre colonnes,
    * a = broche de bobine en rangée e, b = l'autre en rangée f (même colonne) ; contact COM en e (col + 3), contact NO (travail) en f (col + 3).
    */
+  /**
+   * Carte en panne (v4.144) : la pièce a l'air saine mais elle est fautive (voir PANNES). Seuls la mesure et le
+   * comportement la trahissent. « visible » : la pièce posée est déjà la mauvaise (sens, valeur), `bonne` dit laquelle mettre.
+   */
+  panne?: PanneKind;
+  /** La pièce à poser à sa place quand on la change (panne visible) ; sinon la même, neuve. */
+  bonne?: Part;
+}
+
+/** Les pannes cachées d'une carte : ce qu'elles font au circuit. */
+export type PanneKind = "coupee" | "derive" | "sec" | "claque" | "faux-contact" | "visible";
+export const PANNES: Record<PanneKind, { nom: string; effet: string }> = {
+  coupee: { nom: "coupée à l'intérieur", effet: "ne conduit plus du tout, alors qu'elle a l'air intacte" },
+  derive: { nom: "dérivée", effet: "vaut dix fois sa valeur marquée (elle a chauffé)" },
+  sec: { nom: "condensateur sec", effet: "n'a plus qu'une toute petite part de sa capacité" },
+  claque: { nom: "claqué", effet: "est en court-circuit à l'intérieur" },
+  "faux-contact": { nom: "faux contact", effet: "est posé, mais une patte ne touche pas le ressort du trou" },
+  visible: { nom: "mauvaise pièce", effet: "n'est pas la bonne pièce, ou pas dans le bon sens" },
+};
+
+/** La pièce neuve qu'on pose à la place d'une autre : la bonne pièce pour une panne visible, sinon la même, sans sa panne. */
+export function neuve(p: Part): Part {
+  if (p.bonne) return { ...p.bonne };
+  const { panne: _p, bonne: _b, dead: _d, ...rest } = p;
+  return rest;
+}
+
+/** Ce que le moteur voit d'une pièce en panne : null = circuit ouvert, sinon la pièce équivalente. */
+function enPanne(p: Part): Part | { court: true } | null {
+  switch (p.panne) {
+    case "coupee": case "faux-contact": return null;
+    case "derive": return p.kind === "resistor" ? { ...p, panne: undefined, ohms: (p.ohms ?? 1000) * 10 } : { ...p, panne: undefined };
+    case "sec": return p.kind === "capacitor" ? { ...p, panne: undefined, farads: (p.farads ?? 1e-4) * 0.02 } : { ...p, panne: undefined };
+    case "claque": return { court: true };
+    default: return { ...p, panne: undefined };
+  }
 }
 
 /** Les AOP en boîtier DIP-8 du tiroir. */
@@ -275,7 +311,19 @@ export function netlist(board: Board, opts: { /** Température des puces qui s'�
       : { kind: "source", id: "pile", plus: "T+", minus: "T-", volts: board.volts, internalOhms: board.pileOhms ?? 1.5 });
     if (board.gen?.at) comps.push({ kind: "source", id: "gen", plus: stripOf(board.gen.at), minus: "T-", volts: 0, internalOhms: board.gen.ohms, wave: board.gen.wave });
   }
-  for (const p of board.parts) {
+  for (const p0 of board.parts) {
+    let p = p0;
+    if (p0.panne && !p0.dead) {
+      const x = enPanne(p0);
+      if (!x) continue;
+      if ("court" in x) {
+        // Claqué : le transistor court-circuite collecteur et émetteur (drain et source), la diode ses deux pattes.
+        const [u, v] = p0.kind === "transistor" ? (p0.fet ? (({ s, d }) => [s, d])(fetHoles(p0)) : (({ e, c }) => [e, c])(bjtHoles(p0))) : [p0.a, p0.b];
+        comps.push({ kind: "resistor", id: p0.id, a: stripOf(u), b: stripOf(v), ohms: 1, maxWatts: Infinity });
+        continue;
+      }
+      p = x;
+    }
     const a = stripOf(p.a);
     const b = stripOf(p.b);
     if (p.kind === "wire") comps.push({ kind: "wire", id: p.id, a, b });
