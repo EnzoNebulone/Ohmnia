@@ -105,7 +105,8 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
   const [notes, setNotes] = useState<Stroke[]>([]);
   const [tabOpen, setTabOpen] = useState(false);
   useEffect(() => { setNotes(loadTableau(m.id)); }, [m.id]);
-  const [inset, setInset] = useState(0);
+  const [inset, setInsetState] = useState<[number, number]>([0, 0]);
+  const setInset = useCallback((px: number, bottom: number) => setInsetState((o) => (o[0] === px && o[1] === bottom ? o : [px, bottom])), []);
   const changeNotes = (s: Stroke[]) => { setNotes(s); saveTableau(m.id, s); };
   const [msg, setMsg] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
@@ -347,7 +348,7 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
   const lookKey = JSON.stringify(monLook(progress));
   useEffect(() => { scene.current?.setLook(JSON.parse(lookKey)); }, [lookKey, tick]);
   useEffect(() => { scene.current?.setOpponent(versus?.opp ?? null); }, [versus?.opp, tick]);
-  useEffect(() => { scene.current?.setInset(inset); }, [inset, tick]);
+  useEffect(() => { scene.current?.setInset(inset[0], inset[1]); }, [inset, tick]);
   useEffect(() => { scene.current?.veille(!!versus?.couvert && pret); }, [versus?.couvert, pret, tick]);
   // Tout est posé (plaque, tenue, adversaire) : la scène compile ses shaders en tâche de fond, puis s'affiche.
   const onReadyRef = useRef(onReady);

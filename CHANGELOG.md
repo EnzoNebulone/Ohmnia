@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 4.143.1 (2026-12-12)
+
+Établi 3D : à l'ouverture d'un montage, la caméra est centrée sur la table. L'image n'est plus décalée vers la droite pour laisser la place à « Mon tableau » (ce décalage montrait la table de biais et coupait son bord droit) : la table reste au milieu, et la caméra recule juste assez pour que le tableau ne cache ni la pile ni la fiche. Tableau replié, la table remplit l'image comme avant.
+
+Vignettes de l'établi régénérées : le plan vise maintenant le centre exact de la table.
+
 ## 4.143.0 (2026-12-12)
 
 Les grandes parties grisées (Missions, Défis, Établi 3D, Boss, Versus, Révision, Carnet) ne s'ouvrent plus en tapant leur adresse : tant que rien n'y est disponible, `/missions`, `/versus`, `/carnet`… affichent l'écran « Verrouillé » avec le bouton « Retour au fil rouge ». Même règle que pour un cours, une mission, un défi, un montage ou un boss verrouillé.

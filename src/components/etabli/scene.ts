@@ -358,23 +358,22 @@ export class EtabliScene {
     this.renderer.domElement.remove();
   }
 
-  /** Largeur (px) couverte à gauche par l'aperçu du tableau : la vue plaque se recentre dans le reste. */
+  /** Coin bas droit (px) de l'aperçu du tableau, en haut à gauche : la vue plaque recule pour qu'il ne cache ni la pile ni la fiche. */
   private inset = 0;
-  setInset(px: number) {
-    if (Math.abs(px - this.inset) < 1) return;
+  private insetBottom = 0;
+  setInset(px: number, bottom = 0) {
+    if (Math.abs(px - this.inset) < 1 && Math.abs(bottom - this.insetBottom) < 1) return;
     this.inset = px;
+    this.insetBottom = bottom;
     this.view(this.current);
   }
 
   /** Vue d'ensemble, ou fiche de contrôle de près. */
   view(name: View) {
     this.current = name;
-    // Vue plaque : on décale l'image vers la droite pour que l'aperçu du tableau ne cache ni la pile ni la fiche.
-    const W = this.host.clientWidth, H = this.host.clientHeight;
-    const shift = name === "board" && this.inset > 0 && W > this.inset * 2.5 ? this.inset : 0;
-    if (shift) this.camera.setViewOffset(W, H, -shift / 2, 0, W, H);
-    else this.camera.clearViewOffset();
-    const aspect = shift ? (W - shift) / Math.max(H, 1) : this.camera.aspect;
+    // La table reste au milieu de l'image (une image décentrée la montrait vue de biais) ; l'aperçu du tableau
+    // est évité en reculant la caméra (plus bas), pas en décalant l'image.
+    this.camera.clearViewOffset();
     // Le personnage n'apparaît qu'en vue « Mon poste » : en vue plaque, il cacherait le travail.
     if (this.me) this.me.char.root.visible = name === "poste";
     if (name === "poste") {
@@ -393,10 +392,35 @@ export class EtabliScene {
     }
     const halfW = 39 + DX;
     const fov = (this.camera.fov * Math.PI) / 180;
-    const dist = Math.max(halfW / Math.tan(fov / 2) / Math.max(aspect, 0.4), 48);
+    let dist = Math.max(halfW / Math.tan(fov / 2) / Math.max(this.camera.aspect, 0.4), 48);
     const dir = new THREE.Vector3(0, 0.9, 0.44).normalize();
-    const c = new THREE.Vector3(-1, 0, 7);
+    // Centre de la table : le tapis est centré en x = 0.
+    const c = new THREE.Vector3(0, 0, 7);
+    const W = this.host.clientWidth, H = this.host.clientHeight;
+    if (this.inset > 0 && W > this.inset * 2.5) dist = this.clearOfInset(dir, c, dist, W, H);
     this.camGoal = { pos: dir.multiplyScalar(dist).add(c), target: c };
+  }
+
+  /** Recule la caméra (même axe, table toujours centrée) jusqu'à ce que la pile et la fiche sortent de l'aperçu du tableau. */
+  private clearOfInset(dir: THREE.Vector3, c: THREE.Vector3, dist: number, W: number, H: number) {
+    const cam = new THREE.PerspectiveCamera(this.camera.fov, W / Math.max(H, 1), 0.1, 2000);
+    // Les coins gauches de la pile (derrière) et de la fiche (devant).
+    const pts = [new THREE.Vector3(-30 - DX, 4, -7), new THREE.Vector3(-30 - DX, 0, 3), new THREE.Vector3(-29 - DX, 0, 25)];
+    const margin = this.inset + 12;
+    const bottom = this.insetBottom > 0 ? this.insetBottom + 8 : H;
+    for (let i = 0; i < 30; i++) {
+      cam.position.copy(dir).multiplyScalar(dist).add(c);
+      cam.lookAt(c);
+      cam.updateMatrixWorld();
+      // Un point gêne s'il tombe sous l'aperçu : à sa gauche et plus haut que son bas.
+      const hidden = pts.some((p) => {
+        const v = p.clone().project(cam);
+        return ((v.x + 1) / 2) * W < margin && ((1 - v.y) / 2) * H < bottom;
+      });
+      if (!hidden) break;
+      dist *= 1.04;
+    }
+    return dist;
   }
 
   /**

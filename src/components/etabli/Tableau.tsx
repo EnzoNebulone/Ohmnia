@@ -30,7 +30,7 @@ function usePaint(ref: React.RefObject<HTMLCanvasElement | null>, strokes: Strok
 }
 
 /** Aperçu punaisé en haut à gauche : lisible pendant qu'on câble. Un clic l'ouvre en grand. */
-export function TableauMini({ strokes, open, versus, onInset }: { strokes: Stroke[]; open: () => void; versus?: boolean; /** Largeur occupée à gauche, pour décaler la scène. */ onInset?: (px: number) => void }) {
+export function TableauMini({ strokes, open, versus, onInset }: { strokes: Stroke[]; open: () => void; versus?: boolean; /** Largeur occupée à gauche et bas de l'aperçu, pour que la scène l'évite. */ onInset?: (px: number, bottom: number) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<0 | 1 | 2>(1);
@@ -46,10 +46,10 @@ export function TableauMini({ strokes, open, versus, onInset }: { strokes: Strok
   usePaint(ref, hidden ? [] : strokes);
   useEffect(() => {
     const el = box.current;
-    if (!el || !onInset) { onInset?.(0); return; }
-    const ro = new ResizeObserver(() => onInset(el.offsetLeft + el.offsetWidth));
+    if (!el || !onInset) { onInset?.(0, 0); return; }
+    const ro = new ResizeObserver(() => onInset(el.offsetLeft + el.offsetWidth, el.offsetTop + el.offsetHeight));
     ro.observe(el);
-    return () => { ro.disconnect(); onInset(0); };
+    return () => { ro.disconnect(); onInset(0, 0); };
   }, [hidden, onInset]);
   if (hidden) {
     return <button className="tab-mini-pill" onClick={() => { setHidden(false); remember(String(size)); }}>Mon tableau{strokes.length ? " ●" : ""}</button>;
