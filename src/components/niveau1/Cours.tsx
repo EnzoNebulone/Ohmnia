@@ -96,7 +96,7 @@ export function Cours({ level = 1 }: { level?: number }) {
       <div className="cours-main">{(() => {
         const ch = typeof view === "number" ? FICHES[view].chapitre : view.quiz;
         const a = access(progress, "cours", coursRef(level, ch));
-        if (!a.open) return <Locked after={a.after} reason={a.reason} what={`Le chapitre « ${CHAPITRES[ch - 1]} »`} />;
+        if (!a.open) return <Locked after={a.after} reason={a.reason} what={`Cours · ${CHAPITRES[ch - 1]}`} />;
         if (typeof view !== "number") return <Quiz key={view.quiz} level={level} ch={view.quiz} onExit={() => router.push(origine.href)} />;
         return FICHES[view].ecrans ? <LeconView key={view} level={level} i={view} onExit={() => router.push(origine.href)} /> : <FicheView key={view} level={level} i={view} />;
       })()}</div>

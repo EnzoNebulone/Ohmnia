@@ -440,8 +440,11 @@ a.nav-item:hover{background:color-mix(in srgb,var(--c4) 6%,transparent);color:va
 @media(prefers-reduced-motion:reduce){.party,.party-card,.party-icon,.confetti i{animation:none}.confetti{display:none}}
 .lock{flex:none;vertical-align:-2px}
 .locked-screen{display:grid;justify-items:center;gap:10px;max-width:520px;margin:40px auto;padding:32px 24px;text-align:center;border-radius:20px;background:var(--pan);border:1px solid var(--line)}
-.locked-icon{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--c2);color:var(--mut)}
-.locked-icon .lock{width:28px;height:28px}
+.locked-icon{display:grid;place-items:center;width:96px;height:96px;border-radius:50%;background:#141416;border:2px solid #ffc700;color:#ffc700;box-shadow:0 0 0 8px rgba(255,199,0,.08),0 10px 30px rgba(0,0,0,.5)}
+.locked-icon .lock{width:44px;height:44px}
+.locked-screen h2{font-size:clamp(30px,5vw,40px);text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
+.locked-quoi{margin:0;font-weight:700;font-size:18px}
+.locked-screen .btn{margin-top:10px}
 .card.is-locked{opacity:.5;cursor:not-allowed;filter:grayscale(1)}
 .card.is-locked:hover{transform:none;border-color:var(--line)}
 .locked-note{display:flex;gap:6px;align-items:center}
