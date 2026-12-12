@@ -2,6 +2,8 @@
 
 ## 4.140.0 (2026-12-12)
 
+Pages **Missions**, **Défis** et **Établi 3D** : le sens de lecture va de gauche à droite. Les sections se suivent de haut en bas (1.1, puis 1.2…) et, dans chacune, les cartes s'alignent de gauche à droite dans l'ordre de difficulté, avec les mêmes grandes vignettes. Cours et Boss, qui n'ont qu'une carte par section, se lisaient déjà ainsi.
+
 Les **actions du jour** se voient d'un coup d'œil. Dans la barre latérale, une bulle jaune porte le nombre d'éléments qui attendent : les questions de la révision du jour (tant qu'elle n'est pas faite) et les erreurs ouvertes du carnet. Sur l'accueil, un bandeau « Aujourd'hui » sous le titre dit combien d'actions t'attendent, avec une pastille par action (elle passe au gris avec une coche une fois faite) et un rappel de la série à prolonger ; les tuiles Révision et Carnet portent la même bulle. Un seul calcul pour tous ces chiffres (`lib/quotidien.ts`).
 
 ## 4.139.0 (2026-12-12)
