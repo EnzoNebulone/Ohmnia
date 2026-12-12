@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
 import { monRang } from "@/lib/rang";
 import { RangEmblem } from "./versus/Rang";
-import { OhmLogo } from "./Header";
 import { IcoBoss, IcoBoutique, IcoCarnet, IcoCollection, IcoCours, IcoDefis, IcoEtabli, IcoFil, IcoMissions, IcoRevision } from "./icones";
 
 interface Lien { href: string; nom: string; icone: ReactNode; /** Autres débuts d'adresse qui allument ce lien. */ aussi?: RegExp }
@@ -24,7 +23,6 @@ export function BarreLaterale() {
   if (path === "/") return null;
 
   const groupes: Lien[][] = [
-    [{ href: "/", nom: "Accueil", icone: <OhmLogo size={26} /> }],
     [
       { href: "/fil-rouge", nom: "Fil rouge", icone: <IcoFil />, aussi: /^\/niveau\/\d+\/?$/ },
       { href: "/cours", nom: "Cours", icone: <IcoCours />, aussi: DU_NIVEAU("cours") },
@@ -43,7 +41,7 @@ export function BarreLaterale() {
       { href: "/boutique", nom: "Boutique", icone: <IcoBoutique /> },
     ],
   ];
-  const actif = (l: Lien) => (l.href === "/" ? false : path === l.href || path.startsWith(`${l.href}/`) || !!l.aussi?.test(path));
+  const actif = (l: Lien) => (path === l.href || path.startsWith(`${l.href}/`) || !!l.aussi?.test(path));
 
   return (
     <nav className="side-barre" aria-label="Navigation">

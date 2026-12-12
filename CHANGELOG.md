@@ -2,7 +2,7 @@
 
 ## 4.134.0 (2026-12-12)
 
-Barre latérale de navigation : à gauche de toutes les pages, sauf l'accueil (les tuiles y sont déjà) et le cours en plein écran. Elle reprend les illustrations des tuiles de l'accueil : Accueil, puis Fil rouge, Cours, Missions, Défis, Établi 3D, Boss, puis Versus (avec l'emblème de ton rang), Révision, Carnet, Collection et Boutique. La page en cours est surlignée en jaune, y compris dans une épreuve d'un niveau (une mission du niveau 2 allume « Missions »). Sur téléphone, elle devient une bande qui défile sous l'en-tête.
+Barre latérale de navigation : à gauche de toutes les pages, sauf l'accueil (les tuiles y sont déjà) et le cours en plein écran. Elle reprend les illustrations des tuiles de l'accueil : Fil rouge, Cours, Missions, Défis, Établi 3D, Boss, puis Versus (avec l'emblème de ton rang), Révision, Carnet, Collection et Boutique. La page en cours est surlignée en jaune, y compris dans une épreuve d'un niveau (une mission du niveau 2 allume « Missions »). Sur téléphone, elle devient une bande qui défile sous l'en-tête.
 
 ## 4.133.1 (2026-12-12)
 
