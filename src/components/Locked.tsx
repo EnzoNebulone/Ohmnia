@@ -22,7 +22,7 @@ export function Locked({ reason, what }: { after?: PathNode; reason?: string; wh
 
 /** L'écran d'une adresse qui ne mène à rien (page 404, mission ou défi inconnus) : même allure, un point d'interrogation. */
 export function Introuvable({ what }: { what?: string }) {
-  return <Ecran icone={<b className="locked-inconnu">?</b>} titre="Introuvable" quoi={what ?? "Cette page n'existe pas"} detail="L'adresse est peut-être mal tapée, ou l'élément a changé de nom." />;
+  return <Ecran icone={<b className="locked-inconnu">?</b>} titre="Introuvable" quoi={what ?? "Cette page n'existe pas"} />;
 }
 
 function Ecran({ icone, titre, quoi, detail }: { icone: React.ReactNode; titre: string; quoi: string; detail?: string }) {
