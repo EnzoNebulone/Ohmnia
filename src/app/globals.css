@@ -1568,7 +1568,8 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .vs-pied .vs-stakes span{min-width:120px;padding:6px 12px}
 .vs-pied .vs-stakes b{font-size:20px}
 .vs-note{margin:6px 0 0;text-align:right}
-@media (max-height:960px){.vs-found .vs-face.big,.vs-found .vs-fighter .rang-emb{display:none}.vs-found .vs-fighter b{font-size:20px}}
+/* Écran bas : le portrait reste (plus petit, à côté du nom) ; seul l'emblème du rang s'efface, le rang reste écrit. */
+@media (max-height:960px){.vs-found .vs-fighter .rang-emb{display:none}.vs-found .vs-fighter{grid-template-columns:auto auto;column-gap:12px;align-items:center;justify-items:start;text-align:left}.vs-found .vs-fighter .vs-face.big{width:72px;height:72px;grid-row:span 2}.vs-found .vs-fighter b{font-size:20px;align-self:end}.vs-found .vs-fighter small{align-self:start}}
 .vs-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 26px;margin-top:8px}
 .vs-titre{margin:6px 0 0;font-weight:700;color:var(--acc);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
 .vs-etapes{margin:8px 0;padding-left:22px;display:grid;gap:6px;line-height:1.4}
