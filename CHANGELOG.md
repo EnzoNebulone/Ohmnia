@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 4.137.1 (2026-12-12)
+
+Profil : le calendrier d'activité monte dans le haut de page, entre ton nom et l'anneau d'XP (il comble le vide qui s'y trouvait). Le repli « Statistiques détaillées » est retiré.
+
 ## 4.137.0 (2026-12-12)
 
 Collection en deux onglets.

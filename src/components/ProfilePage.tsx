@@ -173,6 +173,10 @@ function ProfileView() {
                   <Link className="btn" href="/personnage">Mon personnage</Link>
                 </div>
               </div>
+              <div className="pf-activite">
+                <small>Activité</small>
+                <Activity days={progress.activeDays} />
+              </div>
               <div className="pf-xp">
                 <Anneau ratio={tt.ratio} size={148} trait={12} label={`${fr(progress.xp)} XP, ${Math.round(tt.ratio * 100)} % vers le titre suivant`}>
                   <b>{fr(progress.xp)}</b><span>XP</span>
@@ -260,11 +264,6 @@ function ProfileView() {
           </div>
         </section>
 
-        <section className="pf-bloc">
-          <h2>Activité</h2>
-          <Activity days={progress.activeDays} />
-        </section>
-
         {/* --- Tous les badges, par catégorie, à la couleur de leur rareté. --- */}
         <section className="pf-bloc">
           <h2>Badges <small>{eus.length}/{badges.length}</small></h2>
@@ -273,25 +272,6 @@ function ProfileView() {
 
         {/* --- Le reste, replié : rien n'est perdu, rien n'encombre. --- */}
         <section className="pf-replis">
-          <details className="pf-plus">
-            <summary>Statistiques détaillées du niveau {lvl}</summary>
-            <div className="stat-groups">
-              {groupes.map((g) => (
-                <div key={g.title} className="stat-group">
-                  <h3>{g.title}</h3>
-                  <dl>
-                    {g.rows.map((r) => (
-                      <div key={r.label}>
-                        <dt>{r.label}</dt>
-                        <dd>{r.value}</dd>
-                        {r.ratio !== undefined && <span className="meter thin"><i style={{ width: `${Math.min(1, r.ratio) * 100}%` }} /></span>}
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              ))}
-            </div>
-          </details>
           <details className="pf-plus">
             <summary>Réglages, sauvegarde et données</summary>
             <p className="muted small">Membre depuis le {formatDay(profile.createdAt)}. Certificats internes à Ohmnia : ils ne remplacent ni un diplôme ni une habilitation électrique.</p>
