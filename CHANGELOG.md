@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.142.0 (2026-12-12)
+
+Pages Cours, Missions, Défis, Établi 3D et Boss : sur le fil de gauche, les niveaux pas encore écrits (5 à 15) redeviennent de petits points, comme sur le fil rouge.
+
+Révision : pendant les questions, la flèche « ← Accueil » est remplacée par la flèche ronde jaune des missions et des défis, et elle ramène à la page Révision.
+
+Carnet : la liste « Corrigées récemment » est retirée. Une erreur corrigée disparaît du carnet (elle reste affichée « Corrigée ✓ » le temps de la visite, puis n'y est plus).
+
 ## 4.141.0 (2026-12-12)
 
 **Verrouillage selon le fil rouge.** Une seule règle, partout : un élément reste verrouillé tant que tout ce qui est exigé avant lui sur le fil rouge n'est pas terminé.

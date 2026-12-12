@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Retour } from "./Retour";
 import { useState } from "react";
 import { useProgress } from "./ProgressProvider";
 import { EcranRejoue } from "./lecons/Player";
@@ -65,7 +66,7 @@ export function RevisionPage() {
     return (
       <section className="revision arena">
         <div className="arena-bar">
-          <Link href="/" className="back">← Accueil</Link>
+          <Retour onClick={() => setPhase("intro")} label="Retour : Révision" />
           <b>Révision du jour</b>
         </div>
         <div className="qdots" aria-label={`Question ${i + 1} sur ${items.length}`}>

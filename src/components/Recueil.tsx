@@ -179,7 +179,7 @@ function RecueilRail({ levels, here }: { levels: Lvl[]; here: number }) {
         })}
         {LEVELS.slice(levels.length).map((l, i) => (
           <li key={l.name} data-state="soon">
-            <button type="button" className="fr-pin" disabled title={`Niveau ${levels.length + i + 1} · ${l.name} · bientôt`} aria-label={`Niveau ${levels.length + i + 1}, ${l.name}, bientôt`}><i>{levels.length + i + 1}</i></button>
+            <button type="button" className="fr-pin" disabled title={`Niveau ${levels.length + i + 1} · ${l.name} · bientôt`} aria-label={`Niveau ${levels.length + i + 1}, ${l.name}, bientôt`}></button>
           </li>
         ))}
       </ol>
