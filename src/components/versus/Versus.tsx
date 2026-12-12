@@ -28,7 +28,9 @@ import { monLook } from "@/lib/boutique";
 import { conclure, difficulte, engager, enjeuOf, rangOf, rangState, solderAbandon, type Bilan } from "@/lib/rang";
 import { RangEmblem } from "./Rang";
 
-type Phase = "search" | "found" | "count" | "race" | "won" | "lost" | "review";
+type Phase = "search" | "found" | "piege" | "count" | "race" | "won" | "lost" | "review";
+/** Sabotage : le temps pour poser son piège sur la breadboard, en secondes. */
+const PIEGE_S = 30;
 export const VS_XP_WIN = 40;
 const SANDBOX_CARTES = ["pile", "resistance", "led", "diode", "fusible", "buzzer", "ctn", "relais"];
 
@@ -167,11 +169,22 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
 
   const go = useCallback(() => {
     if (!sujet) return;
-    if (sujet.epreuve === "sabotage" && sujet.pieges?.length) setContre((c) => c ?? sujet.pieges![seed % sujet.pieges!.length]);
     update((p) => engager(p, signature(sujet)));
+    // Sabotage : d'abord poser son piège, en 3D, sur la carte de l'adversaire.
+    if (sujet.epreuve === "sabotage" && sujet.pieges?.length) { setPiegeT(PIEGE_S); setPhase("piege"); return; }
     setCount(3);
     setPhase("count");
-  }, [sujet, update, seed]);
+  }, [sujet, update]);
+
+  // Sabotage : le piège posé lance le décompte ; à court de temps, un piège est tiré au hasard.
+  const [piegeT, setPiegeT] = useState(PIEGE_S);
+  const poser = useCallback((pg: Piege) => { setContre(pg); setCount(3); setPhase("count"); }, []);
+  useEffect(() => {
+    if (phase !== "piege" || !sujet?.pieges) return;
+    if (piegeT <= 0) { poser(sujet.pieges[seed % sujet.pieges.length]); return; }
+    const t = setTimeout(() => setPiegeT((x) => x - 1), 1000);
+    return () => clearTimeout(t);
+  }, [phase, piegeT, sujet, seed, poser]);
 
   // 30 s pour lire le sujet : à zéro, le match part tout seul ; « Prêt » le lance avant.
   const [lecture, setLecture] = useState(LECTURE_S);
@@ -206,7 +219,7 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
 
   // Quitter en pleine course (← ou navigation) : c'est une défaite.
   useEffect(() => () => {
-    if (phaseRef.current === "race" || phaseRef.current === "count") update((p) => conclure(p, false).p);
+    if (phaseRef.current === "race" || phaseRef.current === "count" || phaseRef.current === "piege") update((p) => conclure(p, false).p);
   }, [update]);
 
   const bb = botBoard(plan, phase === "race" || phase === "won" || phase === "lost" || phase === "review" ? elapsed : 0);
@@ -254,7 +267,8 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
   const unite = epreuve === "mesure" ? "relevés" : epreuve === "depannage" || epreuve === "sabotage" ? "réparations" : "pièces";
   // Dépannage : une pièce saine changée pour rien avance l'horloge, donc le bot, de quelques secondes.
   const pourRien = () => { if (phaseRef.current !== "race") return; start.current -= VS_POUR_RIEN * 1000; toast(`Pièce saine changée : +${VS_POUR_RIEN} s`); };
-  const versus: MontageVersus = { opp, over: phase === "won" || phase === "lost" || phase === "review", couvert: phase === "search" || phase === "found", onPourRien: pourRien };
+  const versus: MontageVersus = { opp, over: phase === "won" || phase === "lost" || phase === "review", couvert: phase === "search" || phase === "found", onPourRien: pourRien,
+    piege: phase === "piege" && sujet.pieges ? { pieges: sujet.pieges, solution: sujet.solution.parts, choisir: poser, reste: piegeT, adversaire: bot.nom } : undefined };
   const hud = (
     <div className="vs-hud" role="status">
       <span className="vs-side me"><RangEmblem rang={moi} size={30} /><b>Toi</b></span>
@@ -311,20 +325,6 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
                     <ul className="vs-specs">{sujet.challenge.specs.map((s, i) => <li key={i}>{s}</li>)}</ul>
                   </div>
                 </div>
-                {epreuve === "sabotage" && sujet.pieges && (
-                  <div className="vs-piege">
-                    <p className="vs-titre">Pose ton piège dans la carte de {bot.nom}</p>
-                    <p className="muted small">Choisis une pièce et sa panne cachée. Plus elle est rusée (★), plus {bot.nom} cherchera longtemps. Sans choix, un piège est tiré au hasard.</p>
-                    <div className="vs-pieges">
-                      {[...sujet.pieges].sort((a, b) => b.ruse - a.ruse).map((pg) => (
-                        <button key={`${pg.id}:${pg.panne}`} className={`vs-piege-btn${contre?.id === pg.id && contre.panne === pg.panne ? " on" : ""}`} aria-pressed={contre?.id === pg.id && contre.panne === pg.panne} onClick={() => setContre(pg)}>
-                          <span>{pg.nom}</span>
-                          <em>{"★".repeat(pg.ruse >= 1.65 ? 3 : pg.ruse >= 1.2 ? 2 : 1)}</em>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
                 {!!sujet.lecons.length && <p className="muted small">Leçons utiles : {sujet.lecons.map((ref) => leconDe(ref)).filter((l) => l).map((l) => `${l!.ref} ${l!.title}`).join(" · ")}</p>}
                 <div className="vs-pied">
                 <div className="vs-stakes">

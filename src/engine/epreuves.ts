@@ -198,7 +198,7 @@ export function sabotage(s: Sujet, r: Rand, d: number, u: Set<string> = new Set(
     title: `Sabotage : ${s.challenge.title.replace(/^L[ae'] ?/i, "").replace(/^./, (c) => c.toLowerCase())}`,
     pitch: "Ton adversaire a caché une panne dans ta carte ; tu en as caché une dans la sienne.",
     etapes: [
-      "Avant le décompte, choisis la pièce à piéger dans la carte de ton adversaire : plus la panne est rusée, plus il cherchera.",
+      "En début de partie, la carte de ton adversaire est sur ta breadboard : clique la pièce à piéger, puis choisis sa panne. Plus elle est rusée, plus il cherchera.",
       `${signal ? "Mets en marche" : "Mets sous tension"} et lis la fiche : les lignes rouges disent ce que le piège a cassé.`,
       "Mesure pour trouver la pièce piégée : elle a l'air saine (coupée, dérivée, sèche, claquée ou en faux contact).",
       "Coupe l'alimentation, clique la pièce, puis « Changer cette pièce ». Chaque pièce saine changée te coûte 8 s.",

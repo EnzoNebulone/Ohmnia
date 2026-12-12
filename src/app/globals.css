@@ -2025,3 +2025,4 @@ a.apf-lien:hover{border-color:#ffc700;background:#1e1b10}
 .vs-piege-btn{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
 .vs-piege-btn em{color:var(--acc);font-style:normal}
 .vs-piege-btn.on{border-color:var(--acc);background:rgba(255,199,0,.14)}
+.vs-piege-t{float:right;color:var(--acc)}
