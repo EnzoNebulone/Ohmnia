@@ -33,7 +33,7 @@ const CAPS_PANNE = [22e-9, 100e-9, 470e-9, 10e-6, 220e-6, 1000e-6];
 
 /**
  * Les pannes cachées (v4.144, cartes en panne) : la pièce a l'air saine, seule la mesure la trahit.
- * Chacune garde la bonne pièce sous la main : la boîte de pièces neuves la remet en place.
+ * Chacune garde la bonne pièce sous la main : le bouton « Changer cette pièce » la remet en place.
  */
 function pannesCachees(s: Sujet): Panne[] {
   const out: Panne[] = [];
@@ -53,7 +53,7 @@ function pannesCachees(s: Sujet): Panne[] {
 function pannesPossibles(s: Sujet, r: Rand): Panne[] {
   const out: Panne[] = [];
   for (const p of s.solution.parts) {
-    // Une panne visible garde la bonne pièce : la boîte de pièces neuves (v4.144) la pose à la place.
+    // Une panne visible garde la bonne pièce : le bouton « Changer cette pièce » (v4.144) la pose à la place.
     const f: Part = { ...p, id: `${p.id}f`, panne: "visible", bonne: p };
     if (p.kind === "led") out.push({ p, devient: { ...f, a: p.b, b: p.a }, nature: "led" });
     else if (p.kind === "diode") out.push({ p, devient: { ...f, a: p.b, b: p.a }, nature: "diode" });
@@ -90,7 +90,7 @@ const INSPECTE: Record<Panne["nature"], string> = {
 const REPARE: Record<Panne["nature"], string> = {
   led: "retourne la LED", resistance: "remplace la résistance par la bonne valeur", fil: "repose le fil qui manque", diode: "retourne la diode",
   condensateur: "remplace le condensateur par la bonne valeur", bobine: "remplace la bobine par la bonne valeur", ampoule: "remplace l'ampoule par celle de 9 V",
-  cachee: "change la pièce qui a l'air saine mais ne fait plus son travail (boîte RECHANGE)",
+  cachee: "change la pièce qui a l'air saine mais ne fait plus son travail (clique-la, puis « Changer cette pièce »)",
 };
 
 /**
