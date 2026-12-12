@@ -8,7 +8,7 @@
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { animate, buildCharacter, disposeCharacter, type Character } from "../etabli/opponent";
+import { animate, buildCharacter, disposeCharacter, type Character, continuer, poser } from "../etabli/opponent";
 import { loadMeches } from "../etabli/perso/mesh";
 import { buildPoste, DECOR_BG } from "../etabli/poste";
 import { buildTrophees } from "../etabli/trophees";
@@ -124,7 +124,8 @@ export function creerApercu(el: HTMLElement, etat: { pret: () => void; occupe: (
         clearTimeout(lent);
         if (mort || moi !== tour) { disposeCharacter(c); return; }
         etat.occupe(false);
-        if (char) disposeCharacter(char);
+        // Il reprend le geste de l'ancien, ou prend d'emblée sa pose : pas de bras qui se replacent à chaque essai.
+        if (char) { continuer(c, char); disposeCharacter(char); } else poser(c, cur === "corps" || cur === "dos" ? "stand" : "work");
         char = c; kChar = kc;
         scene.add(c.root);
       }

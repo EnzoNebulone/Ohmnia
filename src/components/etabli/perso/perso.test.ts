@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { ITEMS, LOOK_DEFAUT, SLOTS_PERSO, itemsOf, type Forme, type SlotPerso } from "@/content/boutique";
 import { animate, buildCharacter, type Character } from "../opponent";
 import { insideUpperBody } from "./corps";
-import { eyeBox } from "./tete";
+import { eyeBox, hairPress } from "./tete";
 
 /** Des silhouettes extrêmes de l'éditeur : chaque test passe sur chacune. */
 const SILHOUETTES: Record<string, Forme> = {
@@ -105,6 +105,69 @@ for (const [nom, f] of Object.entries(SILHOUETTES)) describe(`personnage : cosm�
     for (const x of [...itemsOf("aura"), ...itemsOf("tete"), ...itemsOf("dos")]) {
       const c = build({ [x.slot]: x.id });
       expect(() => { for (let i = 0; i < 10; i++) animate(c, i / 10, "work", new THREE.Vector3(5, 0, 2)); }).not.toThrow();
+    }
+  });
+});
+
+describe("personnage : mouvements", () => {
+  it("la pose d'arrivée ne dépend pas du nombre d'images par seconde", () => {
+    forme = {};
+    for (const mood of ["stand", "couche", "work"] as const) {
+      const fin = [30, 144].map((fps) => {
+        const c = build({});
+        const work = mood === "work" ? new THREE.Vector3(3, 0, 2) : null;
+        // Une cible fixe (t figé pour les oscillations) : seuls les ressorts travaillent.
+        c.lastT = undefined;
+        for (let i = 0; i <= 6 * fps; i++) { c.lastT = i ? 0 : undefined; animate(c, i ? 1 / fps : 0, mood, work); }
+        return { hand: c.arms[0].cur.clone(), lean: c.torso.rotation.x, roll: c.torso.rotation.z };
+      });
+      expect(fin[0].hand.distanceTo(fin[1].hand), mood).toBeLessThan(0.05);
+      expect(Math.abs(fin[0].lean - fin[1].lean), mood).toBeLessThan(0.005);
+      expect(Math.abs(fin[0].roll - fin[1].roll), mood).toBeLessThan(0.005);
+    }
+  });
+
+  it("une image très en retard ne fait ni bondir ni osciller les mains", () => {
+    const c = build({});
+    for (let i = 0; i < 120; i++) animate(c, i / 60, "stand", null);
+    let prev = c.arms[0].cur.clone(), reste = Infinity;
+    // Changement de pose à 20 images par seconde : la main se rapproche de sa cible à chaque image, sans dépasser.
+    for (let i = 1; i <= 60; i++) {
+      animate(c, 2 + i / 20, "won", null);
+      const d = c.arms[0].cur.distanceTo(new THREE.Vector3(-24, 78, 80));
+      expect(d, `image ${i}`).toBeLessThan(reste + 3.5); // ± l'oscillation voulue de la victoire
+      reste = Math.min(reste, d);
+      expect(c.arms[0].cur.distanceTo(prev)).toBeLessThan(30);
+      prev = c.arms[0].cur.clone();
+    }
+    expect(reste).toBeLessThan(6);
+  });
+
+  it("le regard imposé (souris de l'accueil) est celui de la tête, sans retard sur ses accessoires", () => {
+    const c = build({ yeux: "yeux-rondes" });
+    for (let i = 0; i < 300; i++) animate(c, i / 60, "couche", null, { regard: { yaw: 0.4, pitch: -0.2 } });
+    expect(c.head.rotation.y).toBeCloseTo(0.4, 2);
+    expect(c.head.rotation.x).toBeCloseTo(-0.2, 2);
+  });
+});
+
+describe("personnage : chevelure sous un couvre-chef", () => {
+  it("chaque couvre-chef tasse ou pince la chevelure en mèches, et la laisse libre loin de lui", () => {
+    forme = {};
+    build({});
+    for (const x of itemsOf("tete")) {
+      const press = hairPress(x.style);
+      if (!x.style) { expect(press).toBeNull(); continue; }
+      expect(press, x.id).not.toBeNull();
+      // Bas de la nuque, loin de tout couvre-chef : les cheveux gardent leur volume.
+      expect(press!(new THREE.Vector3(0, -9, 8)), x.id).toBeGreaterThan(4);
+      // Quelque part sur le crâne, la chevelure est tenue à moins de deux unités et demie.
+      let min = Infinity;
+      for (let th = 0; th <= 100; th += 5) for (let ph = -180; ph < 180; ph += 15) {
+        const t = (th * Math.PI) / 180, f = (ph * Math.PI) / 180;
+        min = Math.min(min, press!(new THREE.Vector3(Math.sin(t) * Math.sin(f), Math.cos(t), -Math.sin(t) * Math.cos(f)).multiplyScalar(11)));
+      }
+      expect(min, x.id).toBeLessThan(2.5);
     }
   });
 });
