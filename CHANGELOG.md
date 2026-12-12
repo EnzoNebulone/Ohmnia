@@ -2,6 +2,8 @@
 
 ## 4.139.0 (2026-12-12)
 
+Accueil : les tuiles du parcours disent « Niveau 1/15 », et leurs compteurs (fiches lues, étoiles des missions, défis et établi, boss battus) portent sur le total de tous les niveaux, plus seulement sur le niveau en cours.
+
 Cours en plein écran : la colonne de gauche ne montre que la section ouverte (par exemple 1.1, ses fiches et son quiz, avec son propre compteur) ; le bouton de retour en haut à gauche est retiré. La croix de fermeture, en haut à droite, devient un rond jaune en relief comme la flèche pour remonter (leçons et quiz).
 
 La pastille du profil, en haut à droite, montre la **tête de ton personnage** cerclée de ta couleur (tes initiales le temps qu'elle se dessine). La création du profil se fait en une seule page, celle de « Mon profil » : pseudo, couleur et objectif dans l'onglet Profil, puis visage, corps et style, un seul « C'est moi, on y va ». La récupération d'une sauvegarde reste proposée en bas de l'onglet Profil. L'ancien formulaire de création disparaît.
