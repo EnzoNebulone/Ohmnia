@@ -254,7 +254,7 @@ export function Recueil({ kind }: { kind: RecueilKind }) {
                 <small className="muted">{l.open ? `${l.done}/${l.total} ${page.done}` : <><Lock /> verrouillé</>}</small>
               </h2>
               {!l.open && <p className="rc-locked-note muted"><Lock /> Le niveau {l.level} s&apos;ouvre avec la certification du niveau {l.level - 1}. Tout est déjà visible ici, verrouillé : clique une carte pour voir sa place sur le fil rouge.</p>}
-                <div className="rc-grid">
+                <div className={kind === "cours" || kind === "boss" ? "rc-grid" : "rc-rangs"}>
                   {l.secs.map((s) => (
                     <section key={s.ch} id={`s${l.level}-${s.ch}`} data-sec={`${l.level}-${s.ch}`} className={`rc-sec${s.open ? "" : " is-ferme"}`}>
                       <h3 className="rc-sec-head">

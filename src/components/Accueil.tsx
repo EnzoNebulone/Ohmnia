@@ -9,7 +9,7 @@ import { useProgress } from "./ProgressProvider";
 import { useDisponible } from "./useDisponible";
 import { Lock } from "./Locked";
 import type { Partie } from "@/lib/disponible";
-import { LEVELS, levelProgress, streak, titleOf } from "@/lib/progress";
+import { LEVELS, dayKey, levelProgress, streak, titleOf } from "@/lib/progress";
 import { LAST_LEVEL, currentLevel } from "@/lib/parcours";
 import { nextStep, sectionStatus } from "@/lib/nextStep";
 import { starsOfLevel } from "@/lib/recompenses";
@@ -18,6 +18,7 @@ import { COURS } from "@/content/cours";
 import { courseOf } from "@/lib/progress";
 import { REVISION_TAILLE, revisionFaite, serieRevision } from "@/lib/revision";
 import { nbOuvertes } from "@/lib/carnet";
+import { aFaire, bulle } from "@/lib/quotidien";
 import { fmtCr, solde } from "@/lib/credits";
 import { nbCartes } from "@/lib/collection";
 import { COMPOSANTS } from "@/content/composants";
@@ -122,6 +123,8 @@ interface TileProps {
   stat: ReactNode;
   line: string;
   hot?: boolean;
+  /** Nombre d'éléments à faire aujourd'hui : bulle au coin de l'icône. */
+  bulle?: number;
   icon: ReactNode;
   big?: boolean;
   /** Pas encore ouverte : grisée, sans lien. */
@@ -197,7 +200,7 @@ function fendre(tile: HTMLElement, big: boolean) {
   window.setTimeout(finir, 6000);
 }
 
-function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon, ferme, at }: TileProps & { i: number; onHot: (i: number | null) => void; at: { col: number; row: number; span: number } }) {
+function Tile({ href, i, kicker, title, stat, line, hot, bulle: nb, icon, onHot, big, soon, ferme, at }: TileProps & { i: number; onHot: (i: number | null) => void; at: { col: number; row: number; span: number } }) {
   const router = useNaviguer();
   const ref = useRef<HTMLAnchorElement>(null);
   const [zap, setZap] = useState(false);
@@ -232,7 +235,7 @@ function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon,
   const face = (
     <span className="tile-face">
       <span className="tile-stripe" aria-hidden="true" />
-      <span className="tile-ico">{icon}</span>
+      <span className="tile-ico">{icon}{!!nb && <span className="tile-bulle" aria-hidden="true">{bulle(nb)}</span>}</span>
       <span className="tile-txt">
         <small>{kicker}</small>
         <b>{title}</b>
@@ -289,10 +292,22 @@ function TileGrid({ tiles, cols, label }: { tiles: TileProps[]; cols: number; la
   );
 }
 
-function Cat({ kicker, title, children, className = "" }: { kicker: string; title: string; children: ReactNode; className?: string }) {
+/** Les petites images des titres de catégorie, noires sur le carré jaune (à la place de l'éclair). */
+const CAT_ICO = {
+  // Un chemin de jalons qui monte vers un drapeau.
+  parcours: <><path d="M4 19l5-5 4 3 6-7" /><circle cx="4" cy="19" r="1.8" className="plein" /><circle cx="9" cy="14" r="1.8" className="plein" /><circle cx="13" cy="17" r="1.8" className="plein" /><path d="M19 10V3l-4 1.8 4 1.8" /></>,
+  // Une page de calendrier cochée.
+  quotidien: <><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8.5 15l2.5 2.5 4.5-5" /></>,
+  // Deux adversaires face à face, un éclair entre eux.
+  versus: <><circle cx="4.8" cy="8" r="2.6" /><path d="M1.5 19.5c0-3.4 1.5-5.5 3.3-5.5s3.3 2.1 3.3 5.5" /><circle cx="19.2" cy="8" r="2.6" /><path d="M15.9 19.5c0-3.4 1.5-5.5 3.3-5.5s3.3 2.1 3.3 5.5" /><path d="M13.2 3.5 9.8 11.5h3l-1.6 8 4.4-9.5h-3l1.6-6.5z" className="plein" /></>,
+  // Un buste et une étincelle.
+  perso: <><circle cx="10" cy="8.5" r="4" /><path d="M3 21c0-4 3.2-6.5 7-6.5s7 2.5 7 6.5" /><path d="M19 2.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" className="plein" /></>,
+} as const;
+
+function Cat({ kicker, title, children, className = "", ico }: { kicker: string; title: string; children: ReactNode; className?: string; ico: keyof typeof CAT_ICO }) {
   return (
     <section className={`acc-cat ${className}`}>
-      <header className="acc-cat-head"><span className="acc-cat-bolt" aria-hidden="true">ϟ</span><div><small>{kicker}</small><h2>{title}</h2></div></header>
+      <header className="acc-cat-head"><span className="acc-cat-bolt" aria-hidden="true"><svg viewBox="0 0 24 24">{CAT_ICO[ico]}</svg></span><div><small>{kicker}</small><h2>{title}</h2></div></header>
       {children}
     </section>
   );
@@ -319,6 +334,8 @@ export function Accueil() {
   const name = progress.profile?.name;
   const rev = revisionFaite(progress);
   const err = nbOuvertes(progress);
+  const jour = aFaire(progress);
+  const actifAuj = progress.activeDays.includes(dayKey());
   const vs = progress.versus;
   const rg = monRang(progress);
   const cartes = nbCartes(progress);
@@ -347,8 +364,8 @@ export function Accueil() {
     { href: "#joueur", kicker: "À venir", title: "Contre un joueur", stat: <em>en préparation</em>, line: "Affronte un autre électricien en direct.", icon: <IcoJoueur />, soon: true },
   ];
   const quotidien: TileProps[] = [
-    { href: "/revision", kicker: rev ? "Faite aujourd'hui" : "À faire aujourd'hui", title: "Révision", stat: rev ? <>✓<em> série de {serieRevision(progress)} j</em></> : <>{REVISION_TAILLE}<em> questions</em></>, hot: !rev, line: "Cinq minutes pour garder en tête ce que tu as appris.", icon: <IcoRevision /> },
-    { href: "/carnet", kicker: "Carnet d'erreurs", title: "Carnet", stat: err ? <>{err}<em> à revoir</em></> : <>✓<em> à jour</em></>, hot: err > 0, line: "Chaque erreur avec sa correction. Rejoue-la pour la barrer.", icon: <IcoCarnet /> },
+    { href: "/revision", kicker: rev ? "Faite aujourd'hui" : "À faire aujourd'hui", title: "Révision", stat: rev ? <>✓<em> série de {serieRevision(progress)} j</em></> : <>{REVISION_TAILLE}<em> questions</em></>, hot: !rev, bulle: jour.revision, line: "Cinq minutes pour garder en tête ce que tu as appris.", icon: <IcoRevision /> },
+    { href: "/carnet", kicker: "Carnet d'erreurs", title: "Carnet", stat: err ? <>{err}<em> à revoir</em></> : <>✓<em> à jour</em></>, hot: err > 0, bulle: jour.carnet, line: "Chaque erreur avec sa correction. Rejoue-la pour la barrer.", icon: <IcoCarnet /> },
   ];
   const perso: TileProps[] = [
     { href: "/collection", kicker: "Cartes et radio", title: "Collection", stat: <>{cartes}<em>/{COMPOSANTS.length}</em></>, line: "Tes cartes de composants, ta radio AM et ton ampli.", icon: <IcoCollection /> },
@@ -359,7 +376,7 @@ export function Accueil() {
   const PARTIE: Record<string, Partie> = { "/cours": "cours", "/missions": "missions", "/defis": "defis", "/etabli": "etabli", "/boss": "boss", "/versus": "versus", "/revision": "revision", "/carnet": "carnet" };
   for (const t of [...parcours, ...versus, ...quotidien]) {
     const d = PARTIE[t.href] && dispo[PARTIE[t.href]];
-    if (d && !d.open) { t.ferme = d.apres; t.hot = false; }
+    if (d && !d.open) { t.ferme = d.apres; t.hot = false; t.bulle = 0; }
   }
 
   const big = wide === "xl" ? 4 : 2;
@@ -373,10 +390,35 @@ export function Accueil() {
           <div>
             <p className="kicker">{loaded ? `${t.name} · niveau ${level} · rang ${rg.nom}${days ? ` · série de ${days} jour${days > 1 ? "s" : ""}` : ""}` : "\u00a0"}</p>
             <TitreLigne>{name ? `Bonjour ${name}, on branche quoi ?` : "Bienvenue dans Ohmnia"}</TitreLigne>
+            {loaded && (dispo.revision.open || dispo.carnet.open) && (
+              <nav className={`acc-jour${jour.total ? "" : " fait"}`} aria-label="À faire aujourd'hui">
+                <span className="acc-jour-titre">
+                  <b>Aujourd&apos;hui</b>
+                  <small>{jour.total ? `${jour.total} action${jour.total > 1 ? "s" : ""} t'attend${jour.total > 1 ? "ent" : ""}` : "tout est fait ✓"}</small>
+                </span>
+                {dispo.revision.open ? (
+                  <Link href="/revision" className={`acc-jour-pill${jour.revision ? " todo" : ""}`}>
+                  <span className="acc-jour-nb">{jour.revision ? bulle(jour.revision) : "✓"}</span>
+                  <span><b>Révision du jour</b><small>{jour.revision ? "questions, 5 minutes" : `faite · série de ${serieRevision(progress)} j`}</small></span>
+                </Link>
+                ) : null}
+                {dispo.carnet.open ? (
+                  <Link href="/carnet" className={`acc-jour-pill${jour.carnet ? " todo" : ""}`}>
+                  <span className="acc-jour-nb">{jour.carnet ? bulle(jour.carnet) : "✓"}</span>
+                  <span><b>Carnet d&apos;erreurs</b><small>{jour.carnet ? `erreur${jour.carnet > 1 ? "s" : ""} à rejouer` : "à jour"}</small></span>
+                </Link>
+                ) : null}
+                {days > 0 && !actifAuj && (
+                  <span className="acc-jour-serie" title="Une action aujourd'hui prolonge ta série">
+                    <b>{days} j</b><small>série à prolonger</small>
+                  </span>
+                )}
+              </nav>
+            )}
           </div>
         </section>
 
-        <Cat kicker="Apprendre et s'entraîner" title="Parcours">
+        <Cat kicker="Apprendre et s'entraîner" title="Parcours" ico="parcours">
           <div className="acc-perso-anchor">
             {wide === "xl" && <Personnage />}
             <TileGrid tiles={parcours} cols={big} label="Parcours" />
@@ -384,9 +426,9 @@ export function Accueil() {
         </Cat>
 
         <div className="acc-trio">
-          <Cat kicker="Une fois par jour" title="Au quotidien"><TileGrid tiles={quotidien} cols={small} label="Au quotidien" /></Cat>
-          <Cat kicker="Affronter" title="Versus"><TileGrid tiles={versus} cols={small} label="Versus" /></Cat>
-          <Cat kicker="À ton image" title="Personnalisation"><TileGrid tiles={perso} cols={small} label="Personnalisation" /></Cat>
+          <Cat kicker="Une fois par jour" title="Au quotidien" ico="quotidien"><TileGrid tiles={quotidien} cols={small} label="Au quotidien" /></Cat>
+          <Cat kicker="Affronter" title="Versus" ico="versus"><TileGrid tiles={versus} cols={small} label="Versus" /></Cat>
+          <Cat kicker="À ton image" title="Personnalisation" ico="perso"><TileGrid tiles={perso} cols={small} label="Personnalisation" /></Cat>
         </div>
       </div>
     </main>
