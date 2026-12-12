@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { animate, buildCharacter, disposeCharacter, lookItems } from "../etabli/opponent";
 import { loadMeches, loadPerso, mechesDe } from "../etabli/perso/mesh";
-import type { Look } from "@/content/boutique";
+import { LOOK_DEFAUT, type Look } from "@/content/boutique";
 import type { Zone } from "./portraits";
 
 const ZONES: Record<Zone, { pos: [number, number, number]; at: [number, number, number] }> = {
@@ -61,6 +61,19 @@ export function preparer(look?: Look) {
   if (look) void loadMeches(mechesDe(lookItems(look)));
 }
 
+/** Où est la tête : l'os « head » du vrai modèle, sinon le groupe de la tête du personnage de secours. */
+function tete(c: ReturnType<typeof buildCharacter>) {
+  c.root.updateMatrixWorld(true);
+  return (c.mesh?.bones.head ?? c.head).getWorldPosition(new THREE.Vector3());
+}
+
+/** La tête du personnage par défaut, celle sur laquelle les zones du haut sont réglées (mesurée une fois). */
+let teteRef: THREE.Vector3 | null = null;
+function poser(c: ReturnType<typeof buildCharacter>) {
+  for (let i = 0; i < 150; i++) animate(c, i / 60, "stand", null);
+  c.torso.rotation.set(0, 0, 0);
+}
+
 /** `garder` : la vignette montre le vrai modèle, elle peut rester en cache (pas le personnage de secours). */
 export async function rendre(look: Look, zone: Zone): Promise<{ url: string; garder: boolean }> {
   // Le vrai modèle et ses mèches d'abord : sinon la vignette montrerait le personnage de secours, ou un crâne nu.
@@ -71,11 +84,25 @@ export async function rendre(look: Look, zone: Zone): Promise<{ url: string; gar
   scene.add(c.root);
   // Debout, les bras le long du corps : on voit les gants et la montre. Les mains suivent un ressort : on le laisse
   // se poser (2,5 s simulées).
-  for (let i = 0; i < 150; i++) animate(c, i / 60, "stand", null);
-  c.torso.rotation.set(0, 0, 0);
+  poser(c);
+  // Les zones du haut suivent la tête : grand, petit, long cou ou grosse tête, elle reste dans le cadre.
+  const decale = new THREE.Vector3();
+  if (zone === "tete" || zone === "buste" || zone === "dos") {
+    if (!teteRef && garder) {
+      const ref = buildCharacter(LOOK_DEFAUT, "", "");
+      poser(ref);
+      teteRef = tete(ref);
+      disposeCharacter(ref, true);
+    }
+    if (teteRef) {
+      decale.subVectors(tete(c), teteRef);
+      // Le buste et le dos ne suivent que la hauteur ; la tête est recadrée en entier.
+      if (zone !== "tete") decale.set(0, decale.y * 0.7, 0);
+    }
+  }
   // Face au personnage (il regarde −z).
-  cam.position.set(...ZONES[zone].pos);
-  cam.lookAt(...ZONES[zone].at);
+  cam.position.set(...ZONES[zone].pos).add(decale);
+  cam.lookAt(new THREE.Vector3(...ZONES[zone].at).add(decale));
   // Les shaders manquants sont compilés sans bloquer la page ; les suivants sont déjà là.
   try { await renderer.compileAsync(scene, cam); } catch { /* compilés au rendu */ }
   renderer.render(scene, cam);

@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+
+/** Temps de lecture du sujet avant le départ automatique du match (secondes). */
+const LECTURE_S = 30;
 import { Portrait } from "../boutique/Portrait";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
@@ -167,6 +170,16 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
     setPhase("count");
   }, [sujet, update]);
 
+  // 30 s pour lire le sujet : à zéro, le match part tout seul ; « Prêt » le lance avant.
+  const [lecture, setLecture] = useState(LECTURE_S);
+  useEffect(() => { if (phase === "found") setLecture(LECTURE_S); }, [phase]);
+  useEffect(() => {
+    if (phase !== "found") return;
+    if (lecture <= 0) { go(); return; }
+    const t = setTimeout(() => setLecture((l) => l - 1), 1000);
+    return () => clearTimeout(t);
+  }, [phase, lecture, go]);
+
   // Entrée pour lancer le match.
   useEffect(() => {
     if (phase !== "found") return;
@@ -281,7 +294,6 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
               </div>
               <div className="vs-card vs-brief">
                 <p className="kicker">Épreuve · {EPREUVES[epreuve].nom} · {FAMILLES[sujet.famille]}{epreuve === "cablage" ? ` · ${sujet.challenge.size.parts} pièces, ${sujet.challenge.size.wires} fils` : ""}</p>
-                <p className={`vs-epreuve e-${epreuve}`}>{EPREUVES[epreuve].verbe}</p>
                 <h2>{sujet.challenge.title}</h2>
                 <p className="muted">{sujet.challenge.story}</p>
                 <div className="vs-cols">
@@ -302,7 +314,7 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
                   <span><small>Prime</small><b>{fmtCr(prime)}</b><em>+{VS_XP_WIN} XP</em></span>
                 </div>
                 <div className="seg">
-                  <button className="btn pri big" onClick={go} autoFocus>Prêt · lancer le match</button>
+                  <button className="btn pri big vs-pret" onClick={go} autoFocus style={{ "--lecture": `${(lecture / LECTURE_S) * 100}%` } as React.CSSProperties}>Prêt · lancer le match <span className="vs-lecture">{lecture} s</span></button>
                   <Link className="btn big" href="/">Quitter</Link>
                 </div>
                 </div>
