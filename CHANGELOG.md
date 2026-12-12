@@ -2,7 +2,7 @@
 
 ## 4.139.0 (2026-12-12)
 
-Accueil : le quadrillage du fond devient une **plaque d'essai** dessinée en traits fins : trous, rainures, rails d'alimentation, et par-dessus des résistances, LED, circuits intégrés, condensateurs, transistors, potentiomètres et fils de liaison, à peine visibles (`public/fonds/breadboard.svg`).
+Accueil : le quadrillage du fond devient une **plaque d'essai** dessinée en traits fins : trous, rainures, rails d'alimentation, et par-dessus des résistances, LED, circuits intégrés, condensateurs, transistors, potentiomètres et fils de liaison, en gris très atténué pour rester en arrière-plan (`public/fonds/breadboard.svg`).
 
 Accueil : le fond en fondu jaune et noir (halo en haut de page et fond de plaque d'essai), qu'on ne voyait qu'au moment du clic, est maintenant là en permanence. Au clic sur une tuile, le halo s'éclaircit encore le temps de l'éclatement.
 
