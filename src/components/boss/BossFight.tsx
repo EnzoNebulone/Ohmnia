@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { ConceptionView } from "../niveau1/Conception";
 import { MontageView } from "../etabli/Etabli";
-import { Lock } from "../Locked";
+import { Lock, Locked } from "../Locked";
 import { useApercuFil } from "../ApercuFil";
 import { bossNode } from "@/lib/parcours";
 import { COURS } from "@/content/cours";
@@ -129,16 +129,7 @@ export function BossFight({ level, chapter }: { level: number; chapter: number }
   if (!b) return <section className="locked-screen"><h2>Pas de boss pour ce chapitre</h2><Link className="btn pri" href={exit}>Tous les boss</Link></section>;
   const chTitle = COURS[level].chapitres[chapter - 1];
 
-  if (!gate.open) {
-    return (
-      <section className="locked-screen">
-        <div className="locked-icon"><Lock /></div>
-        <h2>{b.name} t&apos;attend au bout du chapitre {level}.{chapter}</h2>
-        <p className="muted">Termine d&apos;abord les étapes exigées du chapitre « {chTitle} » : {gate.done}/{gate.total}.</p>
-        <Link className="btn pri big" href={exit}>Tous les boss</Link>
-      </section>
-    );
-  }
+  if (!gate.open) return <Locked what={`Boss · ${b.name}`} reason={`Termine d'abord les étapes exigées de la section ${level}.${chapter} « ${chTitle} » : ${gate.done}/${gate.total}`} />;
 
   const hud = (
     <div className="boss-hud" role="status">

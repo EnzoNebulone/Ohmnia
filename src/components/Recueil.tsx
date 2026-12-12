@@ -99,7 +99,7 @@ function CoursCard({ level, ch, progress }: { level: number; ch: number; progres
   );
   return chapterOpen(progress, level, ch) || progress.sandbox
     ? <Link href={href} className={`card${done === ids.length && quiz ? " done" : ""}`}>{body}</Link>
-    : <CarteVerrouillee node={nodeOf("cours", coursRef(level, ch))}>{body}<span className="card-meta locked-note"><Lock /> Verrouillé</span></CarteVerrouillee>;
+    : <CarteVerrouillee node={nodeOf("cours", coursRef(level, ch))}>{body}</CarteVerrouillee>;
 }
 
 function buildLevel(progress: Progress, kind: RecueilKind, level: number): Lvl {
@@ -179,7 +179,7 @@ function RecueilRail({ levels, here }: { levels: Lvl[]; here: number }) {
         })}
         {LEVELS.slice(levels.length).map((l, i) => (
           <li key={l.name} data-state="soon">
-            <button type="button" className="fr-pin" disabled title={`Niveau ${levels.length + i + 1} · ${l.name} · bientôt`} aria-label={`Niveau ${levels.length + i + 1}, ${l.name}, bientôt`}><i>{levels.length + i + 1}</i></button>
+            <button type="button" className="fr-pin" disabled title={`Niveau ${levels.length + i + 1} · ${l.name} · bientôt`} aria-label={`Niveau ${levels.length + i + 1}, ${l.name}, bientôt`}></button>
           </li>
         ))}
       </ol>

@@ -1,5 +1,21 @@
 # Journal des versions
 
+## 4.142.0 (2026-12-12)
+
+Pages Cours, Missions, Défis, Établi 3D et Boss : sur le fil de gauche, les niveaux pas encore écrits (5 à 15) redeviennent de petits points, comme sur le fil rouge.
+
+Révision : pendant les questions, la flèche « ← Accueil » est remplacée par la flèche ronde jaune des missions et des défis, et elle ramène à la page Révision.
+
+Cartes verrouillées des pages Cours, Missions, Défis, Établi 3D et Boss : plus de libellé « Verrouillé » ni de mention « Après… » ; un petit cadenas au centre de l'image. Ce qu'il faut finir avant reste dans la fenêtre qui s'ouvre au clic.
+
+Profil : le bouton « Jouer un match », sous l'échelle des rangs, est retiré.
+
+Écran d'un contenu verrouillé (atteint en forçant l'adresse d'un cours, d'une mission, d'un défi, d'un montage ou d'un boss) refait : un grand cadenas, « Verrouillé », le nom de l'élément, ce qui l'ouvre, et un seul bouton qui ramène là où l'on en est sur le fil rouge.
+
+Carnet : la liste « Corrigées récemment » est retirée. Une erreur corrigée disparaît du carnet (elle reste affichée « Corrigée ✓ » le temps de la visite, puis n'y est plus).
+
+Aperçu de la place sur le fil rouge (carte verrouillée) : le bloc « Par où commencer » et les boutons « Reprendre » et « Voir sur le fil rouge » sont retirés.
+
 ## 4.141.0 (2026-12-12)
 
 **Verrouillage selon le fil rouge.** Une seule règle, partout : un élément reste verrouillé tant que tout ce qui est exigé avant lui sur le fil rouge n'est pas terminé.

@@ -440,8 +440,11 @@ a.nav-item:hover{background:color-mix(in srgb,var(--c4) 6%,transparent);color:va
 @media(prefers-reduced-motion:reduce){.party,.party-card,.party-icon,.confetti i{animation:none}.confetti{display:none}}
 .lock{flex:none;vertical-align:-2px}
 .locked-screen{display:grid;justify-items:center;gap:10px;max-width:520px;margin:40px auto;padding:32px 24px;text-align:center;border-radius:20px;background:var(--pan);border:1px solid var(--line)}
-.locked-icon{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--c2);color:var(--mut)}
-.locked-icon .lock{width:28px;height:28px}
+.locked-icon{display:grid;place-items:center;width:96px;height:96px;border-radius:50%;background:#141416;border:2px solid #ffc700;color:#ffc700;box-shadow:0 0 0 8px rgba(255,199,0,.08),0 10px 30px rgba(0,0,0,.5)}
+.locked-icon .lock{width:44px;height:44px}
+.locked-screen h2{font-size:clamp(30px,5vw,40px);text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
+.locked-quoi{margin:0;font-weight:700;font-size:18px}
+.locked-screen .btn{margin-top:10px}
 .card.is-locked{opacity:.5;cursor:not-allowed;filter:grayscale(1)}
 .card.is-locked:hover{transform:none;border-color:var(--line)}
 .locked-note{display:flex;gap:6px;align-items:center}
@@ -1630,10 +1633,9 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .rc-rail{max-height:calc(100vh - 110px);overflow-y:auto;scrollbar-width:none;padding:0 6px}
 .rc-rail::-webkit-scrollbar{display:none}
 .rc-rail ol{gap:14px}
-.rc-rail li[data-state=soon]{margin-top:0}
-.rc-rail [data-state=soon] .fr-pin{width:46px;height:46px;opacity:1;background:#2e2e33;box-shadow:0 4px 0 #0a0a0b}
-.rc-rail [data-state=soon] .fr-pin i{background:#1f1f22;color:#5c5c62}
-@media(max-width:760px){.rc-rail{max-height:calc(100vh - 92px);padding:0 2px}.rc-rail ol{gap:10px}.rc-rail [data-state=soon] .fr-pin{width:36px;height:36px}}
+/* Les niveaux pas encore écrits : de petits points, comme sur le fil rouge. */
+.rc-rail li[data-state=soon]{margin-top:-2px}
+@media(max-width:760px){.rc-rail{max-height:calc(100vh - 92px);padding:0 2px}.rc-rail ol{gap:10px}}
 .rc-head{max-width:72ch;margin-bottom:8px}
 .rc-level{margin-bottom:18px}
 .rc-level-title{flex-wrap:wrap}
@@ -1953,8 +1955,6 @@ button.card{font:inherit;text-align:left;width:100%;appearance:none}
 button.card.is-locked{cursor:pointer;position:relative}
 button.card.is-locked:hover,button.card.is-locked:focus-visible{border-color:#6b5a1d;opacity:1;filter:grayscale(.6)}
 button.card.is-locked:focus-visible,.boss-card button:focus-visible{outline:2px solid #ffc700;outline-offset:2px}
-.card-place{position:absolute;right:10px;top:10px;padding:3px 9px;border-radius:8px;background:#0f0f10;border:1px solid #6b5a1d;color:#ffc700;font-size:12px;font-weight:700;opacity:0;transition:opacity .15s;pointer-events:none}
-button.card.is-locked:hover .card-place,button.card.is-locked:focus-visible .card-place{opacity:1}
 .boss-card button{width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
 /* Une section où rien n'est disponible : titre éteint. */
 .rc-sec.is-ferme .rc-sec-head{color:var(--mut)}
@@ -2014,8 +2014,10 @@ a.apf-lien:hover{border-color:#ffc700;background:#1e1b10}
 @media(prefers-reduced-motion:reduce){.apf{animation:none}}
 .apf-avant h3:not(:first-child){margin-top:14px}
 /* La flèche de retour d'un élément (mission, défi, établi 3D, boss) : un rond jaune, la flèche seule, au centre. */
-.retour-rond{display:grid;place-items:center;flex:none;width:38px;height:38px;padding:0;border-radius:50%;background:#ffc700;color:#0f0f10;text-decoration:none;box-shadow:0 3px 0 #8a6c00,0 6px 14px rgba(0,0,0,.45);transition:transform .12s}
+.retour-rond{border:0;cursor:pointer;display:grid;place-items:center;flex:none;width:38px;height:38px;padding:0;border-radius:50%;background:#ffc700;color:#0f0f10;text-decoration:none;box-shadow:0 3px 0 #8a6c00,0 6px 14px rgba(0,0,0,.45);transition:transform .12s}
 .retour-rond svg{display:block;width:20px;height:20px}
 .retour-rond:hover{transform:translateY(-1px);filter:brightness(1.08)}
 .retour-rond:focus-visible{outline:3px solid #f2f2f2;outline-offset:3px}
 .retour-ligne{margin-bottom:14px}
+/* Carte verrouillée : un petit cadenas au centre de l'image, sans libellé. */
+.card.is-locked .card-sch::after{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;translate:-50% -50%;border-radius:50%;border:1px solid #5a5a62;background:#0f0f10 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='7' width='10' height='7' rx='1.5' fill='%23f2f2f2'/%3E%3Cpath d='M5 7V5a3 3 0 0 1 6 0v2' fill='none' stroke='%23f2f2f2' stroke-width='1.8'/%3E%3C/svg%3E") center/18px no-repeat;box-shadow:0 4px 14px rgba(0,0,0,.6)}

@@ -66,17 +66,6 @@ export function CarnetPage() {
           </ul>
         </>
       )}
-
-      {done.length > 0 && (
-        <details className="carnet-done">
-          <summary>Corrigées récemment · {done.length}</summary>
-          <ul>
-            {done.slice(0, 30).map(([key, e]) => (
-              <li key={key}><span className="tag ghost">{KIND_NAMES[e.kind]}</span> <b>{e.titre}</b> <span className="muted small">corrigée le {formatDay(e.ok!)}{e.n > 1 ? ` · ratée ${e.n} fois` : ""}</span></li>
-            ))}
-          </ul>
-        </details>
-      )}
     </section>
   );
 }

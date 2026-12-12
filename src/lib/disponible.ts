@@ -35,7 +35,8 @@ export function disponible(p: Progress, versus?: boolean): Record<Partie, Dispo>
   if (p.sandbox) return { cours: OUI, missions: OUI, defis: OUI, etabli: OUI, boss: OUI, revision: OUI, carnet: OUI, versus: OUI };
   const etabli = duFil(p, "etabli");
   const vu = Object.values(p.lecons ?? {}).some((n) => n > 0) || Object.values(p.defiRecords ?? {}).some((n) => n > 0);
-  const erreurs = Object.keys(p.erreurs ?? {}).length > 0;
+  // Une erreur corrigée quitte le carnet : seules les erreurs encore ouvertes comptent.
+  const erreurs = Object.values(p.erreurs ?? {}).some((e) => !e.ok);
   return {
     cours: duFil(p, "cours"),
     missions: duFil(p, "missions"),
