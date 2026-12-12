@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 4.143.0 (2026-12-12)
+
+Les grandes parties grisées (Missions, Défis, Établi 3D, Boss, Versus, Révision, Carnet) ne s'ouvrent plus en tapant leur adresse : tant que rien n'y est disponible, `/missions`, `/versus`, `/carnet`… affichent l'écran « Verrouillé » avec le bouton « Retour au fil rouge ». Même règle que pour un cours, une mission, un défi, un montage ou un boss verrouillé.
+
 ## 4.142.0 (2026-12-12)
 
 Pages Cours, Missions, Défis, Établi 3D et Boss : sur le fil de gauche, les niveaux pas encore écrits (5 à 15) redeviennent de petits points, comme sur le fil rouge.
