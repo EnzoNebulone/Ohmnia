@@ -12,7 +12,8 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Item } from "@/content/boutique";
-import { BONES, FACE, HEAD_Y, HEAD_Z, std, type Forme } from "./corps";
+import { DANS_WORKER, toile } from "./toile";
+import { BONES, FACE, HEAD_Y, HEAD_Z, setForme, skullR, std, type Forme } from "./corps";
 
 /** Les modèles sont compressés sans perte (scripts/perso/compresser.mjs) : le chargeur sait les décompresser. */
 const chargeur = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -22,7 +23,7 @@ let gltf: GLTF | null = null;
 let pending: Promise<GLTF | null> | null = null;
 /** Charge le modèle (une seule fois ; il porte toutes les cibles de silhouette). Hors navigateur, ne fait rien. */
 export function loadPerso(): Promise<GLTF | null> {
-  if (typeof window === "undefined") return Promise.resolve(null);
+  if (typeof window === "undefined" && !DANS_WORKER) return Promise.resolve(null);
   pending ??= chargeur().loadAsync(PERSO_URL).then((g) => (gltf = g)).catch(() => null);
   return pending;
 }
@@ -43,6 +44,10 @@ export interface MeshRig {
   face: { jaw: number; mouth: [THREE.Vector3, THREE.Vector3]; brow: number };
   /** La normale de la paume au repos (repère du modèle), par côté. */
   palm: Record<"L" | "R", THREE.Vector3>;
+  /** L'orientation de l'avant-bras posé (repère du modèle), par côté : gants et bracelets s'y accrochent. */
+  fore: Record<"L" | "R", THREE.Quaternion>;
+  /** Au repos, le repère d'un bracelet sur l'avant-bras : +y vers la main, ±z sur le dos et l'intérieur du poignet. */
+  wristRest: Record<"L" | "R", THREE.Quaternion>;
   /** Rotation de repos des os des jambes (pieds ramenés sous les hanches). */
   legRest: Record<string, THREE.Euler>;
 }
@@ -58,10 +63,9 @@ export const armLengths = () => [v3(BONES["lowerarm.R"]).distanceTo(v3(BONES["up
 
 /** L'iris peint : blanc de l'œil, iris de la couleur choisie (avec ses stries), pupille et reflet. */
 function eyeTexture(color: string, glowing: boolean): THREE.Texture | null {
-  if (typeof document === "undefined") return null;
-  const cv = document.createElement("canvas");
-  cv.width = cv.height = 256;
-  const c = cv.getContext("2d")!;
+  const t0 = toile(256, 256);
+  if (!t0) return null;
+  const { cv, c } = t0;
   c.fillStyle = "#efece6"; c.fillRect(0, 0, 256, 256);
   const g = c.createRadialGradient(128, 128, 8, 128, 128, 60);
   const base = new THREE.Color(color);
@@ -128,10 +132,18 @@ export const BARBES: Record<string, string[]> = {
 const SANS_TEXTURE = new Set<string>();
 export const mecheOf = (coupe?: Item) => (coupe?.style ? MECHES[coupe.style] : undefined);
 const texCache = new Map<string, THREE.Texture>();
+const texLoads = new Map<string, Promise<void>>();
 function mecheTexture(name: string): THREE.Texture {
   let t = texCache.get(name);
   if (!t) {
-    t = new THREE.TextureLoader().load(`/models/meches/${name}.webp`);
+    const url = `/models/meches/${name}.webp`;
+    let fini = () => {};
+    texLoads.set(name, new Promise<void>((ok) => { fini = ok; }));
+    if (DANS_WORKER) {
+      // Dans un worker, pas de balise <img> : l'image est décodée en ImageBitmap (jamais retournée, comme flipY = false).
+      const tex = (t = new THREE.Texture());
+      new THREE.ImageBitmapLoader().setOptions({ imageOrientation: "none", premultiplyAlpha: "none" }).load(url, (bmp) => { tex.image = bmp; tex.needsUpdate = true; fini(); }, undefined, () => fini());
+    } else t = new THREE.TextureLoader().load(url, () => fini(), undefined, () => fini());
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     t.flipY = false;
@@ -230,7 +242,7 @@ function loadMeche(name: string): Promise<void> {
 export const mechesDe = (it: { coupe?: Item; visage?: Item }): string[] => [...(mecheOf(it.coupe) ? [mecheOf(it.coupe)!] : []), ...(BARBES[it.visage?.style ?? ""] ?? []), "eyebrow001"];
 /** Charge d'avance des mèches et leurs textures (rendus d'une seule image, tests visuels). */
 export function loadMeches(names = [...new Set([...Object.values(MECHES), ...Object.values(BARBES).flat(), "eyebrow001"])]): Promise<void> {
-  return Promise.all(names.map((n) => Promise.all([loadMeche(n), new Promise<void>((ok) => { if (SANS_TEXTURE.has(n)) return ok(); const t = mecheTexture(n); if (t.image) ok(); else new THREE.ImageLoader().load(`/models/meches/${n}.webp`, (img) => { t.image = img; t.needsUpdate = true; ok(); }, undefined, () => ok()); })]))).then(() => undefined);
+  return Promise.all(names.map((n) => Promise.all([loadMeche(n), SANS_TEXTURE.has(n) ? undefined : (mecheTexture(n), texLoads.get(n))]))).then(() => undefined);
 }
 
 /**
@@ -238,7 +250,7 @@ export function loadMeches(names = [...new Set([...Object.values(MECHES), ...Obj
  * tête (_off, mis à l'échelle comme MakeHuman) et un écart fixe (_fix, sommets d'aide). Les mèches sont chargées à la
  * demande : déjà là, elles sont posées tout de suite ; sinon dès leur arrivée, et onAdded prévient le personnage.
  */
-function meches(body: THREE.SkinnedMesh | null, it: MeshItems, forme: Forme, onAdded?: () => void) {
+function meches(body: THREE.SkinnedMesh | null, it: MeshItems, forme: Forme, onAdded?: () => void, press?: ((p: THREE.Vector3) => number) | null) {
   if (!body) return;
   const want = mecheOf(it.coupe), barbes = BARBES[it.visage?.style ?? ""] ?? [];
   const color = liftDark(new THREE.Color(it.cheveux?.color ?? "#3a2a1a"));
@@ -246,12 +258,15 @@ function meches(body: THREE.SkinnedMesh | null, it: MeshItems, forme: Forme, onA
   const attach = (name: string) => {
     const c = mecheCache.get(name);
     if (!c || !body.parent) return;
+    setForme(forme); // une mèche arrive plus tard : les repères de la tête sont ceux de cette silhouette
     const kind = mecheKind(name), src = c.geo, geo = src.clone();
     const pos = geo.getAttribute("position") as THREE.BufferAttribute;
     const ref = src.getAttribute("_ref"), w = src.getAttribute("_w"), off = src.getAttribute("_off"), fix = src.getAttribute("_fix");
     const sc = c.scale.map((e, k) => (e ? Math.abs(B.getComponent(e[0], k) - B.getComponent(e[1], k)) / e[2] : 1));
     const dy = kind === "eyebrows" ? 0.6 * Math.max(-1, Math.min(1, forme["sourcils-hauteur"] ?? 0)) : 0;
     const tilt = kind === "eyebrows" ? -0.06 * Math.max(-1, Math.min(1, forme["sourcils-angle"] ?? 0)) : 0;
+    // Sous un couvre-chef, la chevelure est tassée ou pincée (press : l'épaisseur permise au-dessus du crâne).
+    const hc = kind === "hair" && press ? new THREE.Vector3(0, HEAD_Y + 4, HEAD_Z) : null, hp = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
       const q = [0, 0, 0];
       for (let k = 0; k < 3; k++) {
@@ -261,6 +276,11 @@ function meches(body: THREE.SkinnedMesh | null, it: MeshItems, forme: Forme, onA
       for (let d = 0; d < 3; d++) q[d] += off.getComponent(i, d) * sc[d] + fix.getComponent(i, d);
       // Sourcils : hauteur réglée, et l'angle (le bout côté tempe monte ou descend).
       if (kind === "eyebrows") q[1] += dy + tilt * (Math.abs(q[0]) - 3.3) * 2;
+      if (hc) {
+        hp.set(q[0], q[1], q[2]).sub(hc);
+        const r = hp.length(), th = Math.acos(Math.max(-1, Math.min(1, hp.y / (r || 1)))), max = skullR(th, Math.atan2(hp.x, -hp.z)) + press!(hp);
+        if (r > max) { hp.multiplyScalar(max / r).add(hc); q[0] = hp.x; q[1] = hp.y; q[2] = hp.z; }
+      }
       pos.setXYZ(i, q[0], q[1], q[2]);
     }
     for (const a of ["_ref", "_w", "_off", "_fix"]) geo.deleteAttribute(a);
@@ -286,7 +306,7 @@ function meches(body: THREE.SkinnedMesh | null, it: MeshItems, forme: Forme, onA
  * Habille le vrai modèle et le pose dans le repère du personnage (root). mats donne les matériaux des vêtements de
  * base, repris du personnage de secours pour garder exactement les mêmes couleurs et motifs.
  */
-export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Material; shirt: THREE.Material; sleeveUpper: THREE.Material; sleeveFore: THREE.Material; pants: THREE.Material; shoe: THREE.Material; sole: THREE.Material; pantStyle: string; collar: { m: THREE.Material; h: number } | null; bands: Band[]; glove: THREE.Material | null; mitaine: THREE.Material | null; beard?: THREE.Material | null; skirt?: { m: THREE.Material; hem: THREE.Material | null } | null; onMeches?: () => void }, bodyZ: number, forme: Forme = {}): MeshRig {
+export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Material; shirt: THREE.Material; sleeveUpper: THREE.Material; sleeveFore: THREE.Material; pants: THREE.Material; shoe: THREE.Material; sole: THREE.Material; pantStyle: string; collar: { m: THREE.Material; h: number } | null; bands: Band[]; glove: THREE.Material | null; mitaine: THREE.Material | null; beard?: THREE.Material | null; skirt?: { m: THREE.Material; hem: THREE.Material | null } | null; onMeches?: () => void; press?: ((p: THREE.Vector3) => number) | null }, bodyZ: number, forme: Forme = {}): MeshRig {
   const scene = cloneSkinned(g.scene);
   scene.position.set(0, 0, bodyZ);
   const bones: Record<string, THREE.Bone> = {};
@@ -333,7 +353,7 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
     m.morphTargetDictionary = undefined;
   });
   // ── Les mèches (cheveux et sourcils MakeHuman) : recalées sur le corps réglé, teintes à la couleur choisie ──
-  meches(body as THREE.SkinnedMesh | null, it, forme, mats.onMeches);
+  meches(body as THREE.SkinnedMesh | null, it, forme, mats.onMeches, mats.press);
   const restPos: Record<string, THREE.Vector3> = {}, restLocal: Record<string, THREE.Vector3> = {};
   const nameOf = new Map<THREE.Object3D, string>();
   for (const n of Object.keys(BONES)) { restPos[n] = v3(BONES[n]); nameOf.set(bones[n], n); }
@@ -576,7 +596,13 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
         const midOf = (a: BV, b: BV) => { const k = [a.p.join(), b.p.join()].sort().join("|"); return mids.get(k) ?? mids.set(k, mid(a, b)).get(k)!; };
         for (let l = 0; l < 2; l++) {
           const nt: BV[][] = [];
-          for (const [a, b, c] of tris) { const ab = midOf(a, b), bc = midOf(b, c), ca = midOf(c, a); nt.push([a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]); }
+          for (const t of tris) {
+            const [a, b, c] = t;
+            // Seul le contour a besoin de finesse : en pleine barbe (loin du bord), le triangle
+            // reste entier. Une grande barbe comptait 200 000 triangles animés ; elle en compte dix fois moins.
+            if (Math.min(mask(a), mask(b), mask(c)) > (l ? 0.04 : 0.3)) { nt.push(t); continue; }
+            const ab = midOf(a, b), bc = midOf(b, c), ca = midOf(c, a); nt.push([a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]);
+          }
           tris = nt;
         }
         const P3: number[] = [], N3: number[] = [], J4: number[] = [], W4: number[] = [], tri: number[] = [];
@@ -609,7 +635,7 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
           // Les poils : des couches successives (« coquilles ») au-dessus de la barbe, texturées de brins verticaux.
           // Plus on s'éloigne de la peau, moins il reste de brins : la barbe a un volume et un contour en mèches.
           if (bs !== "troisjours") {
-            const layers = 7, base = liftDark((mats.beard as THREE.MeshStandardMaterial).color ?? new THREE.Color("#3a2a1a"));
+            const layers = 5, base = liftDark((mats.beard as THREE.MeshStandardMaterial).color ?? new THREE.Color("#3a2a1a"));
             const uv: number[] = [], outer: number[] = [];
             for (const [v] of [...ids.entries()].sort((a, b) => a[1] - b[1])) {
               const a = Math.atan2(v.p[0], -(v.p[2] - cz));
@@ -745,7 +771,8 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
     for (const s of ["L", "R"]) {
       const la = `lowerarm.${s}`, ha = `hand.${s}`;
       if (mats.glove) shell((i) => domOf(i) === ha || domOf(i) === la, [[alongPl(la, ha, 0.9, true)]], 0.35, mats.glove);
-      else if (mats.mitaine) shell((i) => domOf(i) === ha, [[alongPl(la, ha, 1.28)]], 0.35, mats.mitaine);
+      // La mitaine s'arrête net au poignet (un plan de coupe), pas le long des triangles de la main.
+      else if (mats.mitaine) shell((i) => domOf(i) === ha || domOf(i) === la, [[alongPl(la, ha, 1.28), alongPl(la, ha, 0.93, true)]], 0.35, mats.mitaine);
     }
   }
   const face = faceOf(it.expression.style ?? "sourire");
@@ -775,7 +802,13 @@ export function buildMeshRig(g: GLTF, it: MeshItems, mats: { skin: THREE.Materia
   }
   const legRest: Record<string, THREE.Euler> = {};
   for (const s of ["L", "R"]) for (const b of ["upperleg", "lowerleg", "foot"]) legRest[`${b}.${s}`] = bones[`${b}.${s}`].rotation.clone();
-  return { scene, bones, restPos, restLocal, face, palm, legRest };
+  const wristRest = { L: new THREE.Quaternion(), R: new THREE.Quaternion() };
+  for (const sd of ["L", "R"] as const) {
+    const y = restPos[`hand.${sd}`].clone().sub(restPos[`lowerarm.${sd}`]).normalize();
+    const z = palm[sd].clone().addScaledVector(y, -palm[sd].dot(y)).normalize();
+    wristRest[sd].setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z));
+  }
+  return { scene, bones, restPos, restLocal, face, palm, legRest, wristRest, fore: { L: new THREE.Quaternion(), R: new THREE.Quaternion() } };
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -807,7 +840,7 @@ export function poseLegs(rig: MeshRig, k: number) {
  * Pose le modèle : le buste et la tête suivent les groupes du personnage (où sont accrochés les cosmétiques), les bras
  * suivent épaule → coude → poignet calculés par animate (repère root).
  */
-export function poseMeshRig(rig: MeshRig, torso: THREE.Object3D, head: THREE.Object3D, arms: { elbow: THREE.Vector3; wrist: THREE.Vector3; shoulder: THREE.Vector3; side: number; handDir: THREE.Vector3 | null; palmDir?: THREE.Vector3 }[], hip: number) {
+export function poseMeshRig(rig: MeshRig, torso: THREE.Object3D, head: THREE.Object3D, arms: { elbow: THREE.Vector3; wrist: THREE.Vector3; shoulder: THREE.Vector3; side: number; handDir: THREE.Vector3 | null; palmDir?: THREE.Vector3; /** Part de la rotation de paume appliquée (0 à 1). */ palmK?: number }[], hip: number) {
   const qs = _q.setFromEuler(torso.rotation);
   pivotAbout(rig, "spine", qs, new THREE.Vector3(0, hip, 0), new THREE.Vector3(0, torso.position.y - hip, 0));
   const qh = new THREE.Quaternion().setFromEuler(head.rotation);
@@ -839,7 +872,7 @@ export function poseMeshRig(rig: MeshRig, torso: THREE.Object3D, head: THREE.Obj
         n.addScaledVector(ax, -n.dot(ax)); want.addScaledVector(ax, -want.dot(ax));
         if (n.lengthSq() > 1e-6 && want.lengthSq() > 1e-6) {
           n.normalize(); want.normalize();
-          const ang = Math.atan2(n.clone().cross(want).dot(ax), n.dot(want));
+          const ang = Math.atan2(n.clone().cross(want).dot(ax), n.dot(want)) * (a.palmK ?? 1);
           const half = new THREE.Quaternion().setFromAxisAngle(dF, ang * 0.5);
           QF.premultiply(half);
           F.quaternion.copy(QU.clone().invert().multiply(QF));
@@ -848,6 +881,7 @@ export function poseMeshRig(rig: MeshRig, torso: THREE.Object3D, head: THREE.Obj
       }
       H.quaternion.copy(QF.clone().invert().multiply(QH));
     } else H.quaternion.identity();
+    rig.fore[s].copy(QF);
   }
 }
 

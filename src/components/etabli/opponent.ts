@@ -5,11 +5,12 @@
  */
 import * as THREE from "three";
 import { itemFor, lookOf, SLOTS_PERSO, type Item, type Look, type SlotPerso } from "@/content/boutique";
-import { FOOT_DROP, FOOT_SCALE, HEAD_Y, setForme, torsoPt, statureOf, std, type Forme } from "./perso/corps";
+import { BONES, FOOT_DROP, FOOT_SCALE, HEAD_Y, setForme, torsoPt, statureOf, std, type Forme } from "./perso/corps";
 import { buildHead } from "./perso/tete";
-import { BODY_Z, FLOOR, HIP, buildBody } from "./perso/tenue";
-import { dressHand, handGeometry } from "./perso/mains";
+import { BODY_Z, FLOOR, HIP, buildBody, plierCape } from "./perso/tenue";
+import { HAND_R, dressHand, handGeometry } from "./perso/mains";
 import { stepFx, type Fx } from "./perso/fx";
+import { toile } from "./perso/toile";
 import { HIDDEN, addStrands, armLengths, buildMeshRig, loadPerso, mechesDe, persoReady, poseLegs, poseMeshRig, restBone, type Band, type MeshRig } from "./perso/mesh";
 
 export { BODY_Z, FLOOR, HIP };
@@ -18,7 +19,15 @@ export interface Character {
   root: THREE.Group;
   torso: THREE.Group;
   head: THREE.Group;
-  arms: { shoulder: THREE.Vector3; upper: THREE.Mesh; fore: THREE.Mesh; hand: THREE.Mesh; elbowOut: number; target: THREE.Vector3; cur: THREE.Vector3; vel?: THREE.Vector3 }[];
+  arms: {
+    shoulder: THREE.Vector3; upper: THREE.Mesh; fore: THREE.Mesh; hand: THREE.Mesh; elbowOut: number; target: THREE.Vector3; cur: THREE.Vector3; vel?: THREE.Vector3;
+    /** Lissés d'une image à l'autre : le point vers lequel plie le coude, l'axe de la main, sa paume et le poids de celle-ci. */
+    pole?: THREE.Vector3; hd?: THREE.Vector3; pd?: THREE.Vector3; pw?: number;
+  }[];
+  /** L'état de ce qui dépend de la pose allongée (voir allonger). */
+  pose?: { couche: boolean; roll: number; capes: THREE.Mesh[]; pret: boolean };
+  /** L'état des ressorts du corps (buste, tête, jambes croisées, joie). */
+  anim?: Record<"lean" | "vLean" | "roll" | "vRoll" | "yaw" | "vYaw" | "pitch" | "vPitch" | "joie" | "vJoie" | "cross" | "vCross", number>;
   /** Instant de l'image précédente (ressorts des mains). */
   lastT?: number;
   tag: THREE.Sprite;
@@ -58,10 +67,10 @@ const restIn = (c: Character, side: number) => restHand(side).sub(c.body.positio
 
 /** Une étiquette au-dessus de la tête : nom et titre. */
 export function nameTag(name: string, sub: string): THREE.Sprite {
-  if (typeof document === "undefined") return new THREE.Sprite();
-  const cv = document.createElement("canvas");
-  cv.width = 512; cv.height = 160;
-  const c = cv.getContext("2d")!;
+  // Sans nom (vignettes, aperçus), pas d'étiquette à dessiner.
+  const t = name || sub ? toile(512, 160) : null;
+  if (!t) return new THREE.Sprite();
+  const { cv, c } = t;
   c.fillStyle = "rgba(15,15,16,.85)";
   c.beginPath(); c.roundRect(8, 8, 496, 144, 28); c.fill();
   c.strokeStyle = "#ffc700"; c.lineWidth = 6; c.stroke();
@@ -178,7 +187,7 @@ export function buildCharacter(lookIds: Partial<Look> | undefined, name: string,
       if (o.userData.base) hide(o);
       if (o.name === "slot-pantalon") for (const m of o.children) if (!m.userData.keep) hide(m);
     });
-    c.mesh = buildMeshRig(g, it, { skin, shirt: body.mats.shirt, sleeveUpper: body.sleeves.upper, sleeveFore: body.sleeves.fore, pants: body.mats.pants, shoe: body.mats.shoe, sole: body.mats.sole, pantStyle: body.mats.pantStyle, collar, bands, glove, mitaine, beard, skirt, onMeches: () => applyMeches() }, BODY_Z, forme);
+    c.mesh = buildMeshRig(g, it, { skin, shirt: body.mats.shirt, sleeveUpper: body.sleeves.upper, sleeveFore: body.sleeves.fore, pants: body.mats.pants, shoe: body.mats.shoe, sole: body.mats.sole, pantStyle: body.mats.pantStyle, collar, bands, glove, mitaine, beard, skirt, onMeches: () => applyMeches(), press: h.press }, BODY_Z, forme);
     inner.add(c.mesh.scene);
     // Coiffure, barbe et sourcils en mèches (chargées à la demande) : les formes sculptées correspondantes s'effacent.
     const applyMeches = () => {
@@ -265,8 +274,33 @@ function ik(s: THREE.Vector3, w: THREE.Vector3, l1: number, l2: number, pole: TH
 /** couche : allongé sur le côté (+x au sol, une fois la racine tournée de −90° autour de z), accoudé, la tête dans la main. */
 export type Mood = "work" | "think" | "won" | "lost" | "idle" | "stand" | "couche";
 
+/** Ce que l'appelant peut imposer à l'animation. */
+export interface AnimOpts {
+  /** Où regarde la tête (radians), à la place du regard de l'humeur : l'accueil y met la souris. */
+  regard?: { yaw: number; pitch: number };
+}
+
+/**
+ * Un ressort à amortissement critique, résolu exactement : la valeur part en douceur, ralentit en arrivant et ne
+ * dépasse jamais, quel que soit le pas de temps. Les anciens « x += (cible − x) × 0,08 » par image allaient deux fois
+ * plus vite sur un écran 120 Hz, et par à-coups quand une image tardait.
+ */
+function ressort(x: number, v: number, cible: number, w: number, dt: number): [number, number] {
+  const d = x - cible, k = (v + w * d) * dt, e = Math.exp(-w * dt);
+  return [cible + (d + k) * e, (v - w * k) * e];
+}
+const _d = new THREE.Vector3(), _k = new THREE.Vector3();
+/** Le même ressort sur un point (x et v sont modifiés). */
+function ressort3(x: THREE.Vector3, v: THREE.Vector3, cible: THREE.Vector3, w: number, dt: number) {
+  const e = Math.exp(-w * dt);
+  _d.copy(x).sub(cible);
+  _k.copy(v).addScaledVector(_d, w).multiplyScalar(dt);
+  x.copy(cible).add(_d.add(_k).multiplyScalar(e));
+  v.addScaledVector(_k, -w).multiplyScalar(e);
+}
+
 /** Anime le personnage : respiration, regard vers la main, bras qui vont chercher la cible. */
-export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3 | null) {
+export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3 | null, opts?: AnimOpts) {
   setForme(c.forme);
   // Les repères extérieurs (table, pièce à poser) passent dans le repère du corps (relevé, mis à sa taille).
   const B = c.body, inB = (v: THREE.Vector3) => v.clone().sub(B.position).divideScalar(B.scale.y);
@@ -276,20 +310,32 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
   // Le pas de temps, borné : un onglet qui revient d'arrière-plan ne fait pas bondir les mains.
   const dt = c.lastT === undefined ? 1 / 60 : Math.min(0.05, Math.max(0, t - c.lastT));
   c.lastT = t;
-  const breathe = Math.sin(t * 1.6) * 0.6;
+  const an = (c.anim ??= { lean: c.torso.rotation.x, vLean: 0, roll: c.torso.rotation.z, vRoll: 0, yaw: c.head.rotation.y, vYaw: 0, pitch: c.head.rotation.x, vPitch: 0, joie: 0, vJoie: 0, cross: 0, vCross: 0 });
+  const ease = (rate: number) => 1 - Math.exp(-rate * dt);
+  // La respiration : le buste monte et s'ouvre un peu, les épaules suivent ; un souffle lent, jamais mécanique.
+  const souffle = Math.sin(t * 1.6) * 0.6 + Math.sin(t * 0.7 + 1.3) * 0.12;
   // Debout : il se penche franchement pour atteindre la plaque.
   const lean = mood === "work" ? 0.55 : mood === "think" ? 0.22 : mood === "lost" ? 0.4 : mood === "won" ? -0.12 : mood === "stand" ? 0 : 0.12;
-  c.torso.rotation.x += (-lean - c.torso.rotation.x) * 0.08;
+  // Au repos, le corps n'est jamais figé : un léger balancement du buste, d'un pied sur l'autre.
+  const vivant = mood === "stand" || mood === "idle" || mood === "think" ? 1 : mood === "couche" ? 0.35 : 0.5;
+  [an.lean, an.vLean] = ressort(an.lean, an.vLean, -lean - souffle * 0.006 + Math.sin(t * 0.43) * 0.008 * vivant, 5.5, dt);
   // Couché : le buste se redresse sur le coude, côté sol (+x).
   const COUCHE = 0.8;
-  c.torso.rotation.z += ((mood === "couche" ? COUCHE : 0) - c.torso.rotation.z) * 0.08;
-  c.torso.position.y = HIP + breathe * 0.4 + (mood === "won" ? Math.abs(Math.sin(t * 6)) * 2.5 : 0);
+  [an.roll, an.vRoll] = ressort(an.roll, an.vRoll, (mood === "couche" ? COUCHE : 0) + Math.sin(t * 0.31 + 0.7) * 0.012 * vivant, 5.5, dt);
+  c.torso.rotation.x = an.lean;
+  c.torso.rotation.z = an.roll;
+  // La joie de la victoire arrive et repart en douceur : des petits sauts, sans cassure au sol.
+  [an.joie, an.vJoie] = ressort(an.joie, an.vJoie, mood === "won" ? 1 : 0, 7, dt);
+  c.torso.position.y = HIP + souffle * 0.4 + an.joie * Math.sin(t * 6) ** 2 * 2.5;
   // Les épaules suivent le buste (pivot à sa base).
   const shoulderOf = (base: THREE.Vector3) => {
     const p = base.clone().sub(new THREE.Vector3(0, HIP, BODY_Z));
     p.applyEuler(c.torso.rotation);
     return p.add(c.torso.position);
   };
+  // Bras le long du corps : les mains pendent à côté des cuisses, quelle que soit la largeur des hanches réglée
+  // (hanches larges : elles s'enfonçaient dans les cuisses) ou des épaules.
+  const flanc = Math.max(18.5, Math.abs(BONES["upperleg.L"][0]) + 8, torsoPt(Math.PI / 2, -3).x + 2.3, Math.abs(BONES["upperarm.L"][0]) - 6);
   // La main la plus proche de la pièce à poser travaille ; l'autre reste posée.
   const worker = work && work.x < 0 ? 0 : 1;
   const poses: Parameters<typeof poseMeshRig>[3] = [];
@@ -306,8 +352,6 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
         elbow = new THREE.Vector3(12, sh.y + 4, sh.z - 8);
       } else {
         // L'autre main sur la hanche, le coude bien sorti : la pose.
-        // Le poignet se pose sur le flanc, un peu en arrière, à la surface du corps réglé : les doigts
-        // reposent sur la hanche au lieu de s'enfoncer dans le ventre.
         // La paume se pose à plat sur le flanc (le côté du dessus), doigts vers l'avant : le flanc s'arrondit
         // vers le ventre, les doigts restent donc hors du corps, quel que soit le réglage de la silhouette.
         const phi = -Math.PI / 2 + 0.12, y = 7;
@@ -318,7 +362,8 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
         elbow = sh.clone().lerp(goal, 0.5).add(new THREE.Vector3(-15, -2, 2));
       }
     } else if (mood === "won") goal = new THREE.Vector3(a.elbowOut * 24, HIP + 74 + Math.sin(t * 6 + i) * 3, BODY_Z - 6);
-    else if (mood === "stand") goal = new THREE.Vector3(a.elbowOut * 18.5, HIP - 15 + Math.sin(t * 1.6 + i) * 0.6, BODY_Z - 1);
+    // Bras le long du corps : ils se balancent à peine, chacun à son rythme, et suivent le souffle.
+    else if (mood === "stand") goal = new THREE.Vector3(a.elbowOut * flanc + Math.sin(t * 0.43) * 0.5, HIP - 15 + Math.sin(t * 1.6 + i) * 0.6, BODY_Z - 1 + Math.sin(t * 0.52 + i * 2.1) * 1.1);
     else if (mood === "lost") goal = inB(new THREE.Vector3(a.elbowOut * 10, 1.5, TABLE_EDGE - 6));
     else if (i === worker && work) {
       // Le geste de câblage : la main descend poser, se relève un peu, ajuste ; un rythme lent et irrégulier.
@@ -330,12 +375,7 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
     if (reach.length() > REACH) goal = sh.clone().add(reach.setLength(REACH));
     // La main suit un ressort amorti : elle accélère, puis ralentit en arrivant, sans à-coup ni rebond.
     const vel = (a.vel ??= new THREE.Vector3());
-    const k = mood === "couche" ? 160 : mood === "work" ? 70 : 40, damp = 2 * Math.sqrt(k);
-    for (let n = 0; n < 2; n++) {
-      const h = dt / 2;
-      vel.addScaledVector(goal.clone().sub(a.cur), k * h).multiplyScalar(Math.max(0, 1 - damp * h));
-      a.cur.addScaledVector(vel, h);
-    }
+    ressort3(a.cur, vel, goal, mood === "couche" ? 12.6 : mood === "work" ? 8.4 : 6.3, dt);
     // Sur la table : la paume ne passe jamais sous le plateau, et la main se pose à plat (ou pointe vers la pièce).
     const onTable = mood !== "won" && mood !== "stand" && mood !== "couche";
     let handDir: THREE.Vector3 | null = null, palmDir: THREE.Vector3 | undefined;
@@ -350,23 +390,26 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
       const minY = working ? tableTop + 0.6 - handDir.y * PALM : tableTop + 1.3;
       if (a.cur.y < minY) { a.cur.y = minY; if (vel.y < 0) vel.y = 0; }
     }
-    // Coude : au milieu, poussé vers l'extérieur et vers le bas.
-    const mid = elbow ?? sh.clone().lerp(a.cur, 0.5).add(mood === "stand" ? new THREE.Vector3(a.elbowOut * 1.5, 0, 1.5) : new THREE.Vector3(a.elbowOut * 7, -6, 4));
+    // Coude : au milieu, poussé vers l'extérieur et vers le bas. Il glisse d'une pose à l'autre au lieu de sauter.
+    const pole = elbow ?? sh.clone().lerp(a.cur, 0.5).add(mood === "stand" ? new THREE.Vector3(a.elbowOut * 1.5, 0, 1.5) : new THREE.Vector3(a.elbowOut * 7, -6, 4));
+    if (a.pole) a.pole.lerp(pole, ease(9)); else a.pole = pole.clone();
+    const mid = a.pole.clone();
+    // L'orientation de la main (posée à plat, tournée vers la pièce, ou dans l'axe de l'avant-bras) change en douceur
+    // d'un geste à l'autre : avant, la main pivotait d'un coup quand il quittait la table.
+    const e0 = ik(sh, a.cur, ARM_L1, ARM_L2 + PALM, mid);
+    const libre = a.cur.clone().sub(e0).normalize();
+    const hd = (a.hd ??= (handDir ?? libre).clone());
+    hd.lerp(handDir ?? libre, ease(10)).normalize();
+    if (palmDir) { if (a.pd) a.pd.lerp(palmDir, ease(10)).normalize(); else a.pd = palmDir.clone(); }
+    a.pw = (a.pw ?? (palmDir ? 1 : 0)) + ((palmDir ? 1 : 0) - (a.pw ?? (palmDir ? 1 : 0))) * ease(8);
     if (c.mesh) {
       // Le vrai bras a ses longueurs : coude placé par cinématique inverse, plié du côté indiqué par mid.
-      if (handDir) {
-        // Le poignet est en retrait de la paume, le long de la main : c'est lui que vise le bras.
-        const wristT = a.cur.clone().addScaledVector(handDir, -PALM);
-        const e = ik(sh, wristT, ARM_L1, ARM_L2, mid);
-        mid.copy(e);
-        const wrist = e.clone().add(wristT.clone().sub(e).setLength(ARM_L2));
-        poses.push({ shoulder: sh.clone().sub(ROOT_Z), elbow: e.clone().sub(ROOT_Z), wrist: wrist.sub(ROOT_Z), side: a.elbowOut, handDir, palmDir });
-      } else {
-        const e = ik(sh, a.cur, ARM_L1, ARM_L2 + PALM, mid);
-        mid.copy(e);
-        const wrist = e.clone().add(a.cur.clone().sub(e).setLength(ARM_L2));
-        poses.push({ shoulder: sh.clone().sub(ROOT_Z), elbow: e.clone().sub(ROOT_Z), wrist: wrist.sub(ROOT_Z), side: a.elbowOut, handDir: null });
-      }
+      // Le poignet est en retrait de la paume, le long de la main : c'est lui que vise le bras.
+      const wristT = a.cur.clone().addScaledVector(hd, -PALM);
+      const e = ik(sh, wristT, ARM_L1, ARM_L2, mid);
+      mid.copy(e);
+      const wrist = e.clone().add(wristT.clone().sub(e).setLength(ARM_L2));
+      poses.push({ shoulder: sh.clone().sub(ROOT_Z), elbow: e.clone().sub(ROOT_Z), wrist: wrist.sub(ROOT_Z), side: a.elbowOut, handDir: hd, palmDir: a.pd && a.pw > 0.001 ? a.pd : undefined, palmK: a.pw });
     }
     between(a.upper, sh, mid);
     between(a.fore, mid, a.cur);
@@ -374,25 +417,91 @@ export function animate(c: Character, t: number, mood: Mood, work: THREE.Vector3
     // La main suit l'avant-bras : gants et montre restent alignés sur le poignet.
     a.hand.quaternion.copy(a.fore.quaternion);
   });
-  // La tête regarde la main droite, ou l'adversaire (le joueur) quand le match est fini.
+  // La tête regarde la main droite, ou l'adversaire (le joueur) quand le match est fini. Elle ne reste jamais
+  // tout à fait immobile : un regard qui flotte un peu, comme quelqu'un qui attend.
   const hp = new THREE.Vector3(0, HEAD_Y, 0).applyEuler(c.torso.rotation).add(c.torso.position);
   const look = mood === "couche" ? hp.clone().add(new THREE.Vector3(0, 0, -200)) : mood === "won" || mood === "idle" || mood === "stand" ? new THREE.Vector3(0, 30, -200) : c.arms[worker].cur;
   const d = look.clone().sub(hp);
-  const yaw = Math.atan2(-d.x, -d.z);
-  const pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
-  c.head.rotation.y += (yaw - c.head.rotation.y) * 0.1;
-  const wantX = Math.max(-0.38, Math.min(0.3, pitch - c.torso.rotation.x)) - (mood === "lost" ? 0.4 : 0);
-  c.head.rotation.x += (wantX - c.head.rotation.x) * 0.1;
+  const flotte = mood === "work" ? 0.3 : 1;
+  let yaw = Math.atan2(-d.x, -d.z) + (Math.sin(t * 0.53) * 0.035 + Math.sin(t * 0.21 + 2) * 0.025) * flotte;
+  let wantX = Math.max(-0.38, Math.min(0.3, Math.atan2(d.y, Math.hypot(d.x, d.z)) - c.torso.rotation.x)) - (mood === "lost" ? 0.4 : 0) + Math.sin(t * 0.37 + 1) * 0.015 * flotte;
+  if (opts?.regard) { yaw = opts.regard.yaw; wantX = opts.regard.pitch; }
+  [an.yaw, an.vYaw] = ressort(an.yaw, an.vYaw, yaw, 7, dt);
+  [an.pitch, an.vPitch] = ressort(an.pitch, an.vPitch, wantX, 7, dt);
+  c.head.rotation.y = an.yaw;
+  c.head.rotation.x = an.pitch;
   if (c.mesh) {
     poseMeshRig(c.mesh, c.torso, c.head, poses, HIP);
+    // Gants, montre et bracelets s'accrochent au vrai poignet et tournent avec le vrai avant-bras : la main en
+    // primitives, elle, ne suit ni la longueur du bras ni la main posée à plat, et ils glissaient sur le dos de la main.
+    c.arms.forEach((a, i) => {
+      const p = poses[i], s = a.elbowOut < 0 ? "L" : "R";
+      a.hand.quaternion.copy(c.mesh!.fore[s]).multiply(c.mesh!.wristRest[s]);
+      a.hand.position.copy(p.wrist).sub(p.elbow).setLength(HAND_R).add(p.wrist).add(ROOT_Z);
+    });
     // Allongé, il croise les jambes ; les chaussures (posées à part) suivent les pieds.
-    c.cross = (c.cross ?? 0) + ((mood === "couche" ? 1 : 0) - (c.cross ?? 0)) * 0.08;
-    if (c.cross < 0.002) c.cross = 0;
+    [an.cross, an.vCross] = ressort(an.cross, an.vCross, mood === "couche" ? 1 : 0, 5, dt);
+    c.cross = an.cross < 0.002 && mood !== "couche" ? 0 : an.cross;
     poseLegs(c.mesh, c.cross);
     followFeet(c);
   }
   c.tag.position.y = 90 + Math.sin(t * 2) * 0.6;
   stepFx(c.fx, t);
+  allonger(c, mood === "couche", an.roll);
+}
+
+/**
+ * Ce qui change quand il est allongé sur le flanc (accueil) : ce qui pend ou touche le sol debout ne peut pas rester
+ * tel quel. L'anneau de champ au sol s'efface (il se dresserait à la verticale, au bout des pieds), l'étui et la
+ * sacoche de ceinture du côté du sol passent ou restent sur la hanche du dessus, et la cape se plie au bassin.
+ */
+function allonger(c: Character, couche: boolean, roll: number) {
+  const st = (c.pose ??= { couche: false, roll: 0, capes: [] as THREE.Mesh[], pret: false });
+  if (!st.pret) {
+    st.pret = true;
+    c.root.traverse((o) => { if (o.userData.cape) st.capes.push(o as THREE.Mesh); });
+  }
+  if (st.capes.length && Math.abs(roll - st.roll) > 0.004) { st.roll = roll; for (const m of st.capes) plierCape(m, roll); }
+  if (couche === st.couche) return;
+  st.couche = couche;
+  const sol = c.root.getObjectByName("aura-sol");
+  if (sol) sol.visible = !couche;
+  // Le flanc +x est au sol : une pièce de ceinture portée de ce côté passe sur l'autre hanche si elle y est seule,
+  // sinon elle s'efface (sa jumelle est déjà sur la hanche du dessus).
+  const flanc = (c.root.getObjectByName("slot-ceinture")?.children ?? []).filter((o) => Math.abs(o.userData.x0 ?? o.position.x) > 10);
+  for (const o of flanc) {
+    const x0 = (o.userData.x0 ??= o.position.x) as number;
+    if (!couche) { o.position.x = x0; o.visible = true; continue; }
+    if (x0 < 0) continue;
+    if (flanc.some((p) => p !== o && Math.abs((p.userData.x0 ?? p.position.x) + x0) < 3)) o.visible = false;
+    else o.position.x = -x0;
+  }
+}
+
+/**
+ * Met le personnage d'emblée dans la pose de son humeur (sans la jouer) : il n'apparaît pas debout, bras tendus,
+ * pour se coucher ensuite sous les yeux du joueur.
+ */
+export function poser(c: Character, mood: Mood, t = 0) {
+  c.lastT = undefined;
+  for (let i = 240; i >= 0; i--) animate(c, t - i / 30, mood, null);
+}
+
+/**
+ * Le nouveau personnage reprend le geste de l'ancien là où il en était (essai d'un article, curseur de silhouette) :
+ * même pose, mêmes élans. Sans ça, chaque changement le remettait bras tendus vers la table avant qu'il se replace.
+ */
+export function continuer(c: Character, avant: Character) {
+  c.lastT = avant.lastT;
+  if (avant.anim) c.anim = { ...avant.anim };
+  c.torso.rotation.copy(avant.torso.rotation);
+  c.head.rotation.copy(avant.head.rotation);
+  c.arms.forEach((a, i) => {
+    const b = avant.arms[i];
+    if (!b) return;
+    a.cur.copy(b.cur);
+    a.vel = b.vel?.clone(); a.pole = b.pole?.clone(); a.hd = b.hd?.clone(); a.pd = b.pd?.clone(); a.pw = b.pw;
+  });
 }
 
 /** Les chaussures suivent les os des pieds (repère du groupe des chaussures), par rapport à la pose debout. */

@@ -2,6 +2,7 @@
  * Le corps habillé : bassin, jambes et chaussures, ceinture, buste et vêtement, puis ce qui se porte au cou, sur la
  * poitrine et dans le dos. Chaque pièce suit la surface du buste (corps.ts) : rien ne s'y enfonce.
  */
+import { toile } from "./toile";
 import * as THREE from "three";
 import type { Item } from "@/content/boutique";
 import { HEAD_DY, HEAD_Y, HY, insideUpperBody, NECK, neckY, R, SHOULDER, SX, SZ, TORSO_TOP, torsoRad, decal, glow, metal, orient, phiOfX, std, torsoGeometry, torsoN, torsoPatch, torsoPt, torsoRing, torsoTube } from "./corps";
@@ -16,11 +17,9 @@ export interface BodyItems { haut: Item; pantalon: Item; ceinture: Item; chaussu
 
 /** Une texture dessinée (logo, carreaux) ; null hors navigateur (tests), la pièce garde alors sa couleur unie. */
 export function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const cv = document.createElement("canvas");
-  cv.width = w; cv.height = h;
-  const c = cv.getContext("2d");
-  if (!c) return null;
+  const t0 = toile(w, h);
+  if (!t0) return null;
+  const { cv, c } = t0;
   draw(c);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -43,6 +42,21 @@ const along = <T extends THREE.Mesh>(m: T, a: THREE.Vector3, b: THREE.Vector3): 
 const eyesOn = (g: THREE.Object3D, x: number, y: number, z: number, gap = 0.8, r = 0.38, m: THREE.Material = std("#0f0f10", { roughness: 0.2 })) => {
   for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), m); e.position.set(x + s * gap, y, z); g.add(e); }
 };
+
+/**
+ * La cape pend des épaules et suit le dos ; sous le bassin, elle suit les jambes. Quand le buste s'incline sur le côté
+ * (roll, personnage allongé sur l'accueil), son pan se plie donc au bassin au lieu de partir tout raide dans le sol.
+ */
+export function plierCape(m: THREE.Mesh, roll: number) {
+  const base = m.userData.cape as Float32Array, pos = m.geometry.getAttribute("position") as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = base[i * 3], y = base[i * 3 + 1];
+    const u = Math.min(1, Math.max(0, (6 - y) / 14)), a = -roll * u * u * (3 - 2 * u), c = Math.cos(a), sn = Math.sin(a);
+    pos.setXY(i, x * c - y * sn, x * sn + y * c);
+  }
+  pos.needsUpdate = true;
+  m.geometry.computeVertexNormals();
+}
 
 export function buildBody(it: BodyItems, skin: THREE.Material) {
   const root = new THREE.Group();
@@ -561,6 +575,8 @@ export function buildBody(it: BodyItems, skin: THREE.Material) {
         dosG.add(cape);
         const lining = new THREE.Mesh(g.clone().scale(0.985, 1, 0.985), std(it.dos.color2 ?? "#1a1a1c", { side: THREE.BackSide, roughness: 0.7 }));
         dosG.add(lining);
+        // Le pan de la cape se plie au bassin quand le buste s'incline sur le côté (personnage allongé) : voir plierCape.
+        for (const m of [cape, lining]) m.userData.cape = (m.geometry.getAttribute("position").array as Float32Array).slice();
         const clasp = new THREE.Mesh(new THREE.SphereGeometry(1.1, 10, 8), metal("#c9a227"));
         clasp.position.copy(torsoPt(1.4, 45, 1.6 + BOUT));
         dosG.add(clasp);

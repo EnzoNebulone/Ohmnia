@@ -6,8 +6,9 @@
  * (une image affichée, les clics traités) avant la suivante. Chaque image est gardée en mémoire et dans le
  * navigateur (IndexedDB) : à la visite suivante, elle s'affiche sans rien recalculer.
  *
- * Ce fichier ne dépend pas de three.js : le moteur de rendu (portraitRender.ts) n'est chargé que s'il faut
- * vraiment dessiner une vignette absente du cache.
+ * Ce fichier ne dépend pas de three.js : le moteur de rendu (portraitRender.ts) n'est lancé que s'il faut vraiment
+ * dessiner une vignette absente du cache, et il tourne dans un worker : l'aperçu 3D de la boutique reste fluide
+ * pendant que les vignettes arrivent.
  */
 import type { Look } from "@/content/boutique";
 
@@ -65,12 +66,54 @@ async function ecrire(cle: string, url: string) {
   try { db?.transaction(STORE, "readwrite").objectStore(STORE).put(url, VERSION + "|" + cle); } catch { /* plein ou privé */ }
 }
 
+// ── Le moteur de rendu : un worker (hors du fil principal), sinon la page ──
+type Rendu = { url: string; garder: boolean };
+interface Moteur { rendre: (look: Look, zone: Zone) => Promise<Rendu>; preparer: (look?: Look) => void; surPage: boolean }
+let moteur: Promise<Moteur> | null = null;
+
+const surPage = async (): Promise<Moteur> => { const m = await import("./portraitRender"); return { rendre: m.rendre, preparer: m.preparer, surPage: true }; };
+
+function demarrer(): Promise<Moteur> {
+  return (moteur ??= new Promise<Moteur>((ok) => {
+    let w: Worker;
+    try {
+      if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") throw new Error("pas de worker");
+      w = new Worker(new URL("./portrait.worker.ts", import.meta.url), { type: "module" });
+    } catch { ok(surPage()); return; }
+    const attente = new Map<number, { ok: (r: Rendu) => void; ko: (e: unknown) => void }>();
+    let n = 0, decide = false;
+    // Le worker ne démarre pas ou n'a pas de WebGL : on dessine sur la page, comme avant.
+    const repli = () => { if (decide) return; decide = true; w.terminate(); ok(surPage()); };
+    const delai = setTimeout(repli, 8000);
+    w.onerror = () => { clearTimeout(delai); if (!decide) repli(); else for (const a of attente.values()) a.ko(new Error("worker")); attente.clear(); };
+    w.onmessage = (e: MessageEvent<{ pret?: boolean; id?: number; url?: string; garder?: boolean; erreur?: string }>) => {
+      const d = e.data;
+      if (d.pret !== undefined) {
+        clearTimeout(delai);
+        if (!d.pret) { repli(); return; }
+        if (decide) return;
+        decide = true;
+        ok({
+          surPage: false,
+          preparer: (look) => w.postMessage({ prep: look ?? null }),
+          rendre: (look, zone) => new Promise<Rendu>((ok2, ko) => { const id = ++n; attente.set(id, { ok: ok2, ko }); w.postMessage({ id, look, zone }); }),
+        });
+        return;
+      }
+      const a = attente.get(d.id!);
+      if (!a) return;
+      attente.delete(d.id!);
+      if (d.url) a.ok({ url: d.url, garder: !!d.garder }); else a.ko(new Error(d.erreur));
+    };
+  }));
+}
+
 // ── La file d'attente ──
 interface Job { cle: string; look: Look; zone: Zone; pour: Set<(url: string | null) => void> }
 const file: Job[] = [];
 let enCours = false;
 
-/** La page respire entre deux vignettes : une image s'affiche et les clics passent. */
+/** Rendu sur la page (secours) : elle respire entre deux vignettes, une image s'affiche et les clics passent. */
 const souffle = () => new Promise<void>((ok) => {
   if (typeof requestAnimationFrame === "undefined" || document.hidden) setTimeout(ok, 30);
   else requestAnimationFrame(() => setTimeout(ok, 0));
@@ -88,11 +131,11 @@ async function pomper() {
       let dessine = false;
       if (!url) {
         try {
-          const { rendre, preparer } = await import("./portraitRender");
-          for (const j of file.slice(1, 9)) if (j.pour.size && !memoire.has(j.cle)) preparer(j.look);
-          const r = await rendre(job.look, job.zone);
+          const m = await demarrer();
+          for (const j of file.slice(1, 9)) if (j.pour.size && !memoire.has(j.cle)) m.preparer(j.look);
+          const r = await m.rendre(job.look, job.zone);
           url = r.url;
-          dessine = true;
+          dessine = m.surPage;
           // Modèle indisponible (réseau coupé) : la vignette de secours s'affiche, mais n'est pas gardée.
           if (r.garder) { memoire.set(job.cle, url); void ecrire(job.cle, url); }
         } catch { url = null; }
@@ -128,5 +171,5 @@ export function demander(look: Look, zone: Zone, pret: (url: string | null) => v
 
 /** Charge d'avance le moteur de rendu des vignettes (au survol d'un lien vers la boutique ou le versus). */
 export function prechargerPortraits() {
-  if (typeof window !== "undefined") void import("./portraitRender").then((m) => m.preparer()).catch(() => {});
+  if (typeof window !== "undefined") void demarrer().then((m) => m.preparer()).catch(() => {});
 }

@@ -30,6 +30,47 @@ const degKeys = (k: [number, number][]) => { const f = keysPhi(k); return (phi: 
 const HATTED = new Set(["casquette", "envers", "bonnet", "chantier", "chapeau", "couronne", "bob", "beret", "soudure", "haut-de-forme", "bandana", "helice"]);
 const TALL = new Set(["afro", "iroquoise", "brosse", "chignon", "macarons", "pics", "boucles", "banane", "dreads", "herisson", "queue-haute"]);
 
+/** Sous un bandeau ou un arceau, la chevelure est plaquée : au plus cette épaisseur au-dessus du crâne. */
+const PINCH = 0.9;
+/**
+ * Ce qu'un couvre-chef laisse à la chevelure en mèches (vrai modèle) : pour un point de la tête (repère de la tête),
+ * l'épaisseur maximale au-dessus du crâne. Sous une calotte ou un chapeau, les cheveux sont tassés ; sous un bandeau
+ * ou un arceau, ils sont pincés ; plus loin ils reprennent leur volume en douceur. null : rien n'est contraint.
+ * Sans ça, une coupe volumineuse traversait la casquette, et les bandeaux flottaient loin de la tête.
+ */
+export function hairPress(style: string | undefined): ((p: THREE.Vector3) => number) | null {
+  if (!style) return null;
+  const ang = (p: THREE.Vector3) => { const r = p.length() || 1; return { r, th: Math.acos(Math.max(-1, Math.min(1, p.y / r))), phi: Math.atan2(p.x, -p.z) }; };
+  /** Tassé jusqu'à la ligne (theta selon phi), puis le volume revient à 45° environ. */
+  const under = (line: (phi: number) => number, cap: number) => (p: THREE.Vector3) => { const { r, th, phi } = ang(p); return cap + Math.max(0, th - line(phi)) * r * 0.9; };
+  /** Pincé le long d'une ligne (bandeau), sur la largeur du ruban. */
+  const along = (line: (phi: number) => number, half: number) => (p: THREE.Vector3) => { const { r, th, phi } = ang(p); return PINCH + Math.max(0, Math.abs(th - line(phi)) * r - half) * 0.8; };
+  /** Pincé sous un arceau d'une oreille à l'autre (dans le plan incliné de tilt), et autour des écouteurs. */
+  const arch = (tilt: number, cup: number) => (p: THREE.Vector3) => {
+    // Distance au plan de l'arceau : phi = ±90° + tilt, soit le plan tourné de tilt autour de la verticale.
+    const d = Math.abs(p.z * Math.cos(tilt) + Math.abs(p.x) * Math.sin(tilt));
+    let lim = p.y > FACE.earY ? PINCH + Math.max(0, d - 1) * 0.8 : Infinity;
+    if (cup) lim = Math.min(lim, PINCH + Math.max(0, Math.hypot(p.y - FACE.earY, p.z - 0.4) - cup) * 0.8 + Math.max(0, EAR_X - Math.abs(p.x)) * 0.5);
+    return lim;
+  };
+  const FLAT = () => deg(62);
+  switch (style) {
+    case "casquette": case "envers": case "helice": return under(degKeys(K_HAT), 1.6);
+    case "bonnet": return under(degKeys(K_HAT), 1.8);
+    case "chantier": return under(degKeys(K_HAT), 2.0);
+    case "bandana": return under(degKeys([[0, 57], [60, 63], [95, 78], [180, 92]]), 1.4);
+    case "soudure": return under(degKeys([[0, 60], [90, 66], [180, 80]]), 1.3);
+    case "chapeau": case "haut-de-forme": case "bob": case "couronne": return under(FLAT, 1.5);
+    case "beret": return under(degKeys([[0, 48], [90, 58], [180, 66]]), 1.2);
+    case "bandeau": return along(degKeys([[0, 52], [90, 72], [180, 86]]), 1.1);
+    case "frontale": return along(degKeys([[0, 46], [90, 70], [180, 88]]), 0.9);
+    case "audio": return arch(0, 3.6);
+    case "cache-oreilles": return arch(0, 3.4);
+    case "antennes": return arch(0.25, 0);
+  }
+  return null;
+}
+
 export function buildHead(it: HeadItems, skin: THREE.Material) {
   const head = new THREE.Group();
   head.position.set(0, HEAD_Y, HEAD_Z);
@@ -264,7 +305,9 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
   const hair = slot("coupe");
   /** L'épaisseur de la chevelure au-dessus du crâne en (theta, phi) : les bandeaux et arceaux passent par-dessus. */
   let hairTop: (theta: number, phi: number) => number = () => 0;
-  const shell = (keys: [number, number][], c: number, e = 0.25, o: { extra?: (u: number, phi: number, th: number) => number; jag?: number; clampY?: number; m?: THREE.Material } = {}) => {
+  /** Sous un bandeau ou un arceau, la chevelure est pincée (voir hairPress) : ils se posent à cette épaisseur. */
+  const pinched = (th: number, ph: number) => Math.min(hairTop(th, ph), PINCH);
+  const shell = (keys: [number, number][], c: number, e = 0.25, o: { extra?: (u: number, phi: number, th: number) => number; jag?: number; clampY?: number; m?: THREE.Material; skin?: boolean } = {}) => {
     const cap = hatted ? Math.min(c, 1.4) : c;
     const edge = degKeys(keys);
     const thB = (phi: number) => edge(phi) + (o.jag ? deg(o.jag) * Math.abs(Math.sin(phi * 13)) * Math.max(0, Math.cos(phi)) : 0);
@@ -272,7 +315,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       const v = e + (cap - e) * (1 - u ** 3) + (o.extra && !hatted ? o.extra(u, phi, th) : 0);
       return v;
     };
-    const g = headShell({ thB, thick, clampY: o.clampY });
+    const g = headShell({ thB, thick, clampY: o.clampY, skin: o.skin });
     const m = new THREE.Mesh(g, o.m ?? hairM);
     m.castShadow = true;
     m.userData.calotte = true;
@@ -296,7 +339,8 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
   };
   switch (style) {
     case "chauve": break;
-    case "rase": shell(K_COURT, 0.35, 0.12, { m: std(hairColor, { roughness: 1, transparent: true, opacity: 0.85 }) }); break;
+    // Rasée : collée à la vraie peau du crâne (pas au crâne lissé), sinon elle se troue sur une tête très réglée.
+    case "rase": shell(K_COURT, 0.7, 0.5, { skin: true, m: std(hairColor, { roughness: 1, transparent: true, opacity: 0.85 }) }); break;
     case "courte": shell(K_COURT, 1.5, 0.25, { jag: 1.5 }); break;
     case "degrade": shell([[0, 50], [35, 52], [60, 56], [95, 60], [180, 66]], 2.1, 0.4); shell(K_COURT, 0.3, 0.1); break;
     case "frange": shell([[0, 63], [30, 64], [50, 63], [70, 72], [95, 84], [140, 112], [180, 120]], 1.8, 0.3, { jag: 3 }); break;
@@ -752,7 +796,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
     /** Un anneau qui suit une ligne de la tête (bord de bonnet, bandeau), au-dessus de la chevelure. */
     const band = (thOf: (phi: number) => number, off: number, r: number, m: THREE.Material = hm, follow = true) => {
       const pts: THREE.Vector3[] = [];
-      for (let ph = -180; ph < 180; ph += 10) { const p = deg(ph), th = thOf(p); pts.push(headPt(th, p, follow ? Math.max(off, hairTop(th, p) + r + 0.2) : off)); }
+      for (let ph = -180; ph < 180; ph += 10) { const p = deg(ph), th = thOf(p); pts.push(headPt(th, p, follow ? Math.max(off, pinched(th, p) + r + 0.2) : off)); }
       const m2 = new THREE.Mesh(tube(pts, r, true, 8), m);
       tete.add(m2);
       return m2;
@@ -762,7 +806,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       const pts: THREE.Vector3[] = [];
       for (let a = -84; a <= 84; a += 7) {
         const th = deg(Math.abs(a)), ph = (a < 0 ? -1 : 1) * Math.PI / 2 + tilt;
-        pts.push(headPt(th, ph, Math.max(1.2, hairTop(th, ph) + r + 0.3)));
+        pts.push(headPt(th, ph, Math.max(1.2, pinched(th, ph) + r + 0.3)));
       }
       tete.add(new THREE.Mesh(tube(pts, r, false, 8), m));
     };
@@ -836,7 +880,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       case "bandeau": {
         band(degKeys([[0, 52], [90, 72], [180, 86]]), 1.6, 1.05);
         const knot = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), hm);
-        knot.position.copy(headPt(deg(86), Math.PI, Math.max(1.6, hairTop(deg(86), Math.PI) + 1.2)));
+        knot.position.copy(headPt(deg(86), Math.PI, Math.max(1.6, pinched(deg(86), Math.PI) + 1.2)));
         tete.add(knot);
         for (const s of [-1, 1]) { const t = new THREE.Mesh(new THREE.BoxGeometry(1.4, 5, 0.4), hm); t.position.copy(knot.position).add(new THREE.Vector3(s * 1.2, -2.6, 0.6)); t.rotation.z = s * 0.3; tete.add(t); }
         break;
@@ -855,7 +899,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       case "audio": {
         arch(1.0, hm);
         // Les écouteurs se posent sur la chevelure (une coupe afro les écarterait).
-        const out = Math.max(1.6, hairTop(Math.PI / 2, Math.PI / 2) + 1.4);
+        const out = Math.max(1.6, pinched(Math.PI / 2, Math.PI / 2) + 1.4);
         for (const s of [-1, 1]) {
           const cup = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.8, 2.6, 20), std(it.tete.color2 ?? "#ffc700"));
           cup.position.set(s * (EAR_X + 0.55 + out), FACE.earY, 0.4);
@@ -939,7 +983,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       case "frontale": {
         const line = degKeys([[0, 46], [90, 70], [180, 88]]);
         band(line, 1.8, 0.8, std("#1a1a1c"), true);
-        const p = headPt(line(0), 0, Math.max(1.8, hairTop(line(0), 0) + 1.6));
+        const p = headPt(line(0), 0, Math.max(1.8, pinched(line(0), 0) + 1.6));
         const box = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.8, 2.4), hm);
         box.position.copy(p).add(new THREE.Vector3(0, 0, -0.6));
         tete.add(box);
@@ -960,7 +1004,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       }
       case "cache-oreilles": {
         arch(0.7, std("#1a1a1c"));
-        const out = Math.max(1.3, hairTop(Math.PI / 2, Math.PI / 2) + 1.2);
+        const out = Math.max(1.3, pinched(Math.PI / 2, Math.PI / 2) + 1.2);
         for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.SphereGeometry(3.6, 14, 12), std(it.tete.color!, { roughness: 1 })); f.position.set(s * (EAR_X + 0.55 + out), FACE.earY, 0.6); f.scale.set(0.7, 1, 1); tete.add(f); }
         break;
       }
@@ -987,7 +1031,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
       case "antennes": {
         arch(0.6, std("#1a1a1c"), 0.25);
         for (const s of [-1, 1]) {
-          const base = headPt(deg(30), s * Math.PI / 2 + 0.25, Math.max(1.2, hairTop(deg(30), s * Math.PI / 2) + 0.9));
+          const base = headPt(deg(30), s * Math.PI / 2 + 0.25, Math.max(1.2, pinched(deg(30), s * Math.PI / 2) + 0.9));
           const g = new THREE.Group();
           g.position.copy(base);
           const pts: THREE.Vector3[] = [];
@@ -1006,7 +1050,7 @@ export function buildHead(it: HeadItems, skin: THREE.Material) {
   // La règle d'or : rien devant les yeux, quel que soit le visage réglé. Ce qui entre dans la zone des yeux (une
   // frange sur une petite tête, le haut d'une barbe sur de grands yeux) en est repoussé, vers le haut ou le bas.
   clearEyes(head);
-  return { head, torsoHair, fx, hairTop: (th: number, ph: number) => hairTop(th, ph) };
+  return { head, torsoHair, fx, hairTop: (th: number, ph: number) => hairTop(th, ph), press: hairPress(it.tete.style) };
 }
 
 /** Le contrôle des yeux (tests) : aucun sommet de cheveux ou de couvre-chef devant les yeux. */
