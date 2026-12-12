@@ -476,6 +476,8 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
       }
     },
     clickHole: (h) => {
+      // Carte en panne : un trou occupé par une patte choisit la pièce, comme un clic sur la pièce.
+      if (!tool && neuves) { const part = board.parts.find((p) => holesOf(p).includes(h)); if (part) { handlers.current.clickPart(part.id); return; } }
       if (!tool) { setMsg("Prends d'abord un outil ou un composant sur la table : bac, pince ou sondes."); return; }
       if (tool === "tool:remove") {
         const part = board.parts.find((p) => holesOf(p).includes(h));
