@@ -57,13 +57,16 @@ export function IcoCours() {
   );
 }
 export function IcoMissions() {
+  // Une feuille avec un schéma propre : pile à gauche, résistance en haut, lampe à droite.
   return (
     <svg viewBox="0 0 120 90" aria-hidden="true">
       <rect className="ic-sheet" x="8" y="8" width="104" height="74" rx="6" />
-      <path className="ic-res" d="M24 62V30h22l4-6 6 12 6-12 6 12 4-6h22v32H66" />
-      <path className="ic-hand" d="M44 56v12M52 60v4" />
-      <path className="ic-line" d="M24 62h20M52 62h14" />
-      <circle className="ic-node live" cx="96" cy="46" r="5" />
+      <g transform="translate(-3 3)">
+        <path className="ic-res" d="M34 41V24h12l4-7 6 14 6-14 6 14 4-7h18v12M90 57v9H34V49" />
+        <path className="ic-res" d="M25 41h18M29 49h10" />
+        <circle className="ic-ring" cx="90" cy="46.5" r="10.5" />
+        <path className="ic-line" d="M85.5 42l9 9M94.5 42l-9 9" />
+      </g>
     </svg>
   );
 }
@@ -122,11 +125,11 @@ export function IcoJoueur() {
 }
 
 export function IcoReglages() {
+  // Roue dentée régulière : 8 dents calculées, moyeu évidé.
   return (
     <svg viewBox="0 0 120 90" aria-hidden="true">
-      <path className="ic-sheet c1" d="M60 10l7 1 3 10 8 4 9-5 6 6-5 9 4 8 10 3v10l-10 3-4 8 5 9-6 6-9-5-8 4-3 10h-14l-3-10-8-4-9 5-6-6 5-9-4-8-10-3V40l10-3 4-8-5-9 6-6 9 5 8-4 3-10z" />
-      <circle className="ic-ring" cx="60" cy="45" r="15" />
-      <circle className="ic-node live" cx="60" cy="45" r="5" />
+      <path className="ic-gear" d="M85.8 37 94.5 39.1v11.8L85.8 53l-1.9 4.6 4.7 7.6-8.4 8.4-7.6-4.7-4.6 1.9-2.1 8.7H54.1L52 70.8l-4.6-1.9-7.6 4.7-8.4-8.4 4.7-7.6-1.9-4.6-8.7-2.1V39.1l8.7-2.1 1.9-4.6-4.7-7.6 8.4-8.4 7.6 4.7 4.6-1.9 2.1-8.7h11.8l2.1 8.7 4.6 1.9 7.6-4.7 8.4 8.4-4.7 7.6z" />
+      <circle className="ic-moyeu" cx="60" cy="45" r="11" />
     </svg>
   );
 }

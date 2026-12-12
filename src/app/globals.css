@@ -1344,6 +1344,8 @@ button.ccard:hover{transform:translateY(-3px);border-color:var(--acc)}
 :is(.tile-ico,.side-ico) .ic-line,:is(.tile-ico,.side-ico) .ic-spiral{fill:none;stroke:#5a5a62;stroke-width:3.5;stroke-linecap:round}
 :is(.tile-ico,.side-ico) .ic-star{fill:#ffc700;stroke:#0f0f10;stroke-width:2;stroke-linejoin:round}
 :is(.tile-ico,.side-ico) .ic-ring{fill:#1e1e22;stroke:#ffc700;stroke-width:4}
+:is(.tile-ico,.side-ico) .ic-gear{fill:#26262b;stroke:#ffc700;stroke-width:4;stroke-linejoin:round}
+:is(.tile-ico,.side-ico) .ic-moyeu{fill:#0f0f10;stroke:#ffc700;stroke-width:4}
 
 @media(max-width:600px){
   .acc-grid{display:flex;flex-direction:column;gap:0}

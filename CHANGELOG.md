@@ -4,6 +4,8 @@
 
 La barre latérale s'affiche aussi sur l'accueil, et c'est désormais le seul chemin vers les **Réglages** (roue dentée en bas) : le bouton « Réglages » du haut de l'accueil est retiré. Pendant l'éclatement d'une tuile, la barre reste visible au-dessus de l'accueil figé et s'allume déjà sur la page visée.
 
+Icônes redessinées : **Missions** (un schéma propre sur sa feuille : pile, résistance, lampe, plus de fils qui se chevauchent) et **Réglages** (roue dentée régulière à 8 dents, moyeu évidé).
+
 ## 4.138.0 (2026-12-12)
 
 Chaque clic se voit, chaque attente se montre, sur toutes les pages.
