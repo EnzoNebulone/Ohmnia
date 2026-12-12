@@ -1250,7 +1250,7 @@ button.ccard:hover{transform:translateY(-3px);border-color:var(--acc)}
 
 /* Accueil */
 .accueil{position:relative;overflow:hidden;isolation:isolate}
-.accueil::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 40% at 50% 0%,rgba(255,199,0,.10),transparent 70%),repeating-linear-gradient(0deg,transparent 0 39px,rgba(255,255,255,.025) 39px 40px),repeating-linear-gradient(90deg,transparent 0 39px,rgba(255,255,255,.025) 39px 40px)}
+.accueil::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 40% at 50% 0%,rgba(255,199,0,.10),transparent 70%),url(/fonds/breadboard.svg) calc(50% + 140px) 0/800px 600px}
 .acc-hero{display:flex;flex-wrap:wrap;align-items:center;gap:16px 22px;margin-bottom:clamp(18px,3vw,34px)}
 .acc-hero>div{flex:1 1 320px}
 .tile-slot.big .tile-ico{height:110px}

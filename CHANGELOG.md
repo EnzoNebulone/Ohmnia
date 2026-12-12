@@ -2,7 +2,9 @@
 
 ## 4.139.0 (2026-12-12)
 
-Accueil : le fond en fondu jaune et noir (halo en haut de page et quadrillage), qu'on ne voyait qu'au moment du clic, est maintenant là en permanence. Au clic sur une tuile, le halo s'éclaircit encore le temps de l'éclatement.
+Accueil : le quadrillage du fond devient une **plaque d'essai** dessinée en traits fins : trous, rainures, rails d'alimentation, et par-dessus des résistances, LED, circuits intégrés, condensateurs, transistors, potentiomètres et fils de liaison, à peine visibles (`public/fonds/breadboard.svg`).
+
+Accueil : le fond en fondu jaune et noir (halo en haut de page et fond de plaque d'essai), qu'on ne voyait qu'au moment du clic, est maintenant là en permanence. Au clic sur une tuile, le halo s'éclaircit encore le temps de l'éclatement.
 
 Accueil : les tuiles du parcours disent « Niveau 1/15 », et leurs compteurs (fiches lues, étoiles des missions, défis et établi, boss battus) portent sur le total de tous les niveaux, plus seulement sur le niveau en cours.
 
