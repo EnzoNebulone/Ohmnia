@@ -8,6 +8,7 @@ import { midHole, opPins } from "@/engine/breadboard";
 import { nets, type Measure, type Montage, type MontageCtx } from "../niveau-1/montages";
 import { MONTAGES_STUDIO } from "./fil-rouge";
 import { SUJETS_MONTAGES } from "../sujets";
+import { CARTES_4, cartesPanne } from "../cartes-panne";
 
 const alive = (c: MontageCtx, k: Part["kind"]) => c.board.parts.filter((p) => p.kind === k && !p.dead);
 const ops = (c: MontageCtx, t?: Q8) => alive(c, "opamp").filter((p) => !t || p.op === t);
@@ -993,3 +994,5 @@ export const MONTAGES_AOP: Montage[] = [
 ];
 
 for (const m of MONTAGES_AOP) { const f = MONTAGES_STUDIO[m.id]; if (f) Object.assign(m, f); Object.assign(m, SUJETS_MONTAGES[m.id]); }
+// Cartes en panne (v4.144) : des montages réussis du niveau, livrés avec des pièces fautives.
+MONTAGES_AOP.push(...cartesPanne(CARTES_4, MONTAGES_AOP));

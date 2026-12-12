@@ -248,7 +248,7 @@ export function gradeChallenge(ch: Challenge, rig: Rig): CCheck[] {
 function boardNets(board: Board): (h: string) => string {
   const up = new Map<string, string>();
   const find = (x: string): string => { const y = up.get(x); if (!y || y === x) return x; const r = find(y); up.set(x, r); return r; };
-  for (const p of board.parts) if (p.kind === "wire") { const a = find(stripOf(p.a)); const b = find(stripOf(p.b)); if (a !== b) up.set(a, b); }
+  for (const p of board.parts) if (p.kind === "wire" && p.panne !== "faux-contact" && p.panne !== "coupee") { const a = find(stripOf(p.a)); const b = find(stripOf(p.b)); if (a !== b) up.set(a, b); }
   return (h) => find(stripOf(h));
 }
 

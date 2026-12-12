@@ -7,6 +7,7 @@ import { bjtHoles, fetHoles, simulate, stripOf } from "@/engine/breadboard";
 import type { Measure, Montage, MontageCtx } from "../niveau-1/montages";
 import { MONTAGES_NOMADE } from "./fil-rouge";
 import { SUJETS_MONTAGES } from "../sujets";
+import { CARTES_3, cartesPanne } from "../cartes-panne";
 import { Plaque } from "@/engine/plaque";
 
 /** Une ligne à 3,3 V (zener) et un potentiomètre entre cette ligne et le rail − : de quoi rendre une grille négative par rapport à une source posée sur la ligne. */
@@ -981,3 +982,5 @@ export const MONTAGES_FET: Montage[] = [
 ];
 
 for (const m of MONTAGES_FET) { const f = MONTAGES_NOMADE[m.id]; if (f) Object.assign(m, f); Object.assign(m, SUJETS_MONTAGES[m.id]); }
+// Cartes en panne (v4.144) : des montages réussis du niveau, livrés avec des pièces fautives.
+MONTAGES_FET.push(...cartesPanne(CARTES_3, MONTAGES_FET));

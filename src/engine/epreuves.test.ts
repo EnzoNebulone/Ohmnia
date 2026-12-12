@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { genererMatch, poidsEpreuves, tacheFaite } from "./epreuves";
 import { botBoard, botPlan, botProgress, genererBot, signature } from "./versus";
 import { boardRig, gradeChallenge } from "./challenge";
-import { measure, stripOf, type Board } from "./breadboard";
+import { measure, neuve, stripOf, type Board } from "./breadboard";
 
 const tout = new Set(["pile", "resistance", "led", "inter", "diode", "zener", "fusible", "buzzer", "ctn", "relais", "pot", "ldr"]);
 const base = new Set(["pile", "resistance", "led"]);
@@ -21,6 +21,27 @@ describe("épreuves du versus", () => {
       expect(end.parts.map((p) => p.id).sort()).toEqual(s.solution.parts.map((p) => p.id).sort());
       expect(botProgress(plan, 1e9).fait).toBe(botProgress(plan, 1e9).total);
     }
+  });
+  it("dépannage (v4.144) : après la méthode du dépanneur, des pannes cachées ; les pièces neuves réparent la plaque", () => {
+    const u = new Set([...tout, "condensateur", "bc547", "lecon:10D"]);
+    let cachees = 0;
+    for (let seed = 1; seed <= 30; seed++) for (const diff of [0.3, 1]) {
+      const s = genererMatch(u, seed, { diff, epreuve: "depannage" })!;
+      if (s.epreuve !== "depannage") continue;
+      const start = s.start!;
+      expect(ok(s, { ...s.solution, parts: start }), `seed ${seed}`).toBe(false);
+      for (const p of start.filter((x) => x.panne && x.panne !== "visible")) {
+        cachees++;
+        // La pièce fautive a l'air de la bonne : seul son identifiant et sa panne changent.
+        const bonne = s.solution.parts.find((x) => `${x.id}f` === p.id)!;
+        expect({ ...neuve(p), id: bonne.id }, `seed ${seed} ${p.id}`).toEqual(bonne);
+      }
+      // Changer chaque pièce en panne par une neuve, et reposer un fil manquant, répare la plaque.
+      const neuf = start.map((x) => (x.panne ? neuve(x) : x));
+      const manquants = s.solution.parts.filter((x) => !neuf.some((y) => y.id === x.id || y.id === `${x.id}f`));
+      expect(ok(s, { ...s.solution, parts: [...neuf, ...manquants] }), `seed ${seed} réparée`).toBe(true);
+    }
+    expect(cachees).toBeGreaterThan(10);
   });
   it("mesure : chaque relevé est faisable au multimètre sur la plaque livrée", () => {
     let n = 0;

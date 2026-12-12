@@ -7,6 +7,7 @@ import type { Board, HoleId, Part } from "@/engine/breadboard";
 import { bjtHoles, midHole, relayPins, simulate, stripOf } from "@/engine/breadboard";
 import { MONTAGES_AMPLI } from "./fil-rouge";
 import { SUJETS_MONTAGES } from "../sujets";
+import { CARTES_2, cartesPanne } from "../cartes-panne";
 import type { Measure, Montage, MontageCtx } from "../niveau-1/montages";
 import { Plaque } from "@/engine/plaque";
 
@@ -921,4 +922,5 @@ export const MONTAGES_BJT: Montage[] = [
 ];
 
 for (const m of MONTAGES_BJT) { const f = MONTAGES_AMPLI[m.id]; if (f) Object.assign(m, f); Object.assign(m, SUJETS_MONTAGES[m.id]); }
-
+// Cartes en panne (v4.144) : des montages réussis du niveau, livrés avec des pièces fautives.
+MONTAGES_BJT.push(...cartesPanne(CARTES_2, MONTAGES_BJT));

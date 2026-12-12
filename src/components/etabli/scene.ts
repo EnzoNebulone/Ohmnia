@@ -615,8 +615,10 @@ export class EtabliScene {
 
   private onMove = (e: PointerEvent) => {
     const p = this.pick(e);
-    this.setHoverObj(p.tool ?? null);
-    this.setHover(p.hole ?? null, (p.tool?.userData.label as string | undefined) ?? null);
+    // Pince en main : la pièce visée s'éclaire, et la bulle dit ce que fera le clic.
+    const vise = p.part && this.input?.tool === "tool:remove" ? this.partsGroup.children.find((g) => g.userData.partId === p.part) ?? null : null;
+    this.setHoverObj(p.tool ?? vise);
+    this.setHover(p.hole ?? null, (p.tool?.userData.label as string | undefined) ?? (vise ? `__part:${p.part}` : null));
     this.renderer.domElement.style.cursor = p.hole || p.part || p.tool ? "pointer" : "grab";
   };
   private onDown = (e: PointerEvent) => { this.down = { x: e.clientX, y: e.clientY }; };

@@ -6,7 +6,7 @@
  * Chaque épreuve part d'un sujet de câblage (genererSujet) dont le corrigé passe la correction.
  */
 import { boardRig, gradeChallenge } from "./challenge";
-import { dipHoles, holesOfStrip, measure, relayPins, simulate, stripOf, type Board, type Part } from "./breadboard";
+import { dipHoles, holesOfStrip, measure, relayPins, simulate, stripOf, type Board, type PanneKind, type Part } from "./breadboard";
 import { Plaque } from "./plaque";
 import type { LedColor } from "./leds";
 import { FIN } from "./gabarits/outils";
@@ -28,14 +28,33 @@ const COLOR: Record<LedColor, string> = { rouge: "rouge", jaune: "jaune", vert: 
 // ——— Dépannage ———
 
 /** Une panne possible : la pièce touchée, ce qu'elle devient (null = pièce retirée) et sa nature, pour l'énoncé. */
-type Panne = { p: Part; devient: Part | null; nature: "led" | "resistance" | "fil" | "diode" | "condensateur" | "bobine" | "ampoule" };
+type Panne = { p: Part; devient: Part | null; nature: "led" | "resistance" | "fil" | "diode" | "condensateur" | "bobine" | "ampoule" | "cachee" };
 const CAPS_PANNE = [22e-9, 100e-9, 470e-9, 10e-6, 220e-6, 1000e-6];
+
+/**
+ * Les pannes cachées (v4.144, cartes en panne) : la pièce a l'air saine, seule la mesure la trahit.
+ * Chacune garde la bonne pièce sous la main : le bouton « Changer cette pièce » la remet en place.
+ */
+function pannesCachees(s: Sujet): Panne[] {
+  const out: Panne[] = [];
+  const cache = (p: Part, k: PanneKind) => out.push({ p, devient: { ...p, id: `${p.id}f`, panne: k }, nature: "cachee" });
+  for (const p of s.solution.parts) {
+    if (p.kind === "resistor" && !p.role && p.ohms) { cache(p, "coupee"); if (p.ohms <= 100000) cache(p, "derive"); }
+    else if (p.kind === "capacitor") cache(p, "sec");
+    else if (p.kind === "transistor") cache(p, "claque");
+    else if (p.kind === "led" || p.kind === "inductor") cache(p, "coupee");
+    else if (p.kind === "diode" && !p.zener) cache(p, "claque");
+    else if (p.kind === "wire" && !/^T/.test(p.a) && !/^T/.test(p.b)) cache(p, "faux-contact");
+  }
+  return out;
+}
 
 /** Toutes les pannes plausibles d'un corrigé, selon les pièces qu'il porte (v4.108 : diodes, condensateurs, bobines, ampoule, tout fil de la plaque). */
 function pannesPossibles(s: Sujet, r: Rand): Panne[] {
   const out: Panne[] = [];
   for (const p of s.solution.parts) {
-    const f = { ...p, id: `${p.id}f` };
+    // Une panne visible garde la bonne pièce : le bouton « Changer cette pièce » (v4.144) la pose à la place.
+    const f: Part = { ...p, id: `${p.id}f`, panne: "visible", bonne: p };
     if (p.kind === "led") out.push({ p, devient: { ...f, a: p.b, b: p.a }, nature: "led" });
     else if (p.kind === "diode") out.push({ p, devient: { ...f, a: p.b, b: p.a }, nature: "diode" });
     else if (p.kind === "resistor" && !p.role && p.ohms) {
@@ -66,10 +85,12 @@ const INSPECTE: Record<Panne["nature"], string> = {
   condensateur: "la valeur de chaque condensateur (son marquage)",
   bobine: "la valeur de chaque bobine",
   ampoule: "la tension de l'ampoule (6 V ou 9 V)",
+  cachee: "les pièces qui ont l'air saines : la tension à leurs bornes sous tension, et l'ohmmètre hors tension",
 };
 const REPARE: Record<Panne["nature"], string> = {
   led: "retourne la LED", resistance: "remplace la résistance par la bonne valeur", fil: "repose le fil qui manque", diode: "retourne la diode",
   condensateur: "remplace le condensateur par la bonne valeur", bobine: "remplace la bobine par la bonne valeur", ampoule: "remplace l'ampoule par celle de 9 V",
+  cachee: "change la pièce qui a l'air saine mais ne fait plus son travail (clique-la, puis « Changer cette pièce »)",
 };
 
 /**
@@ -83,7 +104,9 @@ export function depannage(s: Sujet, r: Rand, d: number, u: Set<string> = new Set
   const gardees: Panne[] = [];
   let start = s.solution.parts.map((p) => ({ ...p }));
   let essais = 0;
-  for (const x of pannesPossibles(s, r)) {
+  // v4.144 : dès la méthode du dépanneur (10D), des pannes cachées se glissent parmi les visibles, d'autant plus que le rang monte.
+  const cachees = sait(u, "10D") ? pannesCachees(s).filter(() => r() < 0.3 + 0.5 * d) : [];
+  for (const x of shuffle(r, [...pannesPossibles(s, r), ...cachees])) {
     if (gardees.length >= n || essais >= 14) break;
     // Pas deux pannes de même nature tant qu'une autre nature est possible : la recherche reste variée.
     if (gardees.some((g) => g.nature === x.nature) && gardees.length < 2 && r() < 0.6) continue;
@@ -98,9 +121,10 @@ export function depannage(s: Sujet, r: Rand, d: number, u: Set<string> = new Set
   if (passe(s, { ...s.solution, parts: start })) return null;
   const cache = d > 0.55;
   const signal = !!s.gen;
-  const present = (k: Panne["nature"]) => k === "fil" || s.solution.parts.some((p) => (k === "led" ? p.kind === "led" : k === "diode" ? p.kind === "diode" : k === "resistance" ? p.kind === "resistor" && !p.role : k === "condensateur" ? p.kind === "capacitor" : k === "bobine" ? p.kind === "inductor" : p.role === "lampe"));
+  const present = (k: Panne["nature"]) => k === "fil" || k === "cachee" || s.solution.parts.some((p) => (k === "led" ? p.kind === "led" : k === "diode" ? p.kind === "diode" : k === "resistance" ? p.kind === "resistor" && !p.role : k === "condensateur" ? p.kind === "capacitor" : k === "bobine" ? p.kind === "inductor" : p.role === "lampe"));
   // Ce qu'on demande d'inspecter : les natures de pièces du montage (toutes quand le nombre de pannes est caché).
-  const aVoir = (["led", "diode", "resistance", "condensateur", "bobine", "ampoule", "fil"] as const).filter(present);
+  const aVoir = (["led", "diode", "resistance", "condensateur", "bobine", "ampoule", "fil", "cachee"] as const).filter((k) => (k === "cachee" ? gardees.some((g) => g.nature === "cachee") || (cache && cachees.length > 0) : present(k)));
+  const aCachee = gardees.some((g) => g.nature === "cachee");
   const natures = [...new Set(gardees.map((g) => g.nature))];
   const marche = signal ? "Mets en marche" : "Mets sous tension";
   const aLed = s.solution.parts.some((p) => p.kind === "led");
@@ -113,8 +137,9 @@ export function depannage(s: Sujet, r: Rand, d: number, u: Set<string> = new Set
       `${marche} et lis la fiche de contrôle : les lignes rouges disent ce qui ne marche pas.`,
       `Coupe ${signal ? "le générateur" : "la pile"}, puis inspecte la partie en cause, en la comparant à ce que demande la fiche : ${aVoir.map((k) => INSPECTE[k]).join(" ; ")}.`,
       cache
-        ? "Corrige chaque pièce fautive : retourne-la, remplace-la par la bonne valeur, ou repose le fil qui manque."
+        ? "Corrige chaque pièce fautive : retourne-la, remplace-la par la bonne valeur, repose le fil qui manque, ou change par une neuve celle qui a l'air saine mais ne marche plus."
         : `Corrige : ${natures.map((k) => REPARE[k]).join(", ")}.`,
+      ...(aCachee || (cache && cachees.length) ? ["Une pièce peut avoir l'air saine et être coupée, dérivée, sèche, claquée ou en faux contact : mesure-la, puis coupe l'alimentation, clique-la et choisis « Changer cette pièce ». Chaque pièce saine changée te coûte 8 s."] : []),
       cache ? `${marche === "Mets en marche" ? "Remets en marche" : "Remets sous tension"} et recommence tant qu'une ligne de la fiche reste rouge : le nombre de pannes n'est pas donné.` : `${marche === "Mets en marche" ? "Remets en marche" : "Remets sous tension"} et recommence jusqu'à avoir réparé ${pannes > 1 ? `les ${pannes} pannes` : "la panne"}.`,
       "Tamponne la fiche dès qu'elle est toute verte.",
     ],
