@@ -4,7 +4,6 @@ import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
 import { Lock } from "./Locked";
-import { setFilAt } from "@/lib/origine";
 import { nextStep, stepOf } from "@/lib/nextStep";
 import { isBossNode, placeOf, type NodeStatus, type PathNode } from "@/lib/parcours";
 import { COURS } from "@/content/cours";
@@ -58,12 +57,9 @@ function Apercu({ cible, fermer }: { cible: Cible; fermer: () => void }) {
   const titre = cible.nom ?? node.title;
   const section = node.ch ? COURS[node.level]?.chapitres[node.ch - 1] : undefined;
   const lignes = PALIERS.map((nom, k) => ({ nom, etapes: place.section.filter((s) => palierDe(s.node) === k) })).filter((l) => l.etapes.length);
-  // Si rien de ce qu'elle attend n'est encore ouvert, on montre aussi par où commencer.
-  const loin = !place.avant.some((a) => a.open) && place.maintenant.length > 0;
-  const montres = place.avant.slice(0, loin ? 2 : 4);
+  const montres = place.avant.slice(0, 4);
   const autres = place.avant.length - montres.length;
-  const debut = loin ? place.maintenant.slice(0, 2) : [];
-  const liens = new Set([...montres.filter((a) => a.open).map((a) => stepOf(progress, a.node).href), ...debut.map((n) => stepOf(progress, n).href)]);
+  const liens = new Set(montres.filter((a) => a.open).map((a) => stepOf(progress, a.node).href));
   const ligne = (n: PathNode, open: boolean) => {
     const corps = <><span className="apf-ico">{icone(n)}</span><span className="apf-nom"><small>{typeDe(n)}</small>{n.title}</span></>;
     return (
@@ -126,18 +122,13 @@ function Apercu({ cible, fermer }: { cible: Cible; fermer: () => void }) {
               ? `En tout, encore ${place.reste} étapes à finir sur le fil avant celle-ci.`
               : place.reste === 1 ? "C'est la dernière étape avant celle-ci." : `Ce sont les ${place.reste} dernières étapes avant celle-ci.`}
           </p>
-          {debut.length > 0 && (
-            <>
-              <h3>Par où commencer</h3>
-              <ul>{debut.map((n) => ligne(n, true))}</ul>
-            </>
-          )}
         </div>
 
-        <div className="apf-actions">
-          {!liens.has(suite.href) && <Link className="btn pri" href={suite.href} onClick={() => ref.current?.close()}>Reprendre : {suite.title} →</Link>}
-          <Link className="btn" href="/fil-rouge" onClick={() => { setFilAt(node.ch ? node.id : node.level === 1 ? "certif" : `n${node.level}-certif`); ref.current?.close(); }}>Voir sur le fil rouge</Link>
-        </div>
+        {!liens.has(suite.href) && (
+          <div className="apf-actions">
+            <Link className="btn pri" href={suite.href} onClick={() => ref.current?.close()}>Reprendre : {suite.title} →</Link>
+          </div>
+        )}
       </div>
     </dialog>
   );
