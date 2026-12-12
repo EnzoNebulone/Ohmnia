@@ -1,8 +1,7 @@
 /**
  * La boutique : tout ce qui habille ton personnage et ton poste de travail dans la simu 3D.
  * Chaque article appartient à un emplacement (coupe, haut, plaque…). Les articles à 0 cr
- * sont acquis d'office. Une apparence (Look) et un poste (Setup) ne sont que des ids d'articles :
- * les bots du versus s'habillent dans le même catalogue, ce qui permet de voir leurs choix en face.
+ * sont acquis d'office. Une apparence (Look) et un poste (Setup) ne sont que des ids d'articles.
  */
 
 export type SlotPerso =
@@ -127,7 +126,7 @@ export const ITEMS: Item[] = [
   it("haut", "blouse", "Blouse de labo", 200, "epique", { style: "blouse", color: "#f2f1ec", color2: "#2e2e33" }),
   it("haut", "gilet-hv", "Gilet haute visibilité", 220, "epique", { style: "gilet", color: "#d8f22a", color2: "#c8ccd2" }),
   it("haut", "veste-cuir", "Veste en cuir", 300, "epique", { style: "veste", color: "#2a1d14", color2: "#2e2e33" }),
-  it("haut", "costume-or", "Bleu de chauffe doré", 600, "legendaire", { style: "combinaison", color: "#c9a227", desc: "Pour les champions du versus." }),
+  it("haut", "costume-or", "Bleu de chauffe doré", 600, "legendaire", { style: "combinaison", color: "#c9a227", desc: "Pour les champions de l'atelier." }),
 
   // Couvre-chefs.
   it("tete", "aucun", "Rien", 0, "commun"),

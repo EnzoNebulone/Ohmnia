@@ -4,9 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
-import { monRang } from "@/lib/rang";
 import { aFaire, bulle } from "@/lib/quotidien";
-import { RangEmblem } from "./versus/Rang";
 import { useDisponible } from "./useDisponible";
 import { Lock } from "./Locked";
 import type { Partie } from "@/lib/disponible";
@@ -35,7 +33,6 @@ export function BarreLaterale() {
       { href: "/etabli", nom: "Établi 3D", icone: <IcoEtabli />, aussi: DU_NIVEAU("etabli"), partie: "etabli" },
       { href: "/boss", nom: "Boss", icone: <IcoBoss />, aussi: DU_NIVEAU("boss"), partie: "boss" },
     ],
-    [{ href: "/versus", nom: "Versus", icone: <RangEmblem rang={monRang(progress)} size={30} />, partie: "versus" }],
     [
       { href: "/revision", nom: "Révision", icone: <IcoRevision />, bulle: jour?.revision, quoi: "questions à réviser aujourd'hui", partie: "revision" },
       { href: "/carnet", nom: "Carnet", icone: <IcoCarnet />, bulle: jour?.carnet, quoi: "erreurs à revoir", partie: "carnet" },

@@ -1,6 +1,6 @@
 "use client";
 /**
- * Ton personnage sur l'accueil, à droite du titre : le même modèle 3D que la boutique et le versus, avec ta tenue.
+ * Ton personnage sur l'accueil, à droite du titre : le même modèle 3D que la boutique et l'établi, avec ta tenue.
  * Allongé sur le côté au-dessus des cartes, accoudé, la tête dans la main, il te regarde et suit la souris des yeux.
  */
 import { useEffect, useRef } from "react";

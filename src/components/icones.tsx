@@ -112,17 +112,6 @@ export function IcoBoutique() {
     </svg>
   );
 }
-export function IcoJoueur() {
-  return (
-    <svg viewBox="0 0 120 90" aria-hidden="true">
-      <circle className="ic-sheet" cx="34" cy="30" r="13" />
-      <path className="ic-sheet" d="M12 80c0-16 10-26 22-26s22 10 22 26z" />
-      <circle className="ic-sheet" cx="86" cy="30" r="13" />
-      <path className="ic-sheet" d="M64 80c0-16 10-26 22-26s22 10 22 26z" />
-      <path className="ic-star" d="M64 22 54 46h8l-4 20 14-26h-8z" />
-    </svg>
-  );
-}
 
 export function IcoReglages() {
   // Roue dentée régulière : 8 dents calculées, moyeu évidé.

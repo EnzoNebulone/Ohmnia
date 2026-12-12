@@ -12,13 +12,13 @@ export const RARETES_BADGE: Record<RareteBadge, { nom: string; color: string; da
 };
 export const ORDRE_RARETE: RareteBadge[] = ["commun", "rare", "epique", "legendaire"];
 
-const LEGENDAIRE = /-3e-all$|^boss\d?-30e$|^(vs-legende|vs-tous|xp-30000|defi-1000|studio-certif)$/;
-const EPIQUE = /-all$|^(radio|ampli|nomade|studio)-10$|-certif$|-dur$|^(radio-am|boss-niveau|boss-3e-5|vs-expert|xp-15000|jours-30|collec-epique|bq-legende|carnet-30|revision-30|quiz)$/;
+const LEGENDAIRE = /-3e-all$|^boss\d?-30e$|^(xp-30000|defi-1000|studio-certif)$/;
+const EPIQUE = /-all$|^(radio|ampli|nomade|studio)-10$|-certif$|-dur$|^(radio-am|boss-niveau|boss-3e-5|xp-15000|jours-30|collec-epique|bq-legende|carnet-30|revision-30|quiz)$/;
 const COMMUN = /-1$|^(lumiere|grille|parfait|eclair|etabli|mesureur|assidu|boss|defi-3e-1|revision-serie-3|collec-8|xp-1000)$/;
 
 /**
  * La rareté d'un badge, déduite de son identifiant : un nouveau badge reçoit la sienne sans rien déclarer.
- * Légendaire : tout un niveau à 3 étoiles, les 30 étoiles de boss, le sommet du versus.
+ * Légendaire : tout un niveau à 3 étoiles, les 30 étoiles de boss.
  * Épique : tout un type d'épreuve fini, une certification, les gros paliers.
  * Commun : les premières fois. Rare : tout le reste (sections bouclées, paliers intermédiaires, exploits précis).
  */

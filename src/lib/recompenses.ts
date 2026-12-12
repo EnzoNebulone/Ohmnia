@@ -54,10 +54,10 @@ export function starsOfLevel(p: Progress, level: number, kind: "defi" | "boss"):
 
 // ——— Badges ———
 
-export type BadgeCat = "ampli" | "nomade" | "studio" | "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "regularite" | "xp" | "carnet" | "collection" | "versus" | "divers";
+export type BadgeCat = "ampli" | "nomade" | "studio" | "cours" | "schema" | "etabli" | "defi" | "boss" | "radio" | "regularite" | "xp" | "carnet" | "collection" | "boutique" | "divers";
 export const BADGE_CATS: Record<BadgeCat, string> = {
   radio: "Fil rouge · la radio AM", ampli: "Fil rouge · l'ampli de la radio", nomade: "Fil rouge · la radio nomade", studio: "Fil rouge · le studio de la radio", cours: "Cours", schema: "Missions de schéma", etabli: "Établi 3D", defi: "Défis", boss: "Boss",
-  regularite: "Régularité", xp: "Expérience", carnet: "Carnet d'erreurs", collection: "Collection de composants", versus: "Versus et boutique", divers: "Coulisses de l'atelier",
+  regularite: "Régularité", xp: "Expérience", carnet: "Carnet d'erreurs", collection: "Collection de composants", boutique: "Boutique", divers: "Coulisses de l'atelier",
 };
 
 export interface AutoBadge extends Badge {
@@ -302,20 +302,12 @@ export const AUTO_BADGES: AutoBadge[] = [
   { id: "revision-serie-7", cat: "carnet", name: "Une semaine sans trou", description: "Réviser 7 jours d'affilée", prog: (p) => n(serieRevision(p), 7) },
   { id: "revision-30", cat: "carnet", name: "Mémoire d'éléphant", description: "Réviser 30 jours au total", prog: (p) => n(joursRevision(p), 30) },
   { id: "revision-parfaite", cat: "carnet", name: "Rien n'a fui", description: "Une révision du jour sans faute", prog: (p) => n(Object.values(p.revision?.jours ?? {}).some((j) => j.n > 0 && j.ok === j.n) ? 1 : 0, 1) },
-  // Versus.
-  { id: "vs-1", cat: "versus", name: "Premier duel", description: "Gagner un match de versus", prog: (p) => n(p.versus?.gagnes ?? 0, 1) },
-  { id: "vs-10", cat: "versus", name: "Duelliste", description: "Gagner 10 matchs de versus", prog: (p) => n(p.versus?.gagnes ?? 0, 10) },
-  // Le rang classé (v4.40) ; les ids des anciens badges contre Marc et contre les trois bots sont gardés.
-  { id: "vs-expert", cat: "versus", name: "Médaille d'or", description: "Atteindre le palier Or en versus", prog: (p) => n(p.versus?.rang?.best ?? 0, 900) },
-  { id: "vs-tous", cat: "versus", name: "Diamant brut", description: "Atteindre le palier Diamant en versus", prog: (p) => n(p.versus?.rang?.best ?? 0, 1500) },
-  { id: "vs-argent", cat: "versus", name: "Sorti du cuivre", description: "Atteindre le palier Argent en versus", prog: (p) => n(p.versus?.rang?.best ?? 0, 600) },
-  { id: "vs-legende", cat: "versus", name: "Légende de l'atelier", description: "Atteindre le rang Légende en versus", prog: (p) => n(p.versus?.rang?.best ?? 0, 1800) },
-  { id: "vs-serie", cat: "versus", name: "Sur une lancée", description: "Gagner 5 matchs de versus d'affilée", prog: (p) => n(p.versus?.rang?.serie ?? 0, 5) },
-  { id: "cr-1000", cat: "versus", name: "Bourse pleine", description: "Avoir 1 000 crédits en poche", prog: (p) => n(p.credits?.solde ?? 0, 1000) },
-  { id: "bq-1", cat: "versus", name: "Premier achat", description: "Acheter un article en boutique", prog: (p) => n(p.avatar?.owned.length ?? 0, 1) },
-  { id: "bq-look", cat: "versus", name: "Tenue complète", description: "Porter une coupe, un vêtement, un couvre-chef et des lunettes achetés", prog: (p) => n(["coupe", "haut", "tete", "yeux"].filter((s) => { const id = (p.avatar?.look as Record<string, string> | undefined)?.[s]; return !!id && !!p.avatar?.owned.includes(id); }).length, 4) },
-  { id: "bq-poste", cat: "versus", name: "Mon atelier", description: "Changer la plaque, le tapis et la table de ton poste", prog: (p) => n(["plaque", "tapis", "table"].filter((s) => { const id = (p.avatar?.setup as Record<string, string> | undefined)?.[s]; return !!id && !!p.avatar?.owned.includes(id); }).length, 3) },
-  { id: "bq-legende", cat: "versus", name: "Légendaire", description: "Acheter un article légendaire", prog: (p) => n((p.avatar?.owned ?? []).filter((id) => ITEM[id]?.rarete === "legendaire").length, 1) },
+  // Boutique.
+  { id: "cr-1000", cat: "boutique", name: "Bourse pleine", description: "Avoir 1 000 crédits en poche", prog: (p) => n(p.credits?.solde ?? 0, 1000) },
+  { id: "bq-1", cat: "boutique", name: "Premier achat", description: "Acheter un article en boutique", prog: (p) => n(p.avatar?.owned.length ?? 0, 1) },
+  { id: "bq-look", cat: "boutique", name: "Tenue complète", description: "Porter une coupe, un vêtement, un couvre-chef et des lunettes achetés", prog: (p) => n(["coupe", "haut", "tete", "yeux"].filter((s) => { const id = (p.avatar?.look as Record<string, string> | undefined)?.[s]; return !!id && !!p.avatar?.owned.includes(id); }).length, 4) },
+  { id: "bq-poste", cat: "boutique", name: "Mon atelier", description: "Changer la plaque, le tapis et la table de ton poste", prog: (p) => n(["plaque", "tapis", "table"].filter((s) => { const id = (p.avatar?.setup as Record<string, string> | undefined)?.[s]; return !!id && !!p.avatar?.owned.includes(id); }).length, 3) },
+  { id: "bq-legende", cat: "boutique", name: "Légendaire", description: "Acheter un article légendaire", prog: (p) => n((p.avatar?.owned ?? []).filter((id) => ITEM[id]?.rarete === "legendaire").length, 1) },
   // Collection.
   { id: "collec-1", cat: "collection", name: "Première carte", description: "Découvrir un composant", prog: (p) => n(cards(p), 1) },
   { id: "collec-8", cat: "collection", name: "Tiroir bien rempli", description: "Découvrir 8 composants", prog: (p) => n(cards(p), 8) },

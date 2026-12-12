@@ -1,7 +1,5 @@
 "use client";
 
-import { RangEmblem } from "./versus/Rang";
-import { LEGENDE, PALIERS, PAR_PALIER, rangOf, rangState } from "@/lib/rang";
 import Link from "next/link";
 import { useNaviguer } from "@/lib/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
@@ -84,13 +82,11 @@ function ProfileView() {
   const eus = badges.filter((b) => progress.badges.includes(b.id));
   const groupes = statsOf(progress, lvl);
   const jauges = groupes.filter((g) => ICONE_DE[g.title]).map((g) => ({ titre: g.title, ...g.rows.find((r) => r.ratio !== undefined)! }));
-  const rs = rangState(progress);
-  const rang = rangOf(rs.points);
 
   return (
     <main className="band pf">
       <div className="wrap">
-        {/* --- L'identité : qui tu es, ton titre, ton rang. --- */}
+        {/* --- L'identité : qui tu es, ton titre. --- */}
         <section className="pf-hero">
           <Link href="/personnage" className="pf-portrait" title="Modifier mon personnage">
             {progress.avatar?.look ? <Portrait look={progress.avatar.look} /> : <Avatar name={profile.name} color={profile.color} size={132} />}
@@ -137,23 +133,6 @@ function ProfileView() {
                   <span className="pf-marche"><i /></span>
                   <b>{x.name}</b>
                   <em>{fr(x.xp)} XP</em>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-
-        {/* --- L'ascension : tous les rangs du versus, celui atteint et ceux qui restent. --- */}
-        <section className="pf-bloc">
-          <h2>Rang <small>{rang.suivant ? `encore ${rang.manque} pts avant ${rang.suivant}` : "sommet atteint"}</small></h2>
-          <ol className="pf-rangs" style={{ "--fait": Math.min(1, rs.points / LEGENDE) } as CSSProperties}>
-            {PALIERS.map((pl, k) => {
-              const etat = k < rang.index ? "fait" : k === rang.index ? "ici" : "reste";
-              return (
-                <li key={pl.id} className={etat} aria-current={etat === "ici" ? "step" : undefined}>
-                  <RangEmblem rang={etat === "ici" ? rang : rangOf(k * PAR_PALIER + (etat === "fait" ? PAR_PALIER - 1 : 0))} size={etat === "ici" ? 84 : 58} />
-                  <b>{etat === "ici" ? rang.nom : pl.nom}</b>
-                  <span>{etat === "ici" ? `${fr(rs.points)} pts` : `${fr(k * PAR_PALIER)} pts`}</span>
                 </li>
               );
             })}

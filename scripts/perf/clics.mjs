@@ -14,7 +14,7 @@ try { ({ chromium } = require("playwright")); } catch { ({ chromium } = require(
 const base = process.argv[2] ?? "http://localhost:3000";
 const only = process.argv[3]?.split(",");
 const PAGES = ["/", "/fil-rouge", "/cours", "/missions", "/defis", "/etabli", "/boss", "/niveau/1", "/niveau/1/cours", "/niveau/1/missions",
-  "/niveau/1/defi", "/niveau/1/boss", "/niveau/1/etabli", "/versus", "/boutique", "/personnage", "/profil", "/reglages", "/collection", "/carnet", "/revision"]
+  "/niveau/1/defi", "/niveau/1/boss", "/niveau/1/etabli", "/boutique", "/personnage", "/profil", "/reglages", "/collection", "/carnet", "/revision"]
   .filter((u) => !only || only.includes(u));
 const MAX = Number(process.env.MAX ?? 14);
 

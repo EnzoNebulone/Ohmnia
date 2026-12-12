@@ -1,6 +1,6 @@
 /**
- * La scène 3D de l'aperçu de la boutique : ton personnage debout à ton poste, devant ton mur des trophées, tel que
- * l'adversaire le verra en versus. Chargée à la demande par Apercu.tsx (three.js n'est plus dans la page).
+ * La scène 3D de l'aperçu de la boutique : ton personnage debout à ton poste, devant ton mur des trophées.
+ * Chargée à la demande par Apercu.tsx (three.js n'est plus dans la page).
  *
  * Seul ce qui change est refait : essayer un haut ne reconstruit que le personnage, pas la table ni le mur. Le
  * nouveau personnage est préparé hors de la scène (modèle de coiffure chargé, shaders compilés en tâche de fond),
@@ -53,7 +53,7 @@ export function creerApercu(el: HTMLElement, etat: { pret: () => void; occupe: (
   el.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   // Pas de carte de reflets, comme sur l'établi et en versus : son calcul gelait la page une bonne demi-seconde à
-  // l'ouverture, et la boutique montre ainsi le personnage exactement comme l'adversaire le verra. L'ambiance
+  // l'ouverture, et la boutique montre ainsi le personnage exactement comme sur l'établi. L'ambiance
   // (plus forte) et un contre-jour la remplacent.
   scene.background = new THREE.Color(DECOR_BG);
   scene.fog = new THREE.Fog(DECOR_BG, 160, 320);

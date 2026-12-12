@@ -1,6 +1,5 @@
 /**
- * La monnaie d'Ohmnia : les crédits. Ils se gagnent en versus (et plus tard ailleurs),
- * et serviront à la boutique (personnage, table, composants à l'apparence personnalisée).
+ * La monnaie d'Ohmnia : les crédits. Ils servent à la boutique (personnage, table, composants à l'apparence personnalisée).
  */
 import type { Progress } from "./progress";
 
@@ -17,18 +16,4 @@ export function crediter(p: Progress, n: number, raison: string, date: string): 
   const s = Math.max(0, solde(p) + n);
   const journal = [{ date, n, raison }, ...(p.credits?.journal ?? [])].slice(0, JOURNAL_MAX);
   return { ...p, credits: { solde: s, journal } };
-}
-
-/** Enregistre un match de versus. */
-export function noterMatch(p: Progress, bot: string, gagne: boolean, secondes: number): Progress {
-  const v = p.versus ?? { joues: 0, gagnes: 0, parBot: {} };
-  const b = v.parBot[bot] ?? { joues: 0, gagnes: 0 };
-  const best = gagne ? Math.min(b.best ?? Infinity, secondes) : b.best;
-  return {
-    ...p,
-    versus: {
-      joues: v.joues + 1, gagnes: v.gagnes + (gagne ? 1 : 0),
-      parBot: { ...v.parBot, [bot]: { joues: b.joues + 1, gagnes: b.gagnes + (gagne ? 1 : 0), ...(best !== undefined && Number.isFinite(best) ? { best } : {}) } },
-    },
-  };
 }

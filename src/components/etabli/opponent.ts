@@ -1,5 +1,5 @@
 /**
- * Le personnage d'Ohmnia : le tien (boutique, accueil, établi) et celui de l'adversaire du versus, debout à son poste.
+ * Le personnage d'Ohmnia : le tien (boutique, accueil, établi), debout à son poste.
  * Il est construit en primitives (pas de modèle à charger) sur un gabarit (perso/corps.ts) : buste galbé, cou, épaules,
  * tête ovale. Chaque cosmétique de la boutique se pose sur ces surfaces (perso/tete.ts, perso/tenue.ts, perso/mains.ts).
  */

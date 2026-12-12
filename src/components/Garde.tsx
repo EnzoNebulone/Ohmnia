@@ -9,7 +9,7 @@ import type { Partie } from "@/lib/disponible";
 
 const NOMS: Record<Partie, string> = {
   cours: "Cours", missions: "Missions", defis: "Défis", etabli: "Établi 3D", boss: "Boss",
-  versus: "Versus", revision: "Révision", carnet: "Carnet d'erreurs",
+  revision: "Révision", carnet: "Carnet d'erreurs",
 };
 
 /**

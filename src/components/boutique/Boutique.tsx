@@ -77,7 +77,6 @@ export function Boutique() {
         <div className="bq-shop">
           <div className="bq-bourse">
             <span><small>Ta bourse</small><b>{fmtCr(bourse)}</b></span>
-            <Link href="/versus" className="small">Gagner des crédits en versus →</Link>
             <Link href="/personnage" className="btn small">Régler mon personnage</Link>
           </div>
           <div className="seg bq-rayons" role="tablist">

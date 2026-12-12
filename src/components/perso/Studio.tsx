@@ -25,7 +25,7 @@ export function Studio({ look, plan, onReady }: { look: Look; plan: Plan; /** La
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#141416");
-    // Pas de carte de reflets (comme sur l'établi, en versus et sur l'accueil) : son calcul gelait la page à l'ouverture.
+    // Pas de carte de reflets (comme sur l'établi et sur l'accueil) : son calcul gelait la page à l'ouverture.
     scene.add(new THREE.HemisphereLight(0xffffff, 0x303034, 2.1));
     const sun = new THREE.DirectionalLight(0xffffff, 2.2);
     sun.position.set(30, 60, -50);
