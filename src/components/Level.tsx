@@ -8,13 +8,12 @@ import { Retour } from "./Retour";
 import { useProgress } from "./ProgressProvider";
 import { defisOf } from "@/engine/defi";
 import { Cours } from "./niveau1/Cours";
-import { MissionList } from "./niveau1/Missions";
 import { ConceptionView } from "./niveau1/Conception";
 import { CONCEPTIONS } from "@/engine/conceptions";
-import { DefiList, DefiRun } from "./niveau1/Defis";
-import { MontageList, MontageView } from "./etabli/Etabli";
+import { DefiRun } from "./niveau1/Defis";
+import { MontageView } from "./etabli/Etabli";
 import { MONTAGES } from "@/content/niveau-1/montages";
-import { Lock, Locked } from "./Locked";
+import { Introuvable, Lock, Locked } from "./Locked";
 import { access } from "@/lib/parcours";
 import { sectionOpen } from "@/lib/nextStep";
 import { LEVELS } from "@/lib/progress";
@@ -49,10 +48,10 @@ export function Level({ level }: { level: number }) {
   else if (tab === "missions") {
     const concept = CONCEPTIONS.find((c) => c.id === params.get("m") && (c.level ?? 1) === level);
     const ca = concept && access(progress, "mission", concept.id);
-    body = !concept ? <MissionList level={level} /> : ca && !ca.open ? <Locked after={ca.after} reason={ca.reason} what={`Mission · ${concept.title}`} /> : <ConceptionView key={concept.id} m={concept} />;
+    body = !concept ? <Introuvable what={`Mission « ${params.get("m")} »`} /> : ca && !ca.open ? <Locked after={ca.after} reason={ca.reason} what={`Mission · ${concept.title}`} /> : <ConceptionView key={concept.id} m={concept} />;
   } else if (tab === "defi") {
     const da = defi && access(progress, "defi", defi.id);
-    body = !defi ? <DefiList level={level} /> : da && !da.open ? <Locked after={da.after} reason={da.reason} what={`Défi · ${defi.title}`} /> : <DefiRun key={defi.id} d={defi} />;
+    body = !defi ? <Introuvable what={`Défi « ${params.get("d")} »`} /> : da && !da.open ? <Locked after={da.after} reason={da.reason} what={`Défi · ${defi.title}`} /> : <DefiRun key={defi.id} d={defi} />;
   }
   else if (tab === "boss") {
     const ch = Number(params.get("c"));
@@ -61,7 +60,7 @@ export function Level({ level }: { level: number }) {
   else {
     const montage = MONTAGES.find((m) => m.id === params.get("m") && (m.level ?? 1) === level);
     const mo = montage && access(progress, "montage", montage.id);
-    body = !montage ? <MontageList level={level} /> : mo && !mo.open ? <Locked after={mo.after} reason={mo.reason} what={`Établi 3D · ${montage.title}`} /> : <MontageView key={montage.id} m={montage} />;
+    body = !montage ? <Introuvable what={`Montage « ${params.get("m")} »`} /> : mo && !mo.open ? <Locked after={mo.after} reason={mo.reason} what={`Établi 3D · ${montage.title}`} /> : <MontageView key={montage.id} m={montage} />;
   }
 
   return (

@@ -12,7 +12,7 @@ import { COURS, coursRef } from "@/content/cours";
 import { courseOf, quizPassed, withCourse } from "@/lib/progress";
 import { Rich } from "./ui";
 import { access, chapterOpen } from "@/lib/parcours";
-import { Lock, Locked } from "../Locked";
+import { Introuvable, Lock, Locked } from "../Locked";
 import { hubOrigine, useOrigine } from "@/lib/origine";
 import { Schema } from "../schemas";
 import { Player, type Resultat } from "../lecons/Player";
@@ -94,6 +94,9 @@ export function Cours({ level = 1 }: { level?: number }) {
         })}
       </nav>
       <div className="cours-main">{(() => {
+        // Une adresse qui ne désigne ni une fiche ni le quiz d'une section existante.
+        const inconnue = f !== "" && !(n >= 0 && n < FICHES.length) && !(qm && Number(qm[1] ?? 1) >= 1 && Number(qm[1] ?? 1) <= CHAPITRES.length);
+        if (inconnue) return <Introuvable what={`Fiche « ${f} »`} />;
         const ch = typeof view === "number" ? FICHES[view].chapitre : view.quiz;
         const a = access(progress, "cours", coursRef(level, ch));
         if (!a.open) return <Locked after={a.after} reason={a.reason} what={`Cours · ${CHAPITRES[ch - 1]}`} />;

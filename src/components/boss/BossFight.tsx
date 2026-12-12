@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { ConceptionView } from "../niveau1/Conception";
 import { MontageView } from "../etabli/Etabli";
-import { Lock, Locked } from "../Locked";
+import { Introuvable, Lock, Locked } from "../Locked";
 import { useApercuFil } from "../ApercuFil";
 import { bossNode } from "@/lib/parcours";
 import { COURS } from "@/content/cours";
@@ -126,7 +126,7 @@ export function BossFight({ level, chapter }: { level: number; chapter: number }
     else lose(`temps écoulé sur la manche « ${ROUND_NAMES[round]} »`);
   });
 
-  if (!b) return <section className="locked-screen"><h2>Pas de boss pour ce chapitre</h2><Link className="btn pri" href={exit}>Tous les boss</Link></section>;
+  if (!b) return <Introuvable what={`Boss de la section ${level}.${chapter}`} />;
   const chTitle = COURS[level].chapitres[chapter - 1];
 
   if (!gate.open) return <Locked what={`Boss · ${b.name}`} reason={`Termine d'abord les étapes exigées de la section ${level}.${chapter} « ${chTitle} » : ${gate.done}/${gate.total}`} />;
