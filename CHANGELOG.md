@@ -2,6 +2,8 @@
 
 ## 4.139.0 (2026-12-12)
 
+Accueil : le fond en fondu jaune et noir (halo en haut de page et quadrillage), qu'on ne voyait qu'au moment du clic, est maintenant là en permanence. Au clic sur une tuile, le halo s'éclaircit encore le temps de l'éclatement.
+
 Accueil : les tuiles du parcours disent « Niveau 1/15 », et leurs compteurs (fiches lues, étoiles des missions, défis et établi, boss battus) portent sur le total de tous les niveaux, plus seulement sur le niveau en cours.
 
 Cours en plein écran : la colonne de gauche ne montre que la section ouverte (par exemple 1.1, ses fiches et son quiz, avec son propre compteur) ; le bouton de retour en haut à gauche est retiré. La croix de fermeture, en haut à droite, devient un rond jaune en relief comme la flèche pour remonter (leçons et quiz).

@@ -1249,7 +1249,7 @@ button.ccard:hover{transform:translateY(-3px);border-color:var(--acc)}
 @media(max-width:600px){.brand span{display:none}.me-card .me-txt{display:none}.me-card{padding:4px}.topbar .wallet{padding:6px 10px}}
 
 /* Accueil */
-.accueil{position:relative;overflow:hidden}
+.accueil{position:relative;overflow:hidden;isolation:isolate}
 .accueil::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 40% at 50% 0%,rgba(255,199,0,.10),transparent 70%),repeating-linear-gradient(0deg,transparent 0 39px,rgba(255,255,255,.025) 39px 40px),repeating-linear-gradient(90deg,transparent 0 39px,rgba(255,255,255,.025) 39px 40px)}
 .acc-hero{display:flex;flex-wrap:wrap;align-items:center;gap:16px 22px;margin-bottom:clamp(18px,3vw,34px)}
 .acc-hero>div{flex:1 1 320px}
@@ -1289,6 +1289,9 @@ button.ccard:hover{transform:translateY(-3px);border-color:var(--acc)}
 .tile[data-zap]{visibility:hidden;transition:none}
 .accueil-fige{position:fixed;inset:0;z-index:29;background:var(--bg);overflow:hidden;pointer-events:none}
 .accueil-fige *{animation:none!important;transition:none!important}
+/* Au clic, l'éclairage de l'accueil monte d'un cran (le fondu jaune et noir est là en permanence, voir .accueil::before). */
+.accueil-fige .accueil::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(75% 55% at 50% 0%,rgba(255,199,0,.24),transparent 72%),radial-gradient(50% 40% at 50% 100%,rgba(255,199,0,.08),transparent 70%);animation:accueil-eclat .6s ease-out both!important}
+@keyframes accueil-eclat{from{opacity:0}35%{opacity:1}to{opacity:.85}}
 .tile-fx{position:fixed;z-index:60;pointer-events:none;border-radius:20px;color:var(--ink);animation:tile-shock .2s cubic-bezier(.3,0,.3,1)}
 .tile-fx .shard{position:absolute;inset:0;border-radius:inherit;will-change:transform,opacity;backface-visibility:hidden}
 .tile-fx .tile-face{height:100%;border-color:#ffc700;box-shadow:0 0 0 1px #ffc700,0 0 34px rgba(255,199,0,.25)}
