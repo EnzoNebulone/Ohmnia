@@ -21,7 +21,7 @@ import { COMPOSANTS } from "@/content/composants";
 import { OhmLogo } from "./Header";
 import dynamic from "next/dynamic";
 import { chaudDe, prechauffer, prechaufferAuRepos } from "@/lib/prechauffe";
-import { IcoBoss, IcoBoutique, IcoCarnet, IcoCollection, IcoCours, IcoDefis, IcoEtabli, IcoFil, IcoJoueur, IcoMissions, IcoRevision } from "./icones";
+import { IcoBoss, IcoBoutique, IcoCarnet, IcoCollection, IcoCours, IcoDefis, IcoEtabli, IcoFil, IcoJoueur, IcoMissions, IcoReglages, IcoRevision } from "./icones";
 
 // Le personnage 3D (three.js) arrive après la page : il n'est plus dans le code de l'accueil.
 const Personnage = dynamic(() => import("./Personnage").then((m) => m.Personnage), { ssr: false });
@@ -358,6 +358,9 @@ export function Accueil() {
             <p className="kicker">{loaded ? `${t.name} · niveau ${level} · rang ${rg.nom}${days ? ` · série de ${days} jour${days > 1 ? "s" : ""}` : ""}` : "\u00a0"}</p>
             <TitreLigne>{name ? `Bonjour ${name}, on branche quoi ?` : "Bienvenue dans Ohmnia"}</TitreLigne>
           </div>
+          <Link href="/reglages" className="acc-reglages" title="Réglages : sauvegarde en ligne, données, mode test">
+            <span className="side-ico"><IcoReglages /></span>Réglages
+          </Link>
         </section>
 
         <Cat kicker="Apprendre et s'entraîner" title="Parcours">

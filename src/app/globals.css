@@ -1863,3 +1863,12 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .ed-profil-carte b{display:block;font:700 22px var(--font-title),sans-serif}
 .ed-profil-carte .muted{font-size:13.5px}
 .ed-profil .lab{margin-top:8px}
+/* Réglages : la page, le lien de l'accueil, la place en bas de la barre latérale. */
+.reg .wrap{display:grid;gap:16px;max-width:900px}
+.reg-bloc{padding:20px 22px;border-radius:18px;background:linear-gradient(160deg,#1e1e22,#151517 70%);border:1px solid #2e2e33}
+.reg-bloc h2{font-size:22px;margin-bottom:10px}
+.acc-reglages{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-left:auto;padding:6px 14px 6px 8px;border-radius:12px;border:1px solid #2e2e33;background:#151517;color:var(--ink);font-weight:700;font-size:14px;text-decoration:none}
+.acc-reglages .side-ico{height:28px}
+.acc-reglages:hover{border-color:#ffc700}
+.side-barre .side-bas{margin-top:auto}
+@media(max-width:760px){.side-barre .side-bas{margin-top:0}}
