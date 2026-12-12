@@ -1914,3 +1914,27 @@ html[data-nav],html[data-nav] a,html[data-nav] button{cursor:progress}
 .btn[aria-busy=true]{position:relative;cursor:progress;opacity:1}
 .btn[aria-busy=true]::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:load3d-spin .7s linear infinite}
 @media(prefers-reduced-motion:reduce){.nav-barre.on i{animation-duration:.01s}[data-en-cours]{animation:none}.btn[aria-busy=true]::before{animation-duration:2s}}
+
+/* ——— Actions du jour : bulles de la barre latérale et des tuiles, bandeau « Aujourd'hui » de l'accueil ——— */
+.side-ico{position:relative}
+.side-bulle,.tile-bulle{position:absolute;display:grid;place-items:center;border-radius:999px;background:#ffc700;color:#0f0f10;font:800 11px/1 var(--font-text),sans-serif;box-shadow:0 0 0 2px #121214,0 0 10px rgba(255,199,0,.55);animation:bulle-bat 2.4s ease-in-out infinite!important}
+.side-bulle{top:-5px;right:-12px;min-width:18px;height:18px;padding:0 5px}
+.side-lien:not(.on):not(:hover) .side-ico:has(.side-bulle){filter:none}
+.tile-ico{position:relative}
+.tile-bulle{top:3px;right:46px;min-width:28px;height:28px;padding:0 8px;font-size:15px;box-shadow:0 0 0 3px #1a1a1d,0 0 16px rgba(255,199,0,.6)}
+@keyframes bulle-bat{0%,100%{scale:1}50%{scale:1.12}}
+.acc-jour{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin-top:16px}
+.acc-jour-titre{display:grid;align-content:center;padding-right:6px}
+.acc-jour-titre b{font:700 17px/1.1 var(--font-title),sans-serif;color:var(--ink)}
+.acc-jour-titre small{font-size:12px;font-weight:700;color:var(--c3)}
+.acc-jour.fait .acc-jour-titre small{color:var(--mut)}
+.acc-jour-pill,.acc-jour-serie{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;border-radius:999px;border:1px solid #3a3a40;background:#18181b;color:var(--mut);text-decoration:none;line-height:1.15}
+.acc-jour-pill b,.acc-jour-serie b{display:block;font-size:14px;color:var(--ink)}
+.acc-jour-pill small,.acc-jour-serie small{font-size:12px}
+.acc-jour-nb{flex:none;display:grid;place-items:center;min-width:32px;height:32px;padding:0 8px;border-radius:999px;background:#2a2a2f;color:var(--mut);font:800 15px/1 var(--font-text),sans-serif}
+.acc-jour-pill.todo{border-color:#ffc700;background:linear-gradient(180deg,#2b2510,#1a1810);box-shadow:0 0 18px rgba(255,199,0,.16)}
+.acc-jour-pill.todo .acc-jour-nb{background:#ffc700;color:#0f0f10;animation:bulle-bat 2.4s ease-in-out infinite}
+.acc-jour-pill:hover{border-color:#ffc700;translate:0 -2px}
+.acc-jour-serie{padding:7px 14px;border-style:dashed;border-color:#6b5a1d}
+.acc-jour-serie b{color:#ffc700}
+@media(prefers-reduced-motion:reduce){.side-bulle,.tile-bulle,.acc-jour-pill.todo .acc-jour-nb{animation:none!important}}

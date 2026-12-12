@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useNaviguer } from "@/lib/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
-import { LEVELS, levelProgress, streak, titleOf } from "@/lib/progress";
+import { LEVELS, dayKey, levelProgress, streak, titleOf } from "@/lib/progress";
 import { LAST_LEVEL, currentLevel } from "@/lib/parcours";
 import { nextStep, sectionStatus } from "@/lib/nextStep";
 import { starsOfLevel } from "@/lib/recompenses";
@@ -15,6 +15,7 @@ import { COURS } from "@/content/cours";
 import { courseOf } from "@/lib/progress";
 import { REVISION_TAILLE, revisionFaite, serieRevision } from "@/lib/revision";
 import { nbOuvertes } from "@/lib/carnet";
+import { aFaire, bulle } from "@/lib/quotidien";
 import { fmtCr, solde } from "@/lib/credits";
 import { nbCartes } from "@/lib/collection";
 import { COMPOSANTS } from "@/content/composants";
@@ -119,6 +120,8 @@ interface TileProps {
   stat: ReactNode;
   line: string;
   hot?: boolean;
+  /** Nombre d'éléments à faire aujourd'hui : bulle au coin de l'icône. */
+  bulle?: number;
   icon: ReactNode;
   big?: boolean;
   /** Pas encore ouverte : grisée, sans lien. */
@@ -192,7 +195,7 @@ function fendre(tile: HTMLElement, big: boolean) {
   window.setTimeout(finir, 6000);
 }
 
-function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon, at }: TileProps & { i: number; onHot: (i: number | null) => void; at: { col: number; row: number; span: number } }) {
+function Tile({ href, i, kicker, title, stat, line, hot, bulle: nb, icon, onHot, big, soon, at }: TileProps & { i: number; onHot: (i: number | null) => void; at: { col: number; row: number; span: number } }) {
   const router = useNaviguer();
   const ref = useRef<HTMLAnchorElement>(null);
   const [zap, setZap] = useState(false);
@@ -227,7 +230,7 @@ function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon,
   const face = (
     <span className="tile-face">
       <span className="tile-stripe" aria-hidden="true" />
-      <span className="tile-ico">{icon}</span>
+      <span className="tile-ico">{icon}{!!nb && <span className="tile-bulle" aria-hidden="true">{bulle(nb)}</span>}</span>
       <span className="tile-txt">
         <small>{kicker}</small>
         <b>{title}</b>
@@ -313,6 +316,8 @@ export function Accueil() {
   const name = progress.profile?.name;
   const rev = revisionFaite(progress);
   const err = nbOuvertes(progress);
+  const jour = aFaire(progress);
+  const actifAuj = progress.activeDays.includes(dayKey());
   const vs = progress.versus;
   const rg = monRang(progress);
   const cartes = nbCartes(progress);
@@ -341,8 +346,8 @@ export function Accueil() {
     { href: "#joueur", kicker: "À venir", title: "Contre un joueur", stat: <em>en préparation</em>, line: "Affronte un autre électricien en direct.", icon: <IcoJoueur />, soon: true },
   ];
   const quotidien: TileProps[] = [
-    { href: "/revision", kicker: rev ? "Faite aujourd'hui" : "À faire aujourd'hui", title: "Révision", stat: rev ? <>✓<em> série de {serieRevision(progress)} j</em></> : <>{REVISION_TAILLE}<em> questions</em></>, hot: !rev, line: "Cinq minutes pour garder en tête ce que tu as appris.", icon: <IcoRevision /> },
-    { href: "/carnet", kicker: "Carnet d'erreurs", title: "Carnet", stat: err ? <>{err}<em> à revoir</em></> : <>✓<em> à jour</em></>, hot: err > 0, line: "Chaque erreur avec sa correction. Rejoue-la pour la barrer.", icon: <IcoCarnet /> },
+    { href: "/revision", kicker: rev ? "Faite aujourd'hui" : "À faire aujourd'hui", title: "Révision", stat: rev ? <>✓<em> série de {serieRevision(progress)} j</em></> : <>{REVISION_TAILLE}<em> questions</em></>, hot: !rev, bulle: jour.revision, line: "Cinq minutes pour garder en tête ce que tu as appris.", icon: <IcoRevision /> },
+    { href: "/carnet", kicker: "Carnet d'erreurs", title: "Carnet", stat: err ? <>{err}<em> à revoir</em></> : <>✓<em> à jour</em></>, hot: err > 0, bulle: jour.carnet, line: "Chaque erreur avec sa correction. Rejoue-la pour la barrer.", icon: <IcoCarnet /> },
   ];
   const perso: TileProps[] = [
     { href: "/collection", kicker: "Cartes et radio", title: "Collection", stat: <>{cartes}<em>/{COMPOSANTS.length}</em></>, line: "Tes cartes de composants, ta radio AM et ton ampli.", icon: <IcoCollection /> },
@@ -360,6 +365,27 @@ export function Accueil() {
           <div>
             <p className="kicker">{loaded ? `${t.name} · niveau ${level} · rang ${rg.nom}${days ? ` · série de ${days} jour${days > 1 ? "s" : ""}` : ""}` : "\u00a0"}</p>
             <TitreLigne>{name ? `Bonjour ${name}, on branche quoi ?` : "Bienvenue dans Ohmnia"}</TitreLigne>
+            {loaded && (
+              <nav className={`acc-jour${jour.total ? "" : " fait"}`} aria-label="À faire aujourd'hui">
+                <span className="acc-jour-titre">
+                  <b>Aujourd&apos;hui</b>
+                  <small>{jour.total ? `${jour.total} action${jour.total > 1 ? "s" : ""} t'attend${jour.total > 1 ? "ent" : ""}` : "tout est fait ✓"}</small>
+                </span>
+                <Link href="/revision" className={`acc-jour-pill${jour.revision ? " todo" : ""}`}>
+                  <span className="acc-jour-nb">{jour.revision ? bulle(jour.revision) : "✓"}</span>
+                  <span><b>Révision du jour</b><small>{jour.revision ? "questions, 5 minutes" : `faite · série de ${serieRevision(progress)} j`}</small></span>
+                </Link>
+                <Link href="/carnet" className={`acc-jour-pill${jour.carnet ? " todo" : ""}`}>
+                  <span className="acc-jour-nb">{jour.carnet ? bulle(jour.carnet) : "✓"}</span>
+                  <span><b>Carnet d&apos;erreurs</b><small>{jour.carnet ? `erreur${jour.carnet > 1 ? "s" : ""} à rejouer` : "à jour"}</small></span>
+                </Link>
+                {days > 0 && !actifAuj && (
+                  <span className="acc-jour-serie" title="Une action aujourd'hui prolonge ta série">
+                    <b>{days} j</b><small>série à prolonger</small>
+                  </span>
+                )}
+              </nav>
+            )}
           </div>
         </section>
 

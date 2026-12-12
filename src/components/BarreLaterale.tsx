@@ -5,10 +5,11 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
 import { monRang } from "@/lib/rang";
+import { aFaire, bulle } from "@/lib/quotidien";
 import { RangEmblem } from "./versus/Rang";
 import { IcoBoss, IcoBoutique, IcoCarnet, IcoCollection, IcoCours, IcoDefis, IcoEtabli, IcoFil, IcoMissions, IcoReglages, IcoRevision } from "./icones";
 
-interface Lien { href: string; nom: string; icone: ReactNode; /** Autres débuts d'adresse qui allument ce lien. */ aussi?: RegExp }
+interface Lien { href: string; nom: string; icone: ReactNode; /** Autres débuts d'adresse qui allument ce lien. */ aussi?: RegExp; /** Nombre d'éléments qui attendent aujourd'hui (bulle), et ce que c'est. */ bulle?: number; quoi?: string }
 
 /** Le type d'épreuve d'une page de niveau (/niveau/2/missions/…) allume le lien de son type. */
 const DU_NIVEAU = (type: string) => new RegExp(`^/niveau/\\d+/${type}(/|$)`);
@@ -19,7 +20,8 @@ const DU_NIVEAU = (type: string) => new RegExp(`^/niveau/\\d+/${type}(/|$)`);
  */
 export function BarreLaterale() {
   const path = usePathname() ?? "/";
-  const { progress } = useProgress();
+  const { progress, loaded } = useProgress();
+  const jour = loaded ? aFaire(progress) : null;
 
   const groupes: Lien[][] = [
     [
@@ -32,8 +34,8 @@ export function BarreLaterale() {
     ],
     [{ href: "/versus", nom: "Versus", icone: <RangEmblem rang={monRang(progress)} size={30} /> }],
     [
-      { href: "/revision", nom: "Révision", icone: <IcoRevision /> },
-      { href: "/carnet", nom: "Carnet", icone: <IcoCarnet /> },
+      { href: "/revision", nom: "Révision", icone: <IcoRevision />, bulle: jour?.revision, quoi: "questions à réviser aujourd'hui" },
+      { href: "/carnet", nom: "Carnet", icone: <IcoCarnet />, bulle: jour?.carnet, quoi: "erreurs à revoir" },
     ],
     [
       { href: "/collection", nom: "Collection", icone: <IcoCollection /> },
@@ -51,8 +53,11 @@ export function BarreLaterale() {
             const on = actif(l);
             return (
               <li key={l.href}>
-                <Link href={l.href} className={`side-lien${on ? " on" : ""}`} aria-current={on ? "page" : undefined} title={l.nom}>
-                  <span className="side-ico">{l.icone}</span>
+                <Link href={l.href} className={`side-lien${on ? " on" : ""}`} aria-current={on ? "page" : undefined} title={l.bulle ? `${l.nom} : ${l.bulle} ${l.quoi}` : l.nom}>
+                  <span className="side-ico">
+                    {l.icone}
+                    {!!l.bulle && <span className="side-bulle" aria-label={`${l.bulle} ${l.quoi}`}>{bulle(l.bulle)}</span>}
+                  </span>
                   <span className="side-nom">{l.nom}</span>
                 </Link>
               </li>
