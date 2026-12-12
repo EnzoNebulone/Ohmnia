@@ -6,6 +6,8 @@ Pages Cours, Missions, Défis, Établi 3D et Boss : sur le fil de gauche, les ni
 
 Révision : pendant les questions, la flèche « ← Accueil » est remplacée par la flèche ronde jaune des missions et des défis, et elle ramène à la page Révision.
 
+Cartes verrouillées des pages Cours, Missions, Défis, Établi 3D et Boss : plus de libellé « Verrouillé » ni de mention « Après… » ; un petit cadenas au centre de l'image. Ce qu'il faut finir avant reste dans la fenêtre qui s'ouvre au clic.
+
 Carnet : la liste « Corrigées récemment » est retirée. Une erreur corrigée disparaît du carnet (elle reste affichée « Corrigée ✓ » le temps de la visite, puis n'y est plus).
 
 Aperçu de la place sur le fil rouge (carte verrouillée) : le bloc « Par où commencer » et les boutons « Reprendre » et « Voir sur le fil rouge » sont retirés.

@@ -12,7 +12,6 @@ import { Stars, fr } from "./ui";
 import { DEFI_STAR_XP, defiThresholds, starsForScore } from "@/lib/recompenses";
 import { PARCOURS, access, defiPass, horsFil, nodeOf } from "@/lib/parcours";
 import { CarteVerrouillee } from "../ApercuFil";
-import { LockedNote } from "../Locked";
 
 const CHRONO = 60;
 const recordOf = (d: DefiDef, rec: Record<string, number>, best: number) => (d.id === "eclair" ? Math.max(best, rec.eclair ?? 0) : rec[d.id] ?? 0);
@@ -29,7 +28,6 @@ export function DefiCard({ d }: { d: DefiDef }) {
         <span className="card-top"><span className="tag ghost">{d.mode === "chrono" ? `${CHRONO} s chrono` : `${SERIE_LENGTH} questions`}</span></span>
         <b className="card-title">{d.title}</b>
         <DefiVisual d={d} />
-        <LockedNote after={a.after} reason={a.reason} />
       </CarteVerrouillee>
     );
   }

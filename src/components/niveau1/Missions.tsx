@@ -23,8 +23,8 @@ export function ItemCard({ m, num, hot, tags, visual }: { m: DiffItem; num?: num
       <CarteVerrouillee node={m.node}>
         <span className="card-top">{num !== undefined && <span className="card-num">{num}</span>}{tags}</span>
         <b className="card-title">{m.title}</b>
-        {visual ?? <span className="muted small">{m.client}</span>}
-        <LockedNote reason={m.lock.reason} />
+        {/* Avec une image : un petit cadenas en son centre (CSS), sans libellé. Sans image, on garde la mention. */}
+        {visual ?? <><span className="muted small">{m.client}</span><LockedNote reason={m.lock.reason} /></>}
       </CarteVerrouillee>
     );
   }

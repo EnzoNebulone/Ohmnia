@@ -134,7 +134,6 @@ export function CarteVerrouillee({ node, nom, className = "", children }: { node
   return (
     <button type="button" className={`card is-locked ${className}`} onClick={() => ouvrir(node, nom)} aria-haspopup="dialog" title="Verrouillé : voir sa place sur le fil rouge">
       {children}
-      <span className="card-place" aria-hidden="true">Voir sa place sur le fil rouge</span>
     </button>
   );
 }

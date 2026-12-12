@@ -99,7 +99,7 @@ function CoursCard({ level, ch, progress }: { level: number; ch: number; progres
   );
   return chapterOpen(progress, level, ch) || progress.sandbox
     ? <Link href={href} className={`card${done === ids.length && quiz ? " done" : ""}`}>{body}</Link>
-    : <CarteVerrouillee node={nodeOf("cours", coursRef(level, ch))}>{body}<span className="card-meta locked-note"><Lock /> Verrouillé</span></CarteVerrouillee>;
+    : <CarteVerrouillee node={nodeOf("cours", coursRef(level, ch))}>{body}</CarteVerrouillee>;
 }
 
 function buildLevel(progress: Progress, kind: RecueilKind, level: number): Lvl {
