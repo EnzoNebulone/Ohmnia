@@ -1,20 +1,23 @@
 "use client";
 
-import { RangCarte } from "./versus/Rang";
-import { rangState } from "@/lib/rang";
+import { RangEmblem } from "./versus/Rang";
+import { rangOf, rangState } from "@/lib/rang";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
 import { Avatar } from "./Avatar";
-import { BadgeGrid, certDate } from "./BadgeGrid";
+import { BadgeGrid, BadgeIcon, certDate } from "./BadgeGrid";
+import { Portrait } from "./boutique/Portrait";
+import { IcoBoss, IcoCours, IcoDefis, IcoEtabli, IcoMissions } from "./icones";
+import { bossCount } from "@/lib/boss";
+import { LAST_LEVEL, currentLevel } from "@/lib/parcours";
 import { CloudPanel } from "./CloudPanel";
 import {
   AVATAR_COLORS, EMPTY_PROGRESS, GOALS, LEVELS, TITLES, XP_SOURCES, dayKey, formatDay, levelProgress,
   migrate, parseDay, skills, streak, titleOf, type Goal, type Profile, type Progress, type XpSource,
 } from "@/lib/progress";
-import { NIVEAUX_STATS, allBadges, statsOf } from "@/lib/recompenses";
-import { CONCEPTIONS, DIFFICULTES } from "@/engine/conceptions";
+import { NIVEAUX_STATS, allBadges, etoilesTotales, statsOf } from "@/lib/recompenses";
 
 export function ProfilePage() {
   const { progress, loaded } = useProgress();
@@ -87,21 +90,66 @@ function CreateProfile() {
 
 const fr = (n: number) => n.toLocaleString("fr-FR");
 
+/** Un anneau de progression : la part faite en jaune, le reste en gris, le contenu au centre. */
+function Anneau({ ratio, size = 96, trait = 9, children, label }: { ratio: number; size?: number; trait?: number; children?: ReactNode; label: string }) {
+  const r = (size - trait) / 2, c = 2 * Math.PI * r, part = Math.max(0, Math.min(1, ratio));
+  return (
+    <span className="pf-anneau" style={{ width: size, height: size }} role="img" aria-label={label}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#2e2e33" strokeWidth={trait} />
+        {part > 0 && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#ffc700" strokeWidth={trait} strokeLinecap="round" strokeDasharray={`${c * part} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
+      </svg>
+      <span className="pf-anneau-in">{children}</span>
+    </span>
+  );
+}
+
+/** Les pictogrammes des quatre chiffres clés. */
+const PICTO = {
+  serie: <path d="M12 2c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .2 2 1 3 2 3 0-3-1-5 1-9z" />,
+  etoile: <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" />,
+  badge: <path d="M12 2l8 4.5v9L12 20l-8-4.5v-9zM13 6l-4 7h3l-1 5 4.5-7.5h-3z" fillRule="evenodd" />,
+  boss: <path d="M12 2C7 2 4 5.5 4 10c0 2.6 1.2 4.4 3 5.6V19h10v-3.4c1.8-1.2 3-3 3-5.6C20 5.5 17 2 12 2zM9 12.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm6 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" fillRule="evenodd" />,
+};
+
+function Chiffre({ picto, valeur, sur, nom }: { picto: keyof typeof PICTO; valeur: string; sur?: string; nom: string }) {
+  return (
+    <div className="pf-chiffre">
+      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="#ffc700">{PICTO[picto]}</svg>
+      <b>{valeur}{sur && <em>/{sur}</em>}</b>
+      <span>{nom}</span>
+    </div>
+  );
+}
+
+const ICONE_DE: Record<string, ReactNode> = {
+  "Cours": <IcoCours />, "Missions de schéma": <IcoMissions />, "Établi 3D": <IcoEtabli />, "Défis": <IcoDefis />, "Boss": <IcoBoss />,
+};
+const NOM_COURT: Record<string, string> = { "Missions de schéma": "Missions" };
+
 function ProfileView() {
   const { progress, update } = useProgress();
   const [editing, setEditing] = useState(false);
-  const [statLvl, setStatLvl] = useState(progress.certificates.niveau1 ? 2 : 1);
+  const niveau = currentLevel(progress);
+  const [lvl, setLvl] = useState(Math.min(niveau, LAST_LEVEL));
   const profile = progress.profile!;
   const tt = titleOf(progress.xp);
   const days = streak(progress.activeDays);
   const lp = levelProgress(progress);
-  const sk = skills(progress);
-  const stars = CONCEPTIONS.reduce((s, m) => s + (progress.missions[m.id] ?? 0), 0);
+  const badges = allBadges(progress);
+  const eus = badges.filter((b) => progress.badges.includes(b.id));
+  const recents = [...eus].sort((x, y) => (progress.badgeDates[y.id] ?? "").localeCompare(progress.badgeDates[x.id] ?? "")).slice(0, 6);
+  const boss = NIVEAUX_STATS.reduce((s, l) => { const b = bossCount(progress, l); return { beaten: s.beaten + b.beaten, total: s.total + b.total }; }, { beaten: 0, total: 0 });
+  const groupes = statsOf(progress, lvl);
+  const jauges = groupes.filter((g) => ICONE_DE[g.title]).map((g) => ({ titre: g.title, ...g.rows.find((r) => r.ratio !== undefined)! }));
+  const competences = skills(progress).filter((s) => s.level === lvl);
+  const rs = rangState(progress);
 
   return (
-    <main>
-      <section className="phero band">
-        <div className="wrap phero-in">
+    <main className="band pf">
+      <div className="wrap">
+        {/* --- L'identité : qui tu es, ton titre, ton rang. --- */}
+        <section className="pf-hero">
           {editing ? (
             <ProfileForm
               initial={profile}
@@ -114,195 +162,150 @@ function ProfileView() {
             />
           ) : (
             <>
-              <div className="pid">
-                <Avatar name={profile.name} color={profile.color} size={104} />
-                <div>
-                  <h1>{profile.name}</h1>
-                  <p className="prank">{tt.name}</p>
-                  <p className="muted small">{titleOf(progress.xp).motto}</p>
-                  <p className="muted">{GOALS[profile.goal]} · membre depuis le {formatDay(profile.createdAt)}</p>
-                  <div className="seg">
-                    <button className="btn" onClick={() => setEditing(true)}>Modifier le profil</button>
-                    <Link className="btn" href="/personnage">Modifier mon personnage</Link>
-                  </div>
+              <Link href="/personnage" className="pf-portrait" title="Modifier mon personnage">
+                {progress.avatar?.look ? <Portrait look={progress.avatar.look} /> : <Avatar name={profile.name} color={profile.color} size={132} />}
+              </Link>
+              <div className="pf-id">
+                <small>{GOALS[profile.goal]}</small>
+                <h1>{profile.name}</h1>
+                <p className="pf-titre">{tt.name}</p>
+                <p className="muted">{tt.motto}</p>
+                <div className="seg">
+                  <button className="btn" onClick={() => setEditing(true)}>Modifier le profil</button>
+                  <Link className="btn" href="/personnage">Mon personnage</Link>
                 </div>
               </div>
-              <div className="pxp">
-                <div className="pxp-top"><span>{tt.name}</span><span>{tt.next ? `${fr(tt.next.xp - progress.xp)} XP avant ${tt.next.name}` : "Titre maximal"}</span></div>
-                <div className="meter"><i style={{ width: `${tt.ratio * 100}%` }} /></div>
-                <dl className="kpis">
-                  <div><dt>XP total</dt><dd>{fr(progress.xp)}</dd></div>
-                  <div><dt>Série</dt><dd>{days} jour{days > 1 ? "s" : ""}</dd></div>
-                  <div><dt>Badges</dt><dd>{allBadges(progress).filter((b) => progress.badges.includes(b.id)).length}/{allBadges(progress).length}</dd></div>
-                  <div><dt>Certifications</dt><dd>{Object.keys(progress.certificates).length}/{LEVELS.length}</dd></div>
-                </dl>
-                <Link href="/versus" className="prang" title="Lancer un match de versus">
-                  <RangCarte points={rangState(progress).points} best={rangState(progress).best} serie={rangState(progress).serie} />
-                </Link>
+              <div className="pf-xp">
+                <Anneau ratio={tt.ratio} size={148} trait={12} label={`${fr(progress.xp)} XP, ${Math.round(tt.ratio * 100)} % vers le titre suivant`}>
+                  <b>{fr(progress.xp)}</b><span>XP</span>
+                </Anneau>
+                <p>{tt.next ? <>Encore <b>{fr(tt.next.xp - progress.xp)} XP</b><br />avant « {tt.next.name} »</> : "Titre maximal atteint"}</p>
               </div>
+              <Link href="/versus" className="pf-rang" title="Lancer un match de versus">
+                <RangEmblem rang={rangOf(rs.points)} size={92} />
+                <b>{rangOf(rs.points).nom}</b>
+                <span>{fr(rs.points)} pts{rs.serie > 1 ? ` · série de ${rs.serie}` : ""}</span>
+              </Link>
             </>
           )}
-        </div>
-      </section>
+        </section>
 
-      <section className="band">
-        <div className="wrap pgrid">
-          <div>
-            <h2>Parcours</h2>
-            <ol className="plevels">
-              {LEVELS.map((l, i) => (
-                <li key={l.name} className={i === 0 ? "" : "locked"}>
-                  <span className="num">{i + 1}</span>
-                  <div>
-                    <div className="plrow"><b>{l.name}</b><span>{i === 0 ? `${Math.round(lp[i] * 100)} %` : "verrouillé"}</span></div>
-                    <div className="meter thin"><i style={{ width: `${lp[i] * 100}%` }} /></div>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div>
-            <h2>Compétences</h2>
-            <ul className="skills">
-              {sk.map((s) => (
-                <li key={s.name} className={s.level > 1 ? "locked" : ""}>
-                  <div className="plrow"><b>{s.name}</b><span>{s.level > 1 ? `niveau ${s.level}` : `${s.value} %`}</span></div>
-                  <div className="meter thin"><i style={{ width: `${s.value}%` }} /></div>
-                  <small className="muted">{s.detail}</small>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
+        {/* --- Quatre chiffres, pas plus. --- */}
+        <section className="pf-chiffres" aria-label="Chiffres clés">
+          <Chiffre picto="serie" valeur={String(days)} nom={`jour${days > 1 ? "s" : ""} de suite`} />
+          <Chiffre picto="etoile" valeur={fr(etoilesTotales(progress))} nom="étoiles gagnées" />
+          <Chiffre picto="badge" valeur={String(eus.length)} sur={String(badges.length)} nom="badges" />
+          <Chiffre picto="boss" valeur={String(boss.beaten)} sur={String(boss.total)} nom="boss battus" />
+        </section>
 
-      <section className="band alt">
-        <div className="wrap">
-          <h2>Certifications</h2>
-          <div className="certs">
-            {LEVELS.map((l, i) => {
-              const c = progress.certificates[`niveau${i + 1}`];
+        {/* --- Le parcours : un anneau par niveau, le détail du niveau choisi dessous. --- */}
+        <section className="pf-bloc">
+          <h2>Parcours</h2>
+          <div className="pf-niveaux" role="tablist" aria-label="Niveau affiché">
+            {NIVEAUX_STATS.map((l) => {
+              const cert = progress.certificates[`niveau${l}`];
               return (
-                <div key={l.name} className={`certcard${c ? " got" : ""}${i > 0 && !c ? " locked" : ""}`}>
-                  <small>Niveau {i + 1}</small>
-                  <b>{l.cert}</b>
-                  {c ? (
-                    <span>Délivré le {certDate(c.date)}<br />Code {c.code}</span>
-                  ) : i === 0 ? (
-                    <span>{Math.round(lp[0] * 100)} % des critères · <Link href="/niveau/1">continuer</Link></span>
-                  ) : (
-                    <span>Verrouillé</span>
-                  )}
-                </div>
+                <button key={l} role="tab" aria-selected={lvl === l} className={`pf-niveau${lvl === l ? " on" : ""}${cert ? " cert" : ""}`} onClick={() => setLvl(l)} title={cert ? `Certifié le ${certDate(cert.date)} · code ${cert.code}` : undefined}>
+                  <Anneau ratio={lp[l - 1]} size={84} trait={8} label={`Niveau ${l} : ${Math.round(lp[l - 1] * 100)} %`}>
+                    {cert ? <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#ffc700" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg> : <b>{Math.round(lp[l - 1] * 100)}<em>%</em></b>}
+                  </Anneau>
+                  <small>Niveau {l}</small>
+                  <span>{LEVELS[l - 1].name}</span>
+                  {cert && <em className="pf-cert">Certifié</em>}
+                </button>
               );
             })}
           </div>
-          <p className="muted small">Certificats internes à Ohmnia : ils ne remplacent ni un diplôme ni une habilitation électrique.</p>
-        </div>
-      </section>
-
-      <section className="band">
-        <div className="wrap">
-          <h2>Titres</h2>
-          <TitleLadder xp={progress.xp} />
-          <h2 style={{ marginTop: 28 }}>D&apos;où vient ton XP</h2>
-          <XpSources p={progress} />
-        </div>
-      </section>
-
-      <section className="band alt">
-        <div className="wrap">
-          <h2>Statistiques du niveau {statLvl}</h2>
-          <div className="stat-tabs" role="tablist" aria-label="Niveau des statistiques">
-            {NIVEAUX_STATS.map((l) => (
-              <button key={l} role="tab" aria-selected={statLvl === l} className={`btn${statLvl === l ? " pri" : ""}`} onClick={() => setStatLvl(l)}>Niveau {l}</button>
-            ))}
-          </div>
-          <div className="stat-groups">
-            {statsOf(progress, statLvl).map((g) => (
-              <div key={g.title} className="stat-group">
-                <h3>{g.title}</h3>
-                <dl>
-                  {g.rows.map((r) => (
-                    <div key={r.label}>
-                      <dt>{r.label}</dt>
-                      <dd>{r.value}</dd>
-                      {r.ratio !== undefined && <span className="meter thin"><i style={{ width: `${Math.min(1, r.ratio) * 100}%` }} /></span>}
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="band">
-        <div className="wrap">
-          <h2>Badges</h2>
-          <BadgeGrid />
-        </div>
-      </section>
-
-      <section className="band alt">
-        <div className="wrap pgrid">
-          <div>
-            <h2>Missions</h2>
-            <div className="scroll">
-              <table className="mtable">
-                <thead><tr><th>Mission</th><th>Étoiles</th><th className="num">Essais</th></tr></thead>
-                <tbody>
-                  {CONCEPTIONS.map((m) => {
-                    const st = progress.missions[m.id] ?? 0;
-                    return (
-                      <tr key={m.id}>
-                        <td>{m.title} <span className={`diff diff-${m.difficulty}`}>{DIFFICULTES[m.difficulty].label}</span></td>
-                        <td><span className="stars" aria-label={`${st} étoiles sur 3`}>{"★".repeat(st)}<s>{"★".repeat(3 - st)}</s></span></td>
-                        <td className="num">{progress.tries[m.id] ?? 0}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+          <div className="pf-detail" role="tabpanel">
+            <div className="pf-jauges">
+              {jauges.map((j) => (
+                <div key={j.titre} className="pf-jauge" title={`${j.titre} : ${j.label.toLowerCase()} ${j.value}`}>
+                  <span className="side-ico pf-jauge-ico">{ICONE_DE[j.titre]}</span>
+                  <b>{NOM_COURT[j.titre] ?? j.titre}</b>
+                  <span className="meter thin"><i style={{ width: `${Math.min(1, j.ratio ?? 0) * 100}%` }} /></span>
+                  <em>{j.value}</em>
+                </div>
+              ))}
             </div>
-            <p className="muted small">{stars} étoiles sur {CONCEPTIONS.length * 3}</p>
+            {competences.length > 0 && (
+              <ul className="pf-skills" aria-label={`Compétences du niveau ${lvl}`}>
+                {competences.map((s) => (
+                  <li key={s.name} title={s.detail}>
+                    <span>{s.name}</span>
+                    <span className="meter thin"><i style={{ width: `${s.value}%` }} /></span>
+                    <em>{s.value} %</em>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <div>
-            <h2>En bref</h2>
-            <dl className="stats">
-              <div><dt>Record au défi</dt><dd>{progress.bestDefi}</dd></div>
-              <div><dt>Défis joués</dt><dd>{progress.stats.defiRuns}</dd></div>
-              <div><dt>Bonnes réponses au défi</dt><dd>{progress.stats.defiCorrect}</dd></div>
-              <div><dt>Essais de mission</dt><dd>{progress.stats.missionAttempts}</dd></div>
-              <div><dt>LED grillées</dt><dd>{progress.stats.ledsBurnt}</dd></div>
-              <div><dt>Jours d&apos;entraînement</dt><dd>{progress.activeDays.length}</dd></div>
-            </dl>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="band">
-        <div className="wrap">
-          <h2>Activité</h2>
-          <Activity days={progress.activeDays} />
+        {/* --- Régularité et origine de l'XP, côte à côte. --- */}
+        <div className="pf-duo">
+          <section className="pf-bloc">
+            <h2>Activité</h2>
+            <Activity days={progress.activeDays} />
+          </section>
+          <section className="pf-bloc">
+            <h2>D&apos;où vient ton XP</h2>
+            <XpSources p={progress} />
+          </section>
         </div>
-      </section>
 
-      <section className="band">
-        <div className="wrap">
-          <h2>Mode test</h2>
-          <TestMode />
-        </div>
-      </section>
+        {/* --- Les derniers badges ; la collection entière se déplie. --- */}
+        <section className="pf-bloc">
+          <h2>Badges <small>{eus.length}/{badges.length}</small></h2>
+          {recents.length > 0 ? (
+            <div className="pf-badges">
+              {recents.map((b) => (
+                <div key={b.id} className="pf-badge" title={b.description}>
+                  <BadgeIcon on />
+                  <span>{b.name}</span>
+                </div>
+              ))}
+            </div>
+          ) : <p className="muted">Ton premier badge arrive avec ta première leçon.</p>}
+          <details className="pf-plus"><summary>Voir tous les badges</summary><BadgeGrid /></details>
+        </section>
 
-      <section className="band alt">
-        <div className="wrap">
-          <h2>Sauvegarde en ligne</h2>
-          <CloudPanel />
-          <h2 style={{ marginTop: 28 }}>Mes données</h2>
-          <DataTools />
-        </div>
-      </section>
+        {/* --- Le reste, replié : rien n'est perdu, rien n'encombre. --- */}
+        <section className="pf-replis">
+          <details className="pf-plus">
+            <summary>Statistiques détaillées du niveau {lvl}</summary>
+            <div className="stat-groups">
+              {groupes.map((g) => (
+                <div key={g.title} className="stat-group">
+                  <h3>{g.title}</h3>
+                  <dl>
+                    {g.rows.map((r) => (
+                      <div key={r.label}>
+                        <dt>{r.label}</dt>
+                        <dd>{r.value}</dd>
+                        {r.ratio !== undefined && <span className="meter thin"><i style={{ width: `${Math.min(1, r.ratio) * 100}%` }} /></span>}
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+            </div>
+          </details>
+          <details className="pf-plus">
+            <summary>Titres</summary>
+            <TitleLadder xp={progress.xp} />
+          </details>
+          <details className="pf-plus">
+            <summary>Réglages, sauvegarde et données</summary>
+            <p className="muted small">Membre depuis le {formatDay(profile.createdAt)}. Certificats internes à Ohmnia : ils ne remplacent ni un diplôme ni une habilitation électrique.</p>
+            <h3>Mode test</h3>
+            <TestMode />
+            <h3>Sauvegarde en ligne</h3>
+            <CloudPanel />
+            <h3>Mes données</h3>
+            <DataTools />
+          </details>
+        </section>
+      </div>
     </main>
   );
 }
@@ -455,7 +458,9 @@ function TitleLadder({ xp }: { xp: number }) {
 /** L'XP gagnée par famille d'épreuves (suivie depuis la v4.11). */
 function XpSources({ p }: { p: Progress }) {
   const by = p.xpBy ?? {};
-  const entries = (Object.keys(XP_SOURCES) as XpSource[]).map((k) => [k, by[k] ?? 0] as const).filter(([k, v]) => k !== "challenge" || v > 0);
+  // Les sources qui ont rapporté, de la plus grosse à la plus petite : six lignes au plus.
+  const entries = (Object.keys(XP_SOURCES) as XpSource[]).map((k) => [k, by[k] ?? 0] as const).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).slice(0, 6);
+  if (!entries.length) return <p className="muted">Ta première leçon lancera le compteur.</p>;
   const tracked = entries.reduce((s, [, v]) => s + v, 0);
   const max = Math.max(1, ...entries.map(([, v]) => v));
   const before = p.xp - tracked;

@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 4.135.0 (2026-12-12)
+
+Profil refait : plus visuel, moins chargé. La page passe d'une dizaine de sections à cinq blocs.
+
+- **Identité.** Le portrait de ton personnage, ton titre, un anneau d'XP vers le titre suivant et l'emblème de ton rang.
+- **Quatre chiffres.** Jours de suite, étoiles, badges, boss battus.
+- **Parcours.** Un anneau par niveau (coche et « Certifié » une fois le certificat obtenu). Le niveau choisi affiche cinq jauges, avec les illustrations de l'accueil (Cours, Missions, Établi 3D, Défis, Boss), et ses compétences.
+- **Activité et XP.** Le calendrier des 16 dernières semaines, et les sources d'XP triées de la plus grosse à la plus petite.
+- **Badges.** Les six derniers gagnés ; la collection entière se déplie.
+- **Replié en bas de page** : statistiques détaillées du niveau, échelle des titres, mode test, sauvegarde et données. Le tableau des missions est retiré (il double la page Missions).
+
 ## 4.134.0 (2026-12-12)
 
 Barre latérale de navigation : à gauche de toutes les pages, sauf l'accueil (les tuiles y sont déjà) et le cours en plein écran. Elle reprend les illustrations des tuiles de l'accueil : Fil rouge, Cours, Missions, Défis, Établi 3D, Boss, puis Versus (avec l'emblème de ton rang), Révision, Carnet, Collection et Boutique. La page en cours est surlignée en jaune, y compris dans une épreuve d'un niveau (une mission du niveau 2 allume « Missions »). Sur téléphone, elle devient une bande qui défile sous l'en-tête.
