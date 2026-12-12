@@ -764,15 +764,18 @@ export class EtabliScene {
     return holes;
   }
 
-  private label(text: string, x: number, z: number, size: number, color = "#666") {
+  /** Texte posé à plat. `fit` (largeur, profondeur) : la surface qui le porte ; le texte rétrécit pour ne jamais en dépasser. */
+  private label(text: string, x: number, z: number, size: number, color = "#666", fit?: [number, number]) {
     const font = "bold 88px sans-serif";
     const probe = document.createElement("canvas").getContext("2d")!;
     probe.font = font;
     const real = Math.max(1, (probe.measureText(text).width + 20) / 128);
     // Même hauteur de lettres pour tous les textes courts ; les longs (« CTN10kΩ ») s'élargissent un peu,
     // puis se resserrent plutôt que de rapetisser jusqu'à l'illisible.
-    const h = size / Math.min(Math.max(1, text.length * 0.62), 1.9);
-    const w = Math.min(h * real, size);
+    let h = size / Math.min(Math.max(1, text.length * 0.62), 1.9);
+    // Sur une surface donnée, on baisse la hauteur des lettres plutôt que de les écraser : le texte garde ses proportions.
+    if (fit) h = Math.min(h, fit[1], fit[0] / real);
+    const w = fit ? Math.min(h * real, fit[0]) : Math.min(h * real, size);
     const cv = document.createElement("canvas");
     cv.height = 128;
     cv.width = Math.round((128 * w) / h);
@@ -1240,7 +1243,7 @@ export class EtabliScene {
     dot.rotation.x = -Math.PI / 2;
     dot.position.set(x0 + 0.05, y + h + 0.012, -d / 2 + 0.3);
     g.add(notch, dot);
-    const tag = this.label(Q8_INFO[p.op ?? "tl071"].ref, cx + 0.15, cz, Math.min(w * 0.8, 2.6), dead ? "#6b5a4a" : "#d8d8dc");
+    const tag = this.label(Q8_INFO[p.op ?? "tl071"].ref, cx + 0.15, cz, Math.min(w * 0.8, 2.6), dead ? "#6b5a4a" : "#d8d8dc", [w * 0.8, d * 0.8]);
     tag.position.y = y + h + 0.015;
     g.add(tag);
     g.add(this.label("1", hs[0].x, hs[0].z + 0.75, 0.55, "#ffc700"), this.label("8", hs[7].x, hs[7].z - 0.75, 0.55, "#9a9aa0"));
@@ -1283,12 +1286,12 @@ export class EtabliScene {
     led.userData.keepEmissive = true;
     led.position.set(x1 - 0.2, y + h + 0.2, 0);
     g.add(led);
-    const tag = this.label(`${p.rating ?? 9}V`, cx + 0.3, 0, 1.1, dead ? "#6b5a4a" : "#f2f2f2");
+    const tag = this.label(`${p.rating ?? 9}V`, cx + 0.3, 0, 1.1, dead ? "#6b5a4a" : "#f2f2f2", [w * 0.4, d * 0.4]);
     tag.position.y = y + h + 0.02;
     g.add(tag);
     // Repères imprimés sur le dessus : bobine à gauche, COM (rangée e) et NO (rangée f) à droite.
     for (const [t, x, z, c] of [["bobine", x0 + 0.3, 0, "#ffc700"], ["COM", x1 - 0.2, -d / 2 + 0.35, "#d8d8dc"], ["NO", x1 - 0.2, d / 2 - 0.35, "#d8d8dc"]] as const) {
-      const l = this.label(t, x, z, t === "bobine" ? 1.2 : 0.7, c);
+      const l = this.label(t, x, z, t === "bobine" ? 1.2 : 0.7, c, t === "bobine" ? [1.1, d * 0.4] : [0.8, 0.5]);
       l.position.y = y + h + 0.03;
       g.add(l);
     }
@@ -1366,13 +1369,13 @@ export class EtabliScene {
     x.font = "bold 46px sans-serif";
     x.textAlign = "center";
     const [kind, ...rest] = label.split(" · ");
-    x.fillText(kind.split(" ")[0], 128, 70);
+    x.fillText(kind.split(" ")[0], 128, 70, 236);
     x.fillStyle = "#0c2a16";
     x.fillRect(24, 110, 208, 150);
     x.fillStyle = "#7dff9a";
     x.font = "bold 34px monospace";
     const words = [kind.split(" ").slice(1).join(" "), ...rest];
-    words.forEach((w, i) => x.fillText(w, 128, 160 + i * 46));
+    words.forEach((w, i) => x.fillText(w, 128, 160 + i * 46, 196));
     const tex = new THREE.CanvasTexture(cv);
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 8.1), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
     panel.name = "genpanel";
@@ -1424,7 +1427,10 @@ export class EtabliScene {
     }
     const plug = this.tube([new THREE.Vector3(-2.2, 1, 0), new THREE.Vector3(-4.5, 0.4, -1), new THREE.Vector3(-7, 0.3, -2)], 0.18, 0x111111, 0.5);
     core.castShadow = true;
-    t.add(core, plug, this.label("230 V ∿ → 12 V ∿", 0, 3.2, 2.2, "#FFC700"));
+    // Sur le dessus du circuit magnétique, pas sur la table.
+    const tag = this.label("230 V → 12 V", 0, 0, 4.4, "#FFC700", [4.3, 2.1]);
+    tag.position.y = 3.62;
+    t.add(core, plug, tag);
     return t;
   }
 
@@ -1465,7 +1471,10 @@ export class EtabliScene {
     bnc.name = "scopebnc";
     face.add(bnc);
     g.add(face);
-    g.add(this.label("OSCILLOSCOPE", -2.2, 3.9, 6, "#9a9aa0"));
+    // Le nom sur le dessus du boîtier (avant, il était posé sur la table, devant).
+    const name = this.label("OSCILLOSCOPE", 0, 0, 13, "#FFC700", [14.5, 5.5]);
+    name.position.y = 8.52;
+    g.add(name);
     this.scene.add(g);
     this.scopeGroup = this.tool(g, "tool:scope", "Oscilloscope : clique-le, puis le point à observer, puis la masse", false);
     this.drawScope([], "");
@@ -1548,7 +1557,8 @@ export class EtabliScene {
     band.position.set(0, 2.3, 0.5);
     band.name = "band9v";
     g.add(band);
-    const nine = this.label("9V", 0, 0.5, 3, "#0f0f10");
+    // Jaune sur le dessus noir de la pile (en noir, il ne se voyait pas).
+    const nine = this.label("9V", 0, 0.5, 3, "#FFC700", [5.4, 8]);
     nine.name = "label9v";
     nine.position.y = 4.62;
     g.add(nine);
@@ -1620,7 +1630,7 @@ export class EtabliScene {
       const pad = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.3, 1.6), new THREE.MeshStandardMaterial({ color: 0x3a3a40 }));
       pad.position.set(x, 2.45, z);
       pad.name = action;
-      const t = this.label(text, 0, 0, 1.6, "#f2f2f2");
+      const t = this.label(text, 0, 0, 1.6, "#f2f2f2", [2.2, 1.4]);
       t.position.set(0, 0.17, 0);
       pad.add(t);
       g.add(this.tool(pad, action, label, false));
@@ -1705,7 +1715,7 @@ export class EtabliScene {
     this.stamp.position.set(-28.5, FRONT_Y + 0.5, 23.2);
     this.stamp.rotation.y = 0.18;
     this.stamp.castShadow = true;
-    const t = this.label("VALIDER", 0, 0, 5.4, "#0f0f10");
+    const t = this.label("VALIDER", 0, 0, 5.4, "#0f0f10", [5.6, 1.9]);
     t.position.y = 0.51;
     this.stamp.add(t);
     this.stamp.name = "validate";

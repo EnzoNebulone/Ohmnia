@@ -10,6 +10,8 @@ Objets de la table qui se chevauchaient, revus sur tous les montages :
 - la pince coupante touchait la fiche : redressée, elle tient entre la fiche et le bac ;
 - le transformateur de l'alimentation est écarté du boîtier.
 
+Étiquettes des objets : « OSCILLOSCOPE » est écrit en jaune sur le dessus de l'oscilloscope (il était posé sur la table, devant). Chaque étiquette posée sur un objet (tampon VALIDER, boutons du multimètre, AOP, relais, transformateur, pile, écran du générateur) tient maintenant dans la surface qui la porte : elle rapetisse sans s'écraser au lieu de déborder. Le « 9V » de la pile passe en jaune (en noir sur le dessus noir, il ne se voyait pas) ; « 230 V → 12 V » est écrit sur le transformateur et non plus sur la table.
+
 Vignettes de l'établi régénérées : le plan vise maintenant le centre exact de la table, avec les objets à leur nouvelle place.
 
 ## 4.143.0 (2026-12-12)
