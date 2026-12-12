@@ -3,7 +3,7 @@
 import { RangEmblem } from "./versus/Rang";
 import { monRang } from "@/lib/rang";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useNaviguer } from "@/lib/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
 import { LEVELS, levelProgress, streak, titleOf } from "@/lib/progress";
@@ -193,7 +193,7 @@ function fendre(tile: HTMLElement, big: boolean) {
 }
 
 function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon, at }: TileProps & { i: number; onHot: (i: number | null) => void; at: { col: number; row: number; span: number } }) {
-  const router = useRouter();
+  const router = useNaviguer();
   const ref = useRef<HTMLAnchorElement>(null);
   const [zap, setZap] = useState(false);
 

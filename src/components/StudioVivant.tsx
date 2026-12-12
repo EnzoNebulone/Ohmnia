@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useNaviguer } from "@/lib/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useProgress } from "./ProgressProvider";
 import { STUDIO_MODULES } from "@/content/lecons/niveau-4";
@@ -36,7 +36,7 @@ const fr = (x: number, d = 0) => x.toLocaleString("fr-FR", { maximumFractionDigi
  */
 export function StudioVivant() {
   const { progress } = useProgress();
-  const router = useRouter();
+  const router = useNaviguer();
   const on = (s: number) => !!progress.bosses?.[`4.${s}`] || !!progress.sandbox;
   const n = STUDIO_MODULES.filter((m) => on(m.section)).length;
   const certif = !!progress.certificates.niveau4 || !!progress.sandbox;

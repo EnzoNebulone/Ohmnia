@@ -1872,3 +1872,34 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .acc-reglages:hover{border-color:#ffc700}
 .side-barre .side-bas{margin-top:auto}
 @media(max-width:760px){.side-barre .side-bas{margin-top:0}}
+
+/* ---------- Retour de clic et chargement (toutes les pages) ---------- */
+/* 1. Tout élément cliquable s'enfonce dès l'appui. `scale` se compose avec les transform déjà posés, et :where()
+      laisse la main à toute règle plus précise. Les tuiles de l'accueil ont leur propre effet (éclatement). */
+html{-webkit-tap-highlight-color:rgba(255,199,0,.16)}
+:where(a,button,summary,label,[role=button],[role=tab]){touch-action:manipulation}
+:where(a:not(.tile),button,summary,[role=button],[role=tab],.btn):where(:not(:disabled,[aria-disabled=true],svg *)):active{scale:.965}
+:where(.btn,.tabs button,.collec-tab,.side-lien):where(:not(:disabled,[aria-disabled=true])):active{filter:brightness(1.18)}
+:where(a,[role=button],[role=tab]):focus-visible{outline:3px solid var(--c3);outline-offset:2px}
+/* 2. La barre jaune du haut : part au clic, file au bout quand la page est là. */
+.nav-barre{position:fixed;z-index:3000;left:0;right:0;top:0;height:3px;pointer-events:none;opacity:0}
+.nav-barre i{display:block;height:100%;background:var(--c3);box-shadow:0 0 10px rgba(255,199,0,.8),0 0 2px #fff6c8;transform-origin:0 50%;transform:scaleX(0);will-change:transform}
+.nav-barre.on{opacity:1}
+.nav-barre.on i{animation:nav-avance 8s cubic-bezier(.08,.72,.2,1) forwards}
+.nav-barre.fin{animation:nav-fin .38s ease-out forwards}
+.nav-barre.fin i{transform:scaleX(1);transition:transform .18s ease-out}
+@keyframes nav-avance{0%{transform:scaleX(.02)}12%{transform:scaleX(.42)}45%{transform:scaleX(.74)}100%{transform:scaleX(.95)}}
+@keyframes nav-fin{0%,45%{opacity:1}100%{opacity:0}}
+/* 3. Pendant qu'une page charge : curseur d'attente, et l'élément cliqué bat en jaune. */
+html[data-nav],html[data-nav] a,html[data-nav] button{cursor:progress}
+[data-en-cours]{outline:2px solid var(--c3);outline-offset:2px;animation:nav-bat .8s ease-in-out infinite}
+.tile[data-en-cours],.logo[data-en-cours]{outline:0;animation:none}
+@keyframes nav-bat{0%,100%{outline-color:rgba(255,199,0,.95)}50%{outline-color:rgba(255,199,0,.25)}}
+/* 4. L'attente d'une page entière. */
+.page-attente{min-height:min(60vh,520px);display:grid;place-content:center;justify-items:center;gap:8px;padding:40px 20px;text-align:center;opacity:0;animation:page-attente-in .25s ease-out .12s forwards}
+.page-attente strong{font:700 22px/1.1 var(--font-title),sans-serif;margin-top:10px}
+@keyframes page-attente-in{to{opacity:1}}
+/* 5. Un bouton qui travaille (envoi, synchronisation) : anneau qui tourne à gauche du texte. */
+.btn[aria-busy=true]{position:relative;cursor:progress;opacity:1}
+.btn[aria-busy=true]::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:load3d-spin .7s linear infinite}
+@media(prefers-reduced-motion:reduce){.nav-barre.on i{animation-duration:.01s}[data-en-cours]{animation:none}.btn[aria-busy=true]::before{animation-duration:2s}}

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Attente } from "@/components/Attente";
 import { notFound } from "next/navigation";
 import { Level } from "@/components/Level";
 import { LEVELS } from "@/lib/progress";
@@ -21,7 +22,7 @@ export default async function NiveauLayout({ children, params }: { children: Rea
   return (
     <main className="band">
       <div className="wrap">
-        <Suspense>
+        <Suspense fallback={<Attente />}>
           <Level level={n} />
         </Suspense>
         {children}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useNaviguer } from "@/lib/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useProgress } from "./ProgressProvider";
 import { RADIO_MODULES } from "@/content/lecons/niveau-1/radio";
@@ -25,7 +25,7 @@ const xOf = (f: number) => 336 + ((f - F_MIN) / (F_MAX - F_MIN)) * 368;
  */
 export function RadioVivante() {
   const { progress } = useProgress();
-  const router = useRouter();
+  const router = useNaviguer();
   const on = (s: number) => !!progress.bosses?.[`1.${s}`] || !!progress.sandbox;
   const n = RADIO_MODULES.filter((m) => on(m.section)).length;
   const certif = !!progress.certificates.niveau1 || !!progress.sandbox;

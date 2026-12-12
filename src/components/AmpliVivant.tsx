@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useNaviguer } from "@/lib/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useProgress } from "./ProgressProvider";
 import { AMPLI_MODULES } from "@/content/lecons/niveau-2";
@@ -24,7 +24,7 @@ export function transfert(x: number, boucle: boolean): number {
  */
 export function AmpliVivant() {
   const { progress } = useProgress();
-  const router = useRouter();
+  const router = useNaviguer();
   const on = (s: number) => !!progress.bosses?.[`2.${s}`] || !!progress.sandbox;
   const n = AMPLI_MODULES.filter((m) => on(m.section)).length;
   const certif = !!progress.certificates.niveau2 || !!progress.sandbox;
