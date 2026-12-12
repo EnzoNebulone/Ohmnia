@@ -22,10 +22,11 @@ Profil refait : plus visuel, moins chargé. La page passe d'une dizaine de secti
 
 - **Identité.** Le portrait de ton personnage, ton titre et un anneau d'XP vers le titre suivant.
 - **Quatre chiffres.** Jours de suite, étoiles sur le total possible, badges, certifications sur 15.
+- **Titres.** Les quinze titres de l'XP en escalier, de Curieux à Maître de l'électronique : marches franchies en jaune, la tienne remplie selon ton avancement, les suivantes en gris avec l'XP qu'elles demandent.
 - **Rang.** Les sept rangs du versus sur une échelle, du Cuivre à la Légende : ceux franchis, le tien en grand avec ses points, ceux qui restent en gris.
 - **Parcours.** Un anneau par niveau (coche et « Certifié » une fois le certificat obtenu). Le niveau choisi affiche cinq jauges, avec les illustrations de l'accueil (Cours, Missions, Établi 3D, Défis, Boss).
 - **Activité et badges.** Le calendrier des 16 dernières semaines et les six derniers badges gagnés.
-- **Replié en bas de page** : statistiques détaillées du niveau, tous les badges, échelle des titres, mode test, sauvegarde et données. Retirés : le tableau des missions (il double la page Missions), les barres de compétences et « D'où vient ton XP ».
+- **Replié en bas de page** : statistiques détaillées du niveau, mode test, sauvegarde et données. Retirés : le tableau des missions (il double la page Missions), les barres de compétences et « D'où vient ton XP ».
 
 ## 4.134.0 (2026-12-12)
 

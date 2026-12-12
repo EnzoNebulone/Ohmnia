@@ -191,6 +191,25 @@ function ProfileView() {
           <Chiffre picto="certif" valeur={String(Object.keys(progress.certificates).length)} sur={String(LEVELS.length)} nom="certifications" />
         </section>
 
+        {/* --- Les titres : toute l'échelle de l'XP, marche par marche, de Curieux à Maître de l'électronique. --- */}
+        <section className="pf-bloc">
+          <h2>Titres <small>{tt.next ? `encore ${fr(tt.next.xp - progress.xp)} XP avant ${tt.next.name}` : "plus haut titre atteint"}</small></h2>
+          <ol className="pf-titres">
+            {TITLES.map((x, k) => {
+              const etat = k < tt.index ? "fait" : k === tt.index ? "ici" : "reste";
+              // Dans la marche en cours, la part déjà gravie vers la suivante.
+              const plein = etat === "fait" ? 1 : etat === "ici" ? tt.ratio : 0;
+              return (
+                <li key={x.name} className={etat} aria-current={etat === "ici" ? "step" : undefined} title={x.motto} style={{ "--h": `${18 + (k / (TITLES.length - 1)) * 82}%`, "--p": plein } as CSSProperties}>
+                  <span className="pf-marche"><i /></span>
+                  <b>{x.name}</b>
+                  <em>{fr(x.xp)} XP</em>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
         {/* --- L'ascension : tous les rangs du versus, celui atteint et ceux qui restent. --- */}
         <section className="pf-bloc">
           <h2>Rang <small>{rang.suivant ? `encore ${rang.manque} pts avant ${rang.suivant}` : "sommet atteint"}</small></h2>
@@ -272,10 +291,6 @@ function ProfileView() {
                 </div>
               ))}
             </div>
-          </details>
-          <details className="pf-plus">
-            <summary>Titres</summary>
-            <TitleLadder xp={progress.xp} />
           </details>
           <details className="pf-plus">
             <summary>Réglages, sauvegarde et données</summary>
@@ -411,29 +426,3 @@ function DataTools() {
   );
 }
 
-/** L'échelle des titres : ceux gagnés, le titre actuel et la distance au suivant. */
-function TitleLadder({ xp }: { xp: number }) {
-  const t = titleOf(xp);
-  return (
-    <div className="titles">
-      <div className="title-now">
-        <small>Titre actuel</small>
-        <b>{t.name}</b>
-        <p className="muted small">{t.motto}</p>
-        {t.next ? (
-          <>
-            <span className="meter"><i style={{ width: `${t.ratio * 100}%` }} /></span>
-            <p className="small">Encore {fr(t.next.xp - xp)} XP pour devenir <b>{t.next.name}</b>.</p>
-          </>
-        ) : <p className="small">Tu as atteint le plus haut titre.</p>}
-      </div>
-      <ol className="title-list">
-        {TITLES.map((x, i) => (
-          <li key={x.name} className={i < t.index ? "got" : i === t.index ? "now" : ""}>
-            <span>{x.name}</span><em>{fr(x.xp)} XP</em>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}

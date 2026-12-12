@@ -1832,3 +1832,18 @@ a.hub-lvl:hover{border-color:var(--c3)}
   .collec-tab{padding:10px 12px;gap:8px}.collec-tab b{font-size:19px}.collec-tab small{font-size:12px}.collec-tab-ico{height:32px}
   .collec-elems{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* L'échelle des titres : quinze marches qui montent, jaunes jusqu'au titre actuel. */
+.pf-titres{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:6px;align-items:start}
+.pf-titres li{display:grid;grid-template-rows:150px 32px auto;gap:4px;text-align:center;min-width:0}
+.pf-marche{position:relative;align-self:end;height:var(--h);border-radius:6px 6px 2px 2px;background:#26262b;overflow:hidden}
+.pf-marche i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--p) * 100%);background:#ffc700}
+.pf-titres li.ici .pf-marche{box-shadow:0 0 0 2px #ffc700,0 0 18px rgba(255,199,0,.35)}
+.pf-titres li.ici .pf-marche{background:#3a3210}
+.pf-titres b{align-self:start;font:700 13px/1.1 var(--font-title),sans-serif;hyphens:auto;overflow-wrap:anywhere}
+.pf-titres em{font-style:normal;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pf-titres li.reste b{color:var(--mut)}
+.pf-titres li.ici b{color:#ffc700;font-size:14px}
+.pf-titres li.ici em{color:var(--ink);font-weight:700}
+@media(max-width:900px){.pf-titres{grid-template-columns:repeat(8,minmax(0,1fr));row-gap:16px}.pf-titres li{grid-template-rows:90px 32px auto}}
+@media(max-width:520px){.pf-titres{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.pf-titres li{grid-template-rows:70px 30px auto}.pf-titres b{font-size:11.5px}.pf-titres li.ici b{font-size:12px}.pf-titres em{font-size:10px;white-space:normal}}
+.pf .cal{overflow-x:auto;scrollbar-width:thin}
