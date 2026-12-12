@@ -4,6 +4,8 @@
 
 Établi 3D : **Mon tableau devient un objet de la table**. Un tableau blanc sur pied est posé derrière la plaque, penché vers toi : tes notes et tes dessins s'y affichent pendant que tu câbles, et un clic dessus ouvre l'éditeur en grand (« Retour au câblage » pour revenir). L'aperçu flottant en haut à gauche et sa pastille disparaissent ; la caméra recule juste assez pour voir le haut du tableau.
 
+Versus : **l'adversaire passe sur une tablette posée sur la table**, devant à droite, sous le multimètre, au lieu de l'incrustation en haut à droite de l'écran. Il y est en direct ; un clic sur la tablette le montre en grand (« Ma plaque » pour revenir). L'oscilloscope reste derrière la plaque, à droite, comme hors versus.
+
 Établi 3D : à l'ouverture d'un montage, la caméra est centrée sur la table. L'image n'est plus décalée vers la droite pour laisser la place à « Mon tableau » (ce décalage montrait la table de biais et coupait son bord droit) : la table reste au milieu, et la caméra recule juste assez pour que le tableau ne cache ni la pile ni la fiche. Tableau replié, la table remplit l'image comme avant.
 
 Objets de la table qui se chevauchaient, revus sur tous les montages :

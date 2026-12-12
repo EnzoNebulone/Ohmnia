@@ -48,12 +48,8 @@ export interface OppInput {
 const OPP_Z = -100;
 /** Le personnage est modélisé en grand, puis réduit à l'échelle de son établi. */
 const CHAR_SCALE = 0.62;
-/** L'incrustation de l'adversaire, en pixels depuis le coin haut gauche (la même règle qu'en CSS : .vs-pip). */
-export function pipRect(w: number) {
-  const pw = Math.round(Math.min(440, w * 0.3));
-  const ph = Math.round(pw * 0.6);
-  return { x: w - pw - 16, y: 64, w: pw, h: ph };
-}
+/** La tablette du versus : posée à plat devant à droite, sous le multimètre ; elle montre l'adversaire en direct. */
+const TABLETTE = { x: 37, z: 22, w: 15, h: 9, tilt: 0.55, rotY: -0.25 };
 
 const LED_RGB: Record<LedColor, number> = { rouge: 0xff2a1a, jaune: 0xffc400, vert: 0x22dd44, bleu: 0x2a6bff, blanc: 0xf4f4ff };
 const P = 1; // pas des trous (2,54 mm réels)
@@ -184,9 +180,9 @@ export class EtabliScene {
   private genKey = "";
   private oppCam = new THREE.PerspectiveCamera(36, 1.6, 1, 600);
   // Incrustation de l'adversaire : rendue dans une texture 1 image sur 3, recopiée à chaque image (un seul quad).
-  private pipRT: THREE.WebGLRenderTarget | null = null;
-  private pipQuad: { scene: THREE.Scene; cam: THREE.OrthographicCamera; mat: THREE.MeshBasicMaterial } | null = null;
-  private pipKey = "";
+  /** L'adversaire en direct, dessiné dans une texture affichée sur la tablette posée sur la table. */
+  private oppRT: THREE.WebGLRenderTarget | null = null;
+  private tablette: THREE.Group | null = null;
   private tickN = 0;
   private opp: { root: THREE.Group; parts: THREE.Group; char: Character; key: string; input: OppInput } | null = null;
   /** Le personnage du joueur, assis à son poste avec la tenue choisie en boutique. */
@@ -301,9 +297,8 @@ export class EtabliScene {
       try {
         await this.renderer.compileAsync(this.scene, this.camera);
         if (this.opp && !this.disposed) {
-          // L'incrustation est dessinée dans une texture : ses shaders sont d'autres variantes, à compiler aussi.
-          this.pipTarget();
-          this.renderer.setRenderTarget(this.pipRT);
+          // La tablette est dessinée dans une texture : ses shaders sont d'autres variantes, à compiler aussi.
+          this.renderer.setRenderTarget(this.oppRT);
           const p = this.renderer.compileAsync(this.scene, this.oppCam);
           this.renderer.setRenderTarget(null);
           await p;
@@ -316,27 +311,39 @@ export class EtabliScene {
     })());
   }
 
-  /** La texture de l'incrustation de l'adversaire, à la taille de l'écran ; vrai si elle vient d'être (re)créée. */
-  private pipTarget(): boolean {
-    const r = pipRect(this.host.clientWidth);
-    const pr = this.renderer.getPixelRatio();
-    const key = `${r.w}x${r.h}@${pr}`;
-    if (key === this.pipKey) return false;
-    // Taille changée : nouvelle texture à la pleine définition de l'écran (textes nets), redessinée tout de suite.
-    this.pipKey = key;
-    this.pipRT?.dispose();
-    this.pipRT = new THREE.WebGLRenderTarget(Math.round(r.w * pr), Math.round(r.h * pr), { samples: 4, type: THREE.HalfFloatType });
-    if (!this.pipQuad) {
-      const mat = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false });
-      const q = new THREE.Scene();
-      q.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
-      this.pipQuad = { scene: q, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat };
-    }
-    this.pipQuad.mat.map = this.pipRT.texture;
-    this.pipQuad.mat.needsUpdate = true;
-    this.oppCam.aspect = r.w / r.h;
+  /**
+   * La tablette du versus, posée sur la table devant à droite : l'adversaire y passe en direct (rendu dans une
+   * texture). Un clic dessus le montre en grand.
+   */
+  private buildTablette(name: string) {
+    const { x, z, w, h, tilt, rotY } = TABLETTE;
+    this.oppRT = new THREE.WebGLRenderTarget(800, 480, { samples: 4, type: THREE.HalfFloatType });
+    this.oppCam.aspect = w / h;
     this.oppCam.updateProjectionMatrix();
-    return true;
+    const g = new THREE.Group();
+    g.name = "tablette";
+    g.position.set(x, FRONT_Y, z);
+    g.rotation.y = rotY;
+    const dark = new THREE.MeshStandardMaterial({ color: 0x16171b, roughness: 0.45 });
+    // Béquille : la tablette est relevée vers le joueur.
+    const slab = new THREE.Group();
+    slab.position.set(0, 0.3, h / 2 * Math.cos(tilt) * 0.2);
+    slab.rotation.x = -(Math.PI / 2 - tilt);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w + 1.4, h + 2.4, 0.6), dark);
+    body.position.set(0, (h + 2.4) / 2, -0.3);
+    body.castShadow = true;
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: this.oppRT.texture, toneMapped: false }));
+    screen.position.set(0, h / 2 + 1.6, 0.01);
+    const tag = this.label(`● ${name} · en direct`, 0, 0, w * 0.8, "#f2f2f2", [w * 0.8, 0.9]);
+    tag.rotation.x = 0;
+    tag.position.set(0, 0.8, 0.02);
+    slab.add(body, screen, tag);
+    g.add(slab);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(w * 0.5, 0.4, (h + 2.4) * Math.sin(Math.PI / 2 - tilt) + 0.5), dark);
+    foot.position.set(0, 0.2, -((h + 2.4) * Math.sin(Math.PI / 2 - tilt)) / 2);
+    g.add(foot);
+    this.tablette = g;
+    this.scene.add(this.tool(g, "opp", `Tablette : ${name} en direct ; clique pour le regarder en grand`, false));
   }
 
   /** Position à l'écran d'un trou ou d'un objet nommé, en pixels du canevas (tests de bout en bout). */
@@ -360,8 +367,7 @@ export class EtabliScene {
     window.removeEventListener("keydown", this.toggleMeter);
     this.showMeter(false);
     this.fx.dispose();
-    this.pipRT?.dispose();
-    this.pipQuad?.mat.dispose();
+    this.oppRT?.dispose();
     cancelAnimationFrame(this.frame);
     this.controls.dispose();
     this.renderer.dispose();
@@ -556,10 +562,10 @@ export class EtabliScene {
       const busy = !!this.input?.tool && !!this.hovered;
       animate(this.me.char, t, busy ? "work" : "idle", busy ? holePos(this.hovered!).multiplyScalar(1 / CHAR_SCALE) : null);
     }
-    // L'adversaire est animé à 30 img/s quand on le regarde en grand, au rythme de l'incrustation sinon.
+    // L'adversaire est animé à 30 img/s quand on le regarde en grand, au rythme de la tablette sinon.
     const n0 = this.tickN++;
-    const pipTurn = n0 % 3 === 0;
-    if (this.opp && (this.current === "opp" ? n0 % 2 === 0 : pipTurn)) {
+    const oppTurn = n0 % 3 === 0;
+    if (this.opp && (this.current === "opp" ? n0 % 2 === 0 : oppTurn)) {
       const n = this.opp.input.next;
       const work = n ? holePos(n.a).add(holePos(n.b)).multiplyScalar(0.5 / CHAR_SCALE) : null;
       animate(this.opp.char, t, this.opp.input.mood, work);
@@ -568,25 +574,13 @@ export class EtabliScene {
     if (this.stamp) (this.stamp.material as THREE.MeshStandardMaterial).emissiveIntensity = this.input?.sheet.canValidate ? 0.5 + Math.sin(t * 4) * 0.35 : 0;
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
-    // Versus : l'adversaire en direct, en incrustation en haut à droite (sauf quand on le regarde déjà en grand).
-    if (this.opp && this.current !== "opp") {
-      const W = this.host.clientWidth, H = this.host.clientHeight;
-      const r = pipRect(W);
-      const fresh = this.pipTarget();
-      if (pipTurn || fresh) {
-        this.renderer.setRenderTarget(this.pipRT);
-        this.renderer.render(this.scene, this.oppCam);
-        this.renderer.setRenderTarget(null);
-      }
-      this.renderer.setScissorTest(true);
-      this.renderer.setScissor(r.x, H - r.y - r.h, r.w, r.h);
-      this.renderer.setViewport(r.x, H - r.y - r.h, r.w, r.h);
-      const ac = this.renderer.autoClear;
-      this.renderer.autoClear = false;
-      this.renderer.render(this.pipQuad!.scene, this.pipQuad!.cam);
-      this.renderer.autoClear = ac;
-      this.renderer.setScissorTest(false);
-      this.renderer.setViewport(0, 0, W, H);
+    // Versus : l'adversaire en direct sur la tablette (texture redessinée une image sur trois).
+    if (this.opp && this.oppRT && this.current !== "opp" && oppTurn) {
+      if (this.tablette) this.tablette.visible = false;
+      this.renderer.setRenderTarget(this.oppRT);
+      this.renderer.render(this.scene, this.oppCam);
+      this.renderer.setRenderTarget(null);
+      if (this.tablette) this.tablette.visible = true;
     }
   };
 
@@ -1417,10 +1411,10 @@ export class EtabliScene {
     return t;
   }
 
-  /** Derrière la plaque, à droite ; en versus, cet endroit est caché par l'incrustation de l'adversaire : il passe devant, à droite du bac. */
+  /** Derrière la plaque, à droite (aussi en versus : l'adversaire passe sur la tablette, plus en incrustation). */
   private placeScope(g: THREE.Object3D) {
-    if (this.opp) { g.position.set(22 + DX, FRONT_Y + 2.1, 20); g.rotation.set(-0.6, -0.3, 0, "YXZ"); }
-    else { g.position.set(17, FRONT_Y, -17.5); g.rotation.set(0, -0.35, 0); }
+    g.position.set(17, FRONT_Y, -17.5);
+    g.rotation.set(0, -0.35, 0);
   }
 
   /** L'oscilloscope : boîtier incliné, écran vivant, sonde jaune et pince de masse. */
@@ -2097,6 +2091,7 @@ export class EtabliScene {
   /** Le mode versus : construit l'établi d'en face (une fois), puis suit la plaque de l'adversaire. */
   setOpponent(o: OppInput | null) {
     if (!o) {
+      if (this.tablette) { this.scene.remove(this.tablette); this.tools = this.tools.filter((t) => t !== this.tablette); this.tablette = null; this.oppRT?.dispose(); this.oppRT = null; }
       if (this.opp) { this.clear(this.opp.parts); disposeCharacter(this.opp.char); this.scene.remove(this.opp.root); this.opp = null; this.scene.fog = new THREE.Fog(this.bg, 110, 200); this.view(this.current); }
       return;
     }
@@ -2119,6 +2114,7 @@ export class EtabliScene {
       mergeGroup(root, [char.root, parts]);
       this.scene.fog = new THREE.Fog(this.bg, 220, 420);
       this.opp = { root, parts, char, key: "", input: o };
+      this.buildTablette(o.name);
       this.oppCam.position.set(0, 40, OPP_Z + 84);
       this.oppCam.lookAt(0, 22, OPP_Z - 30);
       if (this.scopeGroup) this.placeScope(this.scopeGroup);

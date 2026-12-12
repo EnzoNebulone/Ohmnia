@@ -1183,9 +1183,6 @@ button.ccard:hover{transform:translateY(-3px);border-color:var(--acc)}
 .vs-big{font:700 64px/1.1 var(--font-title),sans-serif;margin:8px 0;color:var(--acc-ink)}
 .vs-card.end.lost .vs-big{color:var(--red)}
 .vs-reopen{position:absolute;top:70px;left:50%;transform:translateX(-50%);z-index:4}
-.vs-pip{position:absolute;top:64px;right:16px;width:min(440px,30%);aspect-ratio:5/3;border-radius:12px;border:2px solid var(--acc);background:transparent;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:2;cursor:zoom-in;padding:0}
-.vs-pip span{position:absolute;left:8px;bottom:8px;padding:3px 9px;border-radius:999px;background:rgba(15,15,16,.85);color:var(--ink);font-size:13px;font-weight:700}
-.vs-pip span::first-letter{color:var(--red)}
 
 /* Boutique (v4.15) */
 .portrait{display:inline-grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 40%,#2e2e33,#141416)}
