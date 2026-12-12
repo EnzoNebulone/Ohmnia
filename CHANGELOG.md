@@ -2,6 +2,8 @@
 
 ## 4.140.0 (2026-12-12)
 
+Accueil : l'éclair des titres de catégorie laisse place à une petite image propre à chacune, toujours noire sur le carré jaune : un chemin de jalons vers un drapeau (Parcours), une page de calendrier cochée (Au quotidien), deux adversaires et un éclair (Versus), un buste et une étincelle (Personnalisation).
+
 Pages **Missions**, **Défis** et **Établi 3D** : le sens de lecture va de gauche à droite. Les sections se suivent de haut en bas (1.1, puis 1.2…) et, dans chacune, les cartes s'alignent de gauche à droite dans l'ordre de difficulté, avec les mêmes grandes vignettes. Cours et Boss, qui n'ont qu'une carte par section, se lisaient déjà ainsi.
 
 Cartes de **cours** et de **défi** pas encore déverrouillées : leur schéma est flouté et grisé, comme la vignette d'une mission pas encore faite.

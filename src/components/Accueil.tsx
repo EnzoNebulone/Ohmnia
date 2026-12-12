@@ -287,10 +287,22 @@ function TileGrid({ tiles, cols, label }: { tiles: TileProps[]; cols: number; la
   );
 }
 
-function Cat({ kicker, title, children, className = "" }: { kicker: string; title: string; children: ReactNode; className?: string }) {
+/** Les petites images des titres de catégorie, noires sur le carré jaune (à la place de l'éclair). */
+const CAT_ICO = {
+  // Un chemin de jalons qui monte vers un drapeau.
+  parcours: <><path d="M4 19l5-5 4 3 6-7" /><circle cx="4" cy="19" r="1.8" className="plein" /><circle cx="9" cy="14" r="1.8" className="plein" /><circle cx="13" cy="17" r="1.8" className="plein" /><path d="M19 10V3l-4 1.8 4 1.8" /></>,
+  // Une page de calendrier cochée.
+  quotidien: <><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8.5 15l2.5 2.5 4.5-5" /></>,
+  // Deux adversaires face à face, un éclair entre eux.
+  versus: <><circle cx="4.8" cy="8" r="2.6" /><path d="M1.5 19.5c0-3.4 1.5-5.5 3.3-5.5s3.3 2.1 3.3 5.5" /><circle cx="19.2" cy="8" r="2.6" /><path d="M15.9 19.5c0-3.4 1.5-5.5 3.3-5.5s3.3 2.1 3.3 5.5" /><path d="M13.2 3.5 9.8 11.5h3l-1.6 8 4.4-9.5h-3l1.6-6.5z" className="plein" /></>,
+  // Un buste et une étincelle.
+  perso: <><circle cx="10" cy="8.5" r="4" /><path d="M3 21c0-4 3.2-6.5 7-6.5s7 2.5 7 6.5" /><path d="M19 2.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" className="plein" /></>,
+} as const;
+
+function Cat({ kicker, title, children, className = "", ico }: { kicker: string; title: string; children: ReactNode; className?: string; ico: keyof typeof CAT_ICO }) {
   return (
     <section className={`acc-cat ${className}`}>
-      <header className="acc-cat-head"><span className="acc-cat-bolt" aria-hidden="true">ϟ</span><div><small>{kicker}</small><h2>{title}</h2></div></header>
+      <header className="acc-cat-head"><span className="acc-cat-bolt" aria-hidden="true"><svg viewBox="0 0 24 24">{CAT_ICO[ico]}</svg></span><div><small>{kicker}</small><h2>{title}</h2></div></header>
       {children}
     </section>
   );
@@ -389,7 +401,7 @@ export function Accueil() {
           </div>
         </section>
 
-        <Cat kicker="Apprendre et s'entraîner" title="Parcours">
+        <Cat kicker="Apprendre et s'entraîner" title="Parcours" ico="parcours">
           <div className="acc-perso-anchor">
             {wide === "xl" && <Personnage />}
             <TileGrid tiles={parcours} cols={big} label="Parcours" />
@@ -397,9 +409,9 @@ export function Accueil() {
         </Cat>
 
         <div className="acc-trio">
-          <Cat kicker="Une fois par jour" title="Au quotidien"><TileGrid tiles={quotidien} cols={small} label="Au quotidien" /></Cat>
-          <Cat kicker="Affronter" title="Versus"><TileGrid tiles={versus} cols={small} label="Versus" /></Cat>
-          <Cat kicker="À ton image" title="Personnalisation"><TileGrid tiles={perso} cols={small} label="Personnalisation" /></Cat>
+          <Cat kicker="Une fois par jour" title="Au quotidien" ico="quotidien"><TileGrid tiles={quotidien} cols={small} label="Au quotidien" /></Cat>
+          <Cat kicker="Affronter" title="Versus" ico="versus"><TileGrid tiles={versus} cols={small} label="Versus" /></Cat>
+          <Cat kicker="À ton image" title="Personnalisation" ico="perso"><TileGrid tiles={perso} cols={small} label="Personnalisation" /></Cat>
         </div>
       </div>
     </main>

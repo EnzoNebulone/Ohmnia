@@ -1321,6 +1321,8 @@ button.ccard:hover{transform:translateY(-3px);border-color:var(--acc)}
 .acc-cat-head small{font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
 .acc-cat-head h2{font-size:clamp(24px,2.4vw,30px)}
 .acc-cat-bolt{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#ffc700;color:#0f0f10;font:800 22px var(--font-title),sans-serif;box-shadow:0 4px 0 #8a6b00}
+.acc-cat-bolt svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.acc-cat-bolt svg .plein{fill:currentColor;stroke:none}
 .acc-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(18px,2.6vw,36px);position:relative}
 .acc-trio .tile{min-height:210px}
 @media(max-width:1000px){.acc-trio{grid-template-columns:minmax(0,1fr)}}
