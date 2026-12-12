@@ -355,7 +355,7 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
               {phase === "won" ? `Montage validé en ${fmtClock(result.secs)}. +${fmtCr(result.prime)} · +${VS_XP_WIN} XP.` : `Son montage passait toute la fiche, en ${fmtClock(result.secs)}. Il avait fait ses ${prog.total} ${unite}.`}
               {result.bilan.serie >= 2 ? ` Série de ${result.bilan.serie} victoires.` : ""}
             </p>
-            {epreuve === "sabotage" && sujet.subi && <p className="muted">Son piège dans ta carte : {sujet.subi.nom}.{contre ? ` Ton piège dans la sienne : ${contre.nom}.` : ""}</p>}
+            {epreuve === "sabotage" && sujet.subi && <p className="muted">Son piège dans ta carte : {sujet.subi.nom}.{contre ? ` Ton piège dans la sienne : ${contre.nom}${contre.casse ? "" : ", qui ne cassait rien sur sa fiche"}.` : ""}</p>}
             <div className="seg center">
               <button className="btn pri big" onClick={onAgain}>Match suivant</button>
               {phase === "lost" && <button className="btn big" onClick={() => setPhase("review")}>Regarder sa plaque</button>}

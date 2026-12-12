@@ -621,9 +621,9 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
             <b>Pose ton piège dans la carte de {piege.adversaire} <span className="vs-piege-t">{piege.reste} s</span></b>
             {(() => {
               const part = cible ? piege.solution.find((p) => p.id === cible) : undefined;
-              const choix = piege.pieges.filter((pg) => pg.id === cible).sort((a, b) => b.ruse - a.ruse);
-              if (!part) return <p>C'est son montage, qui marche : <b>clique une pièce sur la breadboard</b>, puis choisis la panne que tu y caches. Plus elle est rusée (★), plus il cherchera longtemps.</p>;
-              if (!choix.length) return <p><b>{partName(part, m.tray.hideValues)}</b> : une panne ici ne casserait rien sur la fiche. Clique une autre pièce.</p>;
+              const choix = piege.pieges.filter((pg) => pg.id === cible);
+              if (!part) return <p>C'est son montage, qui marche : <b>clique une pièce sur la breadboard</b>, puis choisis la panne que tu y caches. À toi de deviner laquelle le ralentira le plus.</p>;
+              if (!choix.length) return <p><b>{partName(part, m.tray.hideValues)}</b> : on ne peut pas piéger cette pièce. Clique une autre pièce.</p>;
               return (
                 <>
                   <p>Pièce visée : <b>{partName(part, m.tray.hideValues)}</b>. Quelle panne y cacher ?</p>
@@ -631,14 +631,13 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
                     {choix.map((pg) => (
                       <button key={pg.panne} className="vs-piege-btn" onClick={() => piege.choisir(pg)}>
                         <span>{PANNES[pg.panne].nom}</span>
-                        <em>{"★".repeat(pg.ruse >= 1.65 ? 3 : pg.ruse >= 1.2 ? 2 : 1)}</em>
                       </button>
                     ))}
                   </div>
                 </>
               );
             })()}
-            <p className="muted small">{piege.pieges.length} pièges possibles sur cette carte. À la fin du temps, un piège est tiré au hasard.</p>
+            <p className="muted small">À la fin du temps, un piège est tiré au hasard.</p>
           </div>
         )}
         {guide && pret && !versus?.couvert && !piege && (

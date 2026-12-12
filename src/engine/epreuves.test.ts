@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { genererMatch, poidsEpreuves, tacheFaite } from "./epreuves";
+import { appliquerPiege, genererMatch, poidsEpreuves, tacheFaite } from "./epreuves";
 import { botBoard, botPlan, botProgress, genererBot, signature } from "./versus";
 import { boardRig, gradeChallenge } from "./challenge";
 import { measure, neuve, stripOf, type Board } from "./breadboard";
@@ -257,16 +257,21 @@ describe("mesure et dépannage de tous les gabarits (v4.108)", () => {
         if (s.epreuve !== "sabotage") continue;
         joues++;
         familles.add(g.famille);
-        expect(s.pieges!.length, g.famille).toBeGreaterThanOrEqual(2);
+        expect(s.pieges!.filter((p) => p.casse).length, g.famille).toBeGreaterThanOrEqual(2);
+        expect(s.subi!.casse, g.famille).toBe(true);
         // Ta carte : un seul piège, celui du bot, qui fait rater la fiche ; la pièce neuve la répare.
         expect(s.start!.filter((p) => p.panne).length, g.famille).toBe(1);
         expect(passe(s, { ...s.solution, parts: s.start! }), g.famille).toBe(false);
         expect(passe(s, { ...s.solution, parts: s.start!.map((p) => (p.panne ? { ...neuve(p), id: p.id.replace(/f$/, "") } : p)) }), g.famille).toBe(true);
         for (const pg of s.pieges!) {
-          pannes.add(pg.panne);
           const plan = botPlan({ ...s, contre: pg }, genererBot(seed, 900), seed);
           expect(botBoard(plan, 0).parts.filter((p) => p.panne).length, `${g.famille} ${pg.nom}`).toBe(1);
-          expect(botBoard(plan, 1e9).parts.map((p) => p.id).sort(), `${g.famille} ${pg.nom}`).toEqual(s.solution.parts.map((p) => p.id).sort());
+          // Un piège qui casse : le bot répare et finit sur le corrigé. Un piège qui ne casse rien : il tamponne sans réparer, bien plus vite.
+          const fin = botBoard(plan, 1e9);
+          expect(fin.done).toBe(true);
+          expect(passe(s, { ...s.solution, parts: fin.parts }), `${g.famille} ${pg.nom}`).toBe(true);
+          expect(passe(s, { ...s.solution, parts: appliquerPiege(s.solution.parts, pg) }), `${g.famille} ${pg.nom}`).toBe(!pg.casse);
+          if (pg.casse) pannes.add(pg.panne);
         }
       }
     }

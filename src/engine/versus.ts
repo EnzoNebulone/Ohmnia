@@ -110,7 +110,7 @@ export interface Sujet {
 }
 
 /** Un piège de sabotage : la pièce du corrigé visée, sa panne cachée, son nom pour l'écran et sa ruse (temps de recherche). */
-export interface Piege { id: string; panne: import("./breadboard").PanneKind; nom: string; ruse: number }
+export interface Piege { id: string; panne: import("./breadboard").PanneKind; nom: string; ruse: number; /** La panne fait rater la fiche (caché au joueur). */ casse: boolean }
 
 export type Epreuve = "cablage" | "depannage" | "mesure" | "optimisation" | "sabotage";
 /** Un relevé demandé : où poser les sondes, sur quel calibre, et la valeur attendue (V, mA ou Ω). */
@@ -270,6 +270,13 @@ export function botPlan(s: Sujet, bot: Bot, seed: number): Step[] {
     const steps: Step[] = start.map((p) => ({ t: 0, kind: "add", part: p }));
     const n = s.solution.parts.filter((p) => p.kind !== "wire").length;
     let t = 2.5 + 2 + r() * 2; // il met sous tension et lit sa fiche
+    if (!pg.casse) {
+      // Un piège qui ne casse rien : sa fiche est déjà verte, il la tamponne.
+      steps.push({ t, kind: "power" });
+      t += 2 + r() * 2;
+      steps.push({ t, kind: "done" });
+      return steps;
+    }
     t += bot.perPart * (1.4 + 0.3 * n) * pg.ruse * (0.7 + r() * 0.6);
     steps.push({ t, kind: "remove", id: `${pg.id}f` });
     t += bot.perPart * (0.65 + r() * 0.7);

@@ -164,16 +164,19 @@ export const RUSE: Record<PanneKind, number> = { coupee: 1, "faux-contact": 1.25
 /** La carte piégée : la pièce visée prend la panne (et l'identifiant suivi de « f », comme au dépannage). */
 export const appliquerPiege = (parts: Part[], pg: Piege): Part[] => parts.map((p) => (p.id === pg.id ? { ...p, id: `${p.id}f`, panne: pg.panne } : p));
 
-/** Les pièges possibles d'un sujet : chaque panne cachée qui, seule, fait vraiment rater la fiche. */
+/**
+ * Les pièges possibles d'un sujet : toutes les pannes cachées de ses pièces. `casse` dit si, seule, la panne fait vraiment
+ * rater la fiche : le joueur ne le voit pas (c'est à lui de deviner) ; un piège qui ne casse rien laisse l'adversaire finir tout de suite.
+ */
 export function piegesDe(s: Sujet): Piege[] {
   const out: Piege[] = [];
   for (const x of pannesCachees(s)) {
     const pg = { id: x.p.id, panne: x.devient!.panne! };
-    if (passe(s, { ...s.solution, parts: appliquerPiege(s.solution.parts, { ...pg, nom: "", ruse: 0 }) })) continue;
+    const casse = !passe(s, { ...s.solution, parts: appliquerPiege(s.solution.parts, { ...pg, nom: "", ruse: 0, casse: true }) });
     // Le nom montre la patte posée dans la plaque plutôt que celle d'un rail : « La résistance en b3 ».
     const ici = /^[TB][+-]/.test(x.p.a) && !/^[TB][+-]/.test(x.p.b) ? { ...x.p, a: x.p.b } : x.p;
     const nom = x.p.kind === "wire" ? `Le fil en ${ici.a}` : boardPartName(ici);
-    out.push({ ...pg, nom: `${nom} : ${PANNES[pg.panne].nom}`, ruse: RUSE[pg.panne] });
+    out.push({ ...pg, nom: `${nom} : ${PANNES[pg.panne].nom}`, ruse: RUSE[pg.panne], casse });
   }
   return out;
 }
@@ -186,9 +189,10 @@ export function piegesDe(s: Sujet): Piege[] {
 export function sabotage(s: Sujet, r: Rand, d: number, u: Set<string> = new Set()): Sujet | null {
   if (!sait(u, "10D")) return null;
   const pieges = piegesDe(s);
-  if (pieges.length < 2) return null;
-  // Le bot vise une panne d'autant plus rusée qu'il est fort.
-  const tries = [...pieges].sort((a, b) => a.ruse - b.ruse);
+  const utiles = pieges.filter((p) => p.casse);
+  if (utiles.length < 2) return null;
+  // Le bot vise une panne qui casse vraiment, d'autant plus rusée qu'il est fort.
+  const tries = [...utiles].sort((a, b) => a.ruse - b.ruse);
   const k = Math.min(tries.length - 1, Math.floor((0.25 + 0.75 * d) * tries.length * (0.55 + r() * 0.45)));
   const subi = tries[k];
   const start = appliquerPiege(s.solution.parts, subi);
@@ -198,7 +202,7 @@ export function sabotage(s: Sujet, r: Rand, d: number, u: Set<string> = new Set(
     title: `Sabotage : ${s.challenge.title.replace(/^L[ae'] ?/i, "").replace(/^./, (c) => c.toLowerCase())}`,
     pitch: "Ton adversaire a caché une panne dans ta carte ; tu en as caché une dans la sienne.",
     etapes: [
-      "En début de partie, la carte de ton adversaire est sur ta breadboard : clique la pièce à piéger, puis choisis sa panne. Plus elle est rusée, plus il cherchera.",
+      "En début de partie, la carte de ton adversaire est sur ta breadboard : clique la pièce à piéger, puis choisis sa panne. À toi de deviner laquelle le ralentira le plus : une panne qui ne casse rien ne le gêne pas.",
       `${signal ? "Mets en marche" : "Mets sous tension"} et lis la fiche : les lignes rouges disent ce que le piège a cassé.`,
       "Mesure pour trouver la pièce piégée : elle a l'air saine (coupée, dérivée, sèche, claquée ou en faux contact).",
       "Coupe l'alimentation, clique la pièce, puis « Changer cette pièce ». Chaque pièce saine changée te coûte 8 s.",
