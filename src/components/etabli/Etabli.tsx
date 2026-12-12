@@ -108,6 +108,8 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
   const neuves = !!m.panne || m.start.some((p) => p.panne);
   const [mesures, setMesures] = useState(0);
   const [pourRien, setPourRien] = useState(0);
+  // Le mode d'emploi de la carte en panne reste affiché jusqu'au premier changement de pièce (ou un clic sur « Compris »).
+  const [guide, setGuide] = useState(neuves);
   const vus = useRef(new Set<string>());
   const compte = useCallback((k: string) => { if (vus.current.has(k)) return; vus.current.add(k); setMesures((n) => n + 1); }, []);
   const versusRef = useRef(versus);
@@ -385,7 +387,12 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
   };
 
   handlers.current = {
-    hover: (h, l) => { setHover(h); setHoverLabel(l); },
+    hover: (h, l) => {
+      setHover(h);
+      // Pièce visée avec la pince ou la boîte de rechange : on dit ce que fera le clic.
+      const vise = l?.startsWith("__part:") ? board.parts.find((p) => p.id === l.slice(7)) : undefined;
+      setHoverLabel(vise ? (tool === "tool:replace" ? `Clic : changer ${partName(vise, m.tray.hideValues)} par une neuve${board.power ? " (coupe d'abord l'alimentation)" : ""}` : `Clic : retirer ${partName(vise, m.tray.hideValues)}`) : l?.startsWith("__part:") ? null : l);
+    },
     action: (a) => {
       if (a === "power") { setBoard((b) => ({ ...b, power: !b.power })); return; }
       if (a === "sheet") { setView((v) => (v === "sheet" ? "board" : "sheet")); return; }
@@ -439,6 +446,7 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
         if (board.power) { setMsg("Coupe d'abord l'alimentation : on ne change pas une pièce sous tension."); return; }
         const fresh = neuve(part);
         setBoard((b) => ({ ...b, parts: b.parts.map((p) => (p.id === id ? fresh : p)) }));
+        setGuide(false);
         if (part.panne) setMsg(`${partName(fresh, m.tray.hideValues)} : pièce neuve posée à la place. Remets sous tension et regarde la fiche.`);
         else {
           setPourRien((n) => n + 1);
@@ -588,6 +596,18 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
         {!tabOpen && view !== "opp" && <TableauMini strokes={notes} open={() => setTabOpen(true)} versus={!!versus} onInset={setInset} />}
         {tabOpen && <TableauEditor strokes={notes} change={changeNotes} close={() => setTabOpen(false)} />}
         {view === "poste" && <Link href="/boutique" className="etabli-poste-tag">Ton poste, ta tenue : change-les en boutique →</Link>}
+        {guide && pret && !versus?.couvert && (
+          <div className="etabli-guide" role="note">
+            <b>{m.panne ? "Carte en panne" : "Dépannage"} : comment réparer</b>
+            <ol>
+              <li><b>Mets sous tension</b> (interrupteur de la pile) et lis la <b>fiche</b> : les lignes rouges disent ce qui ne marche pas.</li>
+              <li><b>Mesure</b> au multimètre ou à l'oscilloscope pour trouver la pièce coupable. Elle a l'air saine : seule la mesure la trahit.{m.panne ? ` Tu as ${m.panne.budget} mesures pour garder 3 étoiles.` : ""}</li>
+              <li><b>Coupe l'alimentation</b>, prends la boîte <b>RECHANGE</b> (à droite, devant le multimètre), puis clique la pièce : elle est changée par une neuve.</li>
+            </ol>
+            <p className="muted">Une pièce saine changée pour rien {versus ? `te coûte ${VS_POUR_RIEN} s` : "coûte une étoile"}.</p>
+            <button className="btn small pri" onClick={() => setGuide(false)}>Compris</button>
+          </div>
+        )}
         {msg && <div className="etabli-msg" role="status">{msg}</div>}
       </div>
     </div>
@@ -612,7 +632,7 @@ function InHand({ tool, pending, drop, pick, hide }: { tool: string; pending: Ho
   else if (kind === "scope") { icon = <span className="sw ico">∿</span>; name = "Sonde de l'oscilloscope"; }
   else if (kind === "led") { icon = <span className="sw led" style={{ background: LEDS[value as LedColor].hex }} />; name = `LED ${LEDS[value as LedColor].name.toLowerCase()}`; }
   else if (kind === "remove") { icon = <span className="sw ico">✂</span>; name = "Pince coupante"; }
-  else if (kind === "replace") { icon = <span className="sw ico">♻</span>; name = "Pièces neuves"; }
+  else if (kind === "replace") { icon = <span className="sw ico">♻</span>; name = "Pièces de rechange"; }
   else if (kind === "probe") { icon = <span className="sw ico">⚡</span>; name = "Sondes du multimètre"; }
   return (
     <div className="inhand" role="status">
@@ -635,7 +655,7 @@ function toolLine(tool: string, probes: Probes, scope: ScopeProbes, hide?: boole
   const [, kind, value] = tool.split(":");
   if (!kind) return "Clique un objet sur la table : bobine de fil, composant du bac, pince, sondes, multimètre, alimentation ou fiche.";
   if (kind === "wire") return "Fil en main : clique un trou, puis un autre.";
-  if (kind === "replace") return "Pièces neuves en main : clique la pièce à changer (hors tension). Elle est remplacée par une neuve, au même endroit.";
+  if (kind === "replace") return "Boîte de rechange en main : survole une pièce (elle s'éclaire), puis clique-la. Elle est remplacée par une neuve, au même endroit. Alimentation coupée.";
   if (kind === "resistor") return `${hide ? "Résistance" : `Résistance ${formatOhms(Number(value))}`} en main : clique les deux trous.`;
   if (kind === "capacitor") return electro(Number(value)) ? `Électrolytique ${formatFarads(Number(value))} en main : d'abord la borne + (patte longue), puis la borne −.` : `Condensateur ${formatFarads(Number(value))} en main : clique les deux trous (pas de sens).`;
   if (kind === "inductor") return `Bobine ${formatHenries(Number(value))} en main : clique les deux trous (pas de sens). Son fil a ${Math.round(bobineOhms(Number(value)))} Ω de résistance.`;

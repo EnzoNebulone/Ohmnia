@@ -67,7 +67,7 @@ const CLIENT = "Carte en panne · atelier de dépannage";
 const POINTS_COMMUNS = [
   "Mets sous tension et lis la fiche : les lignes rouges disent quel effet manque.",
   "Mesure là où l'effet se perd (tension aux bornes, ohmmètre hors tension, écran) : chaque mesure compte.",
-  "Prends la boîte de pièces neuves et clique la pièce coupable : elle est changée. Une pièce saine changée coûte une étoile.",
+  "Coupe l'alimentation, prends la boîte RECHANGE (devant le multimètre) et clique la pièce coupable : elle est changée par une neuve. Une pièce saine changée coûte une étoile.",
 ];
 
 // ——— Niveau 1 · la radio AM ———

@@ -607,8 +607,10 @@ export class EtabliScene {
 
   private onMove = (e: PointerEvent) => {
     const p = this.pick(e);
-    this.setHoverObj(p.tool ?? null);
-    this.setHover(p.hole ?? null, (p.tool?.userData.label as string | undefined) ?? null);
+    // Pince ou pièces de rechange en main : la pièce visée s'éclaire, et la bulle dit ce que fera le clic.
+    const vise = p.part && (this.input?.tool === "tool:replace" || this.input?.tool === "tool:remove") ? this.partsGroup.children.find((g) => g.userData.partId === p.part) ?? null : null;
+    this.setHoverObj(p.tool ?? vise);
+    this.setHover(p.hole ?? null, (p.tool?.userData.label as string | undefined) ?? (vise ? `__part:${p.part}` : null));
     this.renderer.domElement.style.cursor = p.hole || p.part || p.tool ? "pointer" : "grab";
   };
   private onDown = (e: PointerEvent) => { this.down = { x: e.clientX, y: e.clientY }; };
@@ -1667,7 +1669,7 @@ export class EtabliScene {
       r.position.set(-1.6 + i * 1.05, 2.15, (i % 2) * 0.6 - 0.3);
       g.add(r);
     }
-    const tag = this.label("NEUVES", 0, 0, 4.4, "#1b1b1d");
+    const tag = this.label("RECHANGE", 0, 0, 4.4, "#1b1b1d");
     tag.position.set(0, 2.03, 1.1);
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1.4), new THREE.MeshStandardMaterial({ color: 0xffc700, roughness: 0.6 }));
     plate.rotation.x = -Math.PI / 2;
@@ -1676,7 +1678,7 @@ export class EtabliScene {
     g.position.set(23, FRONT_Y, 21);
     g.rotation.y = -0.2;
     g.name = "neuves";
-    this.scene.add(this.tool(g, "tool:replace", "Pièces neuves : clique la boîte, puis la pièce à changer (hors tension)"));
+    this.scene.add(this.tool(g, "tool:replace", "Pièces de rechange : prends la boîte, puis clique la pièce à changer (alimentation coupée)"));
   }
 
   /** Fiche de contrôle : consignes et contrôles, et le tampon « Valider ». */
