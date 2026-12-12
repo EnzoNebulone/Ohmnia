@@ -8,6 +8,8 @@ import { useProgress } from "../ProgressProvider";
 import { ConceptionView } from "../niveau1/Conception";
 import { MontageView } from "../etabli/Etabli";
 import { Lock } from "../Locked";
+import { useApercuFil } from "../ApercuFil";
+import { bossNode } from "@/lib/parcours";
 import { COURS } from "@/content/cours";
 import type { QuizQuestion } from "@/content/niveau-1/cours";
 import { dayKey } from "@/lib/progress";
@@ -243,7 +245,13 @@ export function BossFight({ level, chapter }: { level: number; chapter: number }
   );
 }
 
-/** La liste des boss d'un niveau, chapitre par chapitre. */
+/** La carte d'un boss ouvert est un lien ; verrouillée, un bouton qui montre sa place sur le fil rouge. */
+function Porte({ href, onLocked, children }: { href?: string; onLocked: () => void; children: React.ReactNode }) {
+  return href
+    ? <Link href={href}>{children}</Link>
+    : <button type="button" onClick={onLocked} aria-haspopup="dialog" title="Verrouillé : voir sa place sur le fil rouge">{children}</button>;
+}
+
 /** La carte du boss d'une section : son trophée, son record, ou ce qui reste à faire avant lui. */
 export function BossCard({ level, ch, bare }: { level: number; ch: number; bare?: boolean }) {
   const { progress } = useProgress();
@@ -252,10 +260,11 @@ export function BossCard({ level, ch, bare }: { level: number; ch: number; bare?
   const t = COURS[level].chapitres[ch - 1];
   const g = bossOpen(progress, level, ch);
   const r = bossRecord(progress, level, ch);
+  const apercu = useApercuFil();
   const meta = <span className="card-meta">{r ? `Battu · meilleur temps ${fmtClock(r.best)} · ${r.lives} vie${r.lives > 1 ? "s" : ""}` : g.open ? "Ouvert : à toi de jouer" : `${g.done}/${g.total} étapes du chapitre`}</span>;
   return (
     <li className={`card boss-card${r ? " beaten" : ""}${g.open ? "" : " is-locked"}`}>
-      <Link href={`/niveau/${level}/boss?c=${ch}`}>
+      <Porte href={g.open ? `/niveau/${level}/boss?c=${ch}` : undefined} onLocked={() => apercu(bossNode(level, ch), `Boss · ${b.name}`)}>
         <span className="boss-trophy" aria-hidden>{g.open ? "🏆" : <Lock />}</span>
         <span>
           {!bare && <small className="muted">Chapitre {level}.{ch} · {t}</small>}
@@ -271,7 +280,7 @@ export function BossCard({ level, ch, bare }: { level: number; ch: number; bare?
           </span>
         )}
         {bare && meta}
-      </Link>
+      </Porte>
     </li>
   );
 }

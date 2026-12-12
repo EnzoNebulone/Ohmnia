@@ -7,7 +7,7 @@ import {
 } from "@/lib/progress";
 import { badgeName, newAutoBadges } from "@/lib/recompenses";
 import { cloudConfigured, supabase } from "@/lib/supabase";
-import { LAST_LEVEL, NODE_XP, PARCOURS, currentIndex, nodeDone, unlockedBy } from "@/lib/parcours";
+import { LAST_LEVEL, NODE_XP, PARCOURS, nextNode, nodeDone, unlockedBy } from "@/lib/parcours";
 import { stepOf } from "@/lib/nextStep";
 import { LEVELS, TITLES, addXpTo, titleOf } from "@/lib/progress";
 import { CARNET_XP, corriger, noter, type NouvelleErreur } from "@/lib/carnet";
@@ -390,9 +390,9 @@ function Celebration({ party, progress, close }: { party: Party; progress: Progr
     const done = PARCOURS[i];
     title = "Étape validée !";
     sub = `${done?.title ?? ""} · +${NODE_XP} XP${party.title ? ` · Nouveau titre : ${party.title}` : ""}`;
-    const cur = currentIndex(progress);
-    if (cur < PARCOURS.length) {
-      const st = stepOf(progress, PARCOURS[cur]);
+    const suite = nextNode(progress);
+    if (suite) {
+      const st = stepOf(progress, suite);
       next = { href: st.href, title: st.title, cta: st.cta };
     }
   } else {

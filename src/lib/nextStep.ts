@@ -5,7 +5,7 @@ import { CONCEPTIONS, DIFFICULTES } from "@/engine/conceptions";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { COURS, parseCoursRef } from "@/content/cours";
 import { courseOf, quizPassed, type Progress } from "./progress";
-import { PARCOURS, access, currentIndex, defiRecord, levelNodes, type PathNode } from "./parcours";
+import { access, defiRecord, isBossNode, levelNodes, nextNode, type PathNode } from "./parcours";
 
 export type Section = "cours" | "missions" | "defi" | "etabli";
 
@@ -81,6 +81,7 @@ function coursHref(p: Progress, ref: string): string {
 const BRANCH: Record<PathNode["branch"], string> = { cours: "Cours", schemas: "Schémas", etabli: "Établi 3D", defis: "Défis", certif: "Certification" };
 
 export function stepOf(p: Progress, n: PathNode): Step {
+  if (isBossNode(n)) return { title: n.title, detail: `Niveau ${n.level} · section ${n.ref} · toutes ses étapes sont faites : ${n.goal.toLowerCase()}.`, href: n.href, cta: "Affronter le boss" };
   const href = n.kind === "cours" ? coursHref(p, n.ref) : n.href;
   const kind = { cours: "Cours", mission: "Mission", defi: "Défi", montage: "Établi 3D", certif: "Certification" }[n.kind];
   const tier = n.difficulty ? ` · ${DIFFICULTES[n.difficulty].label.toLowerCase()}` : "";
@@ -89,9 +90,9 @@ export function stepOf(p: Progress, n: PathNode): Step {
 
 /** La prochaine étape du fil conducteur. */
 export function nextStep(p: Progress): Step {
-  const i = currentIndex(p);
-  if (i >= PARCOURS.length) {
+  const n = nextNode(p);
+  if (!n) {
     return { title: "Niveaux 1 à 4 terminés", detail: "Le niveau 5, Circuits de précision, arrive dans une prochaine version. En attendant, vise un record.", href: "/niveau/4/defi?d=o-eclair", cta: "Défi studio éclair" };
   }
-  return stepOf(p, PARCOURS[i]);
+  return stepOf(p, n);
 }

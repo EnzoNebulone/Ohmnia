@@ -6,6 +6,9 @@ import Link from "next/link";
 import { useNaviguer } from "@/lib/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
+import { useDisponible } from "./useDisponible";
+import { Lock } from "./Locked";
+import type { Partie } from "@/lib/disponible";
 import { LEVELS, levelProgress, streak, titleOf } from "@/lib/progress";
 import { LAST_LEVEL, currentLevel } from "@/lib/parcours";
 import { nextStep, sectionStatus } from "@/lib/nextStep";
@@ -123,6 +126,8 @@ interface TileProps {
   big?: boolean;
   /** Pas encore ouverte : grisée, sans lien. */
   soon?: boolean;
+  /** Rien de disponible dedans pour l'instant : grisée, sans lien, avec ce qui l'ouvre. */
+  ferme?: string;
 }
 
 /** La fissure : une ligne brisée de haut en bas, et les deux éclats qu'elle découpe. */
@@ -192,7 +197,7 @@ function fendre(tile: HTMLElement, big: boolean) {
   window.setTimeout(finir, 6000);
 }
 
-function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon, at }: TileProps & { i: number; onHot: (i: number | null) => void; at: { col: number; row: number; span: number } }) {
+function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon, ferme, at }: TileProps & { i: number; onHot: (i: number | null) => void; at: { col: number; row: number; span: number } }) {
   const router = useNaviguer();
   const ref = useRef<HTMLAnchorElement>(null);
   const [zap, setZap] = useState(false);
@@ -232,18 +237,18 @@ function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon,
         <small>{kicker}</small>
         <b>{title}</b>
         <span className="tile-stat">{stat}</span>
-        <span className="tile-line">{line}</span>
+        <span className="tile-line">{ferme ?? line}</span>
       </span>
-      {soon ? <span className="tile-soon">Bientôt</span> : <span className="tile-go" aria-hidden="true">→</span>}
+      {soon ? <span className="tile-soon">Bientôt</span> : ferme ? <span className="tile-soon tile-ferme"><Lock /> Verrouillé</span> : <span className="tile-go" aria-hidden="true">→</span>}
       <span className="tile-glare" aria-hidden="true" />
     </span>
   );
   const slot = { gridColumn: `${2 * at.col + 1} / span ${2 * at.span - 1}`, gridRow: 2 * at.row + 1, "--d": `${i * 60}ms` } as CSSProperties;
 
-  if (soon) {
+  if (soon || ferme) {
     return (
       <div className={`tile-slot${big ? " big" : ""}`} style={slot}>
-        <div className="tile is-soon" aria-disabled="true">{face}</div>
+        <div className="tile is-soon" aria-disabled="true" title={ferme}>{face}</div>
       </div>
     );
   }
@@ -305,6 +310,7 @@ export function Accueil() {
     const t = setTimeout(() => { annuler = prechaufferAuRepos("versus"); }, 2500);
     return () => { clearTimeout(t); annuler(); };
   }, [loaded]);
+  const dispo = useDisponible();
   const t = titleOf(progress.xp);
   const level = currentLevel(progress);
   const lp = levelProgress(progress);
@@ -348,6 +354,13 @@ export function Accueil() {
     { href: "/collection", kicker: "Cartes et radio", title: "Collection", stat: <>{cartes}<em>/{COMPOSANTS.length}</em></>, line: "Tes cartes de composants, ta radio AM et ton ampli.", icon: <IcoCollection /> },
     { href: "/boutique", kicker: `Bourse : ${fmtCr(solde(progress))}`, title: "Boutique", stat: <>{achats}<em> achat{achats > 1 ? "s" : ""}</em></>, line: "Tenues, coiffures, tables et breadboards.", icon: <IcoBoutique /> },
   ];
+
+  // Une partie où rien n'est disponible est grisée : la tuile perd son lien et dit ce qui l'ouvre.
+  const PARTIE: Record<string, Partie> = { "/cours": "cours", "/missions": "missions", "/defis": "defis", "/etabli": "etabli", "/boss": "boss", "/versus": "versus", "/revision": "revision", "/carnet": "carnet" };
+  for (const t of [...parcours, ...versus, ...quotidien]) {
+    const d = PARTIE[t.href] && dispo[PARTIE[t.href]];
+    if (d && !d.open) { t.ferme = d.apres; t.hot = false; }
+  }
 
   const big = wide === "xl" ? 4 : 2;
   const small = wide === "xl" ? 1 : 2;

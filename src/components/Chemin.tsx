@@ -6,7 +6,7 @@ import { useProgress } from "./ProgressProvider";
 import { setFilAt, takeFilAt } from "@/lib/origine";
 import { Lock } from "./Locked";
 import { nextStep, stepOf, levelOpen } from "@/lib/nextStep";
-import { LAST_LEVEL, PARCOURS, currentIndex, lockReason, nodeDone, pathSections, pathState, type NodeKind, type NodeStatus, type PathNode, type PathSection } from "@/lib/parcours";
+import { LAST_LEVEL, bossGate, bossPassed, lockReason, nextNode, nodeDone, pathSections, pathState, type NodeKind, type NodeStatus, type PathNode, type PathSection } from "@/lib/parcours";
 import { DIFFICULTES } from "@/engine/conceptions";
 import { bossOf, bossRecord } from "@/lib/boss";
 import { LEVELS, levelProgress } from "@/lib/progress";
@@ -49,8 +49,7 @@ export function Chemin({ levels }: { levels: number[] }) {
   const all = useMemo(() => pathState(progress), [progress]);
   const states = useMemo(() => new Map(all.map((s) => [s.node.id, { status: s.status, ratio: s.ratio } as St])), [all]);
   const lp = levelProgress(progress);
-  const ci = currentIndex(progress);
-  const nextId = ci < PARCOURS.length ? PARCOURS[ci].id : undefined;
+  const nextId = nextNode(progress)?.id;
   const [banner, setBanner] = useState(0);
   const secRefs = useRef<(HTMLElement | null)[]>([]);
   const root = useRef<HTMLDivElement>(null);
@@ -109,9 +108,10 @@ export function Chemin({ levels }: { levels: number[] }) {
             {certif && (
               <div className={`sommet-wrap ${certif.status}`}>
                 <div className={`hex-wrap sommet-final ${certif.status}${certif.node.id === nextId ? " hex-next" : ""}`} id={`hex-${certif.node.id}`}>
-                  <Link className="hex" href={certif.status === "locked" && !progress.sandbox ? "#" : certif.node.href} aria-disabled={certif.status === "locked"} onClick={(e) => { if (certif.status === "locked" && !progress.sandbox) e.preventDefault(); }}>
-                    <span className="hex-face">{level === 1 ? "📻" : "★"}</span>
-                  </Link>
+                  {/* Verrouillée : pas de lien, donc pas de clic ni de redirection. */}
+                  {certif.status === "locked" && !progress.sandbox
+                    ? <span className="hex" aria-disabled="true" title={lockReason(progress, certif.node)}><span className="hex-face">{level === 1 ? "📻" : "★"}</span></span>
+                    : <Link className="hex" href={certif.node.href}><span className="hex-face">{level === 1 ? "📻" : "★"}</span></Link>}
                   <i className="gnd" aria-hidden />
                   <span className="sommet-tag">
                     <small>Certification du niveau {level}</small>
@@ -176,8 +176,8 @@ function Troncon({ sec, states, nextId, refCb }: {
   const pos = (r: number, i: number, n: number) => ({ x: rx(r) + (i - (n - 1) / 2) * GAP, y: TOP + r * ROW_H });
   const seg = (done: boolean, live: boolean) => (done ? "on" : live ? "live" : "");
   const boss = bossOf(level, sec.chapter);
-  const beaten = !!bossRecord(progress, level, sec.chapter);
-  const bossOpenNow = allDone || !!progress.sandbox;
+  const beaten = bossPassed(progress, level, sec.chapter) && !!bossRecord(progress, level, sec.chapter);
+  const bossOpenNow = bossGate(progress, level, sec.chapter).open;
   const last = rows.length - 1;
 
   return (
@@ -212,14 +212,14 @@ function Troncon({ sec, states, nextId, refCb }: {
             href={st.status === "current" && n.id === nextId ? step.href : stepOf(progress, n).href} reason={st.status === "locked" ? lockReason(progress, n) : ""} />;
         }))}
         {(() => {
-          const cls = `hex-wrap trophy${beaten ? " done" : bossOpenNow ? " open" : ""}`;
+          const cls = `hex-wrap trophy${beaten ? " done" : bossOpenNow ? " open" : " locked"}${nextId === `boss-${level}-${sec.chapter}` ? " hex-next" : ""}`;
           const title = beaten ? "Boss vaincu : rejouer pour le record" : bossOpenNow ? "Le boss du chapitre t'attend" : `${required.filter((n) => stOf(n).status === "done").length}/${required.length} étapes exigées avant le boss`;
           const face = <span className="hex-face">{beaten ? "🏆" : bossOpenNow ? "⚔" : <Lock />}</span>;
           return (
             <div className={cls} id={`hex-boss-${level}-${sec.chapter}`} style={{ left: "50%", top: trophyY }}>
-              {boss ? (
+              {boss && bossOpenNow ? (
                 <Link className="hex" href={`/niveau/${level}/boss?c=${sec.chapter}`} onClick={() => setFilAt(`boss-${level}-${sec.chapter}`)} title={title} aria-label={`Boss du chapitre ${level}.${sec.chapter} : ${boss.name}. ${title}`}>{face}</Link>
-              ) : <span className="hex" title={title}>{face}</span>}
+              ) : <span className="hex" aria-disabled="true" title={title}>{face}</span>}
               <i className="gnd" aria-hidden />
               <span className="boss-tag">
                 <small>{beaten ? "Boss vaincu" : "Boss"}</small>
@@ -242,9 +242,14 @@ function Hex({ node, st, x, y, next, early, href, reason }: {
   const tip = st.status === "locked" ? (early ? "Déjà réussie une fois : elle s'allumera quand le fil arrivera ici." : reason) : node.goal;
   return (
     <div className={cls} id={`hex-${node.id}`} style={{ left: `${(x / W) * 100}%`, top: y }}>
-      <Link className="hex" href={href} onClick={() => setFilAt(node.id)} title={`${kind} · ${node.title}\n${tip}`} aria-label={`${node.title} : ${st.status === "done" ? "fait" : st.status === "locked" ? "verrouillé" : "ouvert"}`}>
-        <span className="hex-face">{face}</span>
-      </Link>
+      {/* Verrouillée : une simple bulle, sans lien. Aucun clic, aucune redirection. */}
+      {st.status === "locked"
+        ? <span className="hex" role="img" aria-disabled="true" title={`${kind} · ${node.title}\n${tip}`} aria-label={`${node.title} : verrouillé. ${tip}`}><span className="hex-face">{face}</span></span>
+        : (
+          <Link className="hex" href={href} onClick={() => setFilAt(node.id)} title={`${kind} · ${node.title}\n${tip}`} aria-label={`${node.title} : ${st.status === "done" ? "fait" : "ouvert"}`}>
+            <span className="hex-face">{face}</span>
+          </Link>
+        )}
       <i className="gnd" aria-hidden />
       <span className="hex-label">{node.module && <small>Module</small>}{node.title}</span>
     </div>

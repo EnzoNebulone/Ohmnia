@@ -1,7 +1,7 @@
 import type { QuizQuestion } from "@/content/niveau-1/cours";
 import { BOSSES } from "@/content/boss";
 import type { BossContent } from "@/content/boss/types";
-import { pathSections, pathState } from "./parcours";
+import { bossGate, pathSections } from "./parcours";
 import type { Progress } from "./progress";
 
 /**
@@ -54,14 +54,8 @@ export function bossQuiz(b: BossContent, rnd: Rnd = Math.random, n = BOSS_QUIZ_N
 
 export const bossOf = (level: number, ch: number): BossContent | undefined => BOSSES.find((b) => b.level === level && b.chapter === ch);
 
-/** Le boss s'ouvre quand toutes les étapes exigées du chapitre sont faites (tout est ouvert en mode test). */
-export function bossOpen(p: Progress, level: number, ch: number): { open: boolean; done: number; total: number } {
-  const sec = pathSections(level).find((s) => s.chapter === ch);
-  const states = new Map(pathState(p).map((s) => [s.node.id, s.status]));
-  const req = (sec?.rows.flat() ?? []).filter((n) => !n.optional);
-  const done = req.filter((n) => states.get(n.id) === "done").length;
-  return { open: !!p.sandbox || done === req.length, done, total: req.length };
-}
+/** Le boss s'ouvre quand toutes les étapes exigées de sa section sont franchies (tout est ouvert en mode test). */
+export const bossOpen = bossGate;
 
 /** L'état d'un combat. */
 export interface BossFight {
