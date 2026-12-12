@@ -128,8 +128,7 @@ const ICONE_DE: Record<string, ReactNode> = {
 const NOM_COURT: Record<string, string> = { "Missions de schéma": "Missions" };
 
 function ProfileView() {
-  const { progress, update } = useProgress();
-  const [editing, setEditing] = useState(false);
+  const { progress } = useProgress();
   const niveau = currentLevel(progress);
   const [lvl, setLvl] = useState(Math.min(niveau, LAST_LEVEL));
   const profile = progress.profile!;
@@ -148,43 +147,28 @@ function ProfileView() {
       <div className="wrap">
         {/* --- L'identité : qui tu es, ton titre, ton rang. --- */}
         <section className="pf-hero">
-          {editing ? (
-            <ProfileForm
-              initial={profile}
-              submitLabel="Enregistrer"
-              onCancel={() => setEditing(false)}
-              onSubmit={(p) => {
-                update((s) => ({ ...s, profile: { ...profile, ...p } }));
-                setEditing(false);
-              }}
-            />
-          ) : (
-            <>
-              <Link href="/personnage" className="pf-portrait" title="Modifier mon personnage">
-                {progress.avatar?.look ? <Portrait look={progress.avatar.look} /> : <Avatar name={profile.name} color={profile.color} size={132} />}
-              </Link>
-              <div className="pf-id">
-                <small>{GOALS[profile.goal]}</small>
-                <h1>{profile.name}</h1>
-                <p className="pf-titre">{tt.name}</p>
-                <p className="muted">{tt.motto}</p>
-                <div className="seg">
-                  <button className="btn" onClick={() => setEditing(true)}>Modifier le profil</button>
-                  <Link className="btn" href="/personnage">Mon personnage</Link>
-                </div>
+          <Link href="/personnage" className="pf-portrait" title="Modifier mon personnage">
+            {progress.avatar?.look ? <Portrait look={progress.avatar.look} /> : <Avatar name={profile.name} color={profile.color} size={132} />}
+          </Link>
+          <div className="pf-id">
+            <small>{GOALS[profile.goal]}</small>
+            <h1>{profile.name}</h1>
+            <p className="pf-titre">{tt.name}</p>
+            <p className="muted">{tt.motto}</p>
+            <div className="seg">
+              <Link className="btn" href="/personnage?onglet=profil">Modifier mon profil</Link>
+            </div>
+          </div>
+          <div className="pf-activite">
+            <small>Activité</small>
+            <Activity days={progress.activeDays} />
+          </div>
+          <div className="pf-xp">
+            <Anneau ratio={tt.ratio} size={148} trait={12} label={`${fr(progress.xp)} XP, ${Math.round(tt.ratio * 100)} % vers le titre suivant`}>
+              <b>{fr(progress.xp)}</b><span>XP</span>
+            </Anneau>
+            <p>{tt.next ? <>Encore <b>{fr(tt.next.xp - progress.xp)} XP</b><br />avant « {tt.next.name} »</> : "Titre maximal atteint"}</p>
               </div>
-              <div className="pf-activite">
-                <small>Activité</small>
-                <Activity days={progress.activeDays} />
-              </div>
-              <div className="pf-xp">
-                <Anneau ratio={tt.ratio} size={148} trait={12} label={`${fr(progress.xp)} XP, ${Math.round(tt.ratio * 100)} % vers le titre suivant`}>
-                  <b>{fr(progress.xp)}</b><span>XP</span>
-                </Anneau>
-                <p>{tt.next ? <>Encore <b>{fr(tt.next.xp - progress.xp)} XP</b><br />avant « {tt.next.name} »</> : "Titre maximal atteint"}</p>
-              </div>
-            </>
-          )}
         </section>
 
         {/* --- Quatre chiffres, pas plus. --- */}

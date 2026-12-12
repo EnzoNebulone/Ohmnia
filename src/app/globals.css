@@ -1857,3 +1857,9 @@ a.hub-lvl:hover{border-color:var(--c3)}
 .pf .pf-activite .calm{width:13px;font-size:11px}
 .pf-activite p.small{margin:2px 0 0;font-size:12.5px}
 @media(max-width:1180px) and (min-width:981px){.pf-hero{grid-template-columns:auto minmax(0,1fr) auto}.pf-activite{grid-column:1/-1;justify-self:start}}
+/* L'onglet Profil de l'éditeur : pseudo, couleur, objectif. */
+.ed-profil{display:grid;gap:6px}
+.ed-profil-carte{display:flex;gap:14px;align-items:center;padding:12px;border-radius:14px;background:#17171a;border:1px solid #26262b;margin-bottom:6px}
+.ed-profil-carte b{display:block;font:700 22px var(--font-title),sans-serif}
+.ed-profil-carte .muted{font-size:13.5px}
+.ed-profil .lab{margin-top:8px}

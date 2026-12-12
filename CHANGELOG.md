@@ -2,6 +2,8 @@
 
 ## 4.137.1 (2026-12-12)
 
+Profil et personnage réunis : la page « Mon personnage » s'ouvre sur un onglet **Profil** (pseudo, couleur de pastille, objectif) avant Visage, Corps et Style, avec un seul « Enregistrer » pour le tout. Sur le profil, un seul bouton « Modifier mon profil » remplace les deux, et le formulaire qui s'ouvrait dans la page disparaît. Un pseudo vide ramène à l'onglet Profil au lieu d'enregistrer. La pastille bleue est remplacée par une violette.
+
 Profil : le calendrier d'activité monte dans le haut de page, entre ton nom et l'anneau d'XP (il comble le vide qui s'y trouvait). Le repli « Statistiques détaillées » est retiré.
 
 ## 4.137.0 (2026-12-12)
