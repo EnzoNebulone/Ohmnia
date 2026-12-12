@@ -25,7 +25,7 @@ export function Locked({ reason, what }: { after?: PathNode; reason?: string; wh
       <h2>Verrouillé</h2>
       <p className="locked-quoi">{what}</p>
       {reason && <p className="muted">{reason}.</p>}
-      <Link className="btn pri big" href="/fil-rouge" onClick={() => { if (ici) setFilAt(ici.id); }}>Où j&apos;en suis sur le fil rouge →</Link>
+      <Link className="btn pri big" href="/fil-rouge" onClick={() => { if (ici) setFilAt(ici.id); }}>Retour au fil rouge</Link>
     </section>
   );
 }
