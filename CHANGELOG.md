@@ -1,5 +1,33 @@
 # Journal des versions
 
+## 4.143.1 (2026-12-12)
+
+Établi 3D : **Mon tableau devient un objet de la table**. Un tableau blanc sur pied est posé derrière la plaque, penché vers toi : tes notes et tes dessins s'y affichent pendant que tu câbles, et un clic dessus ouvre l'éditeur en grand (« Retour au câblage » pour revenir). L'aperçu flottant en haut à gauche et sa pastille disparaissent ; la caméra recule juste assez pour voir le haut du tableau.
+
+Versus : **l'adversaire passe sur une tablette posée sur la table**, devant à droite, sous le multimètre, au lieu de l'incrustation en haut à droite de l'écran. Il y est en direct ; un clic sur la tablette le montre en grand (« Ma plaque » pour revenir). L'oscilloscope reste derrière la plaque, à droite, comme hors versus.
+
+Versus : **30 secondes pour lire le sujet**. Le bouton « Prêt · lancer le match » affiche le compte à rebours, avec une barre qui se vide ; à zéro, le match part tout seul. « Prêt » (ou Entrée) le lance avant.
+
+Versus, écran du sujet : le bandeau jaune entre « Épreuve · … » et le titre (« Câble le montage sur la plaque vide. »…) est retiré.
+
+Versus, écran du sujet : les portraits des deux joueurs reviennent sur les écrans de moins de 960 px de haut (ils y étaient masqués pour gagner de la place). Ils sont plus petits, à côté du nom et du rang.
+
+Portraits des personnages (versus, profil, boutique, en-tête) : le cadrage suit la tête. Un personnage grand, petit, au long cou ou à la grande tête n'a plus la tête coupée ou hors du cadre. Les vignettes en cache sont refaites (nouvelle version).
+
+Ton mur des certificats et des badges, derrière toi (vue « Mon poste » et versus), est reculé un peu (z 92 au lieu de 78). Et la caméra ne traverse plus jamais un mur du décor : en dézoomant ou en tournant, elle s'arrête juste devant.
+
+Établi 3D : à l'ouverture d'un montage, la caméra est centrée sur la table. L'image n'est plus décalée vers la droite pour laisser la place à « Mon tableau » (ce décalage montrait la table de biais et coupait son bord droit) : la table reste au milieu, et la caméra recule juste assez pour que le tableau ne cache ni la pile ni la fiche. Tableau replié, la table remplit l'image comme avant.
+
+Objets de la table qui se chevauchaient, revus sur tous les montages :
+- le générateur à part (Radio, Micro, Signal, Préampli, Détecteur) était posé sur la fiche : il passe derrière la pile, à sa gauche, et son câble jaune enjambe la pile. ;
+- les sondes du multimètre mordaient sur le bord du bac : elles sont posées un peu plus à droite ;
+- la pince coupante touchait la fiche : redressée, elle tient entre la fiche et le bac ;
+- le transformateur de l'alimentation est écarté du boîtier.
+
+Étiquettes des objets : « OSCILLOSCOPE » est écrit en jaune sur le dessus de l'oscilloscope (il était posé sur la table, devant). Chaque étiquette posée sur un objet (tampon VALIDER, boutons du multimètre, AOP, relais, transformateur, pile, écran du générateur) tient maintenant dans la surface qui la porte : elle rapetisse sans s'écraser au lieu de déborder. Le « 9V » de la pile passe en jaune (en noir sur le dessus noir, il ne se voyait pas) ; « 230 V → 12 V » est écrit sur le transformateur et non plus sur la table.
+
+Vignettes de l'établi régénérées : le plan vise maintenant le centre exact de la table, avec les objets à leur nouvelle place.
+
 ## 4.143.0 (2026-12-12)
 
 Les grandes parties grisées (Missions, Défis, Établi 3D, Boss, Versus, Révision, Carnet) ne s'ouvrent plus en tapant leur adresse : tant que rien n'y est disponible, `/missions`, `/versus`, `/carnet`… affichent l'écran « Verrouillé » avec le bouton « Retour au fil rouge ». Même règle que pour un cours, une mission, un défi, un montage ou un boss verrouillé.

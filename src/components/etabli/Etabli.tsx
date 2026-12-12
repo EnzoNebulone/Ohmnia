@@ -20,7 +20,7 @@ import { MONTAGES, type Measure, type Montage } from "@/content/niveau-1/montage
 import type { EtabliScene } from "./scene";
 import { FullscreenButton, useFullscreen } from "./fullscreen";
 import { Chargement3D } from "../Chargement3D";
-import { TableauEditor, TableauMini } from "./Tableau";
+import { TableauEditor } from "./Tableau";
 import { loadTableau, saveTableau, type Stroke } from "@/lib/tableau";
 import { carteEtabli } from "@/content/composants";
 import type { OppInput, View } from "./scene";
@@ -118,11 +118,10 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
   useEffect(() => { versusRef.current = versus; });
   const [done, setDone] = useState<number | null>(null);
   const [view, setView] = useState<View>("board");
-  // Tableau blanc : notes gardées par montage, en aperçu pendant le câblage.
+  // Tableau blanc : notes gardées par montage, dessinées sur le tableau posé sur la table.
   const [notes, setNotes] = useState<Stroke[]>([]);
   const [tabOpen, setTabOpen] = useState(false);
   useEffect(() => { setNotes(loadTableau(m.id)); }, [m.id]);
-  const [inset, setInset] = useState(0);
   const changeNotes = (s: Stroke[]) => { setNotes(s); saveTableau(m.id, s); };
   const [msg, setMsg] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
@@ -370,7 +369,8 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
   const lookKey = JSON.stringify(monLook(progress));
   useEffect(() => { scene.current?.setLook(JSON.parse(lookKey)); }, [lookKey, tick]);
   useEffect(() => { scene.current?.setOpponent(versus?.opp ?? null); }, [versus?.opp, tick]);
-  useEffect(() => { scene.current?.setInset(inset); }, [inset, tick]);
+  // Le tableau blanc est un objet de la table : ses notes y sont redessinées à chaque changement.
+  useEffect(() => { scene.current?.setNotes(notes); }, [notes, tick]);
   useEffect(() => { scene.current?.veille(!!versus?.couvert && pret); }, [versus?.couvert, pret, tick]);
   // Tout est posé (plaque, tenue, adversaire) : la scène compile ses shaders en tâche de fond, puis s'affiche.
   const onReadyRef = useRef(onReady);
@@ -416,6 +416,8 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
       if (a === "power") { setBoard((b) => ({ ...b, power: !b.power })); return; }
       if (a === "sheet") { setView((v) => (v === "sheet" ? "board" : "sheet")); return; }
       if (a === "validate") { validate(); return; }
+      if (a === "tableau") { setTabOpen(true); return; }
+      if (a === "opp") { setView("opp"); return; }
       if (a === "fuse") {
         if (fuse) setMsg("Le fusible du multimètre est intact.");
         else { setFuse(true); setMsg("Fusible remplacé. Le multimètre mesure à nouveau les courants."); }
@@ -559,7 +561,6 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
           {done !== null && !boss && <span className="etabli-done"><Stars n={done} /></span>}
         </div>
         {boss?.hud}
-        {versus && view !== "opp" && <button className="vs-pip" onClick={() => setView("opp")} aria-label={`Regarder ${versus.opp.name} en grand`}><span>● {versus.opp.name} · en direct</span></button>}
         <InHand hide={m.tray.hideValues} tool={tool} pending={pending} drop={() => { setTool(""); setPending(null); }} pick={(t) => { setPending(null); setTool(t); }} />
         {(tool === "tool:probe" || probes.red || probes.black) && (
           <div className="meter-hud" aria-label="Multimètre">
@@ -600,7 +601,6 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
             <FullscreenButton full={full} toggle={toggleFull} />
           </span>
         </div>
-        {!tabOpen && view !== "opp" && <TableauMini strokes={notes} open={() => setTabOpen(true)} versus={!!versus} onInset={setInset} />}
         {tabOpen && <TableauEditor strokes={notes} change={changeNotes} close={() => setTabOpen(false)} />}
         {view === "poste" && <Link href="/boutique" className="etabli-poste-tag">Ton poste, ta tenue : change-les en boutique →</Link>}
         {guide && pret && !versus?.couvert && (

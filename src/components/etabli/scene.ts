@@ -23,6 +23,7 @@ import { mergeGroup } from "./merge";
 import { animate, buildCharacter, disposeCharacter, type Character, type Mood } from "./opponent";
 import { loadMeches } from "./perso/mesh";
 import type { Look, Setup } from "@/content/boutique";
+import { drawTableau, type Stroke } from "@/lib/tableau";
 
 /** Les vues de l'établi : la plaque, la fiche de contrôle, l'adversaire, ou tout ton poste. */
 export type View = "board" | "sheet" | "opp" | "poste";
@@ -47,12 +48,8 @@ export interface OppInput {
 const OPP_Z = -100;
 /** Le personnage est modélisé en grand, puis réduit à l'échelle de son établi. */
 const CHAR_SCALE = 0.62;
-/** L'incrustation de l'adversaire, en pixels depuis le coin haut gauche (la même règle qu'en CSS : .vs-pip). */
-export function pipRect(w: number) {
-  const pw = Math.round(Math.min(440, w * 0.3));
-  const ph = Math.round(pw * 0.6);
-  return { x: w - pw - 16, y: 64, w: pw, h: ph };
-}
+/** La tablette du versus : posée à plat devant à droite, sous le multimètre ; elle montre l'adversaire en direct. */
+const TABLETTE = { x: 37, z: 22, w: 15, h: 9, tilt: 0.55, rotY: -0.25 };
 
 const LED_RGB: Record<LedColor, number> = { rouge: 0xff2a1a, jaune: 0xffc400, vert: 0x22dd44, bleu: 0x2a6bff, blanc: 0xf4f4ff };
 const P = 1; // pas des trous (2,54 mm réels)
@@ -104,6 +101,8 @@ const DX = ((COLS - 30) / 2) * P;
 const FRONT_Y = -1.3; // dessus de la table (tapis)
 /** Profondeur et centre du tapis : de z = −19 (derrière la plaque) à z = 37 (devant un bac de 4 rangées). */
 export const MAT_DEEP = 56, MAT_Z = 9;
+/** Tableau blanc posé sur la table, derrière la plaque : centre en x, bas du cadre en z, taille, penché en arrière (rad). */
+const TAB3D = { x: -5, z: -12.6, w: 22, h: 13.75, tilt: 1.0 };
 
 let glow: THREE.Texture | null = null;
 /** Un disque flou blanc, partagé par tous les halos de LED. */
@@ -137,6 +136,8 @@ export class EtabliScene {
   private lcdTex: THREE.CanvasTexture;
   private sheetCanvas = document.createElement("canvas");
   private sheetTex: THREE.CanvasTexture;
+  private tabCanvas = document.createElement("canvas");
+  private tabTex: THREE.CanvasTexture;
   private powerLed!: THREE.Mesh;
   private stamp!: THREE.Mesh;
   private ray = new THREE.Raycaster();
@@ -161,7 +162,7 @@ export class EtabliScene {
   private partHits: THREE.Object3D[] = [];
   private trayKey = "";
   private current: View = "board";
-  private probeRest = new THREE.Vector3(19, 0, 13);
+  private probeRest = new THREE.Vector3(21.5, 0, 13);
   private fx: Fx;
   /** LED déjà grillées : l'explosion ne se joue qu'une fois, au moment où ça arrive. */
   private deadSeen = new Set<string>();
@@ -179,9 +180,9 @@ export class EtabliScene {
   private genKey = "";
   private oppCam = new THREE.PerspectiveCamera(36, 1.6, 1, 600);
   // Incrustation de l'adversaire : rendue dans une texture 1 image sur 3, recopiée à chaque image (un seul quad).
-  private pipRT: THREE.WebGLRenderTarget | null = null;
-  private pipQuad: { scene: THREE.Scene; cam: THREE.OrthographicCamera; mat: THREE.MeshBasicMaterial } | null = null;
-  private pipKey = "";
+  /** L'adversaire en direct, dessiné dans une texture affichée sur la tablette posée sur la table. */
+  private oppRT: THREE.WebGLRenderTarget | null = null;
+  private tablette: THREE.Group | null = null;
   private tickN = 0;
   private opp: { root: THREE.Group; parts: THREE.Group; char: Character; key: string; input: OppInput } | null = null;
   /** Le personnage du joueur, assis à son poste avec la tenue choisie en boutique. */
@@ -245,6 +246,11 @@ export class EtabliScene {
     this.sheetTex = new THREE.CanvasTexture(this.sheetCanvas);
     this.sheetTex.anisotropy = this.aniso;
     this.buildSheet();
+    Object.assign(this.tabCanvas, { width: 1280, height: 800 });
+    this.tabTex = new THREE.CanvasTexture(this.tabCanvas);
+    this.tabTex.anisotropy = this.aniso;
+    this.buildTableau();
+    this.setNotes([]);
     this.scene.add(this.partsGroup, this.probesGroup, this.trayGroup, this.previewGroup, this.scopeProbes);
     this.fx = new Fx(this.scene);
     // Anneau lumineux sous l'outil en main.
@@ -291,9 +297,8 @@ export class EtabliScene {
       try {
         await this.renderer.compileAsync(this.scene, this.camera);
         if (this.opp && !this.disposed) {
-          // L'incrustation est dessinée dans une texture : ses shaders sont d'autres variantes, à compiler aussi.
-          this.pipTarget();
-          this.renderer.setRenderTarget(this.pipRT);
+          // La tablette est dessinée dans une texture : ses shaders sont d'autres variantes, à compiler aussi.
+          this.renderer.setRenderTarget(this.oppRT);
           const p = this.renderer.compileAsync(this.scene, this.oppCam);
           this.renderer.setRenderTarget(null);
           await p;
@@ -306,27 +311,39 @@ export class EtabliScene {
     })());
   }
 
-  /** La texture de l'incrustation de l'adversaire, à la taille de l'écran ; vrai si elle vient d'être (re)créée. */
-  private pipTarget(): boolean {
-    const r = pipRect(this.host.clientWidth);
-    const pr = this.renderer.getPixelRatio();
-    const key = `${r.w}x${r.h}@${pr}`;
-    if (key === this.pipKey) return false;
-    // Taille changée : nouvelle texture à la pleine définition de l'écran (textes nets), redessinée tout de suite.
-    this.pipKey = key;
-    this.pipRT?.dispose();
-    this.pipRT = new THREE.WebGLRenderTarget(Math.round(r.w * pr), Math.round(r.h * pr), { samples: 4, type: THREE.HalfFloatType });
-    if (!this.pipQuad) {
-      const mat = new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false });
-      const q = new THREE.Scene();
-      q.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
-      this.pipQuad = { scene: q, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), mat };
-    }
-    this.pipQuad.mat.map = this.pipRT.texture;
-    this.pipQuad.mat.needsUpdate = true;
-    this.oppCam.aspect = r.w / r.h;
+  /**
+   * La tablette du versus, posée sur la table devant à droite : l'adversaire y passe en direct (rendu dans une
+   * texture). Un clic dessus le montre en grand.
+   */
+  private buildTablette(name: string) {
+    const { x, z, w, h, tilt, rotY } = TABLETTE;
+    this.oppRT = new THREE.WebGLRenderTarget(800, 480, { samples: 4, type: THREE.HalfFloatType });
+    this.oppCam.aspect = w / h;
     this.oppCam.updateProjectionMatrix();
-    return true;
+    const g = new THREE.Group();
+    g.name = "tablette";
+    g.position.set(x, FRONT_Y, z);
+    g.rotation.y = rotY;
+    const dark = new THREE.MeshStandardMaterial({ color: 0x16171b, roughness: 0.45 });
+    // Béquille : la tablette est relevée vers le joueur.
+    const slab = new THREE.Group();
+    slab.position.set(0, 0.3, h / 2 * Math.cos(tilt) * 0.2);
+    slab.rotation.x = -(Math.PI / 2 - tilt);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w + 1.4, h + 2.4, 0.6), dark);
+    body.position.set(0, (h + 2.4) / 2, -0.3);
+    body.castShadow = true;
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: this.oppRT.texture, toneMapped: false }));
+    screen.position.set(0, h / 2 + 1.6, 0.01);
+    const tag = this.label(`● ${name} · en direct`, 0, 0, w * 0.8, "#f2f2f2", [w * 0.8, 0.9]);
+    tag.rotation.x = 0;
+    tag.position.set(0, 0.8, 0.02);
+    slab.add(body, screen, tag);
+    g.add(slab);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(w * 0.5, 0.4, (h + 2.4) * Math.sin(Math.PI / 2 - tilt) + 0.5), dark);
+    foot.position.set(0, 0.2, -((h + 2.4) * Math.sin(Math.PI / 2 - tilt)) / 2);
+    g.add(foot);
+    this.tablette = g;
+    this.scene.add(this.tool(g, "opp", `Tablette : ${name} en direct ; clique pour le regarder en grand`, false));
   }
 
   /** Position à l'écran d'un trou ou d'un objet nommé, en pixels du canevas (tests de bout en bout). */
@@ -350,31 +367,18 @@ export class EtabliScene {
     window.removeEventListener("keydown", this.toggleMeter);
     this.showMeter(false);
     this.fx.dispose();
-    this.pipRT?.dispose();
-    this.pipQuad?.mat.dispose();
+    this.oppRT?.dispose();
     cancelAnimationFrame(this.frame);
     this.controls.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
 
-  /** Largeur (px) couverte à gauche par l'aperçu du tableau : la vue plaque se recentre dans le reste. */
-  private inset = 0;
-  setInset(px: number) {
-    if (Math.abs(px - this.inset) < 1) return;
-    this.inset = px;
-    this.view(this.current);
-  }
-
   /** Vue d'ensemble, ou fiche de contrôle de près. */
   view(name: View) {
     this.current = name;
-    // Vue plaque : on décale l'image vers la droite pour que l'aperçu du tableau ne cache ni la pile ni la fiche.
-    const W = this.host.clientWidth, H = this.host.clientHeight;
-    const shift = name === "board" && this.inset > 0 && W > this.inset * 2.5 ? this.inset : 0;
-    if (shift) this.camera.setViewOffset(W, H, -shift / 2, 0, W, H);
-    else this.camera.clearViewOffset();
-    const aspect = shift ? (W - shift) / Math.max(H, 1) : this.camera.aspect;
+    // La table reste au milieu de l'image (une image décentrée la montrait vue de biais).
+    this.camera.clearViewOffset();
     // Le personnage n'apparaît qu'en vue « Mon poste » : en vue plaque, il cacherait le travail.
     if (this.me) this.me.char.root.visible = name === "poste";
     if (name === "poste") {
@@ -393,10 +397,28 @@ export class EtabliScene {
     }
     const halfW = 39 + DX;
     const fov = (this.camera.fov * Math.PI) / 180;
-    const dist = Math.max(halfW / Math.tan(fov / 2) / Math.max(aspect, 0.4), 48);
+    let dist = Math.max(halfW / Math.tan(fov / 2) / Math.max(this.camera.aspect, 0.4), 48);
     const dir = new THREE.Vector3(0, 0.9, 0.44).normalize();
-    const c = new THREE.Vector3(-1, 0, 7);
+    // Centre de la table : le tapis est centré en x = 0.
+    const c = new THREE.Vector3(0, 0, 7);
+    dist = this.fitTableau(dir, c, dist);
     this.camGoal = { pos: dir.multiplyScalar(dist).add(c), target: c };
+  }
+
+  /** Recule la caméra (même axe, table toujours centrée) jusqu'à voir le haut du tableau blanc, sous les boutons du haut. */
+  private fitTableau(dir: THREE.Vector3, c: THREE.Vector3, dist: number) {
+    const W = this.host.clientWidth, H = this.host.clientHeight;
+    const cam = new THREE.PerspectiveCamera(this.camera.fov, W / Math.max(H, 1), 0.1, 2000);
+    const pts = this.tabTop();
+    for (let i = 0; i < 30; i++) {
+      cam.position.copy(dir).multiplyScalar(dist).add(c);
+      cam.lookAt(c);
+      cam.updateMatrixWorld();
+      // Haut de l'image en coordonnées normalisées : 1. On garde une marge pour le titre et les boutons du haut.
+      if (pts.every((p) => p.clone().project(cam).y < 0.84)) break;
+      dist *= 1.03;
+    }
+    return dist;
   }
 
   /**
@@ -404,7 +426,6 @@ export class EtabliScene {
    * toujours le même plan, celui de la vue « plaque », posé d'un coup (sans glissement de caméra).
    */
   shoot(quality = 0.74): string {
-    this.setInset(0);
     this.view("board");
     const g = this.camGoal;
     if (g) {
@@ -541,10 +562,10 @@ export class EtabliScene {
       const busy = !!this.input?.tool && !!this.hovered;
       animate(this.me.char, t, busy ? "work" : "idle", busy ? holePos(this.hovered!).multiplyScalar(1 / CHAR_SCALE) : null);
     }
-    // L'adversaire est animé à 30 img/s quand on le regarde en grand, au rythme de l'incrustation sinon.
+    // L'adversaire est animé à 30 img/s quand on le regarde en grand, au rythme de la tablette sinon.
     const n0 = this.tickN++;
-    const pipTurn = n0 % 3 === 0;
-    if (this.opp && (this.current === "opp" ? n0 % 2 === 0 : pipTurn)) {
+    const oppTurn = n0 % 3 === 0;
+    if (this.opp && (this.current === "opp" ? n0 % 2 === 0 : oppTurn)) {
       const n = this.opp.input.next;
       const work = n ? holePos(n.a).add(holePos(n.b)).multiplyScalar(0.5 / CHAR_SCALE) : null;
       animate(this.opp.char, t, this.opp.input.mood, work);
@@ -552,26 +573,15 @@ export class EtabliScene {
     this.fx.tick();
     if (this.stamp) (this.stamp.material as THREE.MeshStandardMaterial).emissiveIntensity = this.input?.sheet.canValidate ? 0.5 + Math.sin(t * 4) * 0.35 : 0;
     this.controls.update();
+    this.keepBeforeWall();
     this.renderer.render(this.scene, this.camera);
-    // Versus : l'adversaire en direct, en incrustation en haut à droite (sauf quand on le regarde déjà en grand).
-    if (this.opp && this.current !== "opp") {
-      const W = this.host.clientWidth, H = this.host.clientHeight;
-      const r = pipRect(W);
-      const fresh = this.pipTarget();
-      if (pipTurn || fresh) {
-        this.renderer.setRenderTarget(this.pipRT);
-        this.renderer.render(this.scene, this.oppCam);
-        this.renderer.setRenderTarget(null);
-      }
-      this.renderer.setScissorTest(true);
-      this.renderer.setScissor(r.x, H - r.y - r.h, r.w, r.h);
-      this.renderer.setViewport(r.x, H - r.y - r.h, r.w, r.h);
-      const ac = this.renderer.autoClear;
-      this.renderer.autoClear = false;
-      this.renderer.render(this.pipQuad!.scene, this.pipQuad!.cam);
-      this.renderer.autoClear = ac;
-      this.renderer.setScissorTest(false);
-      this.renderer.setViewport(0, 0, W, H);
+    // Versus : l'adversaire en direct sur la tablette (texture redessinée une image sur trois).
+    if (this.opp && this.oppRT && this.current !== "opp" && oppTurn) {
+      if (this.tablette) this.tablette.visible = false;
+      this.renderer.setRenderTarget(this.oppRT);
+      this.renderer.render(this.scene, this.oppCam);
+      this.renderer.setRenderTarget(null);
+      if (this.tablette) this.tablette.visible = true;
     }
   };
 
@@ -739,15 +749,18 @@ export class EtabliScene {
     return holes;
   }
 
-  private label(text: string, x: number, z: number, size: number, color = "#666") {
+  /** Texte posé à plat. `fit` (largeur, profondeur) : la surface qui le porte ; le texte rétrécit pour ne jamais en dépasser. */
+  private label(text: string, x: number, z: number, size: number, color = "#666", fit?: [number, number]) {
     const font = "bold 88px sans-serif";
     const probe = document.createElement("canvas").getContext("2d")!;
     probe.font = font;
     const real = Math.max(1, (probe.measureText(text).width + 20) / 128);
     // Même hauteur de lettres pour tous les textes courts ; les longs (« CTN10kΩ ») s'élargissent un peu,
     // puis se resserrent plutôt que de rapetisser jusqu'à l'illisible.
-    const h = size / Math.min(Math.max(1, text.length * 0.62), 1.9);
-    const w = Math.min(h * real, size);
+    let h = size / Math.min(Math.max(1, text.length * 0.62), 1.9);
+    // Sur une surface donnée, on baisse la hauteur des lettres plutôt que de les écraser : le texte garde ses proportions.
+    if (fit) h = Math.min(h, fit[1], fit[0] / real);
+    const w = fit ? Math.min(h * real, fit[0]) : Math.min(h * real, size);
     const cv = document.createElement("canvas");
     cv.height = 128;
     cv.width = Math.round((128 * w) / h);
@@ -1215,7 +1228,7 @@ export class EtabliScene {
     dot.rotation.x = -Math.PI / 2;
     dot.position.set(x0 + 0.05, y + h + 0.012, -d / 2 + 0.3);
     g.add(notch, dot);
-    const tag = this.label(Q8_INFO[p.op ?? "tl071"].ref, cx + 0.15, cz, Math.min(w * 0.8, 2.6), dead ? "#6b5a4a" : "#d8d8dc");
+    const tag = this.label(Q8_INFO[p.op ?? "tl071"].ref, cx + 0.15, cz, Math.min(w * 0.8, 2.6), dead ? "#6b5a4a" : "#d8d8dc", [w * 0.8, d * 0.8]);
     tag.position.y = y + h + 0.015;
     g.add(tag);
     g.add(this.label("1", hs[0].x, hs[0].z + 0.75, 0.55, "#ffc700"), this.label("8", hs[7].x, hs[7].z - 0.75, 0.55, "#9a9aa0"));
@@ -1258,12 +1271,12 @@ export class EtabliScene {
     led.userData.keepEmissive = true;
     led.position.set(x1 - 0.2, y + h + 0.2, 0);
     g.add(led);
-    const tag = this.label(`${p.rating ?? 9}V`, cx + 0.3, 0, 1.1, dead ? "#6b5a4a" : "#f2f2f2");
+    const tag = this.label(`${p.rating ?? 9}V`, cx + 0.3, 0, 1.1, dead ? "#6b5a4a" : "#f2f2f2", [w * 0.4, d * 0.4]);
     tag.position.y = y + h + 0.02;
     g.add(tag);
     // Repères imprimés sur le dessus : bobine à gauche, COM (rangée e) et NO (rangée f) à droite.
     for (const [t, x, z, c] of [["bobine", x0 + 0.3, 0, "#ffc700"], ["COM", x1 - 0.2, -d / 2 + 0.35, "#d8d8dc"], ["NO", x1 - 0.2, d / 2 - 0.35, "#d8d8dc"]] as const) {
-      const l = this.label(t, x, z, t === "bobine" ? 1.2 : 0.7, c);
+      const l = this.label(t, x, z, t === "bobine" ? 1.2 : 0.7, c, t === "bobine" ? [1.1, d * 0.4] : [0.8, 0.5]);
       l.position.y = y + h + 0.03;
       g.add(l);
     }
@@ -1338,13 +1351,13 @@ export class EtabliScene {
     x.font = "bold 46px sans-serif";
     x.textAlign = "center";
     const [kind, ...rest] = label.split(" · ");
-    x.fillText(kind.split(" ")[0], 128, 70);
+    x.fillText(kind.split(" ")[0], 128, 70, 236);
     x.fillStyle = "#0c2a16";
     x.fillRect(24, 110, 208, 150);
     x.fillStyle = "#7dff9a";
     x.font = "bold 34px monospace";
     const words = [kind.split(" ").slice(1).join(" "), ...rest];
-    words.forEach((w, i) => x.fillText(w, 128, 160 + i * 46));
+    words.forEach((w, i) => x.fillText(w, 128, 160 + i * 46, 196));
     const tex = new THREE.CanvasTexture(cv);
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 8.1), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
     panel.name = "genpanel";
@@ -1355,11 +1368,12 @@ export class EtabliScene {
       if (label.startsWith("Transfo")) nine?.parent?.add(this.transfoMesh());
       return;
     }
-    // Générateur à part, devant la pile : son câble jaune arrive sur le trou d'entrée, sa masse est reliée au rail −.
+    // Générateur à part, derrière la pile à sa gauche (devant la pile, il cachait la fiche) : son câble jaune passe
+    // au-dessus de la pile et arrive sur le trou d'entrée, sa masse est reliée au rail −.
     const box = new THREE.Group();
     box.name = "genbox";
     const dev = new THREE.Group();
-    dev.position.set(-26 - DX, FRONT_Y, 9.5);
+    dev.position.set(-34 - DX, FRONT_Y, -13);
     const body = new THREE.Mesh(new THREE.BoxGeometry(6, 4.6, 9), new THREE.MeshStandardMaterial({ color: 0x1d1d21, roughness: 0.5 }));
     body.position.y = 2.3;
     panel.position.set(0, 4.63, 0);
@@ -1367,7 +1381,7 @@ export class EtabliScene {
     box.add(dev);
     this.scene.add(box);
     const hp = holePos(at);
-    box.add(this.tube([new THREE.Vector3(dev.position.x + 3, FRONT_Y + 2.5, dev.position.z), new THREE.Vector3(hp.x, 3, hp.z), new THREE.Vector3(hp.x, 0.4, hp.z)], 0.12, 0xffc700, 0.5));
+    box.add(this.tube([new THREE.Vector3(dev.position.x + 3, FRONT_Y + 2.5, dev.position.z), new THREE.Vector3((dev.position.x + hp.x) / 2, 7, (dev.position.z + hp.z) / 2), new THREE.Vector3(hp.x, 3, hp.z), new THREE.Vector3(hp.x, 0.4, hp.z)], 0.12, 0xffc700, 0.5));
     const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.2, 12), new THREE.MeshStandardMaterial({ color: 0xffc700 }));
     plug.position.set(hp.x, 0.6, hp.z);
     box.add(plug, this.label("ENTRÉE", hp.x, hp.z - 1.4, 1.6, "#FFC700"));
@@ -1377,7 +1391,7 @@ export class EtabliScene {
   private transfoMesh() {
     const t = new THREE.Group();
     t.name = "genbox";
-    t.position.set(-7.5, 0, -3);
+    t.position.set(-8.5, 0, -3);
     const std = (color: number, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, ...o });
     const core = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.6, 2.4), std(0x3a3a40, { metalness: 0.6 }));
     core.position.y = 1.8;
@@ -1393,14 +1407,17 @@ export class EtabliScene {
     }
     const plug = this.tube([new THREE.Vector3(-2.2, 1, 0), new THREE.Vector3(-4.5, 0.4, -1), new THREE.Vector3(-7, 0.3, -2)], 0.18, 0x111111, 0.5);
     core.castShadow = true;
-    t.add(core, plug, this.label("230 V ∿ → 12 V ∿", 0, 3.2, 2.2, "#FFC700"));
+    // Sur le dessus du circuit magnétique, pas sur la table.
+    const tag = this.label("230 V → 12 V", 0, 0, 4.4, "#FFC700", [4.3, 2.1]);
+    tag.position.y = 3.62;
+    t.add(core, plug, tag);
     return t;
   }
 
-  /** Derrière la plaque, à droite ; en versus, cet endroit est caché par l'incrustation de l'adversaire : il passe devant, à droite du bac. */
+  /** Derrière la plaque, à droite (aussi en versus : l'adversaire passe sur la tablette, plus en incrustation). */
   private placeScope(g: THREE.Object3D) {
-    if (this.opp) { g.position.set(22 + DX, FRONT_Y + 2.1, 20); g.rotation.set(-0.6, -0.3, 0, "YXZ"); }
-    else { g.position.set(17, FRONT_Y, -17.5); g.rotation.set(0, -0.35, 0); }
+    g.position.set(17, FRONT_Y, -17.5);
+    g.rotation.set(0, -0.35, 0);
   }
 
   /** L'oscilloscope : boîtier incliné, écran vivant, sonde jaune et pince de masse. */
@@ -1434,7 +1451,10 @@ export class EtabliScene {
     bnc.name = "scopebnc";
     face.add(bnc);
     g.add(face);
-    g.add(this.label("OSCILLOSCOPE", -2.2, 3.9, 6, "#9a9aa0"));
+    // Le nom sur le dessus du boîtier (avant, il était posé sur la table, devant).
+    const name = this.label("OSCILLOSCOPE", 0, 0, 13, "#FFC700", [14.5, 5.5]);
+    name.position.y = 8.52;
+    g.add(name);
     this.scene.add(g);
     this.scopeGroup = this.tool(g, "tool:scope", "Oscilloscope : clique-le, puis le point à observer, puis la masse", false);
     this.drawScope([], "");
@@ -1517,7 +1537,8 @@ export class EtabliScene {
     band.position.set(0, 2.3, 0.5);
     band.name = "band9v";
     g.add(band);
-    const nine = this.label("9V", 0, 0.5, 3, "#0f0f10");
+    // Jaune sur le dessus noir de la pile (en noir, il ne se voyait pas).
+    const nine = this.label("9V", 0, 0.5, 3, "#FFC700", [5.4, 8]);
     nine.name = "label9v";
     nine.position.y = 4.62;
     g.add(nine);
@@ -1589,7 +1610,7 @@ export class EtabliScene {
       const pad = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.3, 1.6), new THREE.MeshStandardMaterial({ color: 0x3a3a40 }));
       pad.position.set(x, 2.45, z);
       pad.name = action;
-      const t = this.label(text, 0, 0, 1.6, "#f2f2f2");
+      const t = this.label(text, 0, 0, 1.6, "#f2f2f2", [2.2, 1.4]);
       t.position.set(0, 0.17, 0);
       pad.add(t);
       g.add(this.tool(pad, action, label, false));
@@ -1646,10 +1667,81 @@ export class EtabliScene {
     head.position.z = -1.1;
     head.castShadow = true;
     g.add(head);
-    g.position.set(-21, FRONT_Y + 0.4, 15);
-    g.rotation.y = 0.5;
+    g.position.set(-20.3, FRONT_Y + 0.4, 15);
+    g.rotation.y = 0.2;
     g.name = "cutter";
     this.scene.add(this.tool(g, "tool:remove", "Pince coupante : clique-la, puis clique une pièce pour la retirer"));
+  }
+
+  /** Les deux coins hauts du tableau blanc : la vue plaque recule jusqu'à les voir. */
+  private tabTop() {
+    const { x, z, w, h, tilt } = TAB3D;
+    const y = FRONT_Y + 1.2 + h * Math.cos(tilt), zz = z - h * Math.sin(tilt);
+    return [new THREE.Vector3(x - w / 2 - 0.6, y + 0.6, zz), new THREE.Vector3(x + w / 2 + 0.6, y + 0.6, zz)];
+  }
+
+  /**
+   * Tableau blanc posé sur la table, derrière la plaque, penché vers le joueur : ses notes restent sous les yeux
+   * pendant qu'il câble ; un clic l'ouvre en grand pour écrire.
+   */
+  private buildTableau() {
+    const { x, z, w, h, tilt } = TAB3D;
+    const g = new THREE.Group();
+    g.name = "tableau";
+    g.position.set(x, FRONT_Y, z);
+    const alu = new THREE.MeshStandardMaterial({ color: 0xb9bcc2, metalness: 0.7, roughness: 0.35 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x26272b, roughness: 0.6 });
+    // Le plateau, penché en arrière autour de son bord bas.
+    const board = new THREE.Group();
+    board.position.y = 1.2;
+    board.rotation.x = -tilt;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, h + 1.2, 0.5), alu);
+    back.position.set(0, h / 2, -0.26);
+    back.castShadow = true;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: this.tabTex, toneMapped: false }));
+    face.position.set(0, h / 2, 0.01);
+    board.add(back, face);
+    // Rebord à feutres, en bas, avec deux feutres.
+    const ledge = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 0.5, 1.4), alu);
+    ledge.position.set(0, 0.25, 0.6);
+    board.add(ledge);
+    for (const [dx, col] of [[-6, 0x1b1b1d], [-3.6, 0xd1302b]] as const) {
+      const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 2.4, 12), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }));
+      pen.rotation.z = Math.PI / 2;
+      pen.position.set(dx, 0.75, 0.6);
+      board.add(pen);
+    }
+    g.add(board);
+    // Pied : socle bas et deux béquilles derrière.
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 1.2, 2.2), dark);
+    foot.position.set(0, 0.6, 0.2);
+    foot.castShadow = true;
+    g.add(foot);
+    for (const sx of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, h * Math.sin(tilt) + 1), dark);
+      leg.position.set(sx * (w / 2 - 1.5), 0.35, -(h * Math.sin(tilt)) / 2);
+      g.add(leg);
+    }
+    // Nom sur le socle.
+    const name = this.label("MON TABLEAU", 0, 1.15, 12, "#FFC700", [12, 1.1]);
+    name.position.y = 1.22;
+    g.add(name);
+    this.scene.add(this.tool(g, "tableau", "Mon tableau : clique pour noter ton schéma, tes calculs, tes repères", false));
+  }
+
+  /** Redessine les notes du joueur sur le tableau blanc. */
+  setNotes(strokes: Stroke[]) {
+    const c = this.tabCanvas;
+    const x = c.getContext("2d")!;
+    drawTableau(x, strokes, c.width, c.height);
+    if (!strokes.length) {
+      x.fillStyle = "#9a9aa0";
+      x.font = "600 60px sans-serif";
+      x.textAlign = "center";
+      x.fillText("Clique ici pour noter ton schéma,", c.width / 2, c.height / 2 - 24);
+      x.fillText("tes calculs, tes repères…", c.width / 2, c.height / 2 + 56);
+    }
+    this.tabTex.needsUpdate = true;
   }
 
   /** Fiche de contrôle : consignes et contrôles, et le tampon « Valider ». */
@@ -1674,7 +1766,7 @@ export class EtabliScene {
     this.stamp.position.set(-28.5, FRONT_Y + 0.5, 23.2);
     this.stamp.rotation.y = 0.18;
     this.stamp.castShadow = true;
-    const t = this.label("VALIDER", 0, 0, 5.4, "#0f0f10");
+    const t = this.label("VALIDER", 0, 0, 5.4, "#0f0f10", [5.6, 1.9]);
     t.position.y = 0.51;
     this.stamp.add(t);
     this.stamp.name = "validate";
@@ -2002,6 +2094,7 @@ export class EtabliScene {
   /** Le mode versus : construit l'établi d'en face (une fois), puis suit la plaque de l'adversaire. */
   setOpponent(o: OppInput | null) {
     if (!o) {
+      if (this.tablette) { this.scene.remove(this.tablette); this.tools = this.tools.filter((t) => t !== this.tablette); this.tablette = null; this.oppRT?.dispose(); this.oppRT = null; }
       if (this.opp) { this.clear(this.opp.parts); disposeCharacter(this.opp.char); this.scene.remove(this.opp.root); this.opp = null; this.scene.fog = new THREE.Fog(this.bg, 110, 200); this.view(this.current); }
       return;
     }
@@ -2024,6 +2117,7 @@ export class EtabliScene {
       mergeGroup(root, [char.root, parts]);
       this.scene.fog = new THREE.Fog(this.bg, 220, 420);
       this.opp = { root, parts, char, key: "", input: o };
+      this.buildTablette(o.name);
       this.oppCam.position.set(0, 40, OPP_Z + 84);
       this.oppCam.lookAt(0, 22, OPP_Z - 30);
       if (this.scopeGroup) this.placeScope(this.scopeGroup);
@@ -2043,9 +2137,21 @@ export class EtabliScene {
     if (!w) return;
     // En versus, ton mur passe derrière toi (l'adversaire a le sien en face) : on le voit en vue « Mon poste ».
     const poste = this.current === "poste" || !!this.opp;
-    w.position.set(0, -2, poste ? 78 : -78);
+    // Derrière toi, il est reculé (92 au lieu de 78) : en dézoomant, la caméra ne le frôle plus.
+    w.position.set(0, -2, poste ? 92 : -78);
     w.rotation.y = poste ? Math.PI : 0;
-    if (!this.opp) this.scene.fog = new THREE.Fog(this.bg, poste ? 150 : 110, poste ? 300 : 200);
+    if (!this.opp) this.scene.fog = new THREE.Fog(this.bg, poste ? 170 : 110, poste ? 330 : 200);
+  }
+
+  /** La caméra ne traverse jamais le mur du décor : en dézoomant ou en tournant, elle s'arrête un peu devant. */
+  private keepBeforeWall() {
+    const w = this.deco?.wall;
+    if (!w) return;
+    const side = Math.sign(w.position.z), lim = Math.abs(w.position.z) - 6;
+    const p = this.camera.position, t = this.controls.target;
+    const out = p.z * side - lim, dz = (p.z - t.z) * side;
+    if (out <= 0 || dz <= 0) return;
+    p.sub(t).multiplyScalar((lim - t.z * side) / dz).add(t);
   }
 
   /** Accroche au mur du fond tes certificats et tes badges. */
