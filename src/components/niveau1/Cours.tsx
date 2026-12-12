@@ -35,6 +35,7 @@ export function Cours({ level = 1 }: { level?: number }) {
   const qm = /^quiz(?:-(\d+))?$/.exec(f);
   const view: View = qm ? { quiz: Math.min(Math.max(Number(qm[1] ?? 1), 1), CHAPITRES.length) }
     : n >= 0 && n < FICHES.length ? n : firstUnread >= 0 ? firstUnread : ORDER[0];
+  const chVue = typeof view === "number" ? FICHES[view].chapitre : view.quiz;
   const isCurrent = (v: View) => (typeof v === "number" ? v === view : typeof view !== "number" && view.quiz === v.quiz);
   const toc = useRef<HTMLElement>(null);
   const origine = useOrigine(hubOrigine("cours", level));
@@ -46,12 +47,19 @@ export function Cours({ level = 1 }: { level?: number }) {
   return (
     <div className="reader cours-full">
       <nav className="toc" aria-label="Sommaire du cours" ref={toc}>
-        <Link href={origine.href} className="back-arrow"><span aria-hidden>←</span> {origine.label}</Link>
-        <p className="toc-level">Niveau {level} · cours</p>
-        <p className="toc-title">Suivi · {course.read.length}/{FICHES.length} fiches lues</p>
-        <span className="meter thin toc-meter"><i style={{ width: `${(course.read.length / FICHES.length) * 100}%` }} /></span>
+        {(() => {
+          const lues = ORDER.filter((i) => FICHES[i].chapitre === chVue && !FICHES[i].plus);
+          const faites = lues.filter((i) => course.read.includes(i)).length;
+          return <>
+            <p className="toc-level">Niveau {level} · section {level}.{chVue}</p>
+            <p className="toc-title">{faites}/{lues.length} fiches lues</p>
+            <span className="meter thin toc-meter"><i style={{ width: `${lues.length ? (faites / lues.length) * 100 : 0}%` }} /></span>
+          </>;
+        })()}
+        {/* Seulement la section ouverte : les autres se choisissent depuis la page Cours. */}
         {CHAPITRES.map((title, c) => {
           const ch = c + 1;
+          if (ch !== chVue) return null;
           const fiches = ORDER.map((i) => [FICHES[i], i] as const).filter(([x]) => x.chapitre === ch);
           const quizOk = quizPassed(progress, level, ch);
           const allRead = fiches.every(([x, i]) => x.plus || course.read.includes(i));
@@ -328,7 +336,7 @@ function Quiz({ level, ch, onExit }: { level: number; ch: number; onExit: () => 
           ))}
         </div>
         <span className="lp-err" title="Essai en cours">essai {run?.n ?? 1} · {fautes === 0 ? "sans faute" : `${fautes} erreur${fautes > 1 ? "s" : ""}`}</span>
-        <button className="lp-x" onClick={onExit} aria-label="Fermer le quiz">✕</button>
+        <button className="lp-x" onClick={onExit} aria-label="Fermer le quiz"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></button>
       </header>
 
       <div className="lp-body" ref={top} tabIndex={-1}>

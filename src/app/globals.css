@@ -708,7 +708,10 @@ a.tree-node:hover{border-color:var(--c3)}
 .lp-seg i.k-labo:not(.on):not(.cur){background:#3b3520}
 .lp-seg i.k-radio:not(.on):not(.cur){background:#203540}
 .lp-err{font-size:13px;color:var(--mut);white-space:nowrap}
-.lp-x{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--c0);font-size:18px}
+.lp-x{flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:#ffc700;color:#0f0f10;font:800 22px/1 var(--font-title),sans-serif;cursor:pointer;box-shadow:0 4px 0 #8a6c00,0 8px 16px rgba(0,0,0,.45);transition:transform .15s}
+.lp-x:hover{transform:translateY(-2px)}
+.lp-x:active{transform:translateY(2px);box-shadow:0 2px 0 #8a6c00}
+.lp-x:focus-visible{outline:3px solid #f2f2f2;outline-offset:3px}
 .lp-body{overflow:auto;display:grid;place-items:center;padding:clamp(12px,2.4vh,28px) max(3vw,16px);outline:none}
 .lp-screen{width:min(1320px,100%);display:grid;gap:clamp(16px,3vw,44px);align-items:center;grid-template-columns:minmax(0,820px);justify-content:center}
 .lp-screen.two{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}

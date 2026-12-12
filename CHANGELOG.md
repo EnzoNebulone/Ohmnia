@@ -2,6 +2,8 @@
 
 ## 4.139.0 (2026-12-12)
 
+Cours en plein écran : la colonne de gauche ne montre que la section ouverte (par exemple 1.1, ses fiches et son quiz, avec son propre compteur) ; le bouton de retour en haut à gauche est retiré. La croix de fermeture, en haut à droite, devient un rond jaune en relief comme la flèche pour remonter (leçons et quiz).
+
 La pastille du profil, en haut à droite, montre la **tête de ton personnage** cerclée de ta couleur (tes initiales le temps qu'elle se dessine). La création du profil se fait en une seule page, celle de « Mon profil » : pseudo, couleur et objectif dans l'onglet Profil, puis visage, corps et style, un seul « C'est moi, on y va ». La récupération d'une sauvegarde reste proposée en bas de l'onglet Profil. L'ancien formulaire de création disparaît.
 
 La barre latérale s'affiche aussi sur l'accueil, et c'est désormais le seul chemin vers les **Réglages** (roue dentée en bas) : le bouton « Réglages » du haut de l'accueil est retiré. Pendant l'éclatement d'une tuile, la barre reste visible au-dessus de l'accueil figé et s'allume déjà sur la page visée.
