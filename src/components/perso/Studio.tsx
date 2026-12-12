@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { animate, buildCharacter, disposeCharacter, type Character } from "../etabli/opponent";
+import { animate, buildCharacter, continuer, disposeCharacter, poser, type Character } from "../etabli/opponent";
 import { loadMeches } from "../etabli/perso/mesh";
 import { HEAD_Y, statureOf } from "../etabli/perso/corps";
 import { HIP } from "../etabli/perso/tenue";
@@ -61,7 +61,8 @@ export function Studio({ look, plan, onReady }: { look: Look; plan: Plan; /** La
         await Promise.race([loadMeches(next.meches), new Promise((ok) => setTimeout(ok, 6000))]);
         if (lance) { try { await renderer.compileAsync(next.root, cam, scene); } catch { /* compilés au rendu */ } }
         if (mort || moi !== tour) { disposeCharacter(next); return; }
-        if (char) disposeCharacter(char);
+        // Il reprend la pose de l'ancien (ou la prend d'emblée) : pas de bras qui se replacent à chaque réglage.
+        if (char) { continuer(next, char); disposeCharacter(char); } else poser(next, "stand");
         char = next;
         scene.add(char.root);
         if (!lance) {

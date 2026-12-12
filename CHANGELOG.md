@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 4.132.0 (2026-12-12)
+
+Personnage : plus léger, des mouvements plus fluides, et tous les cosmétiques revus ensemble, debout et allongé sur l'accueil. Revue faite sur le vrai modèle, article par article puis par tenues complètes (17 tenues qui couvrent chaque forme d'article, 5 silhouettes).
+
+- **Mouvements.** Buste, tête, mains et jambes suivent des ressorts à amortissement critique calculés sur le temps écoulé : même geste à 30, 60 ou 144 images par seconde (avant, tout allait deux fois plus vite sur un écran 120 Hz et par à-coups quand une image tardait). Le coude, l'orientation de la main et le saut de la victoire passent d'une pose à l'autre sans cassure. Au repos il respire, se balance à peine et son regard flotte un peu.
+- **Accueil.** Il apparaît entier et déjà installé (vrai modèle, cheveux, pose prise, shaders compilés), en fondu, en se posant de quelques pixels. Avant, il arrivait en personnage de secours, se couchait sous les yeux du joueur puis changeait de corps. Le regard vers la souris passe par l'animation : la tête et ce qu'elle porte tournent du même angle (lunettes et chapeau glissaient sur le visage). Hors de l'écran ou onglet caché, il ne dessine plus rien.
+- **Boutique et éditeur.** À chaque essai ou réglage, le nouveau personnage reprend le geste de l'ancien au lieu de repartir bras tendus.
+- **Cheveux et couvre-chefs.** La chevelure en mèches est tassée sous les casquettes, bonnets, casques et chapeaux (elle les traversait), pincée sous les bandeaux, lampes frontales, casques audio et antennes (ils flottaient loin de la tête sur les coupes volumineuses).
+- **Poignets.** Gants, montre et bracelets s'accrochent au vrai poignet et tournent avec l'avant-bras (ils glissaient sur le dos de la main dès qu'elle se posait). La mitaine s'arrête net au poignet.
+- **Allongé.** La cape se plie au bassin et suit les jambes, l'étui et la sacoche de ceinture passent sur la hanche du dessus, l'anneau de champ au sol s'efface.
+- **Silhouettes.** Bras le long du corps, les mains restent à côté des cuisses avec des hanches larges. La coupe rasée colle à la vraie peau du crâne.
+- **Poids.** Grande barbe et barbe viking : 250 000 triangles animés ramenés à 95 000, même rendu (seul le contour est affiné).
+- La progression n'est pas touchée. Les vignettes de la boutique sont redessinées une fois (leur cache suit la version).
+
 ## 4.131.0 (2026-12-11)
 
 Chargement : fini les pages qui gèlent. Mesures sur le build de production, page par page (`node scripts/perf/mesure.mjs`), avant et après.

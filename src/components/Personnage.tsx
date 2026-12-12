@@ -5,7 +5,8 @@
  */
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { animate, buildCharacter } from "./etabli/opponent";
+import { animate, buildCharacter, disposeCharacter, poser } from "./etabli/opponent";
+import { loadMeches } from "./etabli/perso/mesh";
 import { useProgress } from "./ProgressProvider";
 import { monLook } from "@/lib/boutique";
 
@@ -19,6 +20,7 @@ export function Personnage() {
     const el = host.current;
     if (!el) return;
     let stop: (() => void) | null = null;
+    let ro2: ResizeObserver | null = null;
     let cancelled = false;
     // La page d'abord : le personnage se monte quand le navigateur souffle, puis apparaît en fondu une fois ses
     // shaders compilés en tâche de fond. Avant, tout se faisait d'un bloc au chargement : un gel d'une à deux secondes.
@@ -96,36 +98,63 @@ export function Personnage() {
     window.addEventListener("pointermove", onMove, { passive: true });
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0;
+    let raf = 0, vu = true, parti = false;
     const t0 = performance.now();
-    const loop = () => {
+    const regard = { yaw: 0, pitch: 0 };
+    const image = () => {
       const time = (performance.now() - t0) / 1000;
-      animate(c, still ? 0 : time, "couche", null);
-      // animate() vise le joueur ; on corrige vers la souris.
-      c.head.rotation.y += (mouse.x * 0.5 - c.head.rotation.y) * 0.12; // il te fait face : ta droite est sa gauche
-      c.head.rotation.x += (-mouse.y * 0.25 - c.head.rotation.x) * 0.12;
+      // Le regard suit la souris ; il passe par l'animation elle-même, pour que la tête du modèle et ce qu'elle porte
+      // (lunettes, chapeau, boucles) tournent du même angle. Corrigée après coup, la tête était en retard d'une image
+      // sur ses accessoires, qui glissaient dessus dès que la souris bougeait.
+      regard.yaw = mouse.x * 0.5; // il te fait face : ta droite est sa gauche
+      regard.pitch = -mouse.y * 0.25;
+      animate(c, time, "couche", null, { regard });
       c.root.rotation.y = Math.sin(time * 0.4) * 0.03;
       renderer.render(scene, cam);
+    };
+    const loop = () => {
+      raf = 0;
+      if (!vu || document.hidden) return; // hors de l'écran ou onglet caché : rien à dessiner
+      image();
       raf = requestAnimationFrame(loop);
     };
+    const relance = () => { if (parti && !still && !raf) raf = requestAnimationFrame(loop); };
+    // Sorti de l'écran (page défilée), il ne coûte plus rien ; il reprend dès qu'il revient.
+    const io = new IntersectionObserver((es) => { vu = es.some((e) => e.isIntersecting); relance(); });
+    io.observe(el);
+    document.addEventListener("visibilitychange", relance);
     stop = () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      io.disconnect();
+      document.removeEventListener("visibilitychange", relance);
       window.removeEventListener("pointermove", onMove);
+      disposeCharacter(c);
       scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
       renderer.dispose();
       renderer.domElement.remove();
     };
-    // Shaders compilés sans bloquer la page (extension KHR_parallel_shader_compile quand elle existe).
+    // Il n'apparaît qu'entier et déjà installé : le vrai modèle et ses cheveux chargés, la pose prise, les shaders
+    // compilés sans bloquer la page. Avant, il arrivait en personnage de secours, se couchait sous les yeux du
+    // joueur, puis changeait de corps et de coiffure en cours de fondu.
+    await c.ready;
+    await Promise.race([loadMeches(c.meches), new Promise((ok) => setTimeout(ok, 4000))]);
+    if (cancelled) { stop(); return; }
+    poser(c, "couche");
     try { await renderer.compileAsync(scene, cam); } catch { /* compilation au premier rendu */ }
     if (cancelled) { stop(); return; }
-    loop();
-    el.dataset.on = "1"; // un data-attribut : React ne l’écrase pas en re-rendant
+    image();
+    parti = true;
+    if (still) ro2 = new ResizeObserver(() => renderer.render(scene, cam)), ro2.observe(el);
+    else relance();
+    // Deux images plus tard, le canevas est peint : le fondu peut commencer (un data-attribut : React ne l'écrase pas).
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (!cancelled) el.dataset.on = "1"; }));
     };
 
     const idle = window.requestIdleCallback ? window.requestIdleCallback(() => void start(), { timeout: 1200 }) : window.setTimeout(() => void start(), 300);
     return () => {
       cancelled = true;
+      ro2?.disconnect();
       if (window.cancelIdleCallback) window.cancelIdleCallback(idle); else window.clearTimeout(idle);
       stop?.();
     };
