@@ -158,7 +158,6 @@ function ProfileView() {
               );
             })}
           </ol>
-          <Link href="/versus" className="btn pf-rangs-go">Jouer un match</Link>
         </section>
 
         {/* --- Le parcours : un anneau par niveau, le détail du niveau choisi dessous. --- */}

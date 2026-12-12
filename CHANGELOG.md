@@ -8,6 +8,8 @@ Révision : pendant les questions, la flèche « ← Accueil » est remplacée p
 
 Cartes verrouillées des pages Cours, Missions, Défis, Établi 3D et Boss : plus de libellé « Verrouillé » ni de mention « Après… » ; un petit cadenas au centre de l'image. Ce qu'il faut finir avant reste dans la fenêtre qui s'ouvre au clic.
 
+Profil : le bouton « Jouer un match », sous l'échelle des rangs, est retiré.
+
 Carnet : la liste « Corrigées récemment » est retirée. Une erreur corrigée disparaît du carnet (elle reste affichée « Corrigée ✓ » le temps de la visite, puis n'y est plus).
 
 Aperçu de la place sur le fil rouge (carte verrouillée) : le bloc « Par où commencer » et les boutons « Reprendre » et « Voir sur le fil rouge » sont retirés.
