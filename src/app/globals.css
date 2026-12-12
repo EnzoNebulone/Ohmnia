@@ -481,6 +481,7 @@ a.nav-item:hover{background:color-mix(in srgb,var(--c4) 6%,transparent);color:va
 .etabli-top{position:absolute;top:12px;left:12px;display:flex;gap:10px;align-items:center;padding:6px 12px 6px 6px;border-radius:999px;background:rgba(15,15,16,.8);border:1px solid var(--line);font-size:15px}
 .etabli-compte{font-size:13px;padding:2px 9px;border-radius:999px;background:rgba(255,199,0,.14);color:var(--acc);white-space:nowrap}
 .etabli-guide{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:5;width:min(560px,92%);padding:14px 18px;border-radius:14px;background:rgba(15,15,16,.94);border:1px solid var(--acc);font-size:14px;line-height:1.45}
+.etabli-stage.vs .etabli-guide{top:92px}
 .etabli-guide ol{margin:8px 0;padding-left:20px}
 .etabli-guide li{margin:4px 0}
 .etabli-choix{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;gap:6px;align-items:center;padding:12px 16px;border-radius:14px;background:rgba(15,15,16,.94);border:1px solid var(--acc);font-size:14px}
@@ -2018,3 +2019,9 @@ a.apf-lien:hover{border-color:#ffc700;background:#1e1b10}
 .vs-pret{position:relative;overflow:hidden}
 .vs-pret::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:var(--lecture,100%);background:#0f0f10;opacity:.55;transition:width 1s linear}
 .vs-lecture{margin-left:8px;padding:1px 8px;border-radius:999px;background:rgba(15,15,16,.18);font-variant-numeric:tabular-nums}
+/* Versus · sabotage : le choix du piège */
+.vs-piege{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px}
+.vs-pieges{display:flex;flex-wrap:wrap;gap:6px;max-height:160px;overflow:auto;margin-top:6px}
+.vs-piege-btn{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.vs-piege-btn em{color:var(--acc);font-style:normal}
+.vs-piege-btn.on{border-color:var(--acc);background:rgba(255,199,0,.14)}

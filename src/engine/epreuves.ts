@@ -5,18 +5,19 @@
  * - optimisation : la plaque marche mais consomme trop et compte trop de pièces ; il faut la refaire, plus sobre.
  * Chaque épreuve part d'un sujet de câblage (genererSujet) dont le corrigé passe la correction.
  */
-import { boardRig, gradeChallenge } from "./challenge";
-import { dipHoles, holesOfStrip, measure, relayPins, simulate, stripOf, type Board, type PanneKind, type Part } from "./breadboard";
+import { boardPartName, boardRig, gradeChallenge } from "./challenge";
+import { dipHoles, holesOfStrip, measure, PANNES, relayPins, simulate, stripOf, type Board, type PanneKind, type Part } from "./breadboard";
 import { Plaque } from "./plaque";
 import type { LedColor } from "./leds";
 import { FIN } from "./gabarits/outils";
-import { genererSujet, rngOf, sait, signature, VS_RESISTORS, type Epreuve, type Rand, type Sujet, type SujetOpts, type Tache } from "./versus";
+import { genererSujet, rngOf, sait, signature, VS_RESISTORS, type Epreuve, type Piege, type Rand, type Sujet, type SujetOpts, type Tache } from "./versus";
 
 export const EPREUVES: Record<Epreuve, { nom: string; verbe: string }> = {
   cablage: { nom: "Câblage", verbe: "Câble le montage sur la plaque vide." },
   depannage: { nom: "Dépannage", verbe: "Le montage livré ne marche pas : trouve les pannes et répare-les." },
   mesure: { nom: "Mesure", verbe: "Le montage marche : fais les relevés demandés au multimètre." },
   optimisation: { nom: "Optimisation", verbe: "Le montage marche mais il est trop gourmand : refais-le plus sobre." },
+  sabotage: { nom: "Sabotage", verbe: "Chacun cache une panne dans la carte de l'autre, puis répare la sienne." },
 };
 
 const pick = <T,>(r: Rand, xs: readonly T[]): T => xs[Math.floor(r() * xs.length)];
@@ -153,6 +154,61 @@ export function depannage(s: Sujet, r: Rand, d: number, u: Set<string> = new Set
   const a = (k: Part["kind"]) => s.solution.parts.some((q) => q.kind === k);
   const methode = ["10D", ...(s.solution.parts.some((q) => q.kind === "transistor" && !q.fet) ? ["2.10C", "2.10E"] : []), ...(a("opamp") ? ["4.10H"] : [])].filter((x) => u.has(`lecon:${x}`));
   return { ...s, lecons: [...new Set([...s.lecons, ...methode])], epreuve: "depannage", start, challenge, bonus: Math.round(s.bonus * (1.1 + 0.1 * pannes) * 100) / 100 };
+}
+
+// ——— Sabotage (v4.145) ———
+
+/** Combien une panne cachée est difficile à trouver : c'est ce qui ralentit l'adversaire. */
+export const RUSE: Record<PanneKind, number> = { coupee: 1, "faux-contact": 1.25, claque: 1.5, derive: 1.7, sec: 1.9, visible: 0.6 };
+
+/** La carte piégée : la pièce visée prend la panne (et l'identifiant suivi de « f », comme au dépannage). */
+export const appliquerPiege = (parts: Part[], pg: Piege): Part[] => parts.map((p) => (p.id === pg.id ? { ...p, id: `${p.id}f`, panne: pg.panne } : p));
+
+/** Les pièges possibles d'un sujet : chaque panne cachée qui, seule, fait vraiment rater la fiche. */
+export function piegesDe(s: Sujet): Piege[] {
+  const out: Piege[] = [];
+  for (const x of pannesCachees(s)) {
+    const pg = { id: x.p.id, panne: x.devient!.panne! };
+    if (passe(s, { ...s.solution, parts: appliquerPiege(s.solution.parts, { ...pg, nom: "", ruse: 0 }) })) continue;
+    // Le nom montre la patte posée dans la plaque plutôt que celle d'un rail : « La résistance en b3 ».
+    const ici = /^[TB][+-]/.test(x.p.a) && !/^[TB][+-]/.test(x.p.b) ? { ...x.p, a: x.p.b } : x.p;
+    const nom = x.p.kind === "wire" ? `Le fil en ${ici.a}` : boardPartName(ici);
+    out.push({ ...pg, nom: `${nom} : ${PANNES[pg.panne].nom}`, ruse: RUSE[pg.panne] });
+  }
+  return out;
+}
+
+/**
+ * Sabotage : le joueur et le bot reçoivent le même montage réussi. Chacun cache une panne dans la carte de l'autre
+ * (le joueur la choisit avant le décompte), puis chacun répare la sienne. Plus le piège est rusé, plus l'adversaire cherche.
+ * Le bot choisit d'autant mieux que son rang est haut. Il faut avoir fait la méthode du dépanneur (10D).
+ */
+export function sabotage(s: Sujet, r: Rand, d: number, u: Set<string> = new Set()): Sujet | null {
+  if (!sait(u, "10D")) return null;
+  const pieges = piegesDe(s);
+  if (pieges.length < 2) return null;
+  // Le bot vise une panne d'autant plus rusée qu'il est fort.
+  const tries = [...pieges].sort((a, b) => a.ruse - b.ruse);
+  const k = Math.min(tries.length - 1, Math.floor((0.25 + 0.75 * d) * tries.length * (0.55 + r() * 0.45)));
+  const subi = tries[k];
+  const start = appliquerPiege(s.solution.parts, subi);
+  const signal = !!s.gen;
+  const challenge = {
+    ...s.challenge,
+    title: `Sabotage : ${s.challenge.title.replace(/^L[ae'] ?/i, "").replace(/^./, (c) => c.toLowerCase())}`,
+    pitch: "Ton adversaire a caché une panne dans ta carte ; tu en as caché une dans la sienne.",
+    etapes: [
+      "Avant le décompte, choisis la pièce à piéger dans la carte de ton adversaire : plus la panne est rusée, plus il cherchera.",
+      `${signal ? "Mets en marche" : "Mets sous tension"} et lis la fiche : les lignes rouges disent ce que le piège a cassé.`,
+      "Mesure pour trouver la pièce piégée : elle a l'air saine (coupée, dérivée, sèche, claquée ou en faux contact).",
+      "Coupe l'alimentation, clique la pièce, puis « Changer cette pièce ». Chaque pièce saine changée te coûte 8 s.",
+      "Tamponne la fiche dès qu'elle est toute verte : le premier qui répare gagne.",
+    ],
+    story: `${s.challenge.client} vous confie le même montage, qui marchait. Chacun y a glissé une panne pour l'autre : il y en a une seule dans ta carte, cachée.`,
+    tips: ["Commence par l'effet qui manque sur la fiche, puis remonte le chemin du courant en mesurant.", ...(s.challenge.tips ?? [])].slice(0, 3),
+  };
+  const methode = ["10D", ...(s.solution.parts.some((q) => q.kind === "transistor") ? ["2.10C"] : []), ...(s.solution.parts.some((q) => q.kind === "opamp") ? ["4.10H"] : [])].filter((x) => u.has(`lecon:${x}`));
+  return { ...s, lecons: [...new Set([...s.lecons, ...methode])], epreuve: "sabotage", start, pieges, subi, challenge, bonus: Math.round(s.bonus * 1.35 * 100) / 100 };
 }
 
 // ——— Mesure ———
@@ -422,7 +478,7 @@ export function alourdi(s: Sujet, r: Rand, d: number, u: Set<string> = new Set()
 
 /** Le poids de chaque épreuve selon la difficulté : le câblage pur cède la place aux autres en montant. */
 export function poidsEpreuves(d: number): Record<Epreuve, number> {
-  return { cablage: 1 - 0.55 * d, depannage: 0.55 + 0.3 * d, mesure: 0.4 + 0.2 * d, optimisation: 0.25 + 0.5 * d };
+  return { cablage: 1 - 0.55 * d, depannage: 0.55 + 0.3 * d, mesure: 0.4 + 0.2 * d, optimisation: 0.25 + 0.5 * d, sabotage: 0.35 + 0.45 * d };
 }
 
 export interface MatchOpts extends SujetOpts { epreuve?: Epreuve }
@@ -432,6 +488,8 @@ export function genererMatch(unlocked: Set<string>, seed: number, o: MatchOpts =
   const d = Math.min(1, Math.max(0, o.diff ?? 0));
   const r = rngOf(seed ^ 0x2545f491);
   const w = poidsEpreuves(d);
+  // Le sabotage demande la méthode du dépanneur : sans elle, il ne sort pas.
+  if (!sait(unlocked, "10D")) w.sabotage = 0;
   const ordre: Epreuve[] = [];
   if (o.epreuve) ordre.push(o.epreuve);
   else {
@@ -446,7 +504,7 @@ export function genererMatch(unlocked: Set<string>, seed: number, o: MatchOpts =
       // v4.107 : l'optimisation prend tout gabarit sur pile (LED en série pour la guirlande et le pupitre, montage alourdi sinon).
       const base = genererSujet(unlocked, seed + k * 7919, { ...o, avoid });
       if (!base) break;
-      const s = e === "depannage" ? depannage(base, r, d, unlocked) : e === "mesure" ? mesure(base, r, d, unlocked) : optimisation(base, r, d, unlocked);
+      const s = e === "depannage" ? depannage(base, r, d, unlocked) : e === "mesure" ? mesure(base, r, d, unlocked) : e === "sabotage" ? sabotage(base, r, d, unlocked) : optimisation(base, r, d, unlocked);
       if (s && !avoid.has(signature(s))) return s;
     }
   }

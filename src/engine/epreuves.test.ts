@@ -81,7 +81,7 @@ describe("épreuves du versus", () => {
   it("le tirage varie les épreuves, et plus encore en haut du classement", () => {
     const compte = (diff: number) => { const c: Record<string, number> = {}; for (let seed = 1; seed <= 80; seed++) { const e = genererMatch(tout, seed * 31, { diff })!.epreuve!; c[e] = (c[e] ?? 0) + 1; } return c; };
     const bas = compte(0), haut = compte(1);
-    expect(Object.keys(haut).length).toBe(4);
+    expect(Object.keys(haut).length).toBe(5);
     expect(haut.cablage ?? 0).toBeLessThan(bas.cablage ?? 0);
     expect(poidsEpreuves(1).optimisation).toBeGreaterThan(poidsEpreuves(0).optimisation);
     const vus: string[] = [];
@@ -247,6 +247,33 @@ describe("mesure et dépannage de tous les gabarits (v4.108)", () => {
     }
     expect([...modes].sort()).toEqual(["A", "V", "ohm"]);
   }, 120_000);
+
+  it("sabotage (v4.145) : presque chaque gabarit se sabote, chaque piège fait rater la fiche, et le bot répare n'importe quel piège", () => {
+    let joues = 0;
+    const familles = new Set<string>(), pannes = new Set<string>();
+    for (const g of GABARITS) {
+      for (const seed of [3, 11]) {
+        const s = genererMatch(tous, seed * 17, { famille: g.famille, diff: seed === 3 ? 0.2 : 0.9, epreuve: "sabotage" })!;
+        if (s.epreuve !== "sabotage") continue;
+        joues++;
+        familles.add(g.famille);
+        expect(s.pieges!.length, g.famille).toBeGreaterThanOrEqual(2);
+        // Ta carte : un seul piège, celui du bot, qui fait rater la fiche ; la pièce neuve la répare.
+        expect(s.start!.filter((p) => p.panne).length, g.famille).toBe(1);
+        expect(passe(s, { ...s.solution, parts: s.start! }), g.famille).toBe(false);
+        expect(passe(s, { ...s.solution, parts: s.start!.map((p) => (p.panne ? { ...neuve(p), id: p.id.replace(/f$/, "") } : p)) }), g.famille).toBe(true);
+        for (const pg of s.pieges!) {
+          pannes.add(pg.panne);
+          const plan = botPlan({ ...s, contre: pg }, genererBot(seed, 900), seed);
+          expect(botBoard(plan, 0).parts.filter((p) => p.panne).length, `${g.famille} ${pg.nom}`).toBe(1);
+          expect(botBoard(plan, 1e9).parts.map((p) => p.id).sort(), `${g.famille} ${pg.nom}`).toEqual(s.solution.parts.map((p) => p.id).sort());
+        }
+      }
+    }
+    expect(familles.size).toBeGreaterThan(GABARITS.length * 0.8);
+    expect(joues).toBeGreaterThan(GABARITS.length * 1.5);
+    expect([...pannes].sort()).toEqual(["claque", "coupee", "derive", "faux-contact", "sec"]);
+  }, 300_000);
 
   it("chaque gabarit se dépanne, chaque panne fait rater la fiche à elle seule, et les pannes suivent les pièces du sujet", () => {
     const natures = new Set<string>();

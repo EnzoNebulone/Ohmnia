@@ -607,7 +607,7 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
         {view === "poste" && <Link href="/boutique" className="etabli-poste-tag">Ton poste, ta tenue : change-les en boutique →</Link>}
         {guide && pret && !versus?.couvert && (
           <div className="etabli-guide" role="note">
-            <b>{m.panne ? "Carte en panne" : "Dépannage"} : comment réparer</b>
+            <b>{m.panne ? "Carte en panne" : m.title.startsWith("Sabotage") ? "Sabotage" : "Dépannage"} : comment réparer</b>
             <ol>
               <li><b>Mets sous tension</b> (interrupteur de la pile) et lis la <b>fiche</b> : les lignes rouges disent ce qui ne marche pas.</li>
               <li><b>Mesure</b> au multimètre ou à l'oscilloscope pour trouver la pièce coupable. Elle a l'air saine : seule la mesure la trahit.{m.panne ? ` Tu as ${m.panne.budget} mesures pour garder 3 étoiles.` : ""}</li>

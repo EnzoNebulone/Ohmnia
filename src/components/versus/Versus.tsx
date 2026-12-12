@@ -16,7 +16,7 @@ import { etoilesMax } from "@/lib/mur";
 import type { Montage } from "@/content/niveau-1/montages";
 import { simulate } from "@/engine/breadboard";
 import { boardChecks } from "@/engine/challenge";
-import { FAMILLES, acquis, botBoard, botPlan, botProgress, canPlay, famillesOf, genererBot, primeOf, signature, VS_MIN, type Bot, type Epreuve, type Step, type Sujet } from "@/engine/versus";
+import { FAMILLES, acquis, botBoard, botPlan, botProgress, canPlay, famillesOf, genererBot, primeOf, signature, VS_MIN, type Bot, type Epreuve, type Piege, type Step, type Sujet } from "@/engine/versus";
 import { EPREUVES, genererMatch, tacheFaite } from "@/engine/epreuves";
 import { nets, type Check, type MontageCtx } from "@/content/niveau-1/montages";
 import { ciblesOf } from "@/engine/dynamique";
@@ -130,7 +130,9 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
     return { epreuve: e && e in EPREUVES ? (e as Epreuve) : undefined, famille: f && f in FAMILLES ? f : undefined };
   }, [progress.sandbox]);
   const sujet = useMemo(() => genererMatch(unlocked, seed, { diff, avoid: vus, ...force }), [unlocked, seed, diff, vus, force]);
-  const plan = useMemo<Step[]>(() => (sujet ? botPlan(sujet, bot, seed) : []), [sujet, bot, seed]);
+  // Sabotage : le piège que tu poses dans la carte du bot (tiré au hasard si tu lances sans choisir).
+  const [contre, setContre] = useState<Piege | null>(null);
+  const plan = useMemo<Step[]>(() => (sujet ? botPlan(contre ? { ...sujet, contre } : sujet, bot, seed) : []), [sujet, bot, seed, contre]);
   const enjeu = enjeuOf(points, serie);
   const moi = rangOf(points), lui = rangOf(bot.points);
   const [phase, setPhase] = useState<Phase>("search");
@@ -165,10 +167,11 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
 
   const go = useCallback(() => {
     if (!sujet) return;
+    if (sujet.epreuve === "sabotage" && sujet.pieges?.length) setContre((c) => c ?? sujet.pieges![seed % sujet.pieges!.length]);
     update((p) => engager(p, signature(sujet)));
     setCount(3);
     setPhase("count");
-  }, [sujet, update]);
+  }, [sujet, update, seed]);
 
   // 30 s pour lire le sujet : à zéro, le match part tout seul ; « Prêt » le lance avant.
   const [lecture, setLecture] = useState(LECTURE_S);
@@ -248,7 +251,7 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
 
   const prog = botProgress(plan, phase === "race" || phase === "won" || phase === "lost" || phase === "review" ? elapsed : 0);
   const epreuve = sujet.epreuve ?? "cablage";
-  const unite = epreuve === "mesure" ? "relevés" : epreuve === "depannage" ? "réparations" : "pièces";
+  const unite = epreuve === "mesure" ? "relevés" : epreuve === "depannage" || epreuve === "sabotage" ? "réparations" : "pièces";
   // Dépannage : une pièce saine changée pour rien avance l'horloge, donc le bot, de quelques secondes.
   const pourRien = () => { if (phaseRef.current !== "race") return; start.current -= VS_POUR_RIEN * 1000; toast(`Pièce saine changée : +${VS_POUR_RIEN} s`); };
   const versus: MontageVersus = { opp, over: phase === "won" || phase === "lost" || phase === "review", couvert: phase === "search" || phase === "found", onPourRien: pourRien };
@@ -308,6 +311,20 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
                     <ul className="vs-specs">{sujet.challenge.specs.map((s, i) => <li key={i}>{s}</li>)}</ul>
                   </div>
                 </div>
+                {epreuve === "sabotage" && sujet.pieges && (
+                  <div className="vs-piege">
+                    <p className="vs-titre">Pose ton piège dans la carte de {bot.nom}</p>
+                    <p className="muted small">Choisis une pièce et sa panne cachée. Plus elle est rusée (★), plus {bot.nom} cherchera longtemps. Sans choix, un piège est tiré au hasard.</p>
+                    <div className="vs-pieges">
+                      {[...sujet.pieges].sort((a, b) => b.ruse - a.ruse).map((pg) => (
+                        <button key={`${pg.id}:${pg.panne}`} className={`vs-piege-btn${contre?.id === pg.id && contre.panne === pg.panne ? " on" : ""}`} aria-pressed={contre?.id === pg.id && contre.panne === pg.panne} onClick={() => setContre(pg)}>
+                          <span>{pg.nom}</span>
+                          <em>{"★".repeat(pg.ruse >= 1.65 ? 3 : pg.ruse >= 1.2 ? 2 : 1)}</em>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {!!sujet.lecons.length && <p className="muted small">Leçons utiles : {sujet.lecons.map((ref) => leconDe(ref)).filter((l) => l).map((l) => `${l!.ref} ${l!.title}`).join(" · ")}</p>}
                 <div className="vs-pied">
                 <div className="vs-stakes">
@@ -338,6 +355,7 @@ function VersusMatch({ seed, points, serie, vus, unlocked, onAgain }: { seed: nu
               {phase === "won" ? `Montage validé en ${fmtClock(result.secs)}. +${fmtCr(result.prime)} · +${VS_XP_WIN} XP.` : `Son montage passait toute la fiche, en ${fmtClock(result.secs)}. Il avait fait ses ${prog.total} ${unite}.`}
               {result.bilan.serie >= 2 ? ` Série de ${result.bilan.serie} victoires.` : ""}
             </p>
+            {epreuve === "sabotage" && sujet.subi && <p className="muted">Son piège dans ta carte : {sujet.subi.nom}.{contre ? ` Ton piège dans la sienne : ${contre.nom}.` : ""}</p>}
             <div className="seg center">
               <button className="btn pri big" onClick={onAgain}>Match suivant</button>
               {phase === "lost" && <button className="btn big" onClick={() => setPhase("review")}>Regarder sa plaque</button>}
