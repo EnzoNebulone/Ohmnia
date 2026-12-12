@@ -5,7 +5,8 @@
  * cheveux, la teinte de peau et la couleur des yeux se choisissent parmi les articles gratuits ou déjà achetés.
  */
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useNaviguer } from "@/lib/navigation";
 import { useMemo, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { Avatar } from "../Avatar";
@@ -38,7 +39,7 @@ const TAILLE = { id: "taille", nom: "Taille", groupe: "corps", gauche: "Petite",
 
 export function Editeur() {
   const { progress, update } = useProgress();
-  const router = useRouter();
+  const router = useNaviguer();
   const params = useSearchParams();
   const debut = params.get("debut") === "1";
   const depart = useMemo(() => monLook(progress), [progress]);

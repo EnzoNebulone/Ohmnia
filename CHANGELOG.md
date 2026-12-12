@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 4.138.0 (2026-12-12)
+
+Chaque clic se voit, chaque attente se montre, sur toutes les pages.
+
+- **Appui.** Tout bouton, lien ou carte s'enfonce légèrement dès l'appui (souris, doigt ou clavier). Sur téléphone, le toucher laisse un voile jaune.
+- **Barre jaune en haut de l'écran.** Elle part à l'instant du clic sur tout changement de page (liens, cartes, barre latérale, tuiles de l'accueil, modules de la radio, leçon suivante, enregistrement du personnage, retour du navigateur) et file au bout quand la page est affichée. Elle reste fluide même quand la page suivante est lourde à préparer.
+- **Élément cliqué.** Le lien ou la carte qu'on vient de cliquer bat en jaune tant que sa page n'est pas arrivée, et le curseur passe en attente.
+- **Attente d'une page.** L'anneau jaune autour du Ω s'affiche à la place du contenu tant qu'une page n'est pas arrivée ou pas encore éveillée (premier chargement de Cours, Missions, Défis, Établi 3D, Boss, niveaux, personnage : avant, la zone restait vide).
+- **Boutons qui travaillent.** « Recevoir un lien » et « Synchroniser maintenant » montrent un anneau qui tourne pendant l'envoi.
+- Contrôle : `node scripts/perf/clics.mjs` clique les liens et les boutons de chaque page et signale ceux sans barre, lents ou sans effet visible (339 liens et 128 boutons passés, barre présente à chaque fois).
+
 ## 4.137.1 (2026-12-12)
 
 Page **Réglages** (/reglages) : sauvegarde en ligne, export, import et remise à zéro, mode test. Ils quittent le bas du profil. On y va depuis la roue dentée en bas de la barre latérale ou le bouton « Réglages » en haut de l'accueil.

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useNaviguer } from "@/lib/navigation";
 import { useEffect, useState } from "react";
 import { useProgress } from "./ProgressProvider";
 import { NOMADE_MODULES } from "@/content/lecons/niveau-3";
@@ -37,7 +37,7 @@ function duree(h: number): string {
  */
 export function NomadeVivante() {
   const { progress } = useProgress();
-  const router = useRouter();
+  const router = useNaviguer();
   const on = (s: number) => !!progress.bosses?.[`3.${s}`] || !!progress.sandbox;
   const n = NOMADE_MODULES.filter((m) => on(m.section)).length;
   const certif = !!progress.certificates.niveau3 || !!progress.sandbox;

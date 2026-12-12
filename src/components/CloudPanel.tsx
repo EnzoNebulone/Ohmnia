@@ -33,7 +33,7 @@ export function CloudPanel({ compact = false }: { compact?: boolean }) {
         </p>
         {cloud.error && <p className="st bad">{cloud.error}</p>}
         <div className="seg">
-          <button className="btn" onClick={cloud.syncNow}>Synchroniser maintenant</button>
+          <button className="btn" onClick={cloud.syncNow} aria-busy={cloud.status === "syncing" || undefined}>{cloud.status === "syncing" ? "Synchronisation…" : "Synchroniser maintenant"}</button>
           <button className="btn" onClick={cloud.signOut}>Se déconnecter</button>
         </div>
       </div>
@@ -66,7 +66,7 @@ export function CloudPanel({ compact = false }: { compact?: boolean }) {
         <div className="ansrow">
           <label className="sr" htmlFor="cloud-email">Adresse e-mail</label>
           <input id="cloud-email" className="field" type="email" autoComplete="email" placeholder="ton adresse e-mail" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          <button className="btn pri" type="submit" disabled={busy}>{busy ? "Envoi…" : "Recevoir un lien"}</button>
+          <button className="btn pri" type="submit" disabled={busy} aria-busy={busy || undefined}>{busy ? "Envoi…" : "Recevoir un lien"}</button>
         </div>
       )}
       {err && <p className="st bad">{err}</p>}

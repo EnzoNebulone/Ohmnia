@@ -3,7 +3,7 @@
 import { RangEmblem } from "./versus/Rang";
 import { LEGENDE, PALIERS, PAR_PALIER, rangOf, rangState } from "@/lib/rang";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useNaviguer } from "@/lib/navigation";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
 import { Avatar } from "./Avatar";
@@ -69,7 +69,7 @@ function ProfileForm({ initial, submitLabel, onSubmit, onCancel }: {
 
 function CreateProfile() {
   const { update, progress } = useProgress();
-  const router = useRouter();
+  const router = useNaviguer();
   const hasProgress = progress.xp > 0;
   return (
     <main className="band">

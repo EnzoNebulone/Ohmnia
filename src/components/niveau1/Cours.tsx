@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useNaviguer } from "@/lib/navigation";
 import { nextStep } from "@/lib/nextStep";
 import { useProgress } from "../ProgressProvider";
 import type { Bloc, QuizQuestion } from "@/content/niveau-1/cours";
@@ -37,7 +38,7 @@ export function Cours({ level = 1 }: { level?: number }) {
   const isCurrent = (v: View) => (typeof v === "number" ? v === view : typeof view !== "number" && view.quiz === v.quiz);
   const toc = useRef<HTMLElement>(null);
   const origine = useOrigine(hubOrigine("cours", level));
-  const router = useRouter();
+  const router = useNaviguer();
   useEffect(() => {
     toc.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [view]);
@@ -154,7 +155,7 @@ function Check({ b, solved, onSolved }: { b: Extract<Bloc, { kind: "check" }>; s
 /** Une leçon interactive : le lecteur plein écran, ouvert d'office. */
 function LeconView({ level, i, onExit }: { level: number; i: number; onExit: () => void }) {
   const { progress, update, award, badge } = useProgress();
-  const router = useRouter();
+  const router = useNaviguer();
   const { chapitres: CHAPITRES, fiches: FICHES, order: ORDER } = COURS[level];
   const href = hrefOf(level);
   const f = FICHES[i];
@@ -189,7 +190,7 @@ function LeconView({ level, i, onExit }: { level: number; i: number; onExit: () 
 
 function FicheView({ level, i }: { level: number; i: number }) {
   const { progress, update, award, badge } = useProgress();
-  const router = useRouter();
+  const router = useNaviguer();
   const { chapitres: CHAPITRES, fiches: FICHES, order: ORDER } = COURS[level];
   const href = hrefOf(level);
   const f = FICHES[i];
