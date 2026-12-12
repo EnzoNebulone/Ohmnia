@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
-<defs><pattern id="t" width="20" height="20" patternUnits="userSpaceOnUse"><rect x="8.5" y="8.5" width="3" height="3" rx=".8" fill="#fff" fill-opacity=".05"/></pattern></defs>
+<defs><pattern id="t" width="20" height="20" patternUnits="userSpaceOnUse"><rect x="8.5" y="8.5" width="3" height="3" rx=".8" fill="#fff" fill-opacity=".05"/></pattern></defs><g opacity=".5">
 <rect width="800" height="600" fill="url(#t)"/>
 <rect x="0" y="144" width="800" height="12" fill="#000" fill-opacity=".35"/>
 <path d="M0 144.5H800M0 155.5H800" stroke="#fff" stroke-opacity=".05"/>
@@ -32,4 +32,4 @@
 <rect x="244" y="504" width="32" height="32" rx="5" stroke="#fff" stroke-opacity=".08" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="260" cy="520" r="9" stroke="#fff" stroke-opacity=".10" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M260 520l5 -6" stroke="#fff" stroke-opacity=".10" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M700 480Q730.0 494 760 580" stroke="#fff" stroke-opacity=".08" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="700" cy="480" r="2.6" fill="#fff" fill-opacity=".10"/><circle cx="760" cy="580" r="2.6" fill="#fff" fill-opacity=".10"/>
 <path d="M710 415Q735.0 310 760 320" stroke="#fff" stroke-opacity=".10" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="710" cy="415" r="2.6" fill="#fff" fill-opacity=".10"/><circle cx="760" cy="320" r="2.6" fill="#fff" fill-opacity=".10"/>
-</svg>
+</g></svg>
