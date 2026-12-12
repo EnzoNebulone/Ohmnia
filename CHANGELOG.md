@@ -6,6 +6,8 @@
 
 Versus : **l'adversaire passe sur une tablette posée sur la table**, devant à droite, sous le multimètre, au lieu de l'incrustation en haut à droite de l'écran. Il y est en direct ; un clic sur la tablette le montre en grand (« Ma plaque » pour revenir). L'oscilloscope reste derrière la plaque, à droite, comme hors versus.
 
+Versus : **30 secondes pour lire le sujet**. Le bouton « Prêt · lancer le match » affiche le compte à rebours, avec une barre qui se vide ; à zéro, le match part tout seul. « Prêt » (ou Entrée) le lance avant.
+
 Ton mur des certificats et des badges, derrière toi (vue « Mon poste » et versus), est reculé un peu (z 92 au lieu de 78). Et la caméra ne traverse plus jamais un mur du décor : en dézoomant ou en tournant, elle s'arrête juste devant.
 
 Établi 3D : à l'ouverture d'un montage, la caméra est centrée sur la table. L'image n'est plus décalée vers la droite pour laisser la place à « Mon tableau » (ce décalage montrait la table de biais et coupait son bord droit) : la table reste au milieu, et la caméra recule juste assez pour que le tableau ne cache ni la pile ni la fiche. Tableau replié, la table remplit l'image comme avant.

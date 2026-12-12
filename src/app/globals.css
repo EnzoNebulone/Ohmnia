@@ -2009,3 +2009,7 @@ a.apf-lien:hover{border-color:#ffc700;background:#1e1b10}
 /* Carte verrouillée : un petit cadenas au centre de l'image, sans libellé. */
 .card.is-locked .card-sch::after{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;translate:-50% -50%;border-radius:50%;border:1px solid #5a5a62;background:#0f0f10 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='7' width='10' height='7' rx='1.5' fill='%23f2f2f2'/%3E%3Cpath d='M5 7V5a3 3 0 0 1 6 0v2' fill='none' stroke='%23f2f2f2' stroke-width='1.8'/%3E%3C/svg%3E") center/18px no-repeat;box-shadow:0 4px 14px rgba(0,0,0,.6)}
 .locked-inconnu{font:700 52px/1 var(--font-title),sans-serif;color:#ffc700}
+/* Versus : 30 s de lecture du sujet, la barre se vide sous le bouton « Prêt ». */
+.vs-pret{position:relative;overflow:hidden}
+.vs-pret::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:var(--lecture,100%);background:#0f0f10;opacity:.55;transition:width 1s linear}
+.vs-lecture{margin-left:8px;padding:1px 8px;border-radius:999px;background:rgba(15,15,16,.18);font-variant-numeric:tabular-nums}
