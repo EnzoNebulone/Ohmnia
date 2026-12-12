@@ -219,7 +219,33 @@ a.nav-item:hover{background:color-mix(in srgb,var(--c4) 6%,transparent);color:va
 .dot.half{background:linear-gradient(90deg,var(--acc-ink) 50%,transparent 50%);border-color:var(--acc-ink)}
 .dot.full{background:var(--ok);border-color:var(--ok)}
 .nav-foot{margin-top:auto;padding:16px 6px 4px}
-.main-col{min-width:0;display:flex;flex-direction:column}
+.main-col{min-width:0;display:flex;flex-direction:column;flex:1}
+/* Le corps de la coque : la barre latérale à gauche, la page à droite. */
+.shell-corps{flex:1;min-height:0;display:flex;align-items:stretch}
+.side-barre{--side-top:79px;position:sticky;top:var(--side-top);align-self:flex-start;flex:none;width:92px;height:calc(100dvh - var(--side-top));overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:4px;padding:10px 8px 14px;border-right:1px solid var(--line);background:#121214;z-index:20}
+.side-barre::-webkit-scrollbar{display:none}
+.side-groupe{list-style:none;margin:0;padding:0 0 4px;display:grid;gap:2px}
+.side-groupe+.side-groupe{padding-top:6px;border-top:1px solid #26262b}
+.side-lien{display:grid;justify-items:center;gap:2px;padding:5px 4px;border-radius:12px;color:var(--mut);text-decoration:none;font-size:11.5px;font-weight:700;line-height:1.15;text-align:center;border:1px solid transparent}
+.side-lien:hover{color:var(--ink);background:#1c1c20}
+.side-lien.on{color:#ffc700;background:#1e1b10;border-color:#6b5a1d;box-shadow:inset 3px 0 0 #ffc700}
+.side-lien:focus-visible{outline:2px solid #ffc700;outline-offset:2px}
+.side-ico{display:grid;place-items:center;height:30px}
+.side-ico svg{height:100%;width:auto;overflow:visible}
+.side-ico .rang-emb{height:28px}
+.side-ico *{animation:none!important}
+.side-lien:not(.on):not(:hover) .side-ico{filter:saturate(.55) brightness(.85)}
+/* Le cours en plein écran couvre tout : pas de barre. */
+.shell:has(.cours-full) .side-barre{display:none}
+@media(max-width:760px){
+  .shell-corps{flex-direction:column}
+  .side-barre{--side-top:0px;position:sticky;top:73px;width:auto;height:auto;flex-direction:row;overflow:auto hidden;padding:6px 8px;gap:4px;border-right:0;border-bottom:1px solid var(--line);align-self:stretch}
+  .side-groupe{display:flex;flex:none;padding:0;gap:2px}
+  .side-groupe li{flex:none}
+  .side-groupe+.side-groupe{padding:0 0 0 6px;border-top:0;border-left:1px solid #26262b}
+  .side-lien{min-width:62px;font-size:10.5px;padding:5px 3px}
+  .side-ico{height:26px}
+}
 .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;padding:10px max(3vw,16px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .topbar .player{margin-left:auto;display:flex;align-items:center;gap:12px}
 .topbar .lvl{font:700 20px var(--font-title),sans-serif;color:var(--ink)}
@@ -1306,18 +1332,18 @@ button.ccard:hover{transform:translateY(-3px);border-color:var(--acc)}
 @keyframes bolt-zap{50%{opacity:.55}}
 
 /* Les illustrations */
-.tile-ico .ic-wire{fill:none;stroke:#ffc700;stroke-width:5;stroke-linecap:round;stroke-dasharray:8 8;animation:bolt-run 1.4s linear infinite}
-.tile-ico .ic-node{fill:#0f0f10;stroke:#ffc700;stroke-width:3}
-.tile-ico .ic-node.done{fill:#ffc700}
-.tile-ico .ic-node.live{fill:#ffc700;animation:ic-pulse 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+:is(.tile-ico,.side-ico) .ic-wire{fill:none;stroke:#ffc700;stroke-width:5;stroke-linecap:round;stroke-dasharray:8 8;animation:bolt-run 1.4s linear infinite}
+:is(.tile-ico,.side-ico) .ic-node{fill:#0f0f10;stroke:#ffc700;stroke-width:3}
+:is(.tile-ico,.side-ico) .ic-node.done{fill:#ffc700}
+:is(.tile-ico,.side-ico) .ic-node.live{fill:#ffc700;animation:ic-pulse 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes ic-pulse{50%{transform:scale(1.35);opacity:.7}}
-.tile-ico .ic-flag,.tile-ico .ic-hand,.tile-ico .ic-arrow,.tile-ico .ic-cross,.tile-ico .ic-check,.tile-ico .ic-res{fill:none;stroke:#ffc700;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
-.tile-ico .ic-cross{stroke:#ff5a4a}
-.tile-ico .ic-sheet{fill:#1e1e22;stroke:#5a5a62;stroke-width:2.5}
-.tile-ico .ic-sheet.c3{fill:#2b2510;stroke:#6b5a1d}.tile-ico .ic-sheet.c1{fill:#26262b;stroke:#ffc700}
-.tile-ico .ic-line,.tile-ico .ic-spiral{fill:none;stroke:#5a5a62;stroke-width:3.5;stroke-linecap:round}
-.tile-ico .ic-star{fill:#ffc700;stroke:#0f0f10;stroke-width:2;stroke-linejoin:round}
-.tile-ico .ic-ring{fill:#1e1e22;stroke:#ffc700;stroke-width:4}
+:is(.tile-ico,.side-ico) .ic-flag,:is(.tile-ico,.side-ico) .ic-hand,:is(.tile-ico,.side-ico) .ic-arrow,:is(.tile-ico,.side-ico) .ic-cross,:is(.tile-ico,.side-ico) .ic-check,:is(.tile-ico,.side-ico) .ic-res{fill:none;stroke:#ffc700;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+:is(.tile-ico,.side-ico) .ic-cross{stroke:#ff5a4a}
+:is(.tile-ico,.side-ico) .ic-sheet{fill:#1e1e22;stroke:#5a5a62;stroke-width:2.5}
+:is(.tile-ico,.side-ico) .ic-sheet.c3{fill:#2b2510;stroke:#6b5a1d}:is(.tile-ico,.side-ico) .ic-sheet.c1{fill:#26262b;stroke:#ffc700}
+:is(.tile-ico,.side-ico) .ic-line,:is(.tile-ico,.side-ico) .ic-spiral{fill:none;stroke:#5a5a62;stroke-width:3.5;stroke-linecap:round}
+:is(.tile-ico,.side-ico) .ic-star{fill:#ffc700;stroke:#0f0f10;stroke-width:2;stroke-linejoin:round}
+:is(.tile-ico,.side-ico) .ic-ring{fill:#1e1e22;stroke:#ffc700;stroke-width:4}
 
 @media(max-width:600px){
   .acc-grid{display:flex;flex-direction:column;gap:0}

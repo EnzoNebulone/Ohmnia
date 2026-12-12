@@ -3,13 +3,17 @@
 import type { ReactNode } from "react";
 import { Header } from "./Header";
 import { EnHaut } from "./EnHaut";
+import { BarreLaterale } from "./BarreLaterale";
 
-/** La coque : l'en-tête en haut, la page dessous, sur toute la largeur. */
+/** La coque : l'en-tête en haut, puis la barre latérale (absente de l'accueil) et la page. */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <Header />
-      <div className="main-col">{children}</div>
+      <div className="shell-corps">
+        <BarreLaterale />
+        <div className="main-col">{children}</div>
+      </div>
       <EnHaut />
     </div>
   );
