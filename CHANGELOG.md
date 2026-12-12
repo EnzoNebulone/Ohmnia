@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 4.138.1 (2026-12-12)
+
+La barre latérale s'affiche aussi sur l'accueil, et c'est désormais le seul chemin vers les **Réglages** (roue dentée en bas) : le bouton « Réglages » du haut de l'accueil est retiré. Pendant l'éclatement d'une tuile, la barre reste visible au-dessus de l'accueil figé et s'allume déjà sur la page visée.
+
 ## 4.138.0 (2026-12-12)
 
 Chaque clic se voit, chaque attente se montre, sur toutes les pages.
