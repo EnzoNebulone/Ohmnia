@@ -1,7 +1,7 @@
 /**
  * Un petit atelier pour câbler une plaque en nommant les nœuds : « H12 » (colonne 12, rangées a à e),
  * « L12 » (rangées f à j), ou un rail (« T+ », « B- »…). Chaque patte prend un trou libre de son nœud.
- * Sert aux corrigés (tests) et au bot du mode versus.
+ * Sert aux corrigés (tests) et aux montages précâblés.
  */
 import type { LedColor } from "./leds";
 import { COLS, dipHoles, railHasHole, type Board, type Part, type Q8 } from "./breadboard";

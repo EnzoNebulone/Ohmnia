@@ -2,7 +2,6 @@
  * Profil et progression de l'apprenant. Stockés dans le navigateur pour l'instant ;
  * l'interface ProgressStore permettra de brancher une base de données.
  */
-import type { RangState } from "./rang";
 import { CONCEPTIONS } from "@/engine/conceptions";
 import { COURS } from "@/content/cours";
 import { LEGACY_FICHES, OLD_FICHE_SECTION, OLD_TO_SECTION, SECTION_V44 } from "@/content/niveau-1/cours";
@@ -86,16 +85,6 @@ export interface Progress {
   /** v4.13 : révision du jour. Boîtes de répétition espacée par question, et score de chaque jour de révision. */
   /** v4.14 : la monnaie (crédits) : solde et dernières opérations. */
   credits?: { solde: number; journal: { date: string; n: number; raison: string }[] };
-  /** v4.14 : mode versus. Matchs joués et gagnés par adversaire, meilleur temps de victoire (s). */
-  versus?: {
-    joues: number; gagnes: number;
-    /** Avant v4.40 (trois bots fixes) ; gardé pour les badges déjà gagnés. */
-    parBot: Record<string, { joues: number; gagnes: number; best?: number }>;
-    /** v4.40 : le rang classé (points, série, sujets déjà vus, match en cours). */
-    rang?: RangState;
-    /** Meilleur temps de victoire, en secondes. */
-    best?: number;
-  };
   /** Personnalisation : articles achetés, apparence du personnage et du poste dans la simu 3D. */
   avatar?: { owned: string[]; look: Partial<import("@/content/boutique").Look>; setup: Partial<import("@/content/boutique").Setup> };
   revision?: { boxes: Record<string, { b: number; due: string }>; jours: Record<string, { ok: number; n: number }> };
@@ -182,7 +171,11 @@ export function migrate(raw: unknown): Progress {
   const r = raw as Partial<Progress>;
   const p: Progress = { ...EMPTY_PROGRESS, ...r, version: 2, stats: { ...EMPTY_STATS, ...(r.stats ?? {}) } };
   delete p.sandbox;
+  // v4.146 : le versus est retiré ; son palmarès et son rang ne servent plus.
+  delete (p as { versus?: unknown }).versus;
   if (!Array.isArray(p.badges)) p.badges = [];
+  // Badges du versus retiré (v4.146).
+  p.badges = p.badges.filter((id) => !id.startsWith("vs-"));
   if (!Array.isArray(p.read)) p.read = [];
   if (!Array.isArray(p.activeDays)) p.activeDays = [];
   if (typeof p.xp !== "number" || p.xp < 0) p.xp = 0;
@@ -448,11 +441,11 @@ export function addXpTo(p: Progress, xp: number, src: XpSource): Progress {
   return { ...p, xp: p.xp + xp, xpBy: { ...(p.xpBy ?? {}), [src]: (p.xpBy?.[src] ?? 0) + xp } };
 }
 
-/** D'où vient l'XP : chaque épreuve compte dans sa catégorie. « challenge » ne sert plus (page retirée en v4.119) : gardé pour l'XP déjà gagnée. */
+/** D'où vient l'XP : chaque épreuve compte dans sa catégorie. « challenge » (page retirée en v4.119) et « versus » (retiré en v4.146) ne servent plus : gardés pour l'XP déjà gagnée. */
 export type XpSource = "cours" | "mission" | "defi" | "etabli" | "boss" | "challenge" | "certif" | "etape" | "carnet" | "collection" | "revision" | "versus";
 export const XP_SOURCES: Record<XpSource, string> = {
   cours: "Cours", mission: "Missions de schéma", defi: "Défis", etabli: "Établi 3D", boss: "Boss", challenge: "Anciens challenges", certif: "Certifications", etape: "Étapes du fil rouge",
-  carnet: "Erreurs corrigées", collection: "Collection de composants", revision: "Révision du jour", versus: "Versus",
+  carnet: "Erreurs corrigées", collection: "Collection de composants", revision: "Révision du jour", versus: "Ancien versus",
 };
 
 export interface Badge {

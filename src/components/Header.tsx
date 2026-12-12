@@ -47,7 +47,7 @@ export function Header() {
       )}
       {loaded && (
         <div className="top-right">
-          <Link href="/boutique" className="wallet" title="Ta bourse : les crédits gagnés en versus. Clique pour ouvrir la boutique.">
+          <Link href="/boutique" className="wallet" title="Ta bourse. Clique pour ouvrir la boutique.">
             <span>{fmtCr(solde(progress))}</span>
           </Link>
           <Link

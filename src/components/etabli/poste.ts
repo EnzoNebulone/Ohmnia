@@ -1,6 +1,6 @@
 /**
  * Le poste de travail personnalisable de la simu 3D : table, tapis et breadboard, devant un mur sobre.
- * Le joueur l'achète en boutique ; les bots du versus ont le leur, visible en face.
+ * Le joueur l'achète en boutique.
  */
 import * as THREE from "three";
 import { COLS, ROWS, allHoles, parseHole, type HoleId } from "@/engine/breadboard";

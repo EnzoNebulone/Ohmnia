@@ -18,7 +18,7 @@ const PAGES = [
   ["Accueil", "/"], ["Fil rouge", "/fil-rouge"], ["Cours", "/cours"], ["Missions", "/missions"], ["Défis", "/defis"],
   ["Établi 3D (liste)", "/etabli"], ["Boss", "/boss"], ["Niveau 1", "/niveau/1"], ["Niveau 1 · cours", "/niveau/1/cours"],
   ["Niveau 1 · missions", "/niveau/1/missions"], ["Niveau 1 · défis", "/niveau/1/defi"], ["Niveau 1 · boss", "/niveau/1/boss"],
-  ["Établi 3D (montage)", "/niveau/1/etabli?m=__M__"], ["Versus", "/versus"], ["Boutique", "/boutique"],
+  ["Établi 3D (montage)", "/niveau/1/etabli?m=__M__"], ["Boutique", "/boutique"],
   ["Personnage", "/personnage"], ["Profil", "/profil"], ["Collection", "/collection"], ["Carnet", "/carnet"], ["Révision", "/revision"],
 ].filter(([n, u]) => !only || only.some((o) => u.startsWith(o) && (o !== "/" || u === "/")));
 

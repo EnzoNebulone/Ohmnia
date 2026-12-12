@@ -1,5 +1,5 @@
 /**
- * Les portraits 3D en vignette (boutique, versus) : une file d'attente et un cache.
+ * Les portraits 3D en vignette (boutique, profil, en-tête) : une file d'attente et un cache.
  *
  * Avant, chaque vignette était rendue en 3D dès son affichage, toutes dans la même tâche : cinquante coupes de
  * cheveux = plusieurs secondes de page gelée. Ici, une seule vignette est rendue à la fois, puis la page respire
@@ -169,7 +169,7 @@ export function demander(look: Look, zone: Zone, pret: (url: string | null) => v
   return () => { annule = true; job?.pour.delete(pret); };
 }
 
-/** Charge d'avance le moteur de rendu des vignettes (au survol d'un lien vers la boutique ou le versus). */
+/** Charge d'avance le moteur de rendu des vignettes (au survol d'un lien vers la boutique). */
 export function prechargerPortraits() {
   if (typeof window !== "undefined") void demarrer().then((m) => m.preparer()).catch(() => {});
 }

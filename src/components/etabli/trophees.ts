@@ -3,7 +3,6 @@
  * puis tous les badges, à la couleur de leur rareté quand ils sont gagnés et en gris sinon, et les étoiles gagnées sur le total.
  */
 import * as THREE from "three";
-import type { Rang } from "@/lib/rang";
 import { RARETES_BADGE, grilleMur, type RareteBadge } from "@/lib/rarete";
 
 export interface Trophees {
@@ -16,8 +15,6 @@ export interface Trophees {
   etoilesMax?: number;
   /** Le nom affiché en haut du panneau (« Michel », « Lucas »…). */
   nom?: string;
-  /** Le rang classé du versus, affiché en haut du panneau. */
-  rang?: Rang;
 }
 
 /** Largeur et hauteur du panneau, en unités de la scène. */
@@ -35,29 +32,6 @@ function wrap(c: CanvasRenderingContext2D, text: string, max: number): string[] 
   }
   if (line) out.push(line);
   return out;
-}
-
-/** L'emblème du rang (le même que dans l'interface) : hexagone de métal, éclair, ailes, couronne et crans. Taille = 100 unités × k. */
-function drawEmblem(c: CanvasRenderingContext2D, x: number, y: number, k: number, r: Rang) {
-  const { palier, index } = r;
-  c.save();
-  c.translate(x, y); c.scale(k, k);
-  const g = c.createLinearGradient(0, 0, 100, 100);
-  g.addColorStop(0, palier.light); g.addColorStop(0.55, palier.color); g.addColorStop(1, "#2a2118");
-  const hex = (cx: number, cy: number, rr: number) => { c.beginPath(); for (let i = 0; i < 6; i++) { const a = (Math.PI / 3) * i - Math.PI / 2; c.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); } c.closePath(); };
-  const poly = (pts: number[]) => { c.beginPath(); for (let i = 0; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); c.fill(); c.stroke(); };
-  c.strokeStyle = "#0f0f10"; c.lineJoin = "round";
-  if (index >= 4) { const h = c.createRadialGradient(50, 50, 25, 50, 50, 52); h.addColorStop(0, palier.color + "88"); h.addColorStop(1, palier.color + "00"); c.fillStyle = h; c.fillRect(-4, -4, 108, 108); }
-  c.fillStyle = g; c.lineWidth = 2;
-  if (index >= 3) { poly([14, 36, 2, 30, 8, 50, 2, 70, 16, 62]); poly([86, 36, 98, 30, 92, 50, 98, 70, 84, 62]); }
-  if (index >= 5) poly([34, 12, 40, 2, 46, 9, 50, 0, 54, 9, 60, 2, 66, 12]);
-  c.lineWidth = 3; hex(50, 50, 40); c.fill(); c.stroke();
-  c.fillStyle = "#151517"; hex(50, 50, 30); c.fill();
-  c.fillStyle = g; c.lineWidth = 1.5; poly([54, 22, 36, 53, 49, 53, 44, 78, 65, 44, 52, 44]);
-  const n = r.div === "III" ? 1 : r.div === "II" ? 2 : r.div === "I" ? 3 : 0;
-  c.fillStyle = palier.color;
-  for (let i = 0; i < n; i++) { const px = 50 + (i - (n - 1) / 2) * 13; poly([px - 5, 88, px, 94, px + 5, 88, px + 5, 84, px, 90, px - 5, 84]); }
-  c.restore();
 }
 
 export function buildTrophees(t: Trophees): THREE.Group {
@@ -80,23 +54,8 @@ export function buildTrophees(t: Trophees): THREE.Group {
   c.fillText(stars, W - 40, 34);
   // Le nom, sur la même ligne, à gauche des étoiles (la rangée des certificats occupe toute la largeur dessous).
   const sw = c.measureText(stars).width;
-  let nameX = W - 40 - sw;
-  if (t.nom) { c.fillStyle = "#e8e8ea"; c.font = font(40, 600); const nm = `Le mur de ${t.nom}  ·`; c.fillText(nm, W - 40 - sw - 16, 48); nameX -= 16 + c.measureText(nm).width; }
+  if (t.nom) { c.fillStyle = "#e8e8ea"; c.font = font(40, 600); const nm = `Le mur de ${t.nom}  ·`; c.fillText(nm, W - 40 - sw - 16, 48); }
   c.textAlign = "left";
-
-  // Au milieu : le rang classé du versus.
-  if (t.rang) {
-    c.font = font(54);
-    const x0 = 40 + c.measureText(`MES CERTIFICATS · ${t.certs.filter((x) => x.date).length}/${t.certs.length}`).width + 70;
-    drawEmblem(c, x0, 18, 0.9, t.rang);
-    c.textBaseline = "top"; c.fillStyle = t.rang.palier.color; c.font = font(54);
-    const label = `RANG ${t.rang.nom.toUpperCase()}`;
-    c.fillText(label, x0 + 104, 40);
-    const lw = c.measureText(label).width;
-    c.font = font(40, 600); c.fillStyle = "#9a9aa0";
-    const ptsTxt = `· ${t.rang.points.toLocaleString("fr-FR")} pts`;
-    if (x0 + 104 + lw + 16 + c.measureText(ptsTxt).width < nameX - 30) c.fillText(ptsTxt, x0 + 104 + lw + 16, 48);
-  }
 
   // Certificats : un cadre par niveau, garni s'il est obtenu, vide avec un « ? » sinon.
   const gotCerts = t.certs.filter((x) => x.date).length;

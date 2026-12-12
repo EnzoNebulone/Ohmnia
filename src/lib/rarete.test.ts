@@ -16,7 +16,6 @@ describe("rareté des badges", () => {
     expect(rareteBadge("section-2-4")).toBe("rare");
     expect(rareteBadge("etabli-all")).toBe("epique");
     expect(rareteBadge("lecon3-3e-all")).toBe("legendaire");
-    expect(rareteBadge("vs-legende")).toBe("legendaire");
   });
 });
 

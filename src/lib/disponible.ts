@@ -5,7 +5,7 @@
 import { PARCOURS, SECTIONS_OF, bossGate, isOpen, lockReason, type NodeKind } from "./parcours";
 import type { Progress } from "./progress";
 
-export type Partie = "cours" | "missions" | "defis" | "etabli" | "boss" | "revision" | "carnet" | "versus";
+export type Partie = "cours" | "missions" | "defis" | "etabli" | "boss" | "revision" | "carnet";
 /** Ouverte, ou fermée avec ce qui l'ouvre, en une phrase courte. */
 export type Dispo = { open: true } | { open: false; apres: string };
 
@@ -27,12 +27,9 @@ function boss(p: Progress): Dispo {
   return { open: false, apres: `Finis la section 1.1 : ${g.done}/${g.total} étapes` };
 }
 
-/**
- * L'état de chaque partie. Le versus se joue avec les pièces et les leçons acquises : `versus` vient de son moteur
- * (chargé à part, voir useDisponible) ; sans lui, on suit l'établi 3D.
- */
-export function disponible(p: Progress, versus?: boolean): Record<Partie, Dispo> {
-  if (p.sandbox) return { cours: OUI, missions: OUI, defis: OUI, etabli: OUI, boss: OUI, revision: OUI, carnet: OUI, versus: OUI };
+/** L'état de chaque partie. */
+export function disponible(p: Progress): Record<Partie, Dispo> {
+  if (p.sandbox) return { cours: OUI, missions: OUI, defis: OUI, etabli: OUI, boss: OUI, revision: OUI, carnet: OUI };
   const etabli = duFil(p, "etabli");
   const vu = Object.values(p.lecons ?? {}).some((n) => n > 0) || Object.values(p.defiRecords ?? {}).some((n) => n > 0);
   // Une erreur corrigée quitte le carnet : seules les erreurs encore ouvertes comptent.
@@ -45,6 +42,5 @@ export function disponible(p: Progress, versus?: boolean): Record<Partie, Dispo>
     boss: boss(p),
     revision: vu || erreurs ? OUI : { open: false, apres: "Après ta première leçon" },
     carnet: erreurs ? OUI : { open: false, apres: "Vide : aucune erreur à revoir" },
-    versus: versus ?? etabli.open ? OUI : { open: false, apres: "Il te faut les cartes Résistance et LED" },
   };
 }

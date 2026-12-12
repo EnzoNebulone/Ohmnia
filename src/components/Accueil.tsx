@@ -1,7 +1,5 @@
 "use client";
 
-import { RangEmblem } from "./versus/Rang";
-import { monRang } from "@/lib/rang";
 import Link from "next/link";
 import { useNaviguer } from "@/lib/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
@@ -25,7 +23,7 @@ import { COMPOSANTS } from "@/content/composants";
 import { OhmLogo } from "./Header";
 import dynamic from "next/dynamic";
 import { chaudDe, prechauffer, prechaufferAuRepos } from "@/lib/prechauffe";
-import { IcoBoss, IcoBoutique, IcoCarnet, IcoCollection, IcoCours, IcoDefis, IcoEtabli, IcoFil, IcoJoueur, IcoMissions, IcoRevision } from "./icones";
+import { IcoBoss, IcoBoutique, IcoCarnet, IcoCollection, IcoCours, IcoDefis, IcoEtabli, IcoFil, IcoMissions, IcoRevision } from "./icones";
 
 // Le personnage 3D (three.js) arrive après la page : il n'est plus dans le code de l'accueil.
 const Personnage = dynamic(() => import("./Personnage").then((m) => m.Personnage), { ssr: false });
@@ -298,8 +296,6 @@ const CAT_ICO = {
   parcours: <><path d="M4 19l5-5 4 3 6-7" /><circle cx="4" cy="19" r="1.8" className="plein" /><circle cx="9" cy="14" r="1.8" className="plein" /><circle cx="13" cy="17" r="1.8" className="plein" /><path d="M19 10V3l-4 1.8 4 1.8" /></>,
   // Une page de calendrier cochée.
   quotidien: <><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8.5 15l2.5 2.5 4.5-5" /></>,
-  // Deux adversaires face à face, un éclair entre eux.
-  versus: <><circle cx="4.8" cy="8" r="2.6" /><path d="M1.5 19.5c0-3.4 1.5-5.5 3.3-5.5s3.3 2.1 3.3 5.5" /><circle cx="19.2" cy="8" r="2.6" /><path d="M15.9 19.5c0-3.4 1.5-5.5 3.3-5.5s3.3 2.1 3.3 5.5" /><path d="M13.2 3.5 9.8 11.5h3l-1.6 8 4.4-9.5h-3l1.6-6.5z" className="plein" /></>,
   // Un buste et une étincelle.
   perso: <><circle cx="10" cy="8.5" r="4" /><path d="M3 21c0-4 3.2-6.5 7-6.5s7 2.5 7 6.5" /><path d="M19 2.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" className="plein" /></>,
 } as const;
@@ -313,16 +309,15 @@ function Cat({ kicker, title, children, className = "", ico }: { kicker: string;
   );
 }
 
-/** L'accueil, en catégories : le parcours, le versus, le quotidien et la personnalisation. */
+/** L'accueil, en catégories : le parcours, le quotidien et la personnalisation. */
 export function Accueil() {
   const { progress, loaded } = useProgress();
   const wide = useWide();
-  // L'accueil une fois affiché et au repos : le versus (three.js, l'établi, le modèle) se télécharge en arrière-plan.
-  // Rien n'est chargé pendant l'affichage de la page elle-même, et le clic sur « Contre un bot » part sans attendre.
+  // L'accueil une fois affiché et au repos : l'établi 3D (three.js, la scène, le modèle) se télécharge en arrière-plan.
   useEffect(() => {
     if (!loaded) return;
     let annuler = () => {};
-    const t = setTimeout(() => { annuler = prechaufferAuRepos("versus"); }, 2500);
+    const t = setTimeout(() => { annuler = prechaufferAuRepos("etabli"); }, 2500);
     return () => { clearTimeout(t); annuler(); };
   }, [loaded]);
   const dispo = useDisponible();
@@ -336,8 +331,6 @@ export function Accueil() {
   const err = nbOuvertes(progress);
   const jour = aFaire(progress);
   const actifAuj = progress.activeDays.includes(dayKey());
-  const vs = progress.versus;
-  const rg = monRang(progress);
   const cartes = nbCartes(progress);
   // Les compteurs couvrent tout le parcours (tous les niveaux écrits), pas seulement le niveau en cours.
   const niveaux = Array.from({ length: LAST_LEVEL }, (_, k) => k + 1);
@@ -359,10 +352,6 @@ export function Accueil() {
     { href: "/etabli", kicker: nv, title: "Établi 3D", stat: <>{eta[0]}<em>/{eta[1]} ★</em></>, line: "Les pièces dans les bacs, la plaque, le multimètre.", icon: <IcoEtabli /> },
     { href: "/boss", kicker: nv, title: "Boss", stat: <>{bo[0]}<em>/{bo[1]} battus</em></>, line: "Quiz, schéma et établi, trois vies pour tout.", icon: <IcoBoss />, big: true },
   ];
-  const versus: TileProps[] = [
-    { href: "/versus", kicker: `Rang ${rg.nom}`, title: "Contre un bot", stat: <>{rg.points.toLocaleString("fr-FR")}<em> pts · {vs?.gagnes ?? 0}/{vs?.joues ?? 0} gagnés</em></>, line: "Câblage, dépannage, mesure ou optimisation, contre un adversaire à ton rang.", icon: <RangEmblem rang={rg} size={44} /> },
-    { href: "#joueur", kicker: "À venir", title: "Contre un joueur", stat: <em>en préparation</em>, line: "Affronte un autre électricien en direct.", icon: <IcoJoueur />, soon: true },
-  ];
   const quotidien: TileProps[] = [
     { href: "/revision", kicker: rev ? "Faite aujourd'hui" : "À faire aujourd'hui", title: "Révision", stat: rev ? <>✓<em> série de {serieRevision(progress)} j</em></> : <>{REVISION_TAILLE}<em> questions</em></>, hot: !rev, bulle: jour.revision, line: "Cinq minutes pour garder en tête ce que tu as appris.", icon: <IcoRevision /> },
     { href: "/carnet", kicker: "Carnet d'erreurs", title: "Carnet", stat: err ? <>{err}<em> à revoir</em></> : <>✓<em> à jour</em></>, hot: err > 0, bulle: jour.carnet, line: "Chaque erreur avec sa correction. Rejoue-la pour la barrer.", icon: <IcoCarnet /> },
@@ -373,14 +362,14 @@ export function Accueil() {
   ];
 
   // Une partie où rien n'est disponible est grisée : la tuile perd son lien et dit ce qui l'ouvre.
-  const PARTIE: Record<string, Partie> = { "/cours": "cours", "/missions": "missions", "/defis": "defis", "/etabli": "etabli", "/boss": "boss", "/versus": "versus", "/revision": "revision", "/carnet": "carnet" };
-  for (const t of [...parcours, ...versus, ...quotidien]) {
+  const PARTIE: Record<string, Partie> = { "/cours": "cours", "/missions": "missions", "/defis": "defis", "/etabli": "etabli", "/boss": "boss", "/revision": "revision", "/carnet": "carnet" };
+  for (const t of [...parcours, ...quotidien]) {
     const d = PARTIE[t.href] && dispo[PARTIE[t.href]];
     if (d && !d.open) { t.ferme = d.apres; t.hot = false; t.bulle = 0; }
   }
 
   const big = wide === "xl" ? 4 : 2;
-  const small = wide === "xl" ? 1 : 2;
+  const small = 2;
 
   return (
     <main className="band accueil">
@@ -388,7 +377,7 @@ export function Accueil() {
         <section className="acc-hero">
           <span className="acc-logo"><OhmLogo size={64} /></span>
           <div>
-            <p className="kicker">{loaded ? `${t.name} · niveau ${level} · rang ${rg.nom}${days ? ` · série de ${days} jour${days > 1 ? "s" : ""}` : ""}` : "\u00a0"}</p>
+            <p className="kicker">{loaded ? `${t.name} · niveau ${level}${days ? ` · série de ${days} jour${days > 1 ? "s" : ""}` : ""}` : "\u00a0"}</p>
             <TitreLigne>{name ? `Bonjour ${name}, on branche quoi ?` : "Bienvenue dans Ohmnia"}</TitreLigne>
             {loaded && (dispo.revision.open || dispo.carnet.open) && (
               <nav className={`acc-jour${jour.total ? "" : " fait"}`} aria-label="À faire aujourd'hui">
@@ -427,7 +416,6 @@ export function Accueil() {
 
         <div className="acc-trio">
           <Cat kicker="Une fois par jour" title="Au quotidien" ico="quotidien"><TileGrid tiles={quotidien} cols={small} label="Au quotidien" /></Cat>
-          <Cat kicker="Affronter" title="Versus" ico="versus"><TileGrid tiles={versus} cols={small} label="Versus" /></Cat>
           <Cat kicker="À ton image" title="Personnalisation" ico="perso"><TileGrid tiles={perso} cols={small} label="Personnalisation" /></Cat>
         </div>
       </div>

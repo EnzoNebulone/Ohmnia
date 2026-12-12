@@ -35,7 +35,7 @@ interface Ctx {
   update: (fn: (p: Progress) => Progress) => void;
   /** Remplace toute la progression (import, remise à zéro). */
   replace: (p: Progress) => void;
-  /** XP gagnée, rangée dans sa catégorie (cours, mission, défi, établi, boss, versus…). */
+  /** XP gagnée, rangée dans sa catégorie (cours, mission, défi, établi, boss…). */
   award: (xp: number, why: string, src: XpSource) => void;
   badge: (id: string) => void;
   bump: (stat: keyof Stats, by?: number) => void;

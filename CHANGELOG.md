@@ -1,5 +1,17 @@
 # Journal des versions
 
+## 4.146.0 (2026-12-12)
+
+**Le mode versus est retiré**, côté bot comme côté joueur : la page /versus, la recherche d'adversaire, les cinq épreuves (câblage, dépannage, mesure, optimisation, sabotage), le rang classé et ses paliers, la tablette de l'adversaire sur l'établi et son poste en face.
+
+- Accueil : la catégorie « Versus » disparaît ; « Au quotidien » et « Personnalisation » se partagent la ligne. Le rang ne s'affiche plus sous le titre.
+- Barre latérale, profil (bloc « Rang ») et mur des trophées 3D : plus de rang.
+- Badges : les sept badges du versus sont retirés (aussi des sauvegardes) ; ceux de la boutique restent, rangés dans « Boutique ».
+- Sauvegardes : le palmarès et le rang du versus sont effacés au chargement ; l'XP déjà gagnée en versus reste comptée (« Ancien versus »).
+- Moteur : les gabarits, la correction des cahiers des charges (challenge.ts) et la correction dans le temps (dynamique.ts), qui ne servaient qu'au versus, sont supprimés.
+- Restent : l'établi 3D, ses cartes en panne (« Changer cette pièce »), les missions, les boss et le simulateur.
+- La boutique et les crédits restent, mais les crédits ne se gagnent plus nulle part pour l'instant.
+
 ## 4.143.1 (2026-12-12)
 
 Établi 3D : **Mon tableau devient un objet de la table**. Un tableau blanc sur pied est posé derrière la plaque, penché vers toi : tes notes et tes dessins s'y affichent pendant que tu câbles, et un clic dessus ouvre l'éditeur en grand (« Retour au câblage » pour revenir). L'aperçu flottant en haut à gauche et sa pastille disparaissent ; la caméra recule juste assez pour voir le haut du tableau.
