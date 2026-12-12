@@ -1,14 +1,15 @@
 /**
  * Le mur des trophées, accroché au décor du fond : un cadre par niveau (certificat obtenu, ou « ? » à gagner),
- * puis tous les badges, en or quand ils sont gagnés et en gris sinon, et les étoiles gagnées sur le total.
+ * puis tous les badges, à la couleur de leur rareté quand ils sont gagnés et en gris sinon, et les étoiles gagnées sur le total.
  */
 import * as THREE from "three";
 import type { Rang } from "@/lib/rang";
+import { RARETES_BADGE, grilleMur, type RareteBadge } from "@/lib/rarete";
 
 export interface Trophees {
   /** Un cadre par niveau ; sans date, le certificat reste à gagner. */
   certs: { n: number; nom: string; date?: string }[];
-  badges: { nom: string; ok: boolean }[];
+  badges: { nom: string; ok: boolean; rarete?: RareteBadge }[];
   /** Étoiles gagnées en tout. */
   etoiles: number;
   /** Toutes les étoiles à gagner sur la plateforme. */
@@ -133,22 +134,40 @@ export function buildTrophees(t: Trophees): THREE.Group {
     c.textAlign = "left"; c.textBaseline = "top";
   });
 
-  // Badges : tous, gagnés en or, à gagner en gris.
+  // Badges : tous, gagnés à la couleur de leur rareté, à gagner en gris. La grille se calcule sur la place qui reste :
+  // on peut ajouter des badges sans qu'ils sortent du panneau (les médaillons rapetissent, puis les noms tombent).
   const got = t.badges.filter((b) => b.ok).length;
   const by = y0 + ch + 44;
   c.fillStyle = "#ffc700"; c.font = font(54); c.textBaseline = "top";
   c.fillText(`MES BADGES · ${got}/${t.badges.length}`, 40, by);
-  const cols = 22, cell = (W - 80) / cols, r = cell * 0.3;
+  // La légende des raretés, à droite du titre.
+  let lx = W - 40;
+  c.font = font(30, 600); c.textBaseline = "middle";
+  for (const k of ["legendaire", "epique", "rare", "commun"] as RareteBadge[]) {
+    const ra = RARETES_BADGE[k], nb = t.badges.filter((b) => b.ok && (b.rarete ?? "epique") === k).length;
+    const txt = `${ra.nom} · ${nb}`;
+    c.textAlign = "right"; c.fillStyle = "#c8c8cc"; c.fillText(txt, lx, by + 30);
+    lx -= c.measureText(txt).width + 26;
+    c.fillStyle = ra.color; c.beginPath(); c.arc(lx + 8, by + 28, 12, 0, Math.PI * 2); c.fill();
+    lx -= 40;
+  }
+  c.textAlign = "left"; c.textBaseline = "top";
+  const top = by + 84, g0 = grilleMur(t.badges.length, W - 80, H - top - 22);
+  const { cols, cell, pas, noms } = g0, r = cell * (noms ? 0.3 : 0.36);
   t.badges.forEach((b, i) => {
+    const ra = RARETES_BADGE[b.rarete ?? "epique"];
     const cx = 40 + (i % cols) * cell + cell / 2;
-    const cy = by + 90 + Math.floor(i / cols) * (cell * 0.95) + r;
-    c.fillStyle = b.ok ? "#ffc700" : "#2a2a2e";
+    const cy = top + Math.floor(i / cols) * pas + (noms ? r + 4 : pas / 2);
+    if (b.ok && b.rarete === "legendaire") { const h = c.createRadialGradient(cx, cy, r * 0.6, cx, cy, r * 1.45); h.addColorStop(0, ra.color + "aa"); h.addColorStop(1, ra.color + "00"); c.fillStyle = h; c.fillRect(cx - r * 1.5, cy - r * 1.5, r * 3, r * 3); }
+    c.fillStyle = b.ok ? ra.color : "#2a2a2e";
     c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = b.ok ? "#8a6d12" : "#3a3a40"; c.lineWidth = 5; c.stroke();
-    c.fillStyle = b.ok ? "#0f0f10" : "#4a4a50"; c.font = font(r * 1.1); c.textAlign = "center"; c.textBaseline = "middle";
+    c.strokeStyle = b.ok ? ra.dark : "#3a3a40"; c.lineWidth = Math.max(2, r * 0.16); c.stroke();
+    c.fillStyle = b.ok ? ra.ink : "#4a4a50"; c.font = font(r * 1.1); c.textAlign = "center"; c.textBaseline = "middle";
     c.fillText(b.ok ? "ϟ" : "?", cx, cy + 2);
-    c.fillStyle = b.ok ? "#e8e8ea" : "#55555a"; c.font = font(17, 600); c.textBaseline = "top";
-    wrap(c, b.nom, cell - 8).slice(0, 2).forEach((l, k) => c.fillText(l, cx, cy + r + 6 + k * 18));
+    if (noms) {
+      c.fillStyle = b.ok ? "#e8e8ea" : "#55555a"; c.font = font(17, 600); c.textBaseline = "top";
+      wrap(c, b.nom, cell - 8).slice(0, 2).forEach((l, k) => c.fillText(l, cx, cy + r + 6 + k * 18));
+    }
     c.textAlign = "left";
   });
 

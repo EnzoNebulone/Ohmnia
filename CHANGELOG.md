@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.136.0 (2026-12-12)
+
+Badges par rareté, et un mur des trophées qui ne déborde plus.
+
+- **Quatre raretés, quatre couleurs.** Commun en bronze (les premières fois), Rare en argent (sections bouclées, paliers), Épique en or (tout un type d'épreuve, une certification), Légendaire en rouge flamme avec un halo (tout un niveau à 3 étoiles, les 30 étoiles de boss, le sommet du versus). La rareté se déduit de l'identifiant du badge : un nouveau badge reçoit la sienne tout seul.
+- **Profil.** La liste complète des badges revient, par catégorie, avec la couleur et le nom de la rareté sur chaque badge et un compteur par rareté en tête.
+- **Mur des trophées 3D** (établi, versus, boutique). Les médaillons prennent la couleur de leur rareté, avec la légende à droite du titre. Les badges sortaient du panneau par le bas (9 rangées pour la place de 5) : la grille se calcule maintenant sur la place disponible, quel que soit le nombre de badges (testé jusqu'à 2 000). Quand ils sont trop nombreux pour garder leur nom lisible, les noms tombent et les médaillons se serrent.
+
 ## 4.135.0 (2026-12-12)
 
 Profil refait : plus visuel, moins chargé. La page passe d'une dizaine de sections à cinq blocs.

@@ -2,6 +2,7 @@
  * Les récompenses : étoiles des défis et des boss, badges gagnés d'après tout le contenu du niveau 1,
  * et statistiques du profil. Tout se calcule à partir de la progression enregistrée.
  */
+import { rareteBadge, type RareteBadge } from "./rarete";
 import { ITEM } from "@/content/boutique";
 import { COMPOSANTS, cartesDuNiveau } from "@/content/composants";
 import { joursRevision, serieRevision } from "./revision";
@@ -339,13 +340,13 @@ const EVENT_CAT: Record<string, BadgeCat> = {
   boss: "boss", intouchable: "boss", "boss-niveau": "boss",
 };
 
-export interface ShownBadge extends Badge { cat: BadgeCat; prog?: [number, number] }
+export interface ShownBadge extends Badge { cat: BadgeCat; rarete: RareteBadge; prog?: [number, number] }
 
 /** Tous les badges, rangés par catégorie. */
 export function allBadges(p: Progress): ShownBadge[] {
   return [
-    ...BADGES.map((b) => ({ ...b, cat: EVENT_CAT[b.id] ?? "divers" })),
-    ...AUTO_BADGES.map((b) => ({ id: b.id, name: b.name, description: b.description, cat: b.cat, prog: b.prog(p) })),
+    ...BADGES.map((b) => ({ ...b, cat: EVENT_CAT[b.id] ?? "divers", rarete: rareteBadge(b.id) })),
+    ...AUTO_BADGES.map((b) => ({ id: b.id, name: b.name, description: b.description, cat: b.cat, rarete: rareteBadge(b.id), prog: b.prog(p) })),
   ];
 }
 

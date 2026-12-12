@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
 import { Avatar } from "./Avatar";
-import { BadgeGrid, BadgeIcon, certDate } from "./BadgeGrid";
+import { BadgeGrid, certDate } from "./BadgeGrid";
 import { Portrait } from "./boutique/Portrait";
 import { IcoBoss, IcoCours, IcoDefis, IcoEtabli, IcoMissions } from "./icones";
 import { bossCount } from "@/lib/boss";
@@ -138,7 +138,6 @@ function ProfileView() {
   const lp = levelProgress(progress);
   const badges = allBadges(progress);
   const eus = badges.filter((b) => progress.badges.includes(b.id));
-  const recents = [...eus].sort((x, y) => (progress.badgeDates[y.id] ?? "").localeCompare(progress.badgeDates[x.id] ?? "")).slice(0, 6);
   const boss = NIVEAUX_STATS.reduce((s, l) => { const b = bossCount(progress, l); return { beaten: s.beaten + b.beaten, total: s.total + b.total }; }, { beaten: 0, total: 0 });
   const groupes = statsOf(progress, lvl);
   const jauges = groupes.filter((g) => ICONE_DE[g.title]).map((g) => ({ titre: g.title, ...g.rows.find((r) => r.ratio !== undefined)! }));
@@ -243,26 +242,16 @@ function ProfileView() {
           </div>
         </section>
 
-        {/* --- Régularité et derniers badges, côte à côte. --- */}
-        <div className="pf-duo">
-          <section className="pf-bloc">
-            <h2>Activité</h2>
-            <Activity days={progress.activeDays} />
-          </section>
-          <section className="pf-bloc">
-            <h2>Badges <small>{eus.length}/{badges.length}</small></h2>
-            {recents.length > 0 ? (
-              <div className="pf-badges">
-                {recents.map((b) => (
-                  <div key={b.id} className="pf-badge" title={b.description}>
-                    <BadgeIcon on />
-                    <span>{b.name}</span>
-                  </div>
-                ))}
-              </div>
-            ) : <p className="muted">Ton premier badge arrive avec ta première leçon.</p>}
-          </section>
-        </div>
+        <section className="pf-bloc">
+          <h2>Activité</h2>
+          <Activity days={progress.activeDays} />
+        </section>
+
+        {/* --- Tous les badges, par catégorie, à la couleur de leur rareté. --- */}
+        <section className="pf-bloc">
+          <h2>Badges <small>{eus.length}/{badges.length}</small></h2>
+          <BadgeGrid />
+        </section>
 
         {/* --- Le reste, replié : rien n'est perdu, rien n'encombre. --- */}
         <section className="pf-replis">
@@ -285,7 +274,6 @@ function ProfileView() {
               ))}
             </div>
           </details>
-          <details className="pf-plus"><summary>Tous les badges</summary><BadgeGrid /></details>
           <details className="pf-plus">
             <summary>Titres</summary>
             <TitleLadder xp={progress.xp} />
