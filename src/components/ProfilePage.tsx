@@ -4,7 +4,7 @@ import { RangEmblem } from "./versus/Rang";
 import { LEGENDE, PALIERS, PAR_PALIER, rangOf, rangState } from "@/lib/rang";
 import Link from "next/link";
 import { useNaviguer } from "@/lib/navigation";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
 import { Avatar } from "./Avatar";
 import { BadgeGrid, certDate } from "./BadgeGrid";
@@ -26,66 +26,11 @@ export function ProfilePage() {
   return <ProfileView />;
 }
 
-function ProfileForm({ initial, submitLabel, onSubmit, onCancel }: {
-  initial?: Profile; submitLabel: string; onSubmit: (p: Omit<Profile, "createdAt">) => void; onCancel?: () => void;
-}) {
-  const [name, setName] = useState(initial?.name ?? "");
-  const [color, setColor] = useState(initial?.color ?? AVATAR_COLORS[0]);
-  const [goal, setGoal] = useState<Goal>(initial?.goal ?? "decouverte");
-  const clean = name.trim().slice(0, 40);
-  return (
-    <form
-      className="pform"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (clean) onSubmit({ name: clean, color, goal });
-      }}
-    >
-      <div className="pform-preview">
-        <Avatar name={clean || "?"} color={color} size={88} />
-        <div><b>{clean || "Ton prénom"}</b><span className="muted">{GOALS[goal]}</span></div>
-      </div>
-      <label className="lab" htmlFor="pname">Prénom ou pseudo</label>
-      <input id="pname" className="field" value={name} maxLength={40} autoComplete="nickname" onChange={(e) => setName(e.target.value)} required />
-      <span className="lab" id="pcolor-l">Couleur</span>
-      <div className="swatches" role="radiogroup" aria-labelledby="pcolor-l">
-        {AVATAR_COLORS.map((c) => (
-          <button key={c} type="button" role="radio" aria-checked={c === color} aria-label={`Couleur ${c}`} style={{ background: c }} onClick={() => setColor(c)} />
-        ))}
-      </div>
-      <span className="lab" id="pgoal-l">Ton objectif</span>
-      <div className="goals" role="radiogroup" aria-labelledby="pgoal-l">
-        {(Object.keys(GOALS) as Goal[]).map((g) => (
-          <button key={g} type="button" role="radio" aria-checked={g === goal} onClick={() => setGoal(g)}>{GOALS[g]}</button>
-        ))}
-      </div>
-      <div className="seg" style={{ marginTop: 18 }}>
-        <button className="btn pri" type="submit" disabled={!clean}>{submitLabel}</button>
-        {onCancel && <button className="btn" type="button" onClick={onCancel}>Annuler</button>}
-      </div>
-    </form>
-  );
-}
-
+/** Pas encore de profil : on le crée avec le personnage, sur la même page (pseudo, couleur, objectif, puis le reste). */
 function CreateProfile() {
-  const { update, progress } = useProgress();
   const router = useNaviguer();
-  const hasProgress = progress.xp > 0;
-  return (
-    <main className="band">
-      <div className="wrap narrow">
-        <h1>Crée ton profil</h1>
-        <p className="muted">
-          Il rassemble ton niveau, tes compétences, tes badges et tes certifications.
-          {hasProgress ? ` Tes ${progress.xp} XP déjà gagnés y seront rattachés.` : ""}
-        </p>
-        <ProfileForm submitLabel="Créer mon profil, puis mon personnage" onSubmit={(p) => { update((s) => ({ ...s, profile: { ...p, createdAt: dayKey() } })); router.push("/personnage?debut=1"); }} />
-        <div className="pform" style={{ marginTop: 16 }}>
-          <CloudPanel compact />
-        </div>
-      </div>
-    </main>
-  );
+  useEffect(() => { router.replace("/personnage?debut=1&onglet=profil"); }, [router]);
+  return <main className="band"><div className="wrap"><p className="muted">On prépare ton profil…</p></div></main>;
 }
 
 const fr = (n: number) => n.toLocaleString("fr-FR");

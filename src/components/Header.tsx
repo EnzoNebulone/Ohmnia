@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useProgress } from "./ProgressProvider";
 import { Avatar } from "./Avatar";
+import { Portrait } from "./boutique/Portrait";
+import { monLook } from "@/lib/boutique";
+import type { Progress } from "@/lib/progress";
 import { titleOf } from "@/lib/progress";
 import { currentLevel } from "@/lib/parcours";
 import { fmtCr, solde } from "@/lib/credits";
@@ -58,10 +61,21 @@ export function Header() {
               <b>{t.name}</b>
               <span className="meter thin"><i style={{ width: `${t.ratio * 100}%` }} /></span>
             </span>
-            {profile ? <Avatar name={profile.name} color={profile.color} size={42} /> : <span className="avatar ghost" aria-hidden="true">?</span>}
+            {profile ? <TeteProfil progress={progress} /> : <span className="avatar ghost" aria-hidden="true">?</span>}
           </Link>
         </div>
       )}
     </header>
+  );
+}
+
+/** La pastille du haut : la tête de ton personnage, cerclée de ta couleur ; tes initiales le temps qu'elle se dessine. */
+function TeteProfil({ progress }: { progress: Progress }) {
+  const p = progress.profile!;
+  return (
+    <span className="me-tete" style={{ borderColor: p.color }}>
+      <Avatar name={p.name} color={p.color} size={42} />
+      <Portrait look={monLook(progress)} />
+    </span>
   );
 }

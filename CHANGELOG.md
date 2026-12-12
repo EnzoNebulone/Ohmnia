@@ -1,5 +1,21 @@
 # Journal des versions
 
+## 4.139.0 (2026-12-12)
+
+Accueil : le quadrillage du fond devient une **plaque d'essai** dessinée en traits fins : trous, rainures, rails d'alimentation, et par-dessus des résistances, LED, circuits intégrés, condensateurs, transistors, potentiomètres et fils de liaison, en gris très atténué pour rester en arrière-plan (`public/fonds/breadboard.svg`).
+
+Accueil : le fond en fondu jaune et noir (halo en haut de page et fond de plaque d'essai), qu'on ne voyait qu'au moment du clic, est maintenant là en permanence. Au clic sur une tuile, le halo s'éclaircit encore le temps de l'éclatement.
+
+Accueil : les tuiles du parcours disent « Niveau 1/15 », et leurs compteurs (fiches lues, étoiles des missions, défis et établi, boss battus) portent sur le total de tous les niveaux, plus seulement sur le niveau en cours.
+
+Cours en plein écran : la colonne de gauche ne montre que la section ouverte (par exemple 1.1, ses fiches et son quiz, avec son propre compteur) ; le bouton de retour en haut à gauche est retiré. La croix de fermeture, en haut à droite, devient un rond jaune en relief comme la flèche pour remonter (leçons et quiz).
+
+La pastille du profil, en haut à droite, montre la **tête de ton personnage** cerclée de ta couleur (tes initiales le temps qu'elle se dessine). La création du profil se fait en une seule page, celle de « Mon profil » : pseudo, couleur et objectif dans l'onglet Profil, puis visage, corps et style, un seul « C'est moi, on y va ». La récupération d'une sauvegarde reste proposée en bas de l'onglet Profil. L'ancien formulaire de création disparaît.
+
+La barre latérale s'affiche aussi sur l'accueil, et c'est désormais le seul chemin vers les **Réglages** (roue dentée en bas) : le bouton « Réglages » du haut de l'accueil est retiré. Pendant l'éclatement d'une tuile, la barre reste visible au-dessus de l'accueil figé et s'allume déjà sur la page visée.
+
+Icônes redessinées : **Missions** (un schéma propre sur sa feuille : pile, résistance, lampe, plus de fils qui se chevauchent) et **Réglages** (roue dentée régulière à 8 dents, moyeu évidé).
+
 ## 4.138.0 (2026-12-12)
 
 Chaque clic se voit, chaque attente se montre, sur toutes les pages.

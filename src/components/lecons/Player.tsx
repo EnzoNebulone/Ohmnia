@@ -125,7 +125,7 @@ export function Player({ lecon, onClose, onFinish, next, libre, href }: {
         </div>
         <span className="lp-err" title="Erreurs dans cette leçon">{erreurs === 0 ? "sans faute" : `${erreurs} erreur${erreurs > 1 ? "s" : ""}`}</span>
         {mots.length > 0 && <button className="lp-lex-btn" onClick={() => setLex(!lex)} aria-expanded={lex}>Lexique</button>}
-        <button className="lp-x" onClick={onClose} aria-label="Fermer la leçon">✕</button>
+        <button className="lp-x" onClick={onClose} aria-label="Fermer la leçon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></button>
       </header>
 
       {lex && (

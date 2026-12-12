@@ -15,12 +15,11 @@ const DU_NIVEAU = (type: string) => new RegExp(`^/niveau/\\d+/${type}(/|$)`);
 
 /**
  * La barre latérale : les fonctionnalités de l'accueil, avec leurs illustrations, pour passer d'une page à l'autre.
- * Absente de l'accueil (les tuiles y sont déjà) et cachée par le cours en plein écran (règle CSS sur .cours-full).
+ * Présente partout, accueil compris (c'est là qu'on trouve les Réglages) ; cachée par le cours en plein écran (règle CSS sur .cours-full).
  */
 export function BarreLaterale() {
   const path = usePathname() ?? "/";
   const { progress } = useProgress();
-  if (path === "/") return null;
 
   const groupes: Lien[][] = [
     [

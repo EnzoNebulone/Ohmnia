@@ -10,7 +10,8 @@ import { useNaviguer } from "@/lib/navigation";
 import { useMemo, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { Avatar } from "../Avatar";
-import { AVATAR_COLORS, GOALS, type Goal } from "@/lib/progress";
+import { AVATAR_COLORS, GOALS, dayKey, type Goal } from "@/lib/progress";
+import { CloudPanel } from "../CloudPanel";
 import dynamic from "next/dynamic";
 import { Chargement3D } from "../Chargement3D";
 import type { Plan } from "./Studio";
@@ -45,13 +46,15 @@ export function Editeur() {
   const depart = useMemo(() => monLook(progress), [progress]);
   const [forme, setForme] = useState<Forme>(() => ({ ...(depart.forme ?? {}) }));
   const [style, setStyle] = useState<Partial<Record<SlotPerso, string>>>(() => Object.fromEntries(STYLE.map(({ slot }) => [slot, depart[slot]])));
-  const [onglet, setOnglet] = useState<Onglet>(() => (ONGLETS.some((o) => o.id === params.get("onglet")) ? (params.get("onglet") as Onglet) : "visage"));
+  const [onglet, setOnglet] = useState<Onglet>(() => (ONGLETS.some((o) => o.id === params.get("onglet")) ? (params.get("onglet") as Onglet) : debut || !progress.profile ? "profil" : "visage"));
   // Le profil (pseudo, couleur, objectif) se règle ici aussi : un seul endroit, un seul « Enregistrer ».
   const prof = progress.profile;
   const [nom, setNom] = useState(prof?.name ?? "");
   const [couleur, setCouleur] = useState(prof?.color ?? AVATAR_COLORS[0]);
   const [but, setBut] = useState<Goal>(prof?.goal ?? "decouverte");
   const nomPropre = nom.trim().slice(0, 40);
+  const nouveau = debut || !prof;
+  const [essai, setEssai] = useState(false);
   const [pret, setPret] = useState(false);
   const look: Look = useMemo(() => ({ ...depart, ...style, forme }), [depart, style, forme]);
   const tab = ONGLETS.find((o) => o.id === onglet)!;
@@ -62,14 +65,15 @@ export function Editeur() {
     setForme(f);
   };
   const enregistrer = () => {
-    if (!nomPropre) { setOnglet("profil"); return; }
+    if (!nomPropre) { setOnglet("profil"); setEssai(true); return; }
     update((p) => {
       let q = reglerForme(p, forme);
-      if (q.profile) q = { ...q, profile: { ...q.profile, name: nomPropre, color: couleur, goal: but } };
+      // Premier passage : le profil naît ici, avec le personnage.
+      q = { ...q, profile: { ...(q.profile ?? { createdAt: dayKey() }), name: nomPropre, color: couleur, goal: but } };
       for (const id of Object.values(style)) if (id) q = equiper(q, id);
       return q;
     });
-    router.push(debut ? "/" : "/profil");
+    router.push(nouveau ? "/" : "/profil");
   };
 
   return (
@@ -81,8 +85,8 @@ export function Editeur() {
       </div>
       <aside className="ed-panneau">
         <header>
-          <p className="eyebrow">{debut ? "Étape 2 sur 2" : "Mon profil"}</p>
-          <h1>{debut ? "Crée ton personnage" : "Toi et ton personnage"}</h1>
+          <p className="eyebrow">{nouveau ? "Bienvenue dans Ohmnia" : "Mon profil"}</p>
+          <h1>{nouveau ? "Crée ton profil" : "Toi et ton personnage"}</h1>
           <p className="muted small">Ton pseudo, puis ton personnage, réglé partie par partie à ton goût. Tu pourras y revenir à tout moment depuis ton profil.</p>
         </header>
         <nav className="ed-onglets" role="tablist">
@@ -99,8 +103,8 @@ export function Editeur() {
               </div>
               <label className="lab" htmlFor="ed-nom">Pseudo</label>
               <input id="ed-nom" className="field" value={nom} maxLength={40} autoComplete="nickname" onChange={(e) => setNom(e.target.value)} aria-invalid={!nomPropre} />
-              {!nomPropre && <p className="st bad">Il te faut un pseudo pour enregistrer.</p>}
-              <span className="lab" id="ed-couleur">Couleur de ta pastille</span>
+              {!nomPropre && (!nouveau || essai) && <p className="st bad">Il te faut un pseudo pour enregistrer.</p>}
+              <span className="lab" id="ed-couleur">Ta couleur (le contour de ta pastille)</span>
               <div className="swatches" role="radiogroup" aria-labelledby="ed-couleur">
                 {AVATAR_COLORS.map((c) => (
                   <button key={c} type="button" role="radio" aria-checked={c === couleur} aria-label={`Couleur ${c}`} style={{ background: c }} onClick={() => setCouleur(c)} />
@@ -112,6 +116,12 @@ export function Editeur() {
                   <button key={g} type="button" role="radio" aria-checked={g === but} onClick={() => setBut(g)}>{GOALS[g]}</button>
                 ))}
               </div>
+              {!prof && (
+                <div className="ed-reprise">
+                  <p className="muted small">Déjà un profil sur un autre appareil ? Récupère ta sauvegarde au lieu d'en créer un.</p>
+                  <CloudPanel compact />
+                </div>
+              )}
             </section>
           ) : onglet === "style"
             ? STYLE.map(({ slot, nom }) => (
@@ -149,8 +159,8 @@ export function Editeur() {
             <button className="btn" onClick={() => setForme({})}>Tout au milieu</button>
           </>}
           <span className="sp" />
-          {!debut && <Link className="btn" href="/profil">Annuler</Link>}
-          <button className="btn pri" onClick={enregistrer}>{debut ? "C'est moi, on y va" : "Enregistrer"}</button>
+          {!nouveau && <Link className="btn" href="/profil">Annuler</Link>}
+          <button className="btn pri" onClick={enregistrer}>{nouveau ? "C'est moi, on y va" : "Enregistrer"}</button>
         </footer>
       </aside>
     </div>

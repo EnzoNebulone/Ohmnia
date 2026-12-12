@@ -7,7 +7,7 @@ import { useNaviguer } from "@/lib/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { useProgress } from "./ProgressProvider";
 import { LEVELS, levelProgress, streak, titleOf } from "@/lib/progress";
-import { currentLevel } from "@/lib/parcours";
+import { LAST_LEVEL, currentLevel } from "@/lib/parcours";
 import { nextStep, sectionStatus } from "@/lib/nextStep";
 import { starsOfLevel } from "@/lib/recompenses";
 import { bossCount } from "@/lib/boss";
@@ -21,7 +21,7 @@ import { COMPOSANTS } from "@/content/composants";
 import { OhmLogo } from "./Header";
 import dynamic from "next/dynamic";
 import { chaudDe, prechauffer, prechaufferAuRepos } from "@/lib/prechauffe";
-import { IcoBoss, IcoBoutique, IcoCarnet, IcoCollection, IcoCours, IcoDefis, IcoEtabli, IcoFil, IcoJoueur, IcoMissions, IcoReglages, IcoRevision } from "./icones";
+import { IcoBoss, IcoBoutique, IcoCarnet, IcoCollection, IcoCours, IcoDefis, IcoEtabli, IcoFil, IcoJoueur, IcoMissions, IcoRevision } from "./icones";
 
 // Le personnage 3D (three.js) arrive après la page : il n'est plus dans le code de l'accueil.
 const Personnage = dynamic(() => import("./Personnage").then((m) => m.Personnage), { ssr: false });
@@ -316,22 +316,25 @@ export function Accueil() {
   const vs = progress.versus;
   const rg = monRang(progress);
   const cartes = nbCartes(progress);
-  const cours = COURS[level];
-  const lus = courseOf(progress, level).read.length;
-  const mis = sectionStatus(progress, "missions", level);
-  const def = starsOfLevel(progress, level, "defi");
-  const eta = sectionStatus(progress, "etabli", level);
-  const bo = bossCount(progress, level);
+  // Les compteurs couvrent tout le parcours (tous les niveaux écrits), pas seulement le niveau en cours.
+  const niveaux = Array.from({ length: LAST_LEVEL }, (_, k) => k + 1);
+  const somme = (f: (n: number) => [number, number]) => niveaux.reduce(([a, b], n) => { const [x, y] = f(n); return [a + x, b + y]; }, [0, 0]);
+  const fraction = (label: string): [number, number] => { const m = /(\d+)\/(\d+)/.exec(label); return m ? [Number(m[1]), Number(m[2])] : [0, 0]; };
+  const [lus, fiches] = somme((n) => [courseOf(progress, n).read.length, COURS[n].fiches.length]);
+  const mis = somme((n) => fraction(sectionStatus(progress, "missions", n).label));
+  const def = somme((n) => { const d = starsOfLevel(progress, n, "defi"); return [d.stars, d.total]; });
+  const eta = somme((n) => fraction(sectionStatus(progress, "etabli", n).label));
+  const bo = somme((n) => { const b = bossCount(progress, n); return [b.beaten, b.total]; });
   const achats = progress.avatar?.owned.length ?? 0;
-  const nv = `Niveau ${level}`;
+  const nv = `Niveau ${level}/${LEVELS.length}`;
 
   const parcours: TileProps[] = [
     { href: "/fil-rouge", kicker: `${nv} · ${Math.round((lp[level - 1] ?? 0) * 100)} %`, title: "Fil rouge", stat: LEVELS[level - 1]?.name ?? "", line: `Prochaine étape : ${step.title}`, icon: <IcoFil />, big: true },
-    { href: "/cours", kicker: nv, title: "Cours", stat: <>{lus}<em>/{cours.fiches.length} fiches lues</em></>, line: "Les leçons de chaque niveau, chapitre par chapitre.", icon: <IcoCours /> },
-    { href: "/missions", kicker: nv, title: "Missions", stat: <>{mis.label.replace(" ★", "")}<em> ★</em></>, line: "Un cahier des charges, une feuille blanche, ton schéma.", icon: <IcoMissions /> },
-    { href: "/defis", kicker: nv, title: "Défis", stat: <>{def.stars}<em>/{def.total} ★</em></>, line: "Calculs et réflexes, en série ou contre la montre.", icon: <IcoDefis /> },
-    { href: "/etabli", kicker: nv, title: "Établi 3D", stat: <>{eta.label.replace(" ★", "")}<em> ★</em></>, line: "Les pièces dans les bacs, la plaque, le multimètre.", icon: <IcoEtabli /> },
-    { href: "/boss", kicker: nv, title: "Boss", stat: <>{bo.beaten}<em>/{bo.total} battus</em></>, line: "Quiz, schéma et établi, trois vies pour tout.", icon: <IcoBoss />, big: true },
+    { href: "/cours", kicker: nv, title: "Cours", stat: <>{lus}<em>/{fiches} fiches lues</em></>, line: "Les leçons de chaque niveau, chapitre par chapitre.", icon: <IcoCours /> },
+    { href: "/missions", kicker: nv, title: "Missions", stat: <>{mis[0]}<em>/{mis[1]} ★</em></>, line: "Un cahier des charges, une feuille blanche, ton schéma.", icon: <IcoMissions /> },
+    { href: "/defis", kicker: nv, title: "Défis", stat: <>{def[0]}<em>/{def[1]} ★</em></>, line: "Calculs et réflexes, en série ou contre la montre.", icon: <IcoDefis /> },
+    { href: "/etabli", kicker: nv, title: "Établi 3D", stat: <>{eta[0]}<em>/{eta[1]} ★</em></>, line: "Les pièces dans les bacs, la plaque, le multimètre.", icon: <IcoEtabli /> },
+    { href: "/boss", kicker: nv, title: "Boss", stat: <>{bo[0]}<em>/{bo[1]} battus</em></>, line: "Quiz, schéma et établi, trois vies pour tout.", icon: <IcoBoss />, big: true },
   ];
   const versus: TileProps[] = [
     { href: "/versus", kicker: `Rang ${rg.nom}`, title: "Contre un bot", stat: <>{rg.points.toLocaleString("fr-FR")}<em> pts · {vs?.gagnes ?? 0}/{vs?.joues ?? 0} gagnés</em></>, line: "Câblage, dépannage, mesure ou optimisation, contre un adversaire à ton rang.", icon: <RangEmblem rang={rg} size={44} /> },
@@ -358,9 +361,6 @@ export function Accueil() {
             <p className="kicker">{loaded ? `${t.name} · niveau ${level} · rang ${rg.nom}${days ? ` · série de ${days} jour${days > 1 ? "s" : ""}` : ""}` : "\u00a0"}</p>
             <TitreLigne>{name ? `Bonjour ${name}, on branche quoi ?` : "Bienvenue dans Ohmnia"}</TitreLigne>
           </div>
-          <Link href="/reglages" className="acc-reglages" title="Réglages : sauvegarde en ligne, données, mode test">
-            <span className="side-ico"><IcoReglages /></span>Réglages
-          </Link>
         </section>
 
         <Cat kicker="Apprendre et s'entraîner" title="Parcours">
