@@ -372,7 +372,7 @@ function palmaresOf(bot: Bot): Trophees {
     etoilesMax: max,
     rang: rangOf(bot.points),
     certs: LEVELS.map((l, i) => ({ n: i + 1, nom: l.cert, date: i < certs ? `2026-1${Math.min(2, i + 1)}-0${i + 2}` : undefined })),
-    badges: all.map((b, i) => ({ nom: b.name, ok: i < Math.round(badges * all.length) })),
+    badges: all.map((b, i) => ({ nom: b.name, ok: i < Math.round(badges * all.length), rarete: b.rarete })),
   };
 }
 

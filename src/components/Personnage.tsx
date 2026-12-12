@@ -123,7 +123,23 @@ export function Personnage() {
     const io = new IntersectionObserver((es) => { vu = es.some((e) => e.isIntersecting); relance(); });
     io.observe(el);
     document.addEventListener("visibilitychange", relance);
+    // Clic sur une tuile : la page suivante se prépare, il cède le processeur (et la carte graphique) jusqu'au départ.
+    // Avant de s'arrêter, il dessine une dernière image et la copie pour l'accueil figé de l'éclatement.
+    const depart = (e: Event) => {
+      const cliches = (e as CustomEvent<{ cliches?: Map<HTMLCanvasElement, HTMLCanvasElement> }>).detail?.cliches;
+      const toile = renderer.domElement;
+      if (cliches && toile.width && toile.height) {
+        image();
+        const copie = document.createElement("canvas");
+        copie.width = toile.width; copie.height = toile.height;
+        copie.getContext("2d")?.drawImage(toile, 0, 0);
+        cliches.set(toile, copie);
+      }
+      vu = false;
+    };
+    window.addEventListener("ohmnia:depart", depart);
     stop = () => {
+      window.removeEventListener("ohmnia:depart", depart);
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();

@@ -15,7 +15,7 @@ export function etoilesMax(): number {
 export function mesTrophees(p: Progress): Trophees {
   return {
     certs: LEVELS.map((l, i) => ({ n: i + 1, nom: l.cert, date: p.certificates[`niveau${i + 1}`]?.date })),
-    badges: allBadges(p).map((b) => ({ nom: b.name, ok: p.badges.includes(b.id) })),
+    badges: allBadges(p).map((b) => ({ nom: b.name, ok: p.badges.includes(b.id), rarete: b.rarete })),
     etoiles: etoilesTotales(p),
     etoilesMax: etoilesMax(),
     nom: p.profile?.name,

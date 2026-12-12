@@ -1,5 +1,47 @@
 # Journal des versions
 
+## 4.137.0 (2026-12-12)
+
+Collection en deux onglets.
+
+- **Cartes** : les cartes de composants, comme avant (compteurs par rareté, une rangée par niveau, la fiche qui se retourne).
+- **Éléments** : ce que tu montes au fil rouge. Quatre vignettes (la radio AM, l'ampli, la radio nomade, le studio) avec leurs modules installés, puis l'élément choisi, vivant. S'ouvre sur le dernier élément commencé. Lien direct : /collection?onglet=elements.
+- Avant, les quatre éléments étaient empilés au-dessus des cartes : il fallait descendre très bas pour les atteindre.
+
+## 4.136.0 (2026-12-12)
+
+Badges par rareté, et un mur des trophées qui ne déborde plus.
+
+- **Quatre raretés, quatre couleurs.** Commun en bronze (les premières fois), Rare en argent (sections bouclées, paliers), Épique en or (tout un type d'épreuve, une certification), Légendaire en rouge flamme avec un halo (tout un niveau à 3 étoiles, les 30 étoiles de boss, le sommet du versus). La rareté se déduit de l'identifiant du badge : un nouveau badge reçoit la sienne tout seul.
+- **Profil.** La liste complète des badges revient, par catégorie, avec la couleur et le nom de la rareté sur chaque badge et un compteur par rareté en tête.
+- **Mur des trophées 3D** (établi, versus, boutique). Les médaillons prennent la couleur de leur rareté, avec la légende à droite du titre. Les badges sortaient du panneau par le bas (9 rangées pour la place de 5) : la grille se calcule maintenant sur la place disponible, quel que soit le nombre de badges (testé jusqu'à 2 000). Quand ils sont trop nombreux pour garder leur nom lisible, les noms tombent et les médaillons se serrent.
+
+## 4.135.0 (2026-12-12)
+
+Profil refait : plus visuel, moins chargé. La page passe d'une dizaine de sections à cinq blocs.
+
+- **Identité.** Le portrait de ton personnage, ton titre et un anneau d'XP vers le titre suivant.
+- **Quatre chiffres.** Jours de suite, étoiles sur le total possible, badges, certifications sur 15.
+- **Titres.** Les quinze titres de l'XP en escalier, de Curieux à Maître de l'électronique : marches franchies en jaune, la tienne remplie selon ton avancement, les suivantes en gris avec l'XP qu'elles demandent.
+- **Rang.** Les sept rangs du versus sur une échelle, du Cuivre à la Légende : ceux franchis, le tien en grand avec ses points, ceux qui restent en gris.
+- **Parcours.** Un anneau par niveau (coche et « Certifié » une fois le certificat obtenu). Le niveau choisi affiche cinq jauges, avec les illustrations de l'accueil (Cours, Missions, Établi 3D, Défis, Boss).
+- **Activité et badges.** Le calendrier des 16 dernières semaines et les six derniers badges gagnés.
+- **Replié en bas de page** : statistiques détaillées du niveau, mode test, sauvegarde et données. Retirés : le tableau des missions (il double la page Missions), les barres de compétences et « D'où vient ton XP ».
+
+## 4.134.0 (2026-12-12)
+
+Barre latérale de navigation : à gauche de toutes les pages, sauf l'accueil (les tuiles y sont déjà) et le cours en plein écran. Elle reprend les illustrations des tuiles de l'accueil : Fil rouge, Cours, Missions, Défis, Établi 3D, Boss, puis Versus (avec l'emblème de ton rang), Révision, Carnet, Collection et Boutique. La page en cours est surlignée en jaune, y compris dans une épreuve d'un niveau (une mission du niveau 2 allume « Missions »). Sur téléphone, elle devient une bande qui défile sous l'en-tête.
+
+## 4.133.1 (2026-12-12)
+
+Accueil : les illustrations des tuiles ne bougent plus au survol de la souris (plus d'aiguille qui tourne, plus d'icône qui grossit et avance). La tuile garde son inclinaison, son reflet et son contour jaune.
+
+Accueil : le clic sur une tuile ne fait plus attendre.
+
+- **Passage pile à la fin de l'éclatement.** Avant, la page suivante n'était demandée qu'à la fin de l'éclatement (680 ms), puis se préparait encore 70 à 450 ms devant une tuile disparue. Maintenant, au clic, l'accueil est figé dans une copie (le personnage compris) et la tuile s'éclate par-dessus ; la page suivante se prépare derrière, et la copie s'efface à la fin exacte de l'animation. On ne voit jamais les éclats sur l'autre page, ni de temps mort après.
+- **Personnage en pause.** Au clic, le personnage 3D de l'accueil dessine une dernière image pour la copie, puis s'arrête : le processeur va à la page suivante.
+- **Animation plus douce.** Secousse adoucie (plus de saccades en escalier), éclats qui partent plus tôt avec une courbe d'accélération puis de freinage, sans flou ni mélange de calques animés.
+
 ## 4.133.0 (2026-12-12)
 
 Personnage : plus rien ne se traverse. Chaque pose a été mesurée sur le vrai modèle (5 silhouettes, 12 poses, jupes, gants, tenues complètes) avant et après.

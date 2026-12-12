@@ -21,129 +21,10 @@ import { COMPOSANTS } from "@/content/composants";
 import { OhmLogo } from "./Header";
 import dynamic from "next/dynamic";
 import { chaudDe, prechauffer, prechaufferAuRepos } from "@/lib/prechauffe";
+import { IcoBoss, IcoBoutique, IcoCarnet, IcoCollection, IcoCours, IcoDefis, IcoEtabli, IcoFil, IcoJoueur, IcoMissions, IcoRevision } from "./icones";
 
 // Le personnage 3D (three.js) arrive après la page : il n'est plus dans le code de l'accueil.
 const Personnage = dynamic(() => import("./Personnage").then((m) => m.Personnage), { ssr: false });
-
-/* ---------- Les illustrations des tuiles, en calques : chaque calque flotte à sa propre profondeur. ---------- */
-
-function IcoFil() {
-  return (
-    <svg viewBox="0 0 120 90" aria-hidden="true">
-      <path className="ic-wire" d="M8 74 C 30 74, 26 40, 52 40 S 76 14, 110 16" />
-      <circle className="ic-node done" cx="8" cy="74" r="7" />
-      <circle className="ic-node done" cx="52" cy="40" r="7" />
-      <circle className="ic-node live" cx="82" cy="22" r="8" />
-      <path className="ic-flag" d="M110 30V4" /><path className="ic-star" d="M110 4h-18l4 6-4 6h18z" />
-    </svg>
-  );
-}
-function IcoRevision() {
-  return (
-    <svg viewBox="0 0 120 90" aria-hidden="true">
-      <circle className="ic-ring" cx="60" cy="46" r="34" />
-      <path className="ic-hand" d="M60 46V22M60 46l16 10" />
-      <path className="ic-arrow" d="M26 20l-2 14 14-2" />
-      <circle className="ic-node live" cx="60" cy="46" r="5" />
-    </svg>
-  );
-}
-function IcoCarnet() {
-  return (
-    <svg viewBox="0 0 120 90" aria-hidden="true">
-      <rect className="ic-sheet" x="26" y="8" width="64" height="76" rx="6" />
-      <path className="ic-spiral" d="M26 20h-6M26 34h-6M26 48h-6M26 62h-6M26 76h-6" />
-      <path className="ic-cross" d="M42 26l14 14M56 26 42 40" />
-      <path className="ic-check" d="M42 60l6 7 12-14" />
-      <path className="ic-line" d="M66 33h14M68 61h12" />
-    </svg>
-  );
-}
-function IcoCollection() {
-  return (
-    <svg viewBox="0 0 120 90" aria-hidden="true">
-      <rect className="ic-sheet c3" x="58" y="10" width="40" height="58" rx="5" transform="rotate(14 78 39)" />
-      <rect className="ic-sheet c2" x="40" y="14" width="40" height="58" rx="5" />
-      <rect className="ic-sheet c1" x="22" y="18" width="40" height="58" rx="5" transform="rotate(-12 42 47)" />
-      <path className="ic-res" d="M28 47h6l3-6 5 12 5-12 5 12 3-6h6" transform="rotate(-12 42 47)" />
-    </svg>
-  );
-}
-
-function IcoCours() {
-  return (
-    <svg viewBox="0 0 120 90" aria-hidden="true">
-      <path className="ic-sheet" d="M60 18C48 10 30 10 14 14v60c16-4 34-4 46 4z" />
-      <path className="ic-sheet c1" d="M60 18c12-8 30-8 46-4v60c-16-4-34-4-46 4z" />
-      <path className="ic-line" d="M24 28c9-2 19-2 28 1M24 40c9-2 19-2 28 1M24 52c9-2 19-2 28 1" />
-      <path className="ic-hand" d="M70 30h26M70 42h20M70 54h24" />
-    </svg>
-  );
-}
-function IcoMissions() {
-  return (
-    <svg viewBox="0 0 120 90" aria-hidden="true">
-      <rect className="ic-sheet" x="8" y="8" width="104" height="74" rx="6" />
-      <path className="ic-res" d="M24 62V30h22l4-6 6 12 6-12 6 12 4-6h22v32H66" />
-      <path className="ic-hand" d="M44 56v12M52 60v4" />
-      <path className="ic-line" d="M24 62h20M52 62h14" />
-      <circle className="ic-node live" cx="96" cy="46" r="5" />
-    </svg>
-  );
-}
-function IcoDefis() {
-  return (
-    <svg viewBox="0 0 120 90" aria-hidden="true">
-      <circle className="ic-ring" cx="52" cy="48" r="32" />
-      <path className="ic-hand" d="M52 48V26M46 10h12M52 10v6" />
-      <path className="ic-star" d="M92 8 74 46h14l-8 36 26-44H92z" />
-    </svg>
-  );
-}
-function IcoEtabli() {
-  return (
-    <svg viewBox="0 0 120 90" aria-hidden="true">
-      <path className="ic-sheet" d="M10 52 60 28l50 24-50 24z" />
-      <path className="ic-sheet c3" d="M10 52v8l50 24v-8zM110 52v8L60 84v-8z" />
-      <path className="ic-line" d="M26 52l34-16M38 58l34-16M50 64l34-16" />
-      <path className="ic-res" d="M44 40c0-16 8-22 16-22s16 6 16 22" />
-      <circle className="ic-node live" cx="60" cy="18" r="6" />
-    </svg>
-  );
-}
-function IcoBoss() {
-  return (
-    <svg viewBox="0 0 120 90" aria-hidden="true">
-      <path className="ic-sheet c1" d="M60 6l40 14v24c0 22-17 36-40 42-23-6-40-20-40-42V20z" />
-      <path className="ic-star" d="M60 22c-12 0-20 8-20 18 0 6 3 10 7 13v8h26v-8c4-3 7-7 7-13 0-10-8-18-20-18z" />
-      <circle cx="52" cy="40" r="4.5" fill="#0f0f10" />
-      <circle cx="68" cy="40" r="4.5" fill="#0f0f10" />
-      <path d="M55 61v-6M60 61v-6M65 61v-6" stroke="#0f0f10" strokeWidth="2.5" />
-    </svg>
-  );
-}
-
-function IcoBoutique() {
-  return (
-    <svg viewBox="0 0 120 90" aria-hidden="true">
-      <path className="ic-sheet c1" d="M22 30h76l-6 52H28z" />
-      <path className="ic-hand" d="M44 30v-6a16 16 0 0 1 32 0v6" />
-      <circle className="ic-star" cx="60" cy="56" r="13" />
-      <path d="M60 48v16M55 52h8a3 3 0 0 1 0 6h-6a3 3 0 0 0 0 6h8" stroke="#0f0f10" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-    </svg>
-  );
-}
-function IcoJoueur() {
-  return (
-    <svg viewBox="0 0 120 90" aria-hidden="true">
-      <circle className="ic-sheet" cx="34" cy="30" r="13" />
-      <path className="ic-sheet" d="M12 80c0-16 10-26 22-26s22 10 22 26z" />
-      <circle className="ic-sheet" cx="86" cy="30" r="13" />
-      <path className="ic-sheet" d="M64 80c0-16 10-26 22-26s22 10 22 26z" />
-      <path className="ic-star" d="M64 22 54 46h8l-4 20 14-26h-8z" />
-    </svg>
-  );
-}
 
 /* ---------- Les éclairs qui séparent les tuiles ---------- */
 
@@ -249,7 +130,67 @@ const CRACK = [[54, 0], [46, 18], [58, 36], [43, 55], [57, 74], [47, 100]];
 const SHARD_A = `polygon(0 0, ${CRACK.map(([x, y]) => `${x}% ${y}%`).join(", ")}, 0 100%)`;
 const SHARD_B = `polygon(100% 0, ${CRACK.map(([x, y]) => `${x}% ${y}%`).join(", ")}, 100% 100%)`;
 const CRACK_D = CRACK.map(([x, y], k) => `${k ? "L" : "M"}${x} ${y}`).join(" ");
-const ZAP_MS = 680;
+
+/**
+ * Fend la tuile. Au clic, l'accueil est figé tel quel dans une copie posée au-dessus de la page (sous la barre du haut),
+ * et la tuile s'éclate par-dessus. La navigation part tout de suite, cachée derrière cette copie : la page suivante se
+ * prépare pendant l'éclatement, et la copie s'efface au moment exact où il finit. Si la page n'est pas encore prête,
+ * l'accueil figé reste jusqu'à ce qu'elle le soit : on ne voit jamais les éclats sur l'autre page.
+ */
+function fendre(tile: HTMLElement, big: boolean) {
+  const main = tile.closest("main");
+  const face = tile.querySelector(".tile-face");
+  if (!main || !face) return;
+  // Le personnage 3D dessine une dernière image, la confie à la copie, puis s'arrête.
+  const cliches = new Map<HTMLCanvasElement, HTMLCanvasElement>();
+  window.dispatchEvent(new CustomEvent("ohmnia:depart", { detail: { cliches } }));
+
+  // 1. L'accueil figé, sans la tuile.
+  tile.style.visibility = "hidden";
+  const m = main.getBoundingClientRect();
+  const fige = document.createElement("div");
+  fige.className = "accueil-fige";
+  fige.setAttribute("aria-hidden", "true");
+  const copie = main.cloneNode(true) as HTMLElement;
+  copie.removeAttribute("id");
+  Object.assign(copie.style, { position: "absolute", left: `${m.left}px`, top: `${m.top}px`, width: `${m.width}px`, margin: "0" });
+  const origines = main.querySelectorAll("canvas"), copies = copie.querySelectorAll("canvas");
+  origines.forEach((o, k) => {
+    const c = copies[k], img = cliches.get(o);
+    if (!c) return;
+    if (!img) { c.remove(); return; }
+    img.className = c.className; img.style.cssText = c.style.cssText;
+    img.style.width = `${o.clientWidth}px`; img.style.height = `${o.clientHeight}px`;
+    c.replaceWith(img);
+  });
+  fige.appendChild(copie);
+
+  // 2. La tuile qui s'éclate.
+  const r = tile.getBoundingClientRect();
+  const fx = document.createElement("div");
+  fx.className = `tile-fx${big ? " big" : ""}`;
+  fx.setAttribute("aria-hidden", "true");
+  Object.assign(fx.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  const shard = (cote: "a" | "b", clip: string) => {
+    const el = document.createElement("span");
+    el.className = `shard ${cote}`;
+    el.style.clipPath = clip;
+    el.appendChild(face.cloneNode(true));
+    return el;
+  };
+  fx.append(shard("a", SHARD_A), shard("b", SHARD_B));
+  fx.insertAdjacentHTML("beforeend",
+    `<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="crack-glow" d="${CRACK_D}"/><path class="crack-core" d="${CRACK_D}"/></svg><span class="tile-flash"></span>`);
+  document.body.append(fige, fx);
+
+  // 3. Le passage : quand l'éclatement est vraiment fini (fin de son animation), et dès que la page suivante a
+  // remplacé l'accueil. Un filet de sécurité retire tout si l'un des deux n'arrivait jamais.
+  let fini = false;
+  const finir = () => { fige.remove(); fx.remove(); };
+  const guetter = () => { if (!main.isConnected) finir(); else requestAnimationFrame(guetter); };
+  fx.querySelector(".shard.a")?.addEventListener("animationend", () => { if (!fini) { fini = true; guetter(); } }, { once: true });
+  window.setTimeout(finir, 6000);
+}
 
 function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon, at }: TileProps & { i: number; onHot: (i: number | null) => void; at: { col: number; row: number; span: number } }) {
   const router = useRouter();
@@ -275,12 +216,13 @@ function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon,
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     e.preventDefault();
-    if (zap) return;
+    if (zap || !ref.current) return;
+    fendre(ref.current, !!big);
     setZap(true);
     onHot(i);
-    router.prefetch(href);
-    window.setTimeout(() => router.push(href), ZAP_MS);
+    router.push(href);
   };
+  const chauffer = () => { onHot(i); router.prefetch(href); const c = chaudDe(href); if (c) prechauffer(c); };
 
   const face = (
     <span className="tile-face">
@@ -314,24 +256,13 @@ function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon,
         data-zap={zap || undefined}
         data-hot={hot || undefined}
         onPointerMove={move}
-        onPointerEnter={() => { onHot(i); const c = chaudDe(href); if (c) prechauffer(c); }}
+        onPointerEnter={chauffer}
         onPointerLeave={leave}
-        onFocus={() => { onHot(i); const c = chaudDe(href); if (c) prechauffer(c); }}
+        onFocus={chauffer}
         onBlur={() => onHot(null)}
         onClick={click}
       >
         {face}
-        {zap && (
-          <span className="tile-break" aria-hidden="true">
-            <span className="shard a" style={{ clipPath: SHARD_A }}>{face}</span>
-            <span className="shard b" style={{ clipPath: SHARD_B }}>{face}</span>
-            <svg className="crack" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path className="crack-glow" d={CRACK_D} />
-              <path className="crack-core" d={CRACK_D} />
-            </svg>
-            <span className="tile-flash" />
-          </span>
-        )}
       </Link>
     </div>
   );
