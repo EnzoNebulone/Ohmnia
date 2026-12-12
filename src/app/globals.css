@@ -1230,7 +1230,7 @@ button.ccard:hover{transform:translateY(-3px);border-color:var(--acc)}
 @keyframes tile-in{from{opacity:0;transform:translateY(26px) rotateX(24deg) scale(.94)}}
 .tile-face{position:relative;height:100%;min-height:inherit;display:grid;grid-template-rows:auto 1fr;gap:6px;padding:20px 20px 18px;border-radius:inherit;background:linear-gradient(160deg,#232327,#151517 70%);border:1px solid #34343a;transform-style:preserve-3d;box-shadow:0 8px 0 #0a0a0b,0 18px 30px rgba(0,0,0,.5)}
 .tile-stripe{position:absolute;left:0;right:0;top:0;height:5px;border-radius:20px 20px 0 0;background:repeating-linear-gradient(135deg,#ffc700 0 10px,#0f0f10 10px 20px);opacity:.75}
-.tile-ico{display:block;height:92px;transform:translateZ(46px);transition:transform .3s}
+.tile-ico{display:block;height:92px;transform:translateZ(46px)}
 .tile-ico svg{height:100%;width:auto;overflow:visible}
 .tile-txt{display:grid;align-content:end;gap:2px;transform:translateZ(26px)}
 .tile-txt small{font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--c3)}
@@ -1243,7 +1243,6 @@ button.ccard:hover{transform:translateY(-3px);border-color:var(--acc)}
 .tile:hover,.tile:focus-visible{--lift:18px}
 .tile:hover .tile-face,.tile:focus-visible .tile-face{border-color:var(--c3);box-shadow:0 8px 0 #0a0a0b,0 30px 50px rgba(0,0,0,.65),0 0 0 1px var(--c3),0 0 34px rgba(255,199,0,.18)}
 .tile:hover .tile-glare,.tile:focus-visible .tile-glare{opacity:1}
-.tile:hover .tile-ico{transform:translateZ(70px) scale(1.04)}
 .tile:hover .tile-go{background:var(--c3);color:#0f0f10;transform:translateZ(50px)}
 .tile:focus-visible{outline:3px solid var(--c3);outline-offset:6px}
 .tile[data-hot] .tile-txt small::after{content:" ●";color:var(--c3);animation:blink 1.2s steps(2) infinite}
@@ -1315,8 +1314,6 @@ button.ccard:hover{transform:translateY(-3px);border-color:var(--acc)}
 .tile-ico .ic-line,.tile-ico .ic-spiral{fill:none;stroke:#5a5a62;stroke-width:3.5;stroke-linecap:round}
 .tile-ico .ic-star{fill:#ffc700;stroke:#0f0f10;stroke-width:2;stroke-linejoin:round}
 .tile-ico .ic-ring{fill:#1e1e22;stroke:#ffc700;stroke-width:4}
-.tile:hover .ic-hand{animation:ic-spin 1.2s linear infinite;transform-origin:60px 46px}
-@keyframes ic-spin{to{transform:rotate(360deg)}}
 
 @media(max-width:600px){
   .acc-grid{display:flex;flex-direction:column;gap:0}

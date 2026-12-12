@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 4.133.1 (2026-12-12)
+
+Accueil : les illustrations des tuiles ne bougent plus au survol de la souris (plus d'aiguille qui tourne, plus d'icône qui grossit et avance). La tuile garde son inclinaison, son reflet et son contour jaune.
+
 ## 4.133.0 (2026-12-12)
 
 Personnage : plus rien ne se traverse. Chaque pose a été mesurée sur le vrai modèle (5 silhouettes, 12 poses, jupes, gants, tenues complètes) avant et après.
