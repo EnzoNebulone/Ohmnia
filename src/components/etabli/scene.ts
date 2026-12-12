@@ -573,6 +573,7 @@ export class EtabliScene {
     this.fx.tick();
     if (this.stamp) (this.stamp.material as THREE.MeshStandardMaterial).emissiveIntensity = this.input?.sheet.canValidate ? 0.5 + Math.sin(t * 4) * 0.35 : 0;
     this.controls.update();
+    this.keepBeforeWall();
     this.renderer.render(this.scene, this.camera);
     // Versus : l'adversaire en direct sur la tablette (texture redessinée une image sur trois).
     if (this.opp && this.oppRT && this.current !== "opp" && oppTurn) {
@@ -2134,9 +2135,21 @@ export class EtabliScene {
     if (!w) return;
     // En versus, ton mur passe derrière toi (l'adversaire a le sien en face) : on le voit en vue « Mon poste ».
     const poste = this.current === "poste" || !!this.opp;
-    w.position.set(0, -2, poste ? 78 : -78);
+    // Derrière toi, il est reculé (92 au lieu de 78) : en dézoomant, la caméra ne le frôle plus.
+    w.position.set(0, -2, poste ? 92 : -78);
     w.rotation.y = poste ? Math.PI : 0;
-    if (!this.opp) this.scene.fog = new THREE.Fog(this.bg, poste ? 150 : 110, poste ? 300 : 200);
+    if (!this.opp) this.scene.fog = new THREE.Fog(this.bg, poste ? 170 : 110, poste ? 330 : 200);
+  }
+
+  /** La caméra ne traverse jamais le mur du décor : en dézoomant ou en tournant, elle s'arrête un peu devant. */
+  private keepBeforeWall() {
+    const w = this.deco?.wall;
+    if (!w) return;
+    const side = Math.sign(w.position.z), lim = Math.abs(w.position.z) - 6;
+    const p = this.camera.position, t = this.controls.target;
+    const out = p.z * side - lim, dz = (p.z - t.z) * side;
+    if (out <= 0 || dz <= 0) return;
+    p.sub(t).multiplyScalar((lim - t.z * side) / dz).add(t);
   }
 
   /** Accroche au mur du fond tes certificats et tes badges. */
