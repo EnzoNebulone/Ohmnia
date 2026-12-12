@@ -1,5 +1,21 @@
 # Journal des versions
 
+## 4.141.0 (2026-12-12)
+
+**Verrouillage selon le fil rouge.** Une seule règle, partout : un élément reste verrouillé tant que tout ce qui est exigé avant lui sur le fil rouge n'est pas terminé.
+
+- Dans une section, on avance par paliers : la leçon, puis tous ses défis, puis toutes les épreuves faciles, puis toutes les moyennes, puis les difficiles, puis le boss. Avant, deux réussites du palier d'avant suffisaient, et les épreuves faciles s'ouvraient dès le premier défi.
+- Le **boss** d'une section ouvre la section suivante : la leçon 1.2 attend le boss de la 1.1 (avant, on pouvait lire toutes les leçons d'un niveau à la suite). L'épreuve finale attend toujours les dix boss, et la certification ouvre le niveau suivant.
+- Plus d'exception pour ce qui a été réussi hors de l'ordre : l'élément reste acquis (étoiles, XP, records gardés) mais fermé jusqu'à ce que le fil l'atteigne. Un boss déjà battu reste battu, un niveau certifié reste ouvert en entier. Le mode test ouvre toujours tout.
+- La « prochaine étape » propose le boss dès que sa section est finie, avant les sommets facultatifs.
+
+**Fil rouge** : une bulle verrouillée (étape, boss, certification) n'est plus un lien. Aucun clic, aucune redirection ; l'info-bulle dit ce qui l'ouvre.
+
+**Pages Cours, Missions, Défis, Établi 3D et Boss** : cliquer une carte verrouillée ouvre un aperçu de **sa place sur le fil rouge**, sans changer de page : les dix sections du niveau, les paliers de sa section avec l'étape marquée « ici », ce qu'il faut finir avant, par où commencer (avec un lien direct vers ce qui est ouvert) et un bouton pour la voir sur le fil rouge. Une section où rien n'est disponible a son titre éteint et un cadenas.
+
+**Accueil et barre latérale** : une partie où rien n'est encore disponible (Missions, Défis, Établi 3D, Boss, Versus, Révision, Carnet) est grisée, sans lien, et dit ce qui l'ouvre.
+
+**Flèche de retour** d'une mission, d'un défi, d'un montage de l'établi 3D et d'un boss : la même partout, un rond jaune avec la flèche seule, dessinée pour être exactement au centre. Le libellé (« Fil rouge », « Missions »…) est retiré ; la destination reste dans l'info-bulle.
 ## 4.140.0 (2026-12-12)
 
 Accueil : l'éclair des titres de catégorie laisse place à une petite image propre à chacune, toujours noire sur le carré jaune : un chemin de jalons vers un drapeau (Parcours), une page de calendrier cochée (Au quotidien), deux adversaires et un éclair (Versus), un buste et une étincelle (Personnalisation).

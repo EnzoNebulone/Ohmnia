@@ -4,12 +4,14 @@ import { Fig } from "../schemas/td";
 import { DefiVisual } from "../CardFigure";
 import Link from "next/link";
 import { hubOrigine, useOrigine } from "@/lib/origine";
+import { Retour } from "../Retour";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { PALIERS, SERIE_LENGTH, checkAnswer, colorName, defisOf, generateQuestion, generateSerie, type DefiDef, type DefiQuestion } from "@/engine/defi";
 import { Stars, fr } from "./ui";
 import { DEFI_STAR_XP, defiThresholds, starsForScore } from "@/lib/recompenses";
-import { PARCOURS, access, defiPass } from "@/lib/parcours";
+import { PARCOURS, access, defiPass, horsFil, nodeOf } from "@/lib/parcours";
+import { CarteVerrouillee } from "../ApercuFil";
 import { LockedNote } from "../Locked";
 
 const CHRONO = 60;
@@ -23,12 +25,12 @@ export function DefiCard({ d }: { d: DefiDef }) {
   const a = access(progress, "defi", d.id);
   if (!a.open) {
     return (
-      <div className="card is-locked" aria-disabled="true">
+      <CarteVerrouillee node={nodeOf("defi", d.id) ?? horsFil("defi", d.id, d.title, level, a.after)}>
         <span className="card-top"><span className="tag ghost">{d.mode === "chrono" ? `${CHRONO} s chrono` : `${SERIE_LENGTH} questions`}</span></span>
         <b className="card-title">{d.title}</b>
         <DefiVisual d={d} />
         <LockedNote after={a.after} reason={a.reason} />
-      </div>
+      </CarteVerrouillee>
     );
   }
   const goal = PARCOURS.some((n) => n.kind === "defi" && n.ref === d.id) ? defiPass(d.id) : null;
@@ -186,7 +188,7 @@ export function DefiRun({ d }: { d: DefiDef }) {
   return (
     <section className="arena">
       <div className="arena-bar">
-        <Link href={origine.href} className="back">← {origine.label}</Link>
+        <Retour href={origine.href} label={`Retour : ${origine.label}`} />
         <b>{d.title}</b>
       </div>
 

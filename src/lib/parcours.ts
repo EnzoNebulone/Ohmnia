@@ -1,7 +1,8 @@
 /**
- * Le parcours en arbre : quatre branches qui montent en parallèle (cours, schémas, établi 3D, défis).
- * Chaque étape s'ouvre quand ses prérequis sont validés ; plusieurs défis sont donc ouverts à la fois.
- * Les étapes difficiles sont des sommets facultatifs : la certification ne les exige pas.
+ * Le fil rouge : un seul chemin, section après section. Dans une section, on avance par paliers :
+ * la leçon, ses défis, les épreuves faciles, les moyennes, les difficiles, puis le boss.
+ * Rien ne s'ouvre tant que tout ce qui est exigé avant n'est pas terminé ; le boss d'une section ouvre la suivante.
+ * Les étapes difficiles hors module sont des sommets facultatifs : rien ne les exige.
  */
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { COURS, coursRef, parseCoursRef } from "@/content/cours";
@@ -25,14 +26,16 @@ export interface PathNode {
   href: string;
   /** Étapes à valider avant d'ouvrir celle-ci, toutes. */
   after: string[];
-  /** En plus : au moins `count` étapes validées parmi `of`. */
-  need?: { count: number; of: string[] };
   branch: Branch;
   difficulty?: Difficulte;
   /** Sommet facultatif : rapporte de l'XP, n'est pas exigé pour la certification. */
   optional?: boolean;
   /** Épreuve du module : l'épreuve difficile exigée avant le boss de la section. */
   module?: boolean;
+  /** La section du niveau où l'étape est rangée (absente pour l'épreuve finale et la certification). */
+  ch?: number;
+  /** Le boss (numéro de section, même niveau) à battre avant d'ouvrir l'étape : la leçon d'une section attend le boss de la précédente. */
+  boss?: number;
 }
 
 /** Un défi d'entraînement est validé à 7 bonnes réponses sur 10. */
@@ -44,7 +47,7 @@ export const NODE_XP = 40;
 
 export const defiPass = (id: string) => (DEFIS.find((d) => d.id === id)?.mode === "chrono" ? ECLAIR_PASS : DEFI_PASS);
 
-type Opts = Partial<Pick<PathNode, "need" | "optional" | "module">>;
+type Opts = Partial<Pick<PathNode, "optional" | "module">>;
 
 const cours = (level: number, ch: number, after: string[]): PathNode => {
   const c = COURS[level];
@@ -111,28 +114,39 @@ export const SECTIONS_1: Section1[] = [
 /** L'épreuve finale : assembler la radio. Elle vaut certification du niveau 1. */
 export const RADIO_FINALE = "radio-complete";
 
-/** Un niveau construit section par section : leçon, défis, paliers d'épreuves, épreuve du module, puis l'épreuve finale. */
+/**
+ * Un niveau construit section par section, palier par palier : la leçon, ses défis, les épreuves faciles, moyennes, difficiles.
+ * Chaque palier attend toutes les étapes exigées du palier d'avant ; la leçon d'une section attend le boss de la précédente.
+ * Le niveau se termine par l'épreuve finale.
+ */
 function niveauSections(level: number, sections: Section1[], finale: string, first: string[]): PathNode[] {
   const out: PathNode[] = [];
   for (const sec of sections) {
-    out.push(cours(level, sec.ch, sec.ch === 1 ? first : [CL(level, sec.ch - 1)]));
-    const defis = sec.defis.map((id) => defi(id, [CL(level, sec.ch)]));
-    out.push(...defis);
-    const entree = defis.length ? [defis[0].id] : [CL(level, sec.ch)];
+    const lecon = cours(level, sec.ch, sec.ch === 1 ? first : [CL(level, sec.ch - 1)]);
+    // Chaque section a son boss (vérifié par un test) : il garde l'entrée de la suivante.
+    if (sec.ch > 1) lecon.boss = sec.ch - 1;
+    const etapes: PathNode[] = [lecon];
+    let avant = [lecon.id];
+    const defis = sec.defis.map((id) => defi(id, avant));
+    etapes.push(...defis);
+    if (defis.length) avant = defis.map((d) => d.id);
     const items = [
-      ...sec.missions.map((id) => ({ id, key: `mission-${id}`, node: (o: Opts, after: string[]) => schema(id, after, o), d: CONCEPTIONS.find((m) => m.id === id)!.difficulty })),
-      ...sec.montages.map((id) => ({ id, key: `montage-${id}`, node: (o: Opts, after: string[]) => montage(id, after, o), d: MONTAGES.find((m) => m.id === id)!.difficulty })),
+      ...sec.missions.map((id) => ({ id, node: (o: Opts, after: string[]) => schema(id, after, o), d: CONCEPTIONS.find((m) => m.id === id)!.difficulty })),
+      ...sec.montages.map((id) => ({ id, node: (o: Opts, after: string[]) => montage(id, after, o), d: MONTAGES.find((m) => m.id === id)!.difficulty })),
     ];
-    const ids = (d: string) => items.filter((x) => x.d === d).map((x) => x.key);
     for (const tier of ["facile", "moyen", "difficile"] as const) {
-      const before = tier === "moyen" ? ids("facile") : tier === "difficile" ? (ids("moyen").length ? ids("moyen") : ids("facile")) : [];
-      for (const x of items.filter((y) => y.d === tier)) {
-        const o: Opts = before.length ? { need: { count: Math.min(2, before.length), of: before } } : {};
+      const palier = items.filter((y) => y.d === tier).map((x) => {
+        const o: Opts = {};
         if (sec.requis?.includes(x.id)) o.optional = false;
         if (sec.module === x.id) { o.optional = false; o.module = true; }
-        out.push(x.node(o, entree));
-      }
+        return x.node(o, avant);
+      });
+      etapes.push(...palier);
+      const exiges = palier.filter((n) => !n.optional).map((n) => n.id);
+      if (exiges.length) avant = exiges;
     }
+    for (const n of etapes) n.ch = sec.ch;
+    out.push(...etapes);
   }
   const requis = out.filter((n) => !n.optional).map((n) => n.id);
   out.push(schema(finale, requis, { optional: false }));
@@ -213,6 +227,11 @@ export const STUDIO_FINALE = "studio-complet";
 const NIVEAU_4_ALL = niveauSections(4, SECTIONS_4, STUDIO_FINALE, ["n3-certif"]);
 const NIVEAU_4: PathNode[] = [...NIVEAU_4_ALL, certif(4, "Certification · Le studio de la radio", NIVEAU_4_ALL)];
 
+/** Les sections de chaque niveau, dans l'ordre du parcours (pages Missions, Défis, Établi 3D, Boss). */
+export const SECTIONS_OF: Record<number, Section1[]> = { 1: SECTIONS_1, 2: SECTIONS_2, 3: SECTIONS_3, 4: SECTIONS_4 };
+/** L'épreuve finale de chaque niveau : l'assemblage qui vaut certification. */
+export const FINALE_OF: Record<number, string> = { 1: RADIO_FINALE, 2: AMPLI_FINALE, 3: NOMADE_FINALE, 4: STUDIO_FINALE };
+
 /** Le fil complet, tous niveaux à la suite : un niveau s'ouvre quand le précédent est certifié. */
 export const PARCOURS: PathNode[] = [...NIVEAU_1, ...NIVEAU_2, ...NIVEAU_3, ...NIVEAU_4];
 export const levelNodes = (level: number) => PARCOURS.filter((n) => n.level === level);
@@ -273,13 +292,16 @@ const REACHED = new WeakMap<Progress, Set<string>>();
 
 /** Les épreuves finales qui exigent tous les boss de leur niveau. */
 const FINALES = [{ level: 1, ref: RADIO_FINALE, sections: SECTIONS_1 }, { level: 2, ref: AMPLI_FINALE, sections: SECTIONS_2 }, { level: 3, ref: NOMADE_FINALE, sections: SECTIONS_3 }, { level: 4, ref: STUDIO_FINALE, sections: SECTIONS_4 }];
-const finaleLocked = (p: Progress, n: PathNode) => FINALES.some((f) => f.level === n.level && f.ref === n.ref && f.sections.some((x) => !p.bosses?.[`${f.level}.${x.ch}`]));
+const finaleOf = (n: PathNode) => FINALES.find((f) => f.level === n.level && f.ref === n.ref && n.kind === "mission");
+const beaten = (p: Progress, level: number, ch: number) => !!p.bosses?.[`${level}.${ch}`];
+/** Les boss qu'une étape attend : celui de la section d'avant pour une leçon, tous ceux du niveau pour l'épreuve finale. */
+const bossesBefore = (n: PathNode): number[] => (n.boss ? [n.boss] : finaleOf(n)?.sections.map((x) => x.ch) ?? []);
 
 /**
- * Les étapes franchies, dans l'ordre du fil : une étape réussie ne compte que si ses prérequis
- * sont eux-mêmes franchis. Une mission réussie dans une ancienne version, avant le cours qui
- * l'ouvre, ne s'allume donc pas en vert au milieu d'un chemin encore gris.
- * Un niveau certifié reste acquis en entier (contenu ajouté depuis compris).
+ * Les étapes franchies, dans l'ordre du fil : une étape réussie ne compte que si tout ce qui la précède
+ * est franchi aussi (étapes exigées et boss). Une mission réussie dans une ancienne version, avant la leçon
+ * qui l'ouvre, ne s'allume donc pas au milieu d'un chemin encore gris : elle reste acquise et se rallume
+ * quand le fil arrive jusqu'à elle. Un niveau certifié reste acquis en entier (contenu ajouté depuis compris).
  */
 function reached(p: Progress): Set<string> {
   const hit = REACHED.get(p);
@@ -292,8 +314,7 @@ function reached(p: Progress): Set<string> {
     changed = false;
     for (const n of done) {
       if (s.has(n.id) || !n.after.every((id) => s.has(id))) continue;
-      if (n.need && n.need.of.filter((id) => s.has(id)).length < n.need.count) continue;
-      if (finaleLocked(p, n)) continue;
+      if (bossesBefore(n).some((ch) => !beaten(p, n.level, ch))) continue;
       s.add(n.id);
       changed = true;
     }
@@ -308,55 +329,124 @@ const passed = (p: Progress, n: PathNode) => reached(p).has(n.id);
 /** Une étape franchie, dans l'ordre du fil (celle que le chemin montre en vert). */
 export const nodePassed = passed;
 
+/** Le boss d'une section, vu comme une étape du fil (il n'est pas dans PARCOURS : il vit dans p.bosses). */
+export const bossId = (level: number, ch: number) => `boss-${level}-${ch}`;
+export const isBossNode = (n: PathNode) => n.id.startsWith("boss-");
+export function bossNode(level: number, ch: number): PathNode {
+  return { id: bossId(level, ch), level, kind: "cours", ref: `${level}.${ch}`, title: `Boss de la section ${level}.${ch}`, goal: "Battre le boss : quiz éclair, schéma, établi 3D", href: `/niveau/${level}/boss?c=${ch}`, after: sectionRequired(level, ch).map((n) => n.id), branch: "cours", ch };
+}
+/** Les étapes exigées d'une section : tout ce qu'il faut finir avant son boss. */
+export const sectionRequired = (level: number, ch: number) => PARCOURS.filter((n) => n.level === level && n.ch === ch && !n.optional);
+/** Un boss franchi : battu, et sa section atteinte par le fil (ou son niveau certifié). */
+export const bossPassed = (p: Progress, level: number, ch: number) =>
+  !!p.certificates[`niveau${level}`] || (beaten(p, level, ch) && passed(p, BY_ID.get(CL(level, ch))!));
+
+/** Tout ce qu'une étape attend directement : ses étapes d'avant, et ses boss. */
+function before(n: PathNode): PathNode[] {
+  return [...n.after.map((id) => BY_ID.get(id)!), ...(isBossNode(n) ? [] : bossesBefore(n).map((ch) => bossNode(n.level, ch)))];
+}
+const stepPassed = (p: Progress, n: PathNode) => (isBossNode(n) ? bossPassed(p, n.level, n.ch!) : passed(p, n));
+
 /**
  * Le premier prérequis qui manque, ou null si l'étape est ouverte.
- * Une étape déjà réussie reste rejouable (`replay`), même si le fil ne l'a pas encore atteinte.
+ * Aucune exception : une étape déjà réussie hors de l'ordre reste fermée tant que le fil ne l'a pas atteinte.
  */
-export function blocker(p: Progress, n: PathNode, replay = true): PathNode | null {
-  if (p.sandbox || passed(p, n) || (replay && nodeDone(p, n))) return null;
-  for (const id of n.after) {
-    const m = BY_ID.get(id)!;
-    if (!passed(p, m)) return m;
-  }
-  if (n.need && n.need.of.filter((id) => passed(p, BY_ID.get(id)!)).length < n.need.count) {
-    return BY_ID.get(n.need.of.find((id) => !passed(p, BY_ID.get(id)!))!)!;
-  }
-  // La radio (l'ampli, la radio nomade) complète demande ses dix modules : chaque module s'installe en battant le boss de sa section.
-  const fin = FINALES.find((f) => f.level === n.level && f.ref === n.ref);
-  if (fin) {
-    const ch = fin.sections.find((s) => !p.bosses?.[`${fin.level}.${s.ch}`])?.ch;
-    if (ch) return { id: `boss-${fin.level}-${ch}`, level: fin.level, kind: "cours", ref: `${fin.level}.${ch}`, title: `Boss de la section ${fin.level}.${ch}`, goal: "", href: `/niveau/${fin.level}/boss?c=${ch}`, after: [], branch: "cours" };
+export function blocker(p: Progress, n: PathNode): PathNode | null {
+  if (p.sandbox || stepPassed(p, n)) return null;
+  return before(n).find((m) => !stepPassed(p, m)) ?? null;
+}
+
+export const isOpen = (p: Progress, n: PathNode) => blocker(p, n) === null;
+const onPath = isOpen;
+
+/** Ce qui manque pour ouvrir une étape, en clair. */
+export function lockReason(p: Progress, n: PathNode): string {
+  if (!blocker(p, n)) return "";
+  const left = before(n).filter((m) => !stepPassed(p, m));
+  const boss = left.filter(isBossNode);
+  // L'épreuve finale : ses dix boss installent les dix modules.
+  if (finaleOf(n) && boss.length) return boss.length > 1 ? `Bats les ${boss.length} boss qui restent : chacun installe un module` : `Bats le boss de la section ${boss[0].ref} : il installe le dernier module`;
+  const first = left[0];
+  const more = left.length - 1;
+  return `Après ${isBossNode(first) ? `le boss de la section ${first.ref}` : `« ${first.title} »`}${more > 0 ? ` et ${more} autre${more > 1 ? "s" : ""}` : ""}`;
+}
+
+/** Le boss d'une section s'ouvre quand toutes ses étapes exigées sont franchies ; battu, il reste rejouable. */
+export function bossGate(p: Progress, level: number, ch: number): { open: boolean; done: number; total: number } {
+  const req = sectionRequired(level, ch);
+  const done = req.filter((n) => passed(p, n)).length;
+  return { open: !!p.sandbox || done === req.length || bossPassed(p, level, ch), done, total: req.length };
+}
+
+/** La place d'une étape sur le fil rouge : ce qui reste à finir avant elle, et où elle se trouve dans sa section. */
+export interface Place {
+  node: PathNode;
+  open: boolean;
+  /** Ce qu'elle attend directement et qui n'est pas fini, dans l'ordre du fil. */
+  avant: { node: PathNode; open: boolean }[];
+  /** Toutes les étapes qui restent à finir avant elle, en remontant le fil (boss compris). */
+  reste: number;
+  /** Parmi elles, celles qu'on peut faire tout de suite : par où commencer, dans l'ordre du fil. */
+  maintenant: PathNode[];
+  /** Les étapes de sa section, dans l'ordre, boss en dernier ; `ici` marque l'étape visée. */
+  section: { node: PathNode; status: NodeStatus; ici: boolean }[];
+  /** Les sections du niveau : faites, en cours ou à venir, et celle de l'étape. */
+  sections: { ch: number; status: NodeStatus; ici: boolean }[];
+}
+
+const statusOf = (p: Progress, n: PathNode): NodeStatus => (stepPassed(p, n) ? "done" : isOpen(p, n) ? "current" : "locked");
+
+export function placeOf(p: Progress, n: PathNode): Place {
+  const avant = before(n).filter((m) => !stepPassed(p, m)).map((node) => ({ node, open: isOpen(p, node) }));
+  // On remonte le fil : tout ce qui n'est pas franchi avant l'étape.
+  const seen = new Map<string, PathNode>();
+  const walk = (m: PathNode) => {
+    for (const b of before(m)) {
+      if (seen.has(b.id) || stepPassed(p, b)) continue;
+      seen.set(b.id, b);
+      walk(b);
+    }
+  };
+  walk(n);
+  const rang = (m: PathNode) => (isBossNode(m) ? PARCOURS.findLastIndex((x) => x.level === m.level && x.ch === m.ch) + 0.5 : PARCOURS.indexOf(m));
+  const maintenant = [...seen.values()].filter((m) => isOpen(p, m)).sort((a, b) => rang(a) - rang(b));
+  const ch = n.ch;
+  const steps = ch ? [...PARCOURS.filter((x) => x.level === n.level && x.ch === ch), bossNode(n.level, ch)] : [];
+  const nb = SECTIONS_OF[n.level]?.length ?? 0;
+  return {
+    node: n, open: isOpen(p, n), avant, reste: seen.size, maintenant,
+    section: steps.map((node) => ({ node, status: statusOf(p, node), ici: node.id === n.id })),
+    sections: Array.from({ length: nb }, (_, i) => ({ ch: i + 1, status: bossPassed(p, n.level, i + 1) ? "done" as const : isOpen(p, BY_ID.get(CL(n.level, i + 1))!) ? "current" as const : "locked" as const, ici: ch === i + 1 })),
+  };
+}
+
+/** Le boss qui attend : le premier, dans l'ordre du fil, dont la section est finie et qui n'est pas battu. */
+export function pendingBoss(p: Progress): PathNode | null {
+  for (const level of Object.keys(SECTIONS_OF).map(Number)) {
+    if (p.certificates[`niveau${level}`]) continue;
+    for (const sec of SECTIONS_OF[level]) {
+      if (bossPassed(p, level, sec.ch)) continue;
+      return sectionRequired(level, sec.ch).every((n) => passed(p, n)) ? bossNode(level, sec.ch) : null;
+    }
   }
   return null;
 }
 
-export const isOpen = (p: Progress, n: PathNode) => blocker(p, n) === null;
-/** Ouverte par le fil lui-même : ses prérequis sont franchis (un ancien succès ne suffit pas). */
-const onPath = (p: Progress, n: PathNode) => blocker(p, n, false) === null;
-
-/** Ce qui manque pour ouvrir une étape, en clair. */
-export function lockReason(p: Progress, n: PathNode): string {
-  const b = blocker(p, n);
-  if (!b) return "";
-  if (b.id.startsWith("boss-1-")) return `Bats le boss de la section ${b.ref} : il installe le module de ta radio`;
-  if (b.id.startsWith("boss-2-")) return `Bats le boss de la section ${b.ref} : il installe le module de ton ampli`;
-  const after = n.after.map((id) => BY_ID.get(id)!).filter((m) => !passed(p, m));
-  if (after.length) return `Après « ${after[0].title} »${after.length > 1 ? ` et ${after.length - 1} autre${after.length > 2 ? "s" : ""}` : ""}`;
-  const need = n.need!;
-  const left = need.count - need.of.filter((id) => passed(p, BY_ID.get(id)!)).length;
-  const d = BY_ID.get(need.of[0])!;
-  return `Encore ${left} étape${left > 1 ? "s" : ""} ${d.difficulty ? DIFFICULTES[d.difficulty].label.toLowerCase() + (left > 1 ? "s" : "") : ""} de la branche`;
+/**
+ * L'étape conseillée : la première étape exigée ouverte dans l'ordre du fil, sinon le boss qui attend,
+ * et seulement ensuite un sommet facultatif. Null quand tout est fait.
+ */
+export function nextNode(p: Progress): PathNode | null {
+  const open = (n: PathNode) => !passed(p, n) && onPath(p, n);
+  return PARCOURS.find((n) => !n.optional && open(n)) ?? pendingBoss(p) ?? PARCOURS.find(open) ?? null;
 }
 
-/**
- * L'étape conseillée : la première ouverte et non validée dans l'ordre du parcours,
- * les sommets facultatifs en dernier.
- */
+/** La position de l'étape conseillée dans le fil (un boss compte à la place de la dernière étape de sa section). */
 export function currentIndex(p: Progress): number {
-  const open = (n: PathNode) => !passed(p, n) && onPath(p, n);
-  let i = PARCOURS.findIndex((n) => !n.optional && open(n));
-  if (i < 0) i = PARCOURS.findIndex(open);
-  return i < 0 ? PARCOURS.length : i;
+  const n = nextNode(p);
+  if (!n) return PARCOURS.length;
+  if (!isBossNode(n)) return PARCOURS.indexOf(n);
+  return PARCOURS.findLastIndex((x) => x.level === n.level && x.ch === n.ch && !x.optional);
 }
 
 export function pathState(p: Progress): { node: PathNode; status: NodeStatus; ratio: number }[] {
@@ -370,10 +460,22 @@ export function pathState(p: Progress): { node: PathNode; status: NodeStatus; ra
 export const openNodes = (p: Progress) => PARCOURS.filter((n) => !passed(p, n) && onPath(p, n));
 
 /** Les étapes qu'une étape validée vient d'ouvrir. */
-export const unlockedBy = (p: Progress, id: string) =>
-  PARCOURS.filter((n) => (n.after.includes(id) || n.need?.of.includes(id)) && !passed(p, n) && onPath(p, n));
+export function unlockedBy(p: Progress, id: string): PathNode[] {
+  const out = PARCOURS.filter((n) => n.after.includes(id) && !passed(p, n) && onPath(p, n));
+  // La dernière étape exigée d'une section ouvre son boss.
+  const boss = pendingBoss(p);
+  return boss?.after.includes(id) ? [...out, boss] : out;
+}
 
 export const doneCount = (p: Progress) => PARCOURS.filter((n) => passed(p, n)).length;
+
+/** L'étape du fil d'un contenu (cours « niveau.section », mission, défi ou montage). */
+export const nodeOf = (kind: Exclude<NodeKind, "certif">, ref: string) => PARCOURS.find((x) => x.kind === kind && x.ref === ref);
+
+/** Un contenu bonus, hors du fil : il se place juste après l'étape qui l'ouvre. */
+export function horsFil(kind: Exclude<NodeKind, "certif">, ref: string, title: string, level: number, after: PathNode): PathNode {
+  return { id: `${kind}-${ref}`, level, kind, ref, title, goal: "", href: "", after: [after.id], branch: after.branch, optional: true, ch: after.ch };
+}
 
 /** Pour un contenu donné : est-il accessible, et sinon, quelle étape le débloque ? */
 export function access(p: Progress, kind: Exclude<NodeKind, "certif">, ref: string): { open: true } | { open: false; after: PathNode; reason: string } {
@@ -383,7 +485,7 @@ export function access(p: Progress, kind: Exclude<NodeKind, "certif">, ref: stri
     const b = BY_ID.get(bonus)!;
     return passed(p, b) ? { open: true } : { open: false, after: b, reason: `Après « ${b.title} »` };
   }
-  const n = PARCOURS.find((x) => x.kind === kind && x.ref === ref);
+  const n = nodeOf(kind, ref);
   const b = n && blocker(p, n);
   if (!n || !b) return { open: true };
   return { open: false, after: b, reason: lockReason(p, n) };
@@ -425,7 +527,7 @@ export function pathSections(level: number): PathSection[] {
 function buildSections(level: number): PathSection[] {
   const memo = new Map<string, number>();
   // L'assemblage de la radio est l'épreuve de certification : il est montré avec elle, au bout du chemin.
-  const nodes = levelNodes(level).filter((n) => n.kind !== "certif" && n.ref !== RADIO_FINALE);
+  const nodes = levelNodes(level).filter((n) => n.kind !== "certif" && !finaleOf(n));
   const byCh = new Map<number, PathNode[]>();
   for (const n of nodes) {
     const ch = chapterOf(n, memo);
@@ -448,8 +550,3 @@ function buildSections(level: number): PathSection[] {
     return { level, chapter, title: titles[chapter - 1] ?? `Chapitre ${chapter}`, rows: folded };
   });
 }
-
-/** Les sections de chaque niveau, dans l'ordre du parcours (pages Missions, Défis, Établi 3D, Boss). */
-export const SECTIONS_OF: Record<number, Section1[]> = { 1: SECTIONS_1, 2: SECTIONS_2, 3: SECTIONS_3, 4: SECTIONS_4 };
-/** L'épreuve finale de chaque niveau : l'assemblage qui vaut certification. */
-export const FINALE_OF: Record<number, string> = { 1: RADIO_FINALE, 2: AMPLI_FINALE, 3: NOMADE_FINALE, 4: STUDIO_FINALE };

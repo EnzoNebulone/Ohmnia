@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { hubOrigine, useOrigine } from "@/lib/origine";
+import { Retour } from "../Retour";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { monLook, monSetup } from "@/lib/boutique";
 import { mesTrophees } from "@/lib/mur";
 import { DiffGroups, type DiffItem } from "../niveau1/Missions";
-import { access } from "@/lib/parcours";
+import { access, nodeOf } from "@/lib/parcours";
 import type { Progress } from "@/lib/progress";
 import { Stars } from "../niveau1/ui";
 import { T_AIR, rthOf, peutRadiateur, type Q3, LAMPE, MOTEUR, threeLegs, BJT_PINS, BJT_TYPE, isBjtModel, isFetModel, Q3_REF, bobineOhms, Q8_INFO, RAILS, canPlace, canPlaceOpamp, canPlaceTransistor, dipHoles, relayPins, pinNames, type Q8, electro, holesOf, isFetQ, holeLabel, holesOfStrip, isLive, measure, simulate, stripOf, type Board, type BoardState, type HoleId, type MeterMode, type Part, type Probes } from "@/engine/breadboard";
@@ -34,7 +35,7 @@ export function montageItems(progress: Progress, level: number): DiffItem[] {
     const a = access(progress, "montage", m.id);
     return {
       id: m.id, title: m.title, client: m.client, meta: m.radio ?? m.brief, difficulty: m.difficulty, stars: progress.montages[m.id] ?? 0,
-      href: `/niveau/${level}/etabli?m=${m.id}`, lock: a.open ? { open: true } : { open: false, reason: a.reason },
+      href: `/niveau/${level}/etabli?m=${m.id}`, lock: a.open ? { open: true } : { open: false, reason: a.reason }, node: nodeOf("montage", m.id),
     };
   });
 }
@@ -504,7 +505,7 @@ export function MontageView({ m, boss, versus, onReady }: { m: Montage; boss?: M
         <div className="etabli-canvas" ref={host} />
         {!versus && <Chargement3D on={!pret} titre="Préparation de l'établi" sous="Plaque, composants et outils se mettent en place" />}
         <div className="etabli-top">
-          <Link href={boss?.exit ?? origine.href} className="etabli-back" aria-label={boss ? "Abandonner le combat" : `Retour : ${origine.label}`} title={boss ? undefined : `Retour : ${origine.label}`}>←</Link>
+          <Retour href={boss?.exit ?? origine.href} label={boss ? "Abandonner le combat" : `Retour : ${origine.label}`} />
           <b>{m.title}</b>
           {done !== null && !boss && <span className="etabli-done"><Stars n={done} /></span>}
         </div>

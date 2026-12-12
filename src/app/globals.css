@@ -690,7 +690,7 @@ a.tree-node:hover{border-color:var(--c3)}
 .boss-warn{color:var(--red,#ff5a4e);margin:8px 0 0}
 .boss-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;padding:0;list-style:none}
 .boss-card{padding:0}
-.boss-card a{display:flex;gap:14px;align-items:center;padding:14px;color:inherit;text-decoration:none}
+.boss-card :is(a,button){display:flex;gap:14px;align-items:center;padding:14px;color:inherit;text-decoration:none}
 .boss-card b{display:block;font-size:18px}
 .boss-trophy{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#2a2a2f;font-size:24px;flex:none}
 .boss-card.beaten .boss-trophy{background:var(--c3)}
@@ -992,10 +992,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text
 .boss-stars{display:flex;gap:8px;align-items:center;justify-content:center}
 @media(max-width:700px){.titles{grid-template-columns:1fr}.xp-row{grid-template-columns:120px 1fr 56px}}
 /* Cartes de boss : le texte en colonne, sans le filet de .card-meta qui soulignait le nom. */
-.boss-card a > span:last-child{display:grid;gap:4px;justify-items:start}
+.boss-card :is(a,button) > span:last-child{display:grid;gap:4px;justify-items:start}
 .boss-card .card-meta{border-top:0;padding-top:0;margin-top:0}
-.boss-card a:has(.boss-sch){display:grid;grid-template-columns:48px 1fr;align-items:center}
-.boss-card a:has(.boss-sch) > .boss-sch,.boss-card a:has(.boss-sch) > .card-meta{grid-column:1 / -1}
+.boss-card :is(a,button):has(.boss-sch){display:grid;grid-template-columns:48px 1fr;align-items:center}
+.boss-card :is(a,button):has(.boss-sch) > .boss-sch,.boss-card :is(a,button):has(.boss-sch) > .card-meta{grid-column:1 / -1}
 .boss-sch{margin-top:0}
 
 /* v4.12 · Carnet d'erreurs */
@@ -1946,3 +1946,76 @@ html[data-nav],html[data-nav] a,html[data-nav] button{cursor:progress}
 .acc-jour-serie{padding:7px 14px;border-style:dashed;border-color:#6b5a1d}
 .acc-jour-serie b{color:#ffc700}
 @media(prefers-reduced-motion:reduce){.side-bulle,.tile-bulle,.acc-jour-pill.todo .acc-jour-nb{animation:none!important}}
+
+/* ---------- Verrouillage selon le fil rouge (v4.139) ---------- */
+/* Une carte verrouillée est un bouton : elle ouvre l'aperçu de sa place sur le fil rouge, jamais une page. */
+button.card{font:inherit;text-align:left;width:100%;appearance:none}
+button.card.is-locked{cursor:pointer;position:relative}
+button.card.is-locked:hover,button.card.is-locked:focus-visible{border-color:#6b5a1d;opacity:1;filter:grayscale(.6)}
+button.card.is-locked:focus-visible,.boss-card button:focus-visible{outline:2px solid #ffc700;outline-offset:2px}
+.card-place{position:absolute;right:10px;top:10px;padding:3px 9px;border-radius:8px;background:#0f0f10;border:1px solid #6b5a1d;color:#ffc700;font-size:12px;font-weight:700;opacity:0;transition:opacity .15s;pointer-events:none}
+button.card.is-locked:hover .card-place,button.card.is-locked:focus-visible .card-place{opacity:1}
+.boss-card button{width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+/* Une section où rien n'est disponible : titre éteint. */
+.rc-sec.is-ferme .rc-sec-head{color:var(--mut)}
+.rc-sec.is-ferme .rc-num{color:#66666c}
+.rc-sec.is-ferme .rc-sec-head .lock{vertical-align:-2px}
+/* Fil rouge : une bulle verrouillée n'est pas un lien. */
+.hex[aria-disabled=true]{cursor:not-allowed}
+.hex[aria-disabled=true]:hover{transform:none}
+/* Barre latérale et tuiles : une partie où rien n'est disponible. */
+.side-lien.is-ferme{cursor:not-allowed;opacity:.45;filter:grayscale(1)}
+.side-lien.is-ferme:hover{color:var(--mut);background:none}
+.side-lien.is-ferme .side-ico{position:relative}
+.side-cadenas{position:absolute;right:-9px;bottom:-4px;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#0f0f10;color:#c9c9cf}
+.side-cadenas .lock{width:11px;height:11px}
+.tile-ferme{display:inline-flex;align-items:center;gap:6px;border-color:#5a5a62;color:#c9c9cf}
+/* L'aperçu : la place d'un élément verrouillé sur le fil rouge. */
+.apf{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid #6b5a1d;border-radius:20px;background:var(--c1);color:var(--ink);box-shadow:0 24px 90px rgba(0,0,0,.6);overflow:auto;animation:pop .28s cubic-bezier(.2,1.3,.4,1)}
+.apf::backdrop{background:rgba(0,0,0,.72)}
+.apf-corps{position:relative;display:grid;gap:12px;padding:20px 22px 18px}
+.apf-corps .kicker{display:flex;align-items:center;gap:6px;margin:0;padding-right:40px}
+.apf-corps h2{font-size:clamp(22px,4vw,28px);margin:-8px 0 0;padding-right:40px}
+.apf-type{margin:-10px 0 0;font-size:14px}
+.apf-fermer{position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#141416;color:var(--ink);font-size:16px;cursor:pointer}
+.apf-fermer:hover{border-color:#ffc700;color:#ffc700}
+.apf-sections{display:flex;gap:5px;list-style:none;margin:0;padding:0}
+.apf-sections li{flex:1 1 0;display:grid;place-items:center;height:30px;border-radius:8px;border:1px solid var(--line);background:#141416;color:#66666c;font:700 13px var(--font-title),sans-serif}
+.apf-sections li[data-etat=done]{background:#ffc700;border-color:#ffc700;color:#0f0f10}
+.apf-sections li[data-etat=current]{border-color:#ffc700;color:#ffc700}
+.apf-sections li[data-ici]{outline:2px dashed #f2f2f2;outline-offset:2px}
+.apf-section{display:grid;gap:4px;padding:10px 12px;border-radius:14px;background:#141416;border:1px solid var(--line)}
+.apf-palier{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:10px;padding:3px 6px;border-radius:10px}
+.apf-palier[data-ici]{background:#1e1b10}
+.apf-palier-nom{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.apf-palier[data-ici] .apf-palier-nom{color:#ffc700}
+.apf-etapes{display:flex;flex-wrap:wrap;gap:6px}
+.apf-etape{position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:#1c1c20;color:#66666c;font:700 12px var(--font-title),sans-serif}
+.apf-etape[data-etat=done]{background:#ffc700;border-color:#ffc700;color:#0f0f10}
+.apf-etape[data-etat=current]{border-color:#ffc700;color:#ffc700}
+.apf-etape[data-facultatif]{border-style:dashed}
+.apf-etape[data-ici]{outline:2px dashed #f2f2f2;outline-offset:2px;color:#f2f2f2}
+.apf-etape em{position:absolute;left:50%;top:-9px;translate:-50% 0;padding:0 5px;border-radius:5px;background:#f2f2f2;color:#0f0f10;font:700 9.5px/1.4 var(--font-text),sans-serif;text-transform:uppercase;letter-spacing:.05em}
+.apf-avant h3{font-size:17px;margin:0 0 8px}
+.apf-avant ul{display:grid;gap:6px;list-style:none;margin:0 0 8px;padding:0}
+.apf-lien{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:#141416;color:var(--ink);text-decoration:none}
+a.apf-lien{border-color:#6b5a1d}
+a.apf-lien:hover{border-color:#ffc700;background:#1e1b10}
+.apf-lien.is-locked{color:var(--mut)}
+.apf-ico{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#1c1c20;color:#ffc700;font:700 13px var(--font-title),sans-serif}
+.apf-lien.is-locked .apf-ico{color:#66666c}
+.apf-nom{display:grid;line-height:1.25;font-weight:600}
+.apf-nom small{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.apf-go{font-size:13.5px;font-weight:700;color:#ffc700;white-space:nowrap}
+.apf-lien.is-locked .apf-go{color:#66666c}
+.apf-actions{display:flex;flex-wrap:wrap;gap:8px}
+.apf-actions .btn{flex:1 1 200px;justify-content:center;text-align:center}
+@media(max-width:520px){.apf-corps{padding:18px 14px 16px}.apf-palier{grid-template-columns:70px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.apf{animation:none}}
+.apf-avant h3:not(:first-child){margin-top:14px}
+/* La flèche de retour d'un élément (mission, défi, établi 3D, boss) : un rond jaune, la flèche seule, au centre. */
+.retour-rond{display:grid;place-items:center;flex:none;width:38px;height:38px;padding:0;border-radius:50%;background:#ffc700;color:#0f0f10;text-decoration:none;box-shadow:0 3px 0 #8a6c00,0 6px 14px rgba(0,0,0,.45);transition:transform .12s}
+.retour-rond svg{display:block;width:20px;height:20px}
+.retour-rond:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.retour-rond:focus-visible{outline:3px solid #f2f2f2;outline-offset:3px}
+.retour-ligne{margin-bottom:14px}

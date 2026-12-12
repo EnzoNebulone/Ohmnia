@@ -6,7 +6,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { setOrigine } from "@/lib/origine";
 import { useProgress } from "./ProgressProvider";
 import { LEVELS, courseOf, quizPassed, type Progress } from "@/lib/progress";
-import { FINALE_OF, LAST_LEVEL, SECTIONS_OF, chapterOpen, currentLevel, defiPass, defiRecord, nodeById } from "@/lib/parcours";
+import { FINALE_OF, LAST_LEVEL, SECTIONS_OF, access, bossGate, chapterOpen, currentLevel, defiPass, defiRecord, nodeById, nodeOf } from "@/lib/parcours";
+import { coursRef } from "@/content/cours";
+import { CarteVerrouillee } from "./ApercuFil";
 import { levelOpen } from "@/lib/nextStep";
 import { bossOf, bossRecord } from "@/lib/boss";
 import { COURS } from "@/content/cours";
@@ -34,7 +36,9 @@ const TIER: Record<Difficulte, number> = { facile: 0, moyen: 1, difficile: 2 };
 const LEVEL_LIST = Array.from({ length: LAST_LEVEL }, (_, i) => i + 1);
 
 /** Une section d'une page : ses cartes, et combien sont faites. */
-interface Sec { level: number; ch: number; title: string; done: number; total: number; cards: React.ReactNode[] }
+interface Sec { level: number; ch: number; title: string; done: number; total: number; cards: React.ReactNode[];
+  /** Au moins une carte de la section est disponible ; sinon la section est grisée. */
+  open: boolean }
 interface Lvl { level: number; name: string; open: boolean; secs: Sec[]; done: number; total: number; certif?: React.ReactNode }
 
 /** Les petites étiquettes d'une épreuve : palier, et épreuve du module ou sommet facultatif. */
@@ -64,11 +68,11 @@ function itemSections(progress: Progress, kind: "mission" | "montage", level: nu
   const hot = groups.flatMap((g) => g.list).find((m) => m.lock.open && m.stars < doneAt)?.id;
   const secs = groups.filter((g) => g.list.length).map(({ ch, list }) => ({
     level, ch, title: ch ? COURS[level].chapitres[ch - 1] : "Autres épreuves",
-    done: list.filter((m) => m.stars >= doneAt).length, total: list.length,
+    done: list.filter((m) => m.stars >= doneAt).length, total: list.length, open: list.some((m) => m.lock.open),
     cards: list.map((m) => <li key={m.id}><ItemCard m={m} hot={m.id === hot} tags={tagsOf(kind, m)} visual={kind === "mission" ? <MissionVisual id={m.id} stars={m.stars} /> : <MontageVisual id={m.id} stars={m.stars} />} /></li>),
   }));
   const certif = finale && (
-    <section className="rc-sec rc-certif" data-sec={`${level}-c`} id={`s${level}-c`}>
+    <section className={`rc-sec rc-certif${finale.lock.open ? "" : " is-ferme"}`} data-sec={`${level}-c`} id={`s${level}-c`}>
       <h3 className="rc-sec-head"><span className="rc-num">★</span> Certification <span className="muted small">{finale.stars >= doneAt ? "réussie ✓" : "à réussir pour ouvrir le niveau suivant"}</span></h3>
       <ul className="cards"><li><ItemCard m={finale} hot={finale.lock.open && finale.stars < doneAt} tags={<span className="tag">Certification</span>} visual={<MissionVisual id={finale.id} stars={finale.stars} />} /></li></ul>
     </section>
@@ -95,7 +99,7 @@ function CoursCard({ level, ch, progress }: { level: number; ch: number; progres
   );
   return chapterOpen(progress, level, ch) || progress.sandbox
     ? <Link href={href} className={`card${done === ids.length && quiz ? " done" : ""}`}>{body}</Link>
-    : <span className="card is-locked" aria-disabled="true">{body}<span className="card-meta locked-note"><Lock /> Verrouillé</span></span>;
+    : <CarteVerrouillee node={nodeOf("cours", coursRef(level, ch))}>{body}<span className="card-meta locked-note"><Lock /> Verrouillé</span></CarteVerrouillee>;
 }
 
 function buildLevel(progress: Progress, kind: RecueilKind, level: number): Lvl {
@@ -110,7 +114,7 @@ function buildLevel(progress: Progress, kind: RecueilKind, level: number): Lvl {
       const ids = COURS[level].order.filter((i) => COURS[level].fiches[i].chapitre === s.ch);
       const read = courseOf(progress, level).read;
       const ok = ids.every((i) => read.includes(i)) && quizPassed(progress, level, s.ch);
-      return { level, ch: s.ch, title: COURS[level].chapitres[s.ch - 1], done: ok ? 1 : 0, total: 1, cards: [<li key={s.ch}><CoursCard level={level} ch={s.ch} progress={progress} /></li>] };
+      return { level, ch: s.ch, title: COURS[level].chapitres[s.ch - 1], done: ok ? 1 : 0, total: 1, open: chapterOpen(progress, level, s.ch), cards: [<li key={s.ch}><CoursCard level={level} ch={s.ch} progress={progress} /></li>] };
     });
   } else if (kind === "defis") {
     const all = defisOf(level);
@@ -124,13 +128,13 @@ function buildLevel(progress: Progress, kind: RecueilKind, level: number): Lvl {
     if (rest.length) groups.push({ ch: 0, list: rest });
     secs = groups.filter((g) => g.list.length).map(({ ch, list }) => ({
       level, ch, title: ch ? COURS[level].chapitres[ch - 1] : "Pour aller plus loin",
-      done: list.filter((d) => defiRecord(progress, d.id) >= defiPass(d.id)).length, total: list.length,
+      done: list.filter((d) => defiRecord(progress, d.id) >= defiPass(d.id)).length, total: list.length, open: list.some((d) => access(progress, "defi", d.id).open),
       cards: list.map((d) => <li key={d.id}><DefiCard d={d} /></li>),
     }));
   } else {
     secs = S.filter((s) => bossOf(level, s.ch)).map((s) => ({
       level, ch: s.ch, title: COURS[level].chapitres[s.ch - 1],
-      done: bossRecord(progress, level, s.ch) ? 1 : 0, total: 1,
+      done: bossRecord(progress, level, s.ch) ? 1 : 0, total: 1, open: bossGate(progress, level, s.ch).open,
       cards: [<BossCard key={s.ch} level={level} ch={s.ch} bare />],
     }));
   }
@@ -249,13 +253,13 @@ export function Recueil({ kind }: { kind: RecueilKind }) {
                 <span id={`n${l.level}-t`}>Niveau {l.level}</span> {l.name}
                 <small className="muted">{l.open ? `${l.done}/${l.total} ${page.done}` : <><Lock /> verrouillé</>}</small>
               </h2>
-              {!l.open && <p className="rc-locked-note muted"><Lock /> Le niveau {l.level} s&apos;ouvre avec la certification du niveau {l.level - 1}. Tout est déjà visible ici, verrouillé.</p>}
+              {!l.open && <p className="rc-locked-note muted"><Lock /> Le niveau {l.level} s&apos;ouvre avec la certification du niveau {l.level - 1}. Tout est déjà visible ici, verrouillé : clique une carte pour voir sa place sur le fil rouge.</p>}
                 <div className={kind === "cours" || kind === "boss" ? "rc-grid" : "rc-rangs"}>
                   {l.secs.map((s) => (
-                    <section key={s.ch} id={`s${l.level}-${s.ch}`} data-sec={`${l.level}-${s.ch}`} className="rc-sec">
+                    <section key={s.ch} id={`s${l.level}-${s.ch}`} data-sec={`${l.level}-${s.ch}`} className={`rc-sec${s.open ? "" : " is-ferme"}`}>
                       <h3 className="rc-sec-head">
                         <span className="rc-num">{s.ch ? `${l.level}.${s.ch}` : "+"}</span> <span className="rc-sec-title">{s.title}</span>
-                        <span className="muted small">{s.done}/{s.total}{s.done >= s.total ? " ✓" : ""}</span>
+                        <span className="muted small">{s.open ? `${s.done}/${s.total}${s.done >= s.total ? " ✓" : ""}` : <Lock />}</span>
                       </h3>
                       <ul className={`cards${kind === "boss" ? " boss-list" : ""}`}>{s.cards}</ul>
                     </section>

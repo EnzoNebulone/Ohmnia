@@ -3,26 +3,29 @@
 import Link from "next/link";
 import { useProgress } from "../ProgressProvider";
 import { Stars } from "./ui";
-import { access } from "@/lib/parcours";
+import { access, nodeOf, type PathNode } from "@/lib/parcours";
 import type { Progress } from "@/lib/progress";
 import type { SPart } from "@/engine/schema";
 import { CORRECTIONS } from "@/content/corrections";
 import { CorrectionMini } from "./Conception";
 import { LockedNote } from "../Locked";
+import { CarteVerrouillee } from "../ApercuFil";
 import { CONCEPTIONS, DIFFICULTES, type Difficulte } from "@/engine/conceptions";
 
-export interface DiffItem { id: string; title: string; client: string; meta: string; difficulty: Difficulte; stars: number; href: string; lock: { open: true } | { open: false; reason: string } }
+export interface DiffItem { id: string; title: string; client: string; meta: string; difficulty: Difficulte; stars: number; href: string; lock: { open: true } | { open: false; reason: string };
+  /** L'étape du fil rouge : une carte verrouillée montre sa place. */
+  node?: PathNode }
 
 /** Une carte d'épreuve (mission ou montage) : verrouillée, ou un lien vers l'épreuve. `tags` s'ajoutent en haut. */
 export function ItemCard({ m, num, hot, tags, visual }: { m: DiffItem; num?: number; hot?: boolean; tags?: React.ReactNode; visual?: React.ReactNode }) {
   if (!m.lock.open) {
     return (
-      <div className="card is-locked" aria-disabled="true">
+      <CarteVerrouillee node={m.node}>
         <span className="card-top">{num !== undefined && <span className="card-num">{num}</span>}{tags}</span>
         <b className="card-title">{m.title}</b>
         {visual ?? <span className="muted small">{m.client}</span>}
         <LockedNote reason={m.lock.reason} />
-      </div>
+      </CarteVerrouillee>
     );
   }
   return (
@@ -75,7 +78,7 @@ export function missionItems(progress: Progress, level: number): DiffItem[] {
     const a = access(progress, "mission", m.id);
     return {
       id: m.id, title: m.title, client: m.client, meta: m.radio ?? m.specs(m.variants[0])[0], difficulty: m.difficulty,
-      stars: progress.missions[m.id] ?? 0, href: `/niveau/${level}/missions?m=${m.id}`, lock: a.open ? { open: true } : { open: false, reason: a.reason },
+      stars: progress.missions[m.id] ?? 0, href: `/niveau/${level}/missions?m=${m.id}`, lock: a.open ? { open: true } : { open: false, reason: a.reason }, node: nodeOf("mission", m.id),
     };
   });
 }

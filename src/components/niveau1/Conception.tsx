@@ -4,6 +4,7 @@ import { cartesSchema, paletteDePuissance } from "@/content/composants";
 import Link from "next/link";
 import { leconDe } from "@/content/cours";
 import { hubOrigine, useOrigine } from "@/lib/origine";
+import { Retour } from "../Retour";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { E12, formatOhms } from "@/engine/e12";
@@ -391,7 +392,7 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
 
       {/* En-tête flottant : retour, mission, plein écran. */}
       <div className="hud hud-top">
-        <Link href={boss?.exit ?? origine.href} className="hud-btn" aria-label={boss ? "Abandonner le combat" : `Retour : ${origine.label}`} title={boss ? undefined : `Retour : ${origine.label}`}>←</Link>
+        <Retour href={boss?.exit ?? origine.href} label={boss ? "Abandonner le combat" : `Retour : ${origine.label}`} />
         <button className="hud-title" onClick={() => setBrief(!briefOpen)} aria-expanded={briefOpen}>
           {boss ? <span className="diff diff-difficile">Boss · manche 2</span> : <span className={`diff diff-${m.difficulty}`}>{DIFFICULTES[m.difficulty].label} {idx + 1}/{same.length}</span>}
           <b>{m.title}</b>

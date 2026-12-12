@@ -6,7 +6,8 @@ import { criteria } from "./progress";
 import { FICHES, QUIZ } from "@/content/niveau-1";
 import { MONTAGES } from "@/content/niveau-1/montages";
 import { CONCEPTIONS } from "@/engine/conceptions";
-import { openNodes, unlockedBy, nodeById, isOpen, SECTIONS_2, SECTIONS_3, SECTIONS_4 } from "./parcours";
+import { openNodes, unlockedBy, nodeById, isOpen, bossGate, bossNode, placeOf, sectionRequired, SECTIONS_OF, SECTIONS_2, SECTIONS_3, SECTIONS_4, type PathNode } from "./parcours";
+import { BOSSES } from "@/content/boss";
 
 const everything = {
   ...EMPTY_PROGRESS,
@@ -24,7 +25,7 @@ describe("fil conducteur", () => {
   it("forme un arbre sans doublon ni prérequis inconnu", () => {
     expect(new Set(PARCOURS.map((n) => n.id)).size).toBe(PARCOURS.length);
     const ids = new Set(PARCOURS.map((n) => n.id));
-    for (const n of PARCOURS) for (const a of [...n.after, ...(n.need?.of ?? [])]) expect(ids.has(a), `${n.id} → ${a}`).toBe(true);
+    for (const n of PARCOURS) for (const a of n.after) expect(ids.has(a), `${n.id} → ${a}`).toBe(true);
     // Chaque mission et chaque montage est dans l'arbre, à son niveau.
     for (const m of CONCEPTIONS) expect(PARCOURS.find((n) => n.id === `mission-${m.id}`)?.level, m.id).toBe(m.level ?? 1);
     for (const m of MONTAGES) expect(PARCOURS.find((n) => n.id === `montage-${m.id}`)?.level, m.id).toBe(m.level ?? 1);
@@ -39,10 +40,9 @@ describe("fil conducteur", () => {
     expect(access(EMPTY_PROGRESS, "cours", "2").open).toBe(false);
     expect(access(EMPTY_PROGRESS, "defi", "expert").open).toBe(false);
   });
-  it("une étape déjà réussie reste ouverte même plus loin dans le fil", () => {
+  it("une étape réussie hors de l'ordre reste fermée tant que le fil ne l'a pas atteinte", () => {
     const p = { ...EMPTY_PROGRESS, missions: { "alarme-portiere": 3 } };
-    expect(access(p, "mission", "alarme-portiere").open).toBe(true);
-    // Mais le chemin ne l'allume pas en vert tant que le fil ne l'a pas atteinte.
+    expect(access(p, "mission", "alarme-portiere").open).toBe(false);
     expect(pathState(p).find((s) => s.node.id === "mission-alarme-portiere")!.status).toBe("locked");
     expect(currentIndex(p)).toBe(0);
   });
@@ -63,22 +63,68 @@ describe("fil conducteur", () => {
 describe("arbre", () => {
   const ch = (k: number) => FICHES.flatMap((f, i) => (f.chapitre <= k ? [i] : []));
   const upTo = (k: number) => ({ ...EMPTY_PROGRESS, read: ch(k), quizPassed: Array.from({ length: k }, (_, i) => i + 1) });
-  it("plusieurs étapes s'ouvrent en même temps, dans plusieurs branches", () => {
-    const open = openNodes({ ...upTo(2), defiRecords: { unites: 7, schemas: 7 } });
-    expect(open.length).toBeGreaterThanOrEqual(4);
-    expect(new Set(open.map((n) => n.branch)).size).toBeGreaterThanOrEqual(3);
-    expect(unlockedBy(upTo(1), "cours-1").map((n) => n.id)).toEqual(expect.arrayContaining(["defi-unites", "cours-2"]));
-    expect(unlockedBy(upTo(2), "cours-2").map((n) => n.id)).toEqual(expect.arrayContaining(["defi-ohm", "defi-assoc", "cours-3"]));
+  it("un palier s'ouvre en entier, et seulement quand le palier d'avant est fini", () => {
+    // La leçon 1 faite : ses deux défis s'ouvrent ensemble, rien d'autre.
+    expect(openNodes(upTo(1)).map((n) => n.id).sort()).toEqual(["defi-schemas", "defi-unites"]);
+    expect(unlockedBy(upTo(1), "cours-1").map((n) => n.id).sort()).toEqual(["defi-schemas", "defi-unites"]);
+    // Un seul défi réussi : les épreuves faciles attendent l'autre.
+    const un = { ...upTo(1), defiRecords: { unites: 7 } };
+    expect(access(un, "mission", "sch-torche").open).toBe(false);
+    const deux = { ...upTo(1), defiRecords: { unites: 7, schemas: 7 } };
+    const faciles = levelNodes(1).filter((n) => n.ch === 1 && n.difficulty === "facile");
+    expect(faciles.length).toBeGreaterThan(1);
+    expect(openNodes(deux).map((n) => n.id).sort()).toEqual(faciles.map((n) => n.id).sort());
+    // Tant qu'une facile manque, aucune moyenne ne s'ouvre.
+    const presque = { ...deux, missions: Object.fromEntries(faciles.filter((n) => n.kind === "mission").slice(1).map((n) => [n.ref, 2])), montages: Object.fromEntries(faciles.filter((n) => n.kind === "montage").map((n) => [n.ref, 1])) };
+    const moyennes = levelNodes(1).filter((n) => n.ch === 1 && n.difficulty === "moyen");
+    for (const m of moyennes) expect(isOpen(presque, m), m.id).toBe(false);
   });
-  it("un palier moyen demande quelques réussites du palier facile", () => {
-    const d2 = { ohm: 9, assoc: 9, diviseur: 9, puissance: 9 };
-    const p = { ...upTo(4), defiRecords: d2 };
-    const a = access(p, "mission", "diviseur-charge");
+  it("la leçon d'une section attend le boss de la section d'avant", () => {
+    // Tout le niveau 1 réussi, mais aucun boss battu : le fil s'arrête au boss de la section 1.
+    const sansBoss = { ...everything, bosses: {} };
+    const a = access(sansBoss, "cours", "2");
     expect(a.open).toBe(false);
-    if (!a.open) expect(a.reason).toMatch(/Encore 2 étapes faciles/);
-    const q = { ...p, missions: { "sch-courant-voulu": 2, "deux-lampes": 2 } };
-    expect(access(q, "mission", "diviseur-charge").open).toBe(true);
-    expect(access(q, "mission", "pont-mesure").open).toBe(false);
+    if (!a.open) { expect(a.after.id).toBe("boss-1-1"); expect(a.reason).toMatch(/boss de la section 1\.1/); }
+    expect(bossGate(sansBoss, 1, 1).open).toBe(true);
+    expect(bossGate(sansBoss, 1, 2).open).toBe(false);
+    expect(pathState(sansBoss).filter((s) => s.status === "done").every((s) => s.node.ch === 1)).toBe(true);
+    // Le boss 1 battu : la section 2 s'ouvre, pas la 3.
+    const unBoss = { ...everything, bosses: { "1.1": everything.bosses["1.1"] } };
+    expect(access(unBoss, "cours", "2").open).toBe(true);
+    expect(access(unBoss, "cours", "3").open).toBe(false);
+    expect(bossGate(unBoss, 1, 2).open).toBe(true);
+  });
+  it("chaque étape exigée attend, de proche en proche, toutes les étapes exigées placées avant elle", () => {
+    const avant = (n: PathNode, seen = new Set<string>()): Set<string> => { for (const id of n.after) if (!seen.has(id)) { seen.add(id); avant(nodeById(id)!, seen); } return seen; };
+    for (const level of [1, 2, 3, 4]) {
+      const nodes = levelNodes(level).filter((n) => n.ch);
+      for (const n of nodes) {
+        const s = avant(n);
+        // Les sections d'avant passent par le boss ; dans la section, par les paliers.
+        if (n.kind === "cours" && n.ch! > 1) expect(n.boss, n.id).toBe(n.ch! - 1);
+        const palier = (x: PathNode) => (x.kind === "cours" ? 0 : x.kind === "defi" ? 1 : x.difficulty === "facile" ? 2 : x.difficulty === "moyen" ? 3 : 4);
+        for (const m of nodes) if (m.ch === n.ch && !m.optional && palier(m) < palier(n)) expect(s.has(m.id), `${n.id} attend ${m.id}`).toBe(true);
+      }
+    }
+    // Chaque section a un boss : c'est lui qui garde la suivante.
+    for (const level of [1, 2, 3, 4]) for (const sec of SECTIONS_OF[level]) expect(BOSSES.some((b) => b.level === level && b.chapter === sec.ch), `${level}.${sec.ch}`).toBe(true);
+  });
+  it("la place d'une étape verrouillée : ce qu'il faut finir avant, et où elle est dans sa section", () => {
+    const p = { ...upTo(1), defiRecords: { unites: 7 } };
+    const pl = placeOf(p, nodeById("mission-sch-torche")!);
+    expect(pl.open).toBe(false);
+    expect(pl.avant.map((a) => [a.node.id, a.open])).toEqual([["defi-schemas", true]]);
+    expect(pl.reste).toBe(1);
+    expect(pl.section[0].node.id).toBe("cours-1");
+    expect(pl.section.at(-1)!.node.id).toBe("boss-1-1");
+    expect(pl.section.filter((s) => s.ici).map((s) => s.node.id)).toEqual(["mission-sch-torche"]);
+    expect(pl.sections.map((s) => s.status)).toEqual(["current", ...Array(9).fill("locked")]);
+    // Plus loin : la leçon de la section 2 attend le boss, et tout ce qui reste de la section 1.
+    const loin = placeOf(p, nodeById("cours-2")!);
+    expect(loin.avant.map((a) => a.node.id)).toEqual(["boss-1-1"]);
+    expect(loin.reste).toBe(sectionRequired(1, 1).length - 2 + 1);
+    // Le boss lui-même : ce qui manque dans sa section.
+    expect(placeOf(p, bossNode(1, 1)).reste).toBe(sectionRequired(1, 1).length - 2);
   });
   it("chaque section a sa leçon, puis ses épreuves ; la radio complète ferme le niveau", () => {
     const n1 = levelNodes(1);
@@ -133,7 +179,7 @@ describe("niveau 2", () => {
     const n2 = levelNodes(2);
     expect(n2.filter((n) => n.kind === "cours").map((n) => n.ref)).toEqual(Array.from({ length: 10 }, (_, i) => `2.${i + 1}`));
     expect(n2.find((n) => n.id === "mission-b-commande")!.after).toEqual(["defi-b-em"]);
-    expect(n2.find((n) => n.id === "montage-b-m-miroir")!.after).toEqual(["defi-b-source"]);
+    
     // Une épreuve de module par section, exigée ; l'ampli complet ferme le niveau et vaut certification.
     expect(SECTIONS_2.map((s) => s.ch)).toEqual(Array.from({ length: 10 }, (_, i) => i + 1));
     for (const s of SECTIONS_2) expect(n2.find((n) => n.ref === s.module)?.module, s.module).toBe(true);
@@ -159,7 +205,7 @@ describe("niveau 3", () => {
     const n3 = levelNodes(3);
     expect(n3.filter((n) => n.kind === "cours").map((n) => n.ref)).toEqual(Array.from({ length: 10 }, (_, i) => `3.${i + 1}`));
     expect(n3.find((n) => n.id === "mission-f-commande")!.after).toEqual(["defi-f-mos"]);
-    expect(n3.find((n) => n.id === "montage-f-m-cmos")!.after).toEqual(["defi-f-veille"]);
+    
     // Une épreuve de module par section, exigée ; la radio nomade complète ferme le niveau et vaut certification.
     expect(SECTIONS_3.map((s) => s.ch)).toEqual(Array.from({ length: 10 }, (_, i) => i + 1));
     for (const s of SECTIONS_3) expect(n3.find((n) => n.ref === s.module)?.module, s.module).toBe(true);

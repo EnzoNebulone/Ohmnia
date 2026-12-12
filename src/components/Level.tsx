@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { HUB_OF, hubOrigine, useOrigine } from "@/lib/origine";
+import { Retour } from "./Retour";
 import { useProgress } from "./ProgressProvider";
 import { defisOf } from "@/engine/defi";
 import { Cours } from "./niveau1/Cours";
@@ -74,5 +75,5 @@ export function Level({ level }: { level: number }) {
 /** La flèche retour : vers le fil rouge ou la page globale, selon d'où l'élément a été lancé. */
 export function BackArrow({ level, section }: { level: number; section: keyof typeof HUB_OF }) {
   const o = useOrigine(hubOrigine(section, level));
-  return <Link href={o.href} className="back-arrow" aria-label={`Retour : ${o.label}`}><span aria-hidden>←</span> {o.label}</Link>;
+  return <div className="retour-ligne"><Retour href={o.href} label={`Retour : ${o.label}`} /></div>;
 }
