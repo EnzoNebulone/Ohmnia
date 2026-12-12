@@ -17,14 +17,23 @@ export const Lock = () => (
  * ce qui l'ouvre, et un seul bouton qui ramène là où l'on en est sur le fil rouge.
  */
 export function Locked({ reason, what }: { after?: PathNode; reason?: string; what: string }) {
+  return <Ecran icone={<Lock />} titre="Verrouillé" quoi={what} detail={reason ? `${reason}.` : undefined} />;
+}
+
+/** L'écran d'une adresse qui ne mène à rien (page 404, mission ou défi inconnus) : même allure, un point d'interrogation. */
+export function Introuvable({ what }: { what?: string }) {
+  return <Ecran icone={<b className="locked-inconnu">?</b>} titre="Introuvable" quoi={what ?? "Cette page n'existe pas"} detail="L'adresse est peut-être mal tapée, ou l'élément a changé de nom." />;
+}
+
+function Ecran({ icone, titre, quoi, detail }: { icone: React.ReactNode; titre: string; quoi: string; detail?: string }) {
   const { progress } = useProgress();
   const ici = nextNode(progress);
   return (
     <section className="locked-screen">
-      <div className="locked-icon"><Lock /></div>
-      <h2>Verrouillé</h2>
-      <p className="locked-quoi">{what}</p>
-      {reason && <p className="muted">{reason}.</p>}
+      <div className="locked-icon">{icone}</div>
+      <h2>{titre}</h2>
+      <p className="locked-quoi">{quoi}</p>
+      {detail && <p className="muted">{detail}</p>}
       <Link className="btn pri big" href="/fil-rouge" onClick={() => { if (ici) setFilAt(ici.id); }}>Retour au fil rouge</Link>
     </section>
   );
