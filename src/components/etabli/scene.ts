@@ -23,6 +23,7 @@ import { mergeGroup } from "./merge";
 import { animate, buildCharacter, disposeCharacter, type Character, type Mood } from "./opponent";
 import { loadMeches } from "./perso/mesh";
 import type { Look, Setup } from "@/content/boutique";
+import { drawTableau, type Stroke } from "@/lib/tableau";
 
 /** Les vues de l'établi : la plaque, la fiche de contrôle, l'adversaire, ou tout ton poste. */
 export type View = "board" | "sheet" | "opp" | "poste";
@@ -104,6 +105,8 @@ const DX = ((COLS - 30) / 2) * P;
 const FRONT_Y = -1.3; // dessus de la table (tapis)
 /** Profondeur et centre du tapis : de z = −19 (derrière la plaque) à z = 37 (devant un bac de 4 rangées). */
 export const MAT_DEEP = 56, MAT_Z = 9;
+/** Tableau blanc posé sur la table, derrière la plaque : centre en x, bas du cadre en z, taille, penché en arrière (rad). */
+const TAB3D = { x: -5, z: -12.6, w: 22, h: 13.75, tilt: 1.0 };
 
 let glow: THREE.Texture | null = null;
 /** Un disque flou blanc, partagé par tous les halos de LED. */
@@ -137,6 +140,8 @@ export class EtabliScene {
   private lcdTex: THREE.CanvasTexture;
   private sheetCanvas = document.createElement("canvas");
   private sheetTex: THREE.CanvasTexture;
+  private tabCanvas = document.createElement("canvas");
+  private tabTex: THREE.CanvasTexture;
   private powerLed!: THREE.Mesh;
   private stamp!: THREE.Mesh;
   private ray = new THREE.Raycaster();
@@ -245,6 +250,11 @@ export class EtabliScene {
     this.sheetTex = new THREE.CanvasTexture(this.sheetCanvas);
     this.sheetTex.anisotropy = this.aniso;
     this.buildSheet();
+    Object.assign(this.tabCanvas, { width: 1280, height: 800 });
+    this.tabTex = new THREE.CanvasTexture(this.tabCanvas);
+    this.tabTex.anisotropy = this.aniso;
+    this.buildTableau();
+    this.setNotes([]);
     this.scene.add(this.partsGroup, this.probesGroup, this.trayGroup, this.previewGroup, this.scopeProbes);
     this.fx = new Fx(this.scene);
     // Anneau lumineux sous l'outil en main.
@@ -358,23 +368,10 @@ export class EtabliScene {
     this.renderer.domElement.remove();
   }
 
-  /** Coin bas droit (px) de l'aperçu du tableau, en haut à gauche : la vue plaque recule pour qu'il ne cache ni la pile ni la fiche. */
-  private inset = 0;
-  private insetBottom = 0;
-  /** Le générateur à part (derrière la pile), quand le montage en a un : l'aperçu du tableau ne doit pas le cacher. */
-  private genAt: THREE.Vector3 | null = null;
-  setInset(px: number, bottom = 0) {
-    if (Math.abs(px - this.inset) < 1 && Math.abs(bottom - this.insetBottom) < 1) return;
-    this.inset = px;
-    this.insetBottom = bottom;
-    this.view(this.current);
-  }
-
   /** Vue d'ensemble, ou fiche de contrôle de près. */
   view(name: View) {
     this.current = name;
-    // La table reste au milieu de l'image (une image décentrée la montrait vue de biais) ; l'aperçu du tableau
-    // est évité en reculant la caméra (plus bas), pas en décalant l'image.
+    // La table reste au milieu de l'image (une image décentrée la montrait vue de biais).
     this.camera.clearViewOffset();
     // Le personnage n'apparaît qu'en vue « Mon poste » : en vue plaque, il cacherait le travail.
     if (this.me) this.me.char.root.visible = name === "poste";
@@ -398,30 +395,22 @@ export class EtabliScene {
     const dir = new THREE.Vector3(0, 0.9, 0.44).normalize();
     // Centre de la table : le tapis est centré en x = 0.
     const c = new THREE.Vector3(0, 0, 7);
-    const W = this.host.clientWidth, H = this.host.clientHeight;
-    if (this.inset > 0 && W > this.inset * 2.5) dist = this.clearOfInset(dir, c, dist, W, H);
+    dist = this.fitTableau(dir, c, dist);
     this.camGoal = { pos: dir.multiplyScalar(dist).add(c), target: c };
   }
 
-  /** Recule la caméra (même axe, table toujours centrée) jusqu'à ce que la pile et la fiche sortent de l'aperçu du tableau. */
-  private clearOfInset(dir: THREE.Vector3, c: THREE.Vector3, dist: number, W: number, H: number) {
+  /** Recule la caméra (même axe, table toujours centrée) jusqu'à voir le haut du tableau blanc, sous les boutons du haut. */
+  private fitTableau(dir: THREE.Vector3, c: THREE.Vector3, dist: number) {
+    const W = this.host.clientWidth, H = this.host.clientHeight;
     const cam = new THREE.PerspectiveCamera(this.camera.fov, W / Math.max(H, 1), 0.1, 2000);
-    // Les coins gauches de la pile (derrière) et de la fiche (devant), et du générateur s'il y en a un.
-    const pts = [new THREE.Vector3(-30 - DX, 4, -7), new THREE.Vector3(-30 - DX, 0, 3), new THREE.Vector3(-29 - DX, 0, 25)];
-    if (this.genAt) pts.push(this.genAt.clone().add(new THREE.Vector3(-3, 4.6, -4.5)), this.genAt.clone().add(new THREE.Vector3(-3, 4.6, 4.5)));
-    const margin = this.inset + 12;
-    const bottom = this.insetBottom > 0 ? this.insetBottom + 8 : H;
+    const pts = this.tabTop();
     for (let i = 0; i < 30; i++) {
       cam.position.copy(dir).multiplyScalar(dist).add(c);
       cam.lookAt(c);
       cam.updateMatrixWorld();
-      // Un point gêne s'il tombe sous l'aperçu : à sa gauche et plus haut que son bas.
-      const hidden = pts.some((p) => {
-        const v = p.clone().project(cam);
-        return ((v.x + 1) / 2) * W < margin && ((1 - v.y) / 2) * H < bottom;
-      });
-      if (!hidden) break;
-      dist *= 1.04;
+      // Haut de l'image en coordonnées normalisées : 1. On garde une marge pour le titre et les boutons du haut.
+      if (pts.every((p) => p.clone().project(cam).y < 0.84)) break;
+      dist *= 1.03;
     }
     return dist;
   }
@@ -431,7 +420,6 @@ export class EtabliScene {
    * toujours le même plan, celui de la vue « plaque », posé d'un coup (sans glissement de caméra).
    */
   shoot(quality = 0.74): string {
-    this.setInset(0);
     this.view("board");
     const g = this.camGoal;
     if (g) {
@@ -1356,9 +1344,6 @@ export class EtabliScene {
     if (band) band.visible = !label || !!at;
     const sw = this.tools.find((t) => t.userData.action === "power");
     if (sw) sw.userData.label = label && !at ? "Sortie du générateur : clique pour l'activer ou la couper" : at ? "Interrupteur de la pile et du générateur : clique pour mettre sous tension ou couper" : "Interrupteur de la pile : clique pour mettre sous tension ou couper";
-    const hadGen = this.genAt;
-    this.genAt = null;
-    if (hadGen && this.inset > 0) this.view(this.current);
     if (!label) return;
     const cv = document.createElement("canvas");
     Object.assign(cv, { width: 256, height: 384 });
@@ -1398,8 +1383,6 @@ export class EtabliScene {
     dev.add(body, panel);
     box.add(dev);
     this.scene.add(box);
-    this.genAt = dev.position.clone();
-    if (this.inset > 0) this.view(this.current);
     const hp = holePos(at);
     box.add(this.tube([new THREE.Vector3(dev.position.x + 3, FRONT_Y + 2.5, dev.position.z), new THREE.Vector3((dev.position.x + hp.x) / 2, 7, (dev.position.z + hp.z) / 2), new THREE.Vector3(hp.x, 3, hp.z), new THREE.Vector3(hp.x, 0.4, hp.z)], 0.12, 0xffc700, 0.5));
     const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.2, 12), new THREE.MeshStandardMaterial({ color: 0xffc700 }));
@@ -1691,6 +1674,77 @@ export class EtabliScene {
     g.rotation.y = 0.2;
     g.name = "cutter";
     this.scene.add(this.tool(g, "tool:remove", "Pince coupante : clique-la, puis clique une pièce pour la retirer"));
+  }
+
+  /** Les deux coins hauts du tableau blanc : la vue plaque recule jusqu'à les voir. */
+  private tabTop() {
+    const { x, z, w, h, tilt } = TAB3D;
+    const y = FRONT_Y + 1.2 + h * Math.cos(tilt), zz = z - h * Math.sin(tilt);
+    return [new THREE.Vector3(x - w / 2 - 0.6, y + 0.6, zz), new THREE.Vector3(x + w / 2 + 0.6, y + 0.6, zz)];
+  }
+
+  /**
+   * Tableau blanc posé sur la table, derrière la plaque, penché vers le joueur : ses notes restent sous les yeux
+   * pendant qu'il câble ; un clic l'ouvre en grand pour écrire.
+   */
+  private buildTableau() {
+    const { x, z, w, h, tilt } = TAB3D;
+    const g = new THREE.Group();
+    g.name = "tableau";
+    g.position.set(x, FRONT_Y, z);
+    const alu = new THREE.MeshStandardMaterial({ color: 0xb9bcc2, metalness: 0.7, roughness: 0.35 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x26272b, roughness: 0.6 });
+    // Le plateau, penché en arrière autour de son bord bas.
+    const board = new THREE.Group();
+    board.position.y = 1.2;
+    board.rotation.x = -tilt;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, h + 1.2, 0.5), alu);
+    back.position.set(0, h / 2, -0.26);
+    back.castShadow = true;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: this.tabTex, toneMapped: false }));
+    face.position.set(0, h / 2, 0.01);
+    board.add(back, face);
+    // Rebord à feutres, en bas, avec deux feutres.
+    const ledge = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 0.5, 1.4), alu);
+    ledge.position.set(0, 0.25, 0.6);
+    board.add(ledge);
+    for (const [dx, col] of [[-6, 0x1b1b1d], [-3.6, 0xd1302b]] as const) {
+      const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 2.4, 12), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }));
+      pen.rotation.z = Math.PI / 2;
+      pen.position.set(dx, 0.75, 0.6);
+      board.add(pen);
+    }
+    g.add(board);
+    // Pied : socle bas et deux béquilles derrière.
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 1.2, 2.2), dark);
+    foot.position.set(0, 0.6, 0.2);
+    foot.castShadow = true;
+    g.add(foot);
+    for (const sx of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, h * Math.sin(tilt) + 1), dark);
+      leg.position.set(sx * (w / 2 - 1.5), 0.35, -(h * Math.sin(tilt)) / 2);
+      g.add(leg);
+    }
+    // Nom sur le socle.
+    const name = this.label("MON TABLEAU", 0, 1.15, 12, "#FFC700", [12, 1.1]);
+    name.position.y = 1.22;
+    g.add(name);
+    this.scene.add(this.tool(g, "tableau", "Mon tableau : clique pour noter ton schéma, tes calculs, tes repères", false));
+  }
+
+  /** Redessine les notes du joueur sur le tableau blanc. */
+  setNotes(strokes: Stroke[]) {
+    const c = this.tabCanvas;
+    const x = c.getContext("2d")!;
+    drawTableau(x, strokes, c.width, c.height);
+    if (!strokes.length) {
+      x.fillStyle = "#9a9aa0";
+      x.font = "600 60px sans-serif";
+      x.textAlign = "center";
+      x.fillText("Clique ici pour noter ton schéma,", c.width / 2, c.height / 2 - 24);
+      x.fillText("tes calculs, tes repères…", c.width / 2, c.height / 2 + 56);
+    }
+    this.tabTex.needsUpdate = true;
   }
 
   /** Fiche de contrôle : consignes et contrôles, et le tampon « Valider ». */

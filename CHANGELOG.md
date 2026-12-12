@@ -2,10 +2,12 @@
 
 ## 4.143.1 (2026-12-12)
 
+Établi 3D : **Mon tableau devient un objet de la table**. Un tableau blanc sur pied est posé derrière la plaque, penché vers toi : tes notes et tes dessins s'y affichent pendant que tu câbles, et un clic dessus ouvre l'éditeur en grand (« Retour au câblage » pour revenir). L'aperçu flottant en haut à gauche et sa pastille disparaissent ; la caméra recule juste assez pour voir le haut du tableau.
+
 Établi 3D : à l'ouverture d'un montage, la caméra est centrée sur la table. L'image n'est plus décalée vers la droite pour laisser la place à « Mon tableau » (ce décalage montrait la table de biais et coupait son bord droit) : la table reste au milieu, et la caméra recule juste assez pour que le tableau ne cache ni la pile ni la fiche. Tableau replié, la table remplit l'image comme avant.
 
 Objets de la table qui se chevauchaient, revus sur tous les montages :
-- le générateur à part (Radio, Micro, Signal, Préampli, Détecteur) était posé sur la fiche : il passe derrière la pile, à sa gauche, et son câble jaune enjambe la pile. « Mon tableau », ouvert ou replié, ne le cache plus ;
+- le générateur à part (Radio, Micro, Signal, Préampli, Détecteur) était posé sur la fiche : il passe derrière la pile, à sa gauche, et son câble jaune enjambe la pile. ;
 - les sondes du multimètre mordaient sur le bord du bac : elles sont posées un peu plus à droite ;
 - la pince coupante touchait la fiche : redressée, elle tient entre la fiche et le bac ;
 - le transformateur de l'alimentation est écarté du boîtier.

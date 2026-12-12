@@ -1,6 +1,6 @@
 "use client";
 
-/** Tableau blanc de l'établi : l'aperçu toujours visible pendant le câblage, et l'éditeur en grand. */
+/** Tableau blanc de l'établi : l'éditeur en grand (le tableau lui-même est un objet de la scène 3D). */
 import { useEffect, useRef, useState } from "react";
 import { TAB_H, TAB_W, drawTableau, hitStroke, tabFont, type Stroke } from "@/lib/tableau";
 
@@ -27,45 +27,6 @@ function usePaint(ref: React.RefObject<HTMLCanvasElement | null>, strokes: Strok
     ro.observe(c);
     return () => ro.disconnect();
   }, [ref, strokes, extra]);
-}
-
-/** Aperçu punaisé en haut à gauche : lisible pendant qu'on câble. Un clic l'ouvre en grand. */
-export function TableauMini({ strokes, open, versus, onInset }: { strokes: Stroke[]; open: () => void; versus?: boolean; /** Largeur occupée à gauche et bas de l'aperçu (ou de sa pastille repliée), pour que la scène l'évite. */ onInset?: (px: number, bottom: number) => void }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const box = useRef<HTMLElement>(null);
-  const [size, setSize] = useState<0 | 1 | 2>(1);
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => {
-    try {
-      const v = localStorage.getItem("ohmnia-tableau-mini");
-      if (v === "off") setHidden(true);
-      else if (v === "0" || v === "2") setSize(Number(v) as 0 | 2);
-    } catch { /* stockage indisponible */ }
-  }, []);
-  const remember = (v: string) => { try { localStorage.setItem("ohmnia-tableau-mini", v); } catch { /* stockage indisponible */ } };
-  usePaint(ref, hidden ? [] : strokes);
-  useEffect(() => {
-    const el = box.current;
-    if (!el || !onInset) { onInset?.(0, 0); return; }
-    const ro = new ResizeObserver(() => onInset(el.offsetLeft + el.offsetWidth, el.offsetTop + el.offsetHeight));
-    ro.observe(el);
-    return () => { ro.disconnect(); onInset(0, 0); };
-  }, [hidden, onInset]);
-  if (hidden) {
-    return <button ref={box as React.RefObject<HTMLButtonElement>} className="tab-mini-pill" onClick={() => { setHidden(false); remember(String(size)); }}>Mon tableau{strokes.length ? " ●" : ""}</button>;
-  }
-  return (
-    <div ref={box as React.RefObject<HTMLDivElement>} className={`tab-mini s${size}${versus ? " vs" : ""}`}>
-      <div className="tab-mini-bar">
-        <b>Mon tableau</b>
-        <button aria-label="Taille de l'aperçu" title="Taille de l'aperçu" onClick={() => { const n = ((size + 1) % 3) as 0 | 1 | 2; setSize(n); remember(String(n)); }}>{size === 2 ? "⤡" : "⤢"}</button>
-        <button aria-label="Écrire au tableau" title="Écrire au tableau" onClick={open}>✎</button>
-        <button aria-label="Masquer l'aperçu" title="Masquer l'aperçu" onClick={() => { setHidden(true); remember("off"); }}>×</button>
-      </div>
-      <canvas ref={ref} onClick={open} title="Clique pour écrire au tableau" />
-      {!strokes.length && <p className="tab-mini-empty" >Clique pour noter ton schéma, tes calculs, tes repères…</p>}
-    </div>
-  );
 }
 
 /** L'éditeur en grand, façon Paint à main levée : feutres, texte, gomme, annuler. */
