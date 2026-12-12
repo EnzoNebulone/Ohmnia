@@ -2,6 +2,7 @@
  * Le corps habillé : bassin, jambes et chaussures, ceinture, buste et vêtement, puis ce qui se porte au cou, sur la
  * poitrine et dans le dos. Chaque pièce suit la surface du buste (corps.ts) : rien ne s'y enfonce.
  */
+import { toile } from "./toile";
 import * as THREE from "three";
 import type { Item } from "@/content/boutique";
 import { HEAD_DY, HEAD_Y, HY, insideUpperBody, NECK, neckY, R, SHOULDER, SX, SZ, TORSO_TOP, torsoRad, decal, glow, metal, orient, phiOfX, std, torsoGeometry, torsoN, torsoPatch, torsoPt, torsoRing, torsoTube } from "./corps";
@@ -16,11 +17,9 @@ export interface BodyItems { haut: Item; pantalon: Item; ceinture: Item; chaussu
 
 /** Une texture dessinée (logo, carreaux) ; null hors navigateur (tests), la pièce garde alors sa couleur unie. */
 export function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const cv = document.createElement("canvas");
-  cv.width = w; cv.height = h;
-  const c = cv.getContext("2d");
-  if (!c) return null;
+  const t0 = toile(w, h);
+  if (!t0) return null;
+  const { cv, c } = t0;
   draw(c);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;

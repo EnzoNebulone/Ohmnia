@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 4.131.1 (2026-12-12)
+
+- **Boutique : l'aperçu reste fluide pendant que les vignettes arrivent.** Les vignettes 3D sont dessinées dans un worker (un fil séparé, sur un canevas hors écran) : construire chaque personnage, compiler ses shaders, charger ses mèches et relire l'image ne prennent plus rien au fil principal, qui anime l'aperçu. Sur un navigateur sans OffscreenCanvas, elles sont dessinées sur la page comme en 4.131.0.
+
 ## 4.131.0 (2026-12-11)
 
 Chargement : fini les pages qui gèlent. Mesures sur le build de production, page par page (`node scripts/perf/mesure.mjs`), avant et après.

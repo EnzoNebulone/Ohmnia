@@ -1,6 +1,8 @@
 /**
- * Le rendu 3D d'une vignette de personnage (tête, ou zone de l'article). Chargé à la demande par portraits.ts :
- * three.js et le modèle ne sont téléchargés que s'il manque une vignette au cache.
+ * Le rendu 3D d'une vignette de personnage (tête, ou zone de l'article). Il tourne dans un worker
+ * (portrait.worker.ts) : construire le personnage, compiler ses shaders et relire l'image ne prennent plus rien au
+ * fil principal, l'aperçu de la boutique reste fluide. Sur un navigateur sans OffscreenCanvas, portraits.ts le charge
+ * sur la page, comme avant. Dans les deux cas, rien n'est téléchargé tant qu'il ne manque pas une vignette au cache.
  */
 import * as THREE from "three";
 import { animate, buildCharacter, disposeCharacter, lookItems } from "../etabli/opponent";
@@ -20,20 +22,36 @@ const ZONES: Record<Zone, { pos: [number, number, number]; at: [number, number, 
   pieds: { pos: [24, -72, 86 - 52], at: [0, -88, 82] },
 };
 
-let studio: { renderer: THREE.WebGLRenderer; scene: THREE.Scene; cam: THREE.PerspectiveCamera; webp: boolean } | null = null;
+type Toile = HTMLCanvasElement | OffscreenCanvas;
+let studio: { renderer: THREE.WebGLRenderer; cv: Toile; scene: THREE.Scene; cam: THREE.PerspectiveCamera } | null = null;
 function atelier() {
   if (studio) return studio;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  renderer.setSize(160, 160);
+  // Dans le worker des vignettes : un canevas hors écran. Sur la page (secours) : un canevas ordinaire.
+  const cv: Toile = typeof document === "undefined" ? new OffscreenCanvas(160, 160) : Object.assign(document.createElement("canvas"), { width: 160, height: 160 });
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(160, 160, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x303034, 2.2));
   const sun = new THREE.DirectionalLight(0xffffff, 2);
   sun.position.set(20, 40, -40);
   scene.add(sun);
-  // WebP : dix fois plus léger que le PNG pour le cache du navigateur (Safari ancien : retour au PNG).
-  const webp = renderer.domElement.toDataURL("image/webp").startsWith("data:image/webp");
-  return (studio = { renderer, scene, cam: new THREE.PerspectiveCamera(30, 1, 1, 400), webp });
+  return (studio = { renderer, cv, scene, cam: new THREE.PerspectiveCamera(30, 1, 1, 400) });
+}
+
+/** L'image du canevas en adresse data: (WebP, dix fois plus léger que le PNG ; Safari ancien : PNG). */
+async function enImage(cv: Toile): Promise<string> {
+  if ("toDataURL" in cv) {
+    const w = cv.toDataURL("image/webp", 0.9);
+    return w.startsWith("data:image/webp") ? w : cv.toDataURL("image/png");
+  }
+  const blob = await cv.convertToBlob({ type: "image/webp", quality: 0.9 });
+  return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = () => ko(r.error); r.readAsDataURL(blob); });
+}
+
+/** Vrai si un contexte WebGL peut être créé ici (le worker le vérifie avant d'accepter du travail). */
+export function possible(): boolean {
+  try { atelier(); return true; } catch { return false; }
 }
 
 /** Charge le modèle d'avance, sans rien dessiner. */
@@ -48,7 +66,7 @@ export async function rendre(look: Look, zone: Zone): Promise<{ url: string; gar
   // Le vrai modèle et ses mèches d'abord : sinon la vignette montrerait le personnage de secours, ou un crâne nu.
   const garder = !!(await loadPerso());
   await loadMeches(mechesDe(lookItems(look)));
-  const { renderer, scene, cam, webp } = atelier();
+  const { renderer, cv, scene, cam } = atelier();
   const c = buildCharacter(look, "", "");
   scene.add(c.root);
   // Debout, les bras le long du corps : on voit les gants et la montre. Les mains suivent un ressort : on le laisse
@@ -61,7 +79,7 @@ export async function rendre(look: Look, zone: Zone): Promise<{ url: string; gar
   // Les shaders manquants sont compilés sans bloquer la page ; les suivants sont déjà là.
   try { await renderer.compileAsync(scene, cam); } catch { /* compilés au rendu */ }
   renderer.render(scene, cam);
-  const url = renderer.domElement.toDataURL(webp ? "image/webp" : "image/png", 0.9);
+  const url = await enImage(cv);
   disposeCharacter(c, true);
   return { url, garder };
 }

@@ -10,6 +10,7 @@ import { buildHead } from "./perso/tete";
 import { BODY_Z, FLOOR, HIP, buildBody } from "./perso/tenue";
 import { dressHand, handGeometry } from "./perso/mains";
 import { stepFx, type Fx } from "./perso/fx";
+import { toile } from "./perso/toile";
 import { HIDDEN, addStrands, armLengths, buildMeshRig, loadPerso, mechesDe, persoReady, poseLegs, poseMeshRig, restBone, type Band, type MeshRig } from "./perso/mesh";
 
 export { BODY_Z, FLOOR, HIP };
@@ -58,10 +59,10 @@ const restIn = (c: Character, side: number) => restHand(side).sub(c.body.positio
 
 /** Une étiquette au-dessus de la tête : nom et titre. */
 export function nameTag(name: string, sub: string): THREE.Sprite {
-  if (typeof document === "undefined") return new THREE.Sprite();
-  const cv = document.createElement("canvas");
-  cv.width = 512; cv.height = 160;
-  const c = cv.getContext("2d")!;
+  // Sans nom (vignettes, aperçus), pas d'étiquette à dessiner.
+  const t = name || sub ? toile(512, 160) : null;
+  if (!t) return new THREE.Sprite();
+  const { cv, c } = t;
   c.fillStyle = "rgba(15,15,16,.85)";
   c.beginPath(); c.roundRect(8, 8, 496, 144, 28); c.fill();
   c.strokeStyle = "#ffc700"; c.lineWidth = 6; c.stroke();

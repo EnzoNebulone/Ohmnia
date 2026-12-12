@@ -12,6 +12,7 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Item } from "@/content/boutique";
+import { DANS_WORKER, toile } from "./toile";
 import { BONES, FACE, HEAD_Y, HEAD_Z, std, type Forme } from "./corps";
 
 /** Les modèles sont compressés sans perte (scripts/perso/compresser.mjs) : le chargeur sait les décompresser. */
@@ -22,7 +23,7 @@ let gltf: GLTF | null = null;
 let pending: Promise<GLTF | null> | null = null;
 /** Charge le modèle (une seule fois ; il porte toutes les cibles de silhouette). Hors navigateur, ne fait rien. */
 export function loadPerso(): Promise<GLTF | null> {
-  if (typeof window === "undefined") return Promise.resolve(null);
+  if (typeof window === "undefined" && !DANS_WORKER) return Promise.resolve(null);
   pending ??= chargeur().loadAsync(PERSO_URL).then((g) => (gltf = g)).catch(() => null);
   return pending;
 }
@@ -58,10 +59,9 @@ export const armLengths = () => [v3(BONES["lowerarm.R"]).distanceTo(v3(BONES["up
 
 /** L'iris peint : blanc de l'œil, iris de la couleur choisie (avec ses stries), pupille et reflet. */
 function eyeTexture(color: string, glowing: boolean): THREE.Texture | null {
-  if (typeof document === "undefined") return null;
-  const cv = document.createElement("canvas");
-  cv.width = cv.height = 256;
-  const c = cv.getContext("2d")!;
+  const t0 = toile(256, 256);
+  if (!t0) return null;
+  const { cv, c } = t0;
   c.fillStyle = "#efece6"; c.fillRect(0, 0, 256, 256);
   const g = c.createRadialGradient(128, 128, 8, 128, 128, 60);
   const base = new THREE.Color(color);
@@ -128,10 +128,18 @@ export const BARBES: Record<string, string[]> = {
 const SANS_TEXTURE = new Set<string>();
 export const mecheOf = (coupe?: Item) => (coupe?.style ? MECHES[coupe.style] : undefined);
 const texCache = new Map<string, THREE.Texture>();
+const texLoads = new Map<string, Promise<void>>();
 function mecheTexture(name: string): THREE.Texture {
   let t = texCache.get(name);
   if (!t) {
-    t = new THREE.TextureLoader().load(`/models/meches/${name}.webp`);
+    const url = `/models/meches/${name}.webp`;
+    let fini = () => {};
+    texLoads.set(name, new Promise<void>((ok) => { fini = ok; }));
+    if (DANS_WORKER) {
+      // Dans un worker, pas de balise <img> : l'image est décodée en ImageBitmap (jamais retournée, comme flipY = false).
+      const tex = (t = new THREE.Texture());
+      new THREE.ImageBitmapLoader().setOptions({ imageOrientation: "none", premultiplyAlpha: "none" }).load(url, (bmp) => { tex.image = bmp; tex.needsUpdate = true; fini(); }, undefined, () => fini());
+    } else t = new THREE.TextureLoader().load(url, () => fini(), undefined, () => fini());
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     t.flipY = false;
@@ -230,7 +238,7 @@ function loadMeche(name: string): Promise<void> {
 export const mechesDe = (it: { coupe?: Item; visage?: Item }): string[] => [...(mecheOf(it.coupe) ? [mecheOf(it.coupe)!] : []), ...(BARBES[it.visage?.style ?? ""] ?? []), "eyebrow001"];
 /** Charge d'avance des mèches et leurs textures (rendus d'une seule image, tests visuels). */
 export function loadMeches(names = [...new Set([...Object.values(MECHES), ...Object.values(BARBES).flat(), "eyebrow001"])]): Promise<void> {
-  return Promise.all(names.map((n) => Promise.all([loadMeche(n), new Promise<void>((ok) => { if (SANS_TEXTURE.has(n)) return ok(); const t = mecheTexture(n); if (t.image) ok(); else new THREE.ImageLoader().load(`/models/meches/${n}.webp`, (img) => { t.image = img; t.needsUpdate = true; ok(); }, undefined, () => ok()); })]))).then(() => undefined);
+  return Promise.all(names.map((n) => Promise.all([loadMeche(n), SANS_TEXTURE.has(n) ? undefined : (mecheTexture(n), texLoads.get(n))]))).then(() => undefined);
 }
 
 /**
