@@ -123,7 +123,11 @@ export function Personnage() {
     const io = new IntersectionObserver((es) => { vu = es.some((e) => e.isIntersecting); relance(); });
     io.observe(el);
     document.addEventListener("visibilitychange", relance);
+    // Clic sur une tuile : la page suivante se prépare, il cède le processeur (et la carte graphique) jusqu'au départ.
+    const depart = () => { vu = false; };
+    window.addEventListener("ohmnia:depart", depart);
     stop = () => {
+      window.removeEventListener("ohmnia:depart", depart);
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();

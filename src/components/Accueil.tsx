@@ -249,7 +249,36 @@ const CRACK = [[54, 0], [46, 18], [58, 36], [43, 55], [57, 74], [47, 100]];
 const SHARD_A = `polygon(0 0, ${CRACK.map(([x, y]) => `${x}% ${y}%`).join(", ")}, 0 100%)`;
 const SHARD_B = `polygon(100% 0, ${CRACK.map(([x, y]) => `${x}% ${y}%`).join(", ")}, 100% 100%)`;
 const CRACK_D = CRACK.map(([x, y], k) => `${k ? "L" : "M"}${x} ${y}`).join(" ");
-const ZAP_MS = 680;
+/** Durée de l'éclatement. La page suivante se charge pendant ce temps : il n'y a plus d'attente après. */
+const ZAP_MS = 620;
+
+/**
+ * Fend la tuile : une copie de sa face, posée en position fixe au-dessus de tout, hors de React. Elle survit au
+ * changement de page, si bien que la navigation part dès le clic et que les éclats s'envolent par-dessus la page
+ * suivante au lieu de la faire attendre.
+ */
+function fendre(tile: HTMLElement, big: boolean) {
+  window.dispatchEvent(new Event("ohmnia:depart"));
+  const face = tile.querySelector(".tile-face");
+  if (!face) return;
+  const r = tile.getBoundingClientRect();
+  const fx = document.createElement("div");
+  fx.className = `tile-fx${big ? " big" : ""}`;
+  fx.setAttribute("aria-hidden", "true");
+  Object.assign(fx.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  const shard = (cote: "a" | "b", clip: string) => {
+    const el = document.createElement("span");
+    el.className = `shard ${cote}`;
+    el.style.clipPath = clip;
+    el.appendChild(face.cloneNode(true));
+    return el;
+  };
+  fx.append(shard("a", SHARD_A), shard("b", SHARD_B));
+  fx.insertAdjacentHTML("beforeend",
+    `<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="crack-glow" d="${CRACK_D}"/><path class="crack-core" d="${CRACK_D}"/></svg><span class="tile-flash"></span>`);
+  document.body.appendChild(fx);
+  window.setTimeout(() => fx.remove(), ZAP_MS + 80);
+}
 
 function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon, at }: TileProps & { i: number; onHot: (i: number | null) => void; at: { col: number; row: number; span: number } }) {
   const router = useRouter();
@@ -275,12 +304,13 @@ function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon,
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     e.preventDefault();
-    if (zap) return;
+    if (zap || !ref.current) return;
+    fendre(ref.current, !!big);
     setZap(true);
     onHot(i);
-    router.prefetch(href);
-    window.setTimeout(() => router.push(href), ZAP_MS);
+    router.push(href);
   };
+  const chauffer = () => { onHot(i); router.prefetch(href); const c = chaudDe(href); if (c) prechauffer(c); };
 
   const face = (
     <span className="tile-face">
@@ -314,24 +344,13 @@ function Tile({ href, i, kicker, title, stat, line, hot, icon, onHot, big, soon,
         data-zap={zap || undefined}
         data-hot={hot || undefined}
         onPointerMove={move}
-        onPointerEnter={() => { onHot(i); const c = chaudDe(href); if (c) prechauffer(c); }}
+        onPointerEnter={chauffer}
         onPointerLeave={leave}
-        onFocus={() => { onHot(i); const c = chaudDe(href); if (c) prechauffer(c); }}
+        onFocus={chauffer}
         onBlur={() => onHot(null)}
         onClick={click}
       >
         {face}
-        {zap && (
-          <span className="tile-break" aria-hidden="true">
-            <span className="shard a" style={{ clipPath: SHARD_A }}>{face}</span>
-            <span className="shard b" style={{ clipPath: SHARD_B }}>{face}</span>
-            <svg className="crack" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <path className="crack-glow" d={CRACK_D} />
-              <path className="crack-core" d={CRACK_D} />
-            </svg>
-            <span className="tile-flash" />
-          </span>
-        )}
       </Link>
     </div>
   );

@@ -4,6 +4,12 @@
 
 Accueil : les illustrations des tuiles ne bougent plus au survol de la souris (plus d'aiguille qui tourne, plus d'icône qui grossit et avance). La tuile garde son inclinaison, son reflet et son contour jaune.
 
+Accueil : le clic sur une tuile ne fait plus attendre.
+
+- **Navigation dès le clic.** Avant, la page suivante n'était demandée qu'à la fin de l'éclatement (680 ms), puis se préparait encore 70 à 450 ms devant une tuile disparue. Maintenant la tuile éclatée est une copie posée au-dessus de tout : la page suivante se charge pendant l'animation, et les éclats s'envolent par-dessus elle. Mesuré (conteneur sans carte graphique) : page affichée 75 à 370 ms après le clic, au lieu de 750 à 1 125 ms.
+- **Personnage en pause.** Au clic, le personnage 3D de l'accueil cesse de se dessiner : le processeur va à la page suivante.
+- **Animation plus douce.** Secousse adoucie (plus de saccades en escalier), éclats qui partent plus tôt avec une courbe d'accélération puis de freinage, sans flou ni mélange de calques animés.
+
 ## 4.133.0 (2026-12-12)
 
 Personnage : plus rien ne se traverse. Chaque pose a été mesurée sur le vrai modèle (5 silhouettes, 12 poses, jupes, gants, tenues complètes) avant et après.
