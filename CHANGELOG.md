@@ -1,6 +1,6 @@
 # Journal des versions
 
-## 4.147.0 (2026-12-13)
+## 4.149.0 (2026-12-13)
 
 Éditeur de schéma des missions, retours de Michel :
 
