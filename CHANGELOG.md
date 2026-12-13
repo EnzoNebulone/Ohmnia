@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.149.1 (2026-12-13)
+
+Défis : plus aucun défilement pendant une partie (Michel : « il n'en faut pas »). Avant, 55 défis sur 56 dépassaient de l'écran en 1440×900 dès qu'un schéma ou une correction s'affichait (jusqu'à 290 px).
+
+- L'arène du défi prend toute la largeur de la page et exactement la hauteur de l'écran.
+- Avec un schéma (ou les bagues d'une résistance), le schéma passe à gauche et la question, les réponses et la correction à droite. Le schéma se met à l'échelle de la place qui reste.
+- Le compteur (question, temps, score) remonte dans la barre du haut, à côté du titre.
+- Sur mobile, le schéma reste au-dessus de la question et rétrécit pour laisser la place à la correction.
+
 ## 4.149.0 (2026-12-13)
 
 Éditeur de schéma des missions, retours de Michel :
