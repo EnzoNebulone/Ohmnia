@@ -1073,11 +1073,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text
 .carnet-kpis{margin-bottom:18px}
 .carnet-empty{padding:28px;border:1px dashed var(--line);border-radius:16px;text-align:center}
 .carnet-empty b{font:700 22px var(--font-title),sans-serif}
-.carnet-filtres{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
-.carnet-filtres button{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
-.carnet-filtres button span{color:var(--mut);font-variant-numeric:tabular-nums}
-.carnet-filtres button.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc);font-weight:700}
-.carnet-filtres button.on span{color:var(--on-acc)}
 .carnet-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .carnet-item{padding:16px 18px;border-radius:14px;background:var(--pan);border:1px solid var(--line);border-left:4px solid var(--acc)}
 .carnet-item.k-etabli,.carnet-item.k-boss{border-left-color:var(--red)}
@@ -1086,7 +1081,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text
 .carnet-n{font:700 16px var(--font-title),sans-serif;color:var(--acc-ink)}
 .carnet-top .small{margin-left:auto}
 .carnet-detail{margin:10px 0 0;font-size:17px;line-height:1.5;max-width:80ch}
-.carnet-fix{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:rgba(79,214,133,.08);border:1px solid rgba(79,214,133,.35);max-width:80ch;line-height:1.5}
 .carnet-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .carnet-replay{margin-top:12px;padding:14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .carnet-replay.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:16px;align-items:start}
@@ -1128,7 +1122,6 @@ button.ccard:hover{transform:translateY(-3px);border-color:var(--acc)}
 .cfiche .piege dt{color:var(--red)}
 .collec-hint{margin-top:12px}
 .cfiche .kicker{padding-right:40px}
-.carnet-item.is-ok{border-left-color:var(--ok)}
 
 /* v4.13 · Tableau de bord : révision et carnet */
 .dash-daily{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:16px}

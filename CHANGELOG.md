@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 4.148.0 (2026-12-13)
+
+Carnet d'erreurs simplifié, retours de Michel :
+
+- Plus de filtres (Tout, Leçons, Défis…) : une seule liste.
+- En haut, restent « À revoir » et « XP par correction » (« Corrigées » et « Refaites le plus » retirés).
+- Plus de bouton « Voir la correction » sur les éléments.
+- Une erreur corrigée disparaît : une question rejouée juste montre « Juste » un instant, puis sort de la liste.
+- Une leçon, une mission, un défi, un montage ou un boss ouvert depuis le carnet : sa flèche retour ramène au carnet.
+- Le carnet n'est plus jamais verrouillé : sans erreur, il est ouvert et affiche « Rien à revoir » (il était grisé quand il était vide depuis la 4.142.0). Le bandeau « Aujourd'hui » de l'accueil apparaît avec la révision, après la première leçon.
+
 ## 4.147.0 (2026-12-13)
 
 **La montée de niveau est refaite**, plus belle et plus vivante (demande de Michel). Le même écran sert aux étapes validées et aux certifications.
