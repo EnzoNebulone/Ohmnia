@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 4.149.0 (2026-12-13)
+
+Éditeur de schéma des missions, retours de Michel :
+
+- Outil « Sélection » : on clique un élément déjà posé pour le régler, on le glisse pour le déplacer. Les fils accrochés suivent (ils s'étirent ou se coudent en L), une borne qui touchait autre chose laisse un fil de liaison : le schéma reste juste.
+- Cadre de sélection : tirer un cadre dans le vide prend plusieurs éléments (Maj pour ajouter ou retirer), qu'on déplace ensemble.
+- Pivoter d'un quart de tour (bouton ou touche R), un élément seul ou toute la sélection.
+- Gestes usuels : Suppr pour effacer la sélection, Ctrl+Z annuler, Ctrl+Y (ou Ctrl+Maj+Z) rétablir, Ctrl+A tout prendre, flèches pour décaler d'un carreau, Échap pour lâcher.
+- Contrôle en direct en bas du cahier des charges : chaque critère passe au vert ou au rouge pendant qu'on dessine. La mise sous tension donne les étoiles dans le cahier des charges, la fenêtre de correction par-dessus le schéma disparaît. Au boss, le contrôle reste caché jusqu'à la mise sous tension (sinon plus aucune vie en jeu).
+- « Leçons utiles » : la croix de la leçon ramène au schéma en cours, avec les mêmes valeurs, sans rien perdre.
+- La feuille ne passe plus sous le cahier des charges ouvert.
+- Lampe frontale (1re mission) : le sujet précise que l'ampoule est faite pour la tension de la pile, rien à limiter.
+
 ## 4.148.0 (2026-12-13)
 
 Carnet d'erreurs simplifié, retours de Michel :

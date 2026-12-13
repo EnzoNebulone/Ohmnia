@@ -50,3 +50,33 @@ export function takeFilAt(): string | null {
 /** Les pages globales, par section de niveau. */
 export const HUB_OF = { cours: ["/cours", "Cours"], missions: ["/missions", "Missions"], defi: ["/defis", "Défis"], etabli: ["/etabli", "Établi 3D"], boss: ["/boss", "Boss"] } as const;
 export const hubOrigine = (s: keyof typeof HUB_OF, level: number): Origine => ({ href: `${HUB_OF[s][0]}?n=${level}`, label: HUB_OF[s][1] });
+
+/**
+ * Une leçon ouverte depuis un schéma en cours (« Leçons utiles ») : la flèche retour du cours ramène au schéma.
+ * Oubliée dès qu'on quitte les pages de cours (voir useOublieRetourLecon).
+ */
+const LECON = "ohmnia-retour-lecon";
+export function setRetourLecon(o: Origine): void {
+  try { sessionStorage.setItem(LECON, JSON.stringify(o)); } catch { /* stockage indisponible */ }
+}
+export function getRetourLecon(): Origine | null {
+  try {
+    const raw = sessionStorage.getItem(LECON);
+    const o = raw ? (JSON.parse(raw) as Origine) : null;
+    return o && typeof o.href === "string" && o.href.startsWith("/") && !o.href.startsWith("//") ? o : null;
+  } catch {
+    return null;
+  }
+}
+/** Le retour d'un cours : le schéma d'où l'on vient, sinon l'origine habituelle. */
+export function useOrigineCours(fallback: Origine): Origine & { lecon?: boolean } {
+  const o = useOrigine(fallback);
+  const [r, setR] = useState<Origine | null>(null);
+  useEffect(() => { setR(getRetourLecon()); }, []);
+  return r ? { ...r, lecon: true } : o;
+}
+/** Hors des pages de cours, le retour vers le schéma n'a plus lieu d'être. */
+export function oublieRetourLecon(path: string): void {
+  if (/^\/niveau\/\d+\/cours/.test(path)) return;
+  try { sessionStorage.removeItem(LECON); } catch { /* stockage indisponible */ }
+}

@@ -41,7 +41,7 @@ export const SUJETS_MISSIONS: Record<string, SujetMission> = {
   "sch-torche": {
     title: "La lampe frontale du club", client: "Radio-club · installation",
     radio: "Ce soir, le club travaille sur le toit. Il te faut une lampe frontale : une pile, une ampoule, et de quoi l'éteindre pour ne pas vider la pile.",
-    brief: (v) => `Dessine le circuit de la lampe frontale sur sa pile de ${v.volts} V : l'ampoule s'allume et s'éteint avec l'interrupteur.`,
+    brief: (v) => `Dessine le circuit de la lampe frontale sur sa pile de ${v.volts} V : l'ampoule s'allume et s'éteint avec l'interrupteur. L'ampoule est faite pour la tension de la pile : elle n'a besoin de rien d'autre pour fonctionner.`,
     points: () => [
       "Pose l'ampoule et l'interrupteur sur la feuille.",
       "Relie-les par des fils pour former une seule boucle, de la borne + de la pile à sa borne −.",
