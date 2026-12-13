@@ -424,19 +424,79 @@ a.nav-item:hover{background:color-mix(in srgb,var(--c4) 6%,transparent);color:va
 @media(max-width:900px){.toc{max-height:none}.toc-ch ol{display:grid;overflow:visible}.toc-ch li{flex:auto}.toc a small{display:inline}}
 
 /* v1.4 : célébrations, carte du parcours, verrous */
-.party{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.72);animation:fade .2s ease-out}
-.party-card{position:relative;z-index:1;width:min(440px,100%);padding:28px 24px;border-radius:20px;background:var(--c1);border:1px solid var(--c3);text-align:center;box-shadow:0 20px 80px rgba(255,199,0,.18);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
-.party-card h2{font-size:clamp(30px,5vw,40px);margin:8px 0 4px}
-.party-icon{display:grid;place-items:center;width:76px;height:76px;margin:0 auto;border-radius:50%;background:var(--c3);color:var(--on-acc);font:700 44px/1 var(--font-title),sans-serif;animation:pulse 1.4s ease-in-out infinite}
-.party-next{display:grid;gap:2px;margin:18px 0 6px;padding:12px 14px;border-radius:12px;border:1px dashed var(--c3);background:color-mix(in srgb,var(--c3) 8%,transparent)}
+.party{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;overflow:hidden;background:radial-gradient(circle at 50% 42%,rgba(255,199,0,.16),rgba(0,0,0,.82) 55%);animation:fade .25s ease-out}
+.party-card{position:relative;z-index:2;width:min(460px,100%);margin-top:56px;padding:76px 24px 24px;border-radius:22px;background:linear-gradient(180deg,#232325,var(--c1) 40%);border:1px solid color-mix(in srgb,var(--c3) 70%,transparent);text-align:center;box-shadow:0 0 0 1px rgba(255,199,0,.08),0 30px 90px rgba(0,0,0,.6),0 0 120px rgba(255,199,0,.16);animation:fete-carte .55s cubic-bezier(.2,1.5,.4,1) both}
+.party-card h2{font-size:clamp(30px,5vw,40px);margin:6px 0 4px;text-transform:uppercase;letter-spacing:.02em}
+.party-next{display:grid;gap:2px;margin:16px 0 6px;padding:12px 14px;border-radius:12px;border:1px dashed var(--c3);background:color-mix(in srgb,var(--c3) 8%,transparent)}
 .party-next small{color:var(--acc-ink);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
-.confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall 1.8s cubic-bezier(.3,.6,.5,1) forwards}
-@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
+/* v4.147 : la montée de niveau refaite (rayons, éclair, emblème, étincelles, compteur, barre qui se remplit) */
+.fete-rayons{position:absolute;left:50%;top:44%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;background:repeating-conic-gradient(from 0deg,rgba(255,199,0,.13) 0 7deg,transparent 7deg 22deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 45%);mask:radial-gradient(circle,#000 0,transparent 45%);animation:fete-rayons-in .9s ease-out both,fete-tourne 40s linear infinite;pointer-events:none}
+.fete-eclair{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#fff6cc,rgba(255,199,0,.6) 18%,transparent 55%);opacity:0;animation:fete-eclair .7s ease-out .08s;pointer-events:none}
+.fete-etincelles{position:absolute;left:50%;top:50%;width:0;height:0;z-index:0;pointer-events:none}
+.fete-etincelles i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;opacity:0;box-shadow:0 0 8px currentColor;transform:rotate(var(--a)) translateX(0);animation:fete-jaillit .95s cubic-bezier(.15,.7,.3,1) both}
+.fete-etincelles i.long{width:16px;height:3px;top:-1.5px;border-radius:2px}
+.confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.confetti i{position:absolute;top:-20px;width:8px;height:13px;border-radius:2px;opacity:0;animation:fall 2.2s cubic-bezier(.3,.6,.5,1) both}
+.fete-embleme{position:absolute;left:50%;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;display:grid;place-items:center}
+.fete-hexa{position:relative;z-index:1;width:112px;height:112px;filter:drop-shadow(0 8px 24px rgba(255,199,0,.45));animation:fete-frappe .6s cubic-bezier(.25,1.6,.45,1) both}
+.fete-hexa .fond{fill:#ffc700}
+.fete-hexa .lisere{fill:none;stroke:#0f0f10;stroke-width:2.5;opacity:.35}
+.fete-hexa .motif{fill:none;stroke:#0f0f10;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:80;stroke-dashoffset:80;animation:fete-trace .45s ease-out .45s forwards}
+.fete-hexa .motif.plein{fill:#0f0f10;stroke:none;stroke-dasharray:none;stroke-dashoffset:0;transform-origin:50% 50%;animation:fete-frappe .5s cubic-bezier(.25,1.6,.45,1) .4s both}
+.fete-level .fete-hexa .motif{animation:fete-trace .5s ease-out .45s forwards,fete-monte-fleche 1.6s ease-in-out 1.2s infinite}
+.fete-couronne{position:absolute;inset:0;width:100%;height:100%;animation:fete-tourne 9s linear infinite,fade .5s .3s both}
+.fete-couronne circle{fill:none;stroke:#ffc700;stroke-width:2;stroke-dasharray:4 9;opacity:.7}
+.fete-onde{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:3px solid #ffc700;opacity:0;animation:fete-onde 1s ease-out .15s}
+.fete-onde.o2{animation-delay:.4s;border-width:2px}
+.fete-reflet{position:absolute;z-index:2;inset:8px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);overflow:hidden;pointer-events:none}
+.fete-reflet::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg) translateX(0);animation:fete-reflet 2.8s ease-in-out .7s infinite}
+.fete-kicker{display:inline-block;padding:4px 12px;border-radius:999px;background:color-mix(in srgb,var(--c3) 14%,transparent);border:1px solid color-mix(in srgb,var(--c3) 45%,transparent);color:var(--c3);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.14em}
+.fete-in{animation:fete-monte .5s cubic-bezier(.2,1.2,.4,1) both;animation-delay:calc(.3s + var(--i,0) * .09s)}
+.fete-rang{display:grid;place-items:center;height:clamp(56px,9vw,64px);margin:6px 0 2px;overflow:hidden}
+.fete-rang>*{grid-area:1/1}
+.fete-ancien{font:700 clamp(24px,4vw,30px) var(--font-title),sans-serif;text-transform:uppercase;color:var(--mut);animation:fete-monte .4s ease-out .3s both,fete-sort .4s cubic-bezier(.6,0,.8,.4) 1.05s forwards}
+.fete-nouveau{margin:0!important;color:var(--c3);background:linear-gradient(100deg,var(--c3) 0 40%,#fff8d6 50%,var(--c3) 60% 100%) 120% 0/250% 100% repeat-x;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:fete-entre .55s cubic-bezier(.2,1.5,.4,1) 1.2s both,fete-brille 1.2s ease-out 1.6s both}
+.fete-level .fete-devise{animation-delay:1.45s}
+.fete-xp{display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap;margin:14px 0 8px}
+.fete-gain{font:700 40px/1 var(--font-title),sans-serif;color:var(--c3);font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(255,199,0,.35)}
+.fete-xp>span:not(.fete-total){font-weight:800;color:var(--c3)}
+.fete-total{flex-basis:100%;font-size:13px;color:var(--mut);font-weight:500!important}
+.fete-total b{color:var(--ink);font-variant-numeric:tabular-nums}
+.fete-barre{position:relative;display:grid;gap:6px;margin:4px auto 0;max-width:340px}
+.fete-barre::before{content:"";grid-area:1/1;height:10px;border-radius:999px;background:#0b0b0c;border:1px solid var(--c2)}
+.fete-barre i{grid-area:1/1;align-self:center;height:10px;border-radius:999px;transform-origin:left;transform:scaleX(0)}
+.fete-barre i.apres{background:linear-gradient(90deg,#ffb300,#ffc700 70%,#fff3b0);box-shadow:0 0 12px rgba(255,199,0,.5);animation:fete-remplit .9s cubic-bezier(.3,.8,.3,1) .7s forwards}
+.fete-barre.pleine i.apres{animation-delay:1.35s}
+.fete-barre i.avant{background:#ffc700;animation:fete-plein .55s cubic-bezier(.5,0,.6,1) .55s forwards,fete-flash .35s ease-out 1.1s forwards}
+.fete-barre small{color:var(--mut);font-size:12.5px}
+.fete-barre small b{color:var(--ink)}
+.fete-titre-gagne{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:8px 14px;border-radius:12px;background:#ffc700;color:#0f0f10;font-weight:600;box-shadow:0 6px 24px rgba(255,199,0,.3)}
+.fete-chevron{display:inline-block;animation:fete-monte-fleche 1.2s ease-in-out 1s infinite}
+.fete-cert .party-card{border-width:2px}
+.fete-cert .fete-hexa{animation-duration:.75s}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(var(--r,0deg))}100%{transform:translateY(110vh) rotate(calc(var(--r,0deg) + 720deg));opacity:.2}}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}}
 @keyframes pulse{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--c3) 0%,transparent),0 0 0 0 transparent}0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c3) 55%,transparent)}}
-@media(prefers-reduced-motion:reduce){.party,.party-card,.party-icon,.confetti i{animation:none}.confetti{display:none}}
+@keyframes fete-carte{from{transform:translateY(40px) scale(.85);opacity:0}to{transform:none;opacity:1}}
+@keyframes fete-rayons-in{from{opacity:0;scale:.4}}
+@keyframes fete-tourne{to{rotate:360deg}}
+@keyframes fete-eclair{0%{opacity:0}15%{opacity:.9}100%{opacity:0}}
+@keyframes fete-jaillit{0%{opacity:1;transform:rotate(var(--a)) translateX(0) scale(1.4)}70%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--d)) scale(.4)}}
+@keyframes fete-frappe{0%{transform:scale(2.6) rotate(-25deg);opacity:0}60%{transform:scale(.92) rotate(4deg);opacity:1}100%{transform:none;opacity:1}}
+@keyframes fete-trace{to{stroke-dashoffset:0}}
+@keyframes fete-monte-fleche{0%,100%{translate:0 0}50%{translate:0 -4px}}
+@keyframes fete-onde{0%{opacity:.9;transform:scale(.8)}100%{opacity:0;transform:scale(2.6)}}
+@keyframes fete-reflet{0%{transform:skewX(-20deg) translateX(0)}45%,100%{transform:skewX(-20deg) translateX(420%)}}
+@keyframes fete-monte{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fete-sort{to{opacity:0;transform:translateY(-120%) scale(.8)}}
+@keyframes fete-entre{from{opacity:0;transform:translateY(110%) scale(.7)}to{opacity:1;transform:none}}
+@keyframes fete-brille{from{background-position:120% 0}to{background-position:-20% 0}}
+@keyframes fete-remplit{to{transform:scaleX(var(--r))}}
+@keyframes fete-plein{to{transform:scaleX(1)}}
+@keyframes fete-flash{0%{opacity:1;background:#fff6c8;box-shadow:0 0 20px #ffc700}100%{opacity:0;background:#fff6c8}}
+@media(prefers-reduced-motion:reduce){.party,.party-card,.fete-rayons,.fete-hexa,.fete-hexa .motif,.fete-couronne,.fete-in,.fete-ancien,.fete-nouveau,.fete-chevron,.fete-reflet::after{animation:none!important}.confetti,.fete-etincelles,.fete-eclair,.fete-onde,.fete-ancien,.fete-barre i.avant{display:none}.fete-hexa .motif{stroke-dashoffset:0}.fete-barre i.apres{animation:none;transform:scaleX(var(--r))}.fete-nouveau{background-position:-20% 0}}
+@media(max-width:520px){.fete-gain{font-size:34px}}
 .lock{flex:none;vertical-align:-2px}
 .locked-screen{display:grid;justify-items:center;gap:10px;max-width:520px;margin:40px auto;padding:32px 24px;text-align:center;border-radius:20px;background:var(--pan);border:1px solid var(--line)}
 .locked-icon{display:grid;place-items:center;width:96px;height:96px;border-radius:50%;background:#141416;border:2px solid #ffc700;color:#ffc700;box-shadow:0 0 0 8px rgba(255,199,0,.08),0 10px 30px rgba(0,0,0,.5)}

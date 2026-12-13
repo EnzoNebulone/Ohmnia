@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 4.147.0 (2026-12-13)
+
+**La montée de niveau est refaite**, plus belle et plus vivante (demande de Michel). Le même écran sert aux étapes validées et aux certifications.
+
+- Éclair jaune à l'ouverture, rayons qui tournent lentement derrière la carte, paillettes jaunes et blanches (plus de bleu, de vert ni de rouge).
+- Emblème hexagonal qui « frappe » en place, ondes de choc, étincelles qui jaillissent, couronne pointillée qui tourne, reflet qui passe ; le motif se dessine (chevrons qui montent pour un titre, coche pour une étape, étoile pour une certification).
+- Nouveau titre : l'ancien titre s'efface vers le haut, le nouveau monte à sa place avec un éclat de lumière, puis la devise apparaît.
+- Compteurs : l'XP gagnée et l'XP totale défilent jusqu'à leur valeur ; la barre se remplit jusqu'au bout, flashe, puis repart vers le titre suivant (« Prochain titre : … à … XP »).
+- Étape validée qui apporte un titre : un bandeau jaune « Nouveau titre » s'ajoute.
+- Fluidité : animations en CSS sur transform et opacité seulement, compteurs écrits sans rendu React à chaque image ; tout est coupé si le système demande moins d'animations.
+
 ## 4.146.1 (2026-12-13)
 
 Cours 1.1 (Démarrer), retours de Michel :
