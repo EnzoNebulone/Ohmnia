@@ -45,18 +45,18 @@ export function LabPiles({ but, onGoal }: LabProps) {
     <LabBox view={
       <svg viewBox="0 0 420 220" className="lv">
         {Array.from({ length: n }, (_, k) => {
-          const x = 60 + k * 52, back = inv === "oui" && n > 1 && k === n - 1;
+          const x = 24 + k * 46, back = inv === "oui" && n > 1 && k === n - 1;
           return (
             <g key={k}>
-              <rect x={x} y={70} width={44} height={70} rx={6} fill="none" stroke={back ? RED : INK} strokeWidth={2.4} />
-              <T at={[x + 22, 62]} c={back ? RED : ACC} bold>{back ? "−" : "+"}</T>
-              <T at={[x + 22, 158]} c={back ? RED : MUT} bold>{back ? "+" : "−"}</T>
-              <T at={[x + 22, 110]} c={back ? RED : INK} size={12}>1,5 V</T>
+              <rect x={x} y={70} width={38} height={70} rx={6} fill="none" stroke={back ? RED : INK} strokeWidth={2.4} />
+              <T at={[x + 19, 62]} c={back ? RED : ACC} bold>{back ? "−" : "+"}</T>
+              <T at={[x + 19, 158]} c={back ? RED : MUT} bold>{back ? "+" : "−"}</T>
+              <T at={[x + 19, 110]} c={back ? RED : INK} size={12}>1,5 V</T>
             </g>
           );
         })}
-        <circle cx={380} cy={105} r={22} fill={`rgba(255,199,0,${0.12 + 0.6 * lum})`} stroke={v > 6 ? RED : ACC} strokeWidth={2.4} />
-        <T at={[380, 150]} size={12}>ampoule 6 V</T>
+        <circle cx={372} cy={105} r={22} fill={`rgba(255,199,0,${0.12 + 0.6 * lum})`} stroke={v > 6 ? RED : ACC} strokeWidth={2.4} />
+        <T at={[372, 150]} size={12}>ampoule 6 V</T>
         <T at={[210, 204]} c={v > 6 ? RED : ACC} bold size={18}>{`Tension totale : ${v.toLocaleString("fr-FR")} V`}</T>
       </svg>
     }>
@@ -84,7 +84,7 @@ export function LabAmperemetre({ but, onGoal }: LabProps) {
         <Lamp a={[340, 80]} b={[340, 150]} on label="ampoule" labelSide={1} />
         {pos === "avant" ? <M a={[170, 40]} b={[250, 40]} letter="A" label={eng(i, "A")} /> : <M a={[250, 190]} b={[170, 190]} letter="A" label={eng(i, "A")} labelSide={1} />}
         <I at={pos === "avant" ? [210, 190] : [210, 40]} dir={pos === "avant" ? "left" : "right"} />
-        <T at={[210, 118]} c={MUT} size={12}>un seul chemin : un seul courant</T>
+        <T at={[210, pos === "avant" ? 214 : 20]} c={MUT} size={12}>un seul chemin : un seul courant</T>
       </svg>
     }>
       <Toggle items={[["avant", "Ampèremètre avant l'ampoule"], ["apres", "Ampèremètre après l'ampoule"]]} value={pos} onPick={setPos} />

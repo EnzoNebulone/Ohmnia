@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 4.146.1 (2026-12-13)
+
+Cours 1.1 (Démarrer), retours de Michel :
+
+- 1C, labo « Donne 6 V à l'ampoule » : avec 6 piles, la dernière ne recouvre plus l'ampoule (piles resserrées, ampoule décalée).
+- 1D, labo « Déplace l'ampèremètre » : « un seul chemin : un seul courant » ne chevauche plus le mot « ampoule » ; la phrase se place du côté opposé à l'ampèremètre.
+- 1F, schéma de la plaque d'essai : les légendes passent au premier plan, en blanc sur fond noir cerclé de jaune, hors de la plaque et reliées par un trait. Le rail − n'est plus bleu.
+- Quiz de la section 1 : 14 anciennes questions qui parlaient de notions pas encore vues (résistance, série et parallèle, LED, multimètre, coordonnées « b7 ») rejoignent la section qui les enseigne (2, 3 ou 4). 19 nouvelles questions reprennent seulement les leçons 1A à 1F (boucle, isolant, tension, courant, préfixes, schéma, plaque d'essai).
+
 ## 4.146.0 (2026-12-12)
 
 **Le mode versus est retiré**, côté bot comme côté joueur : la page /versus, la recherche d'adversaire, les cinq épreuves (câblage, dépannage, mesure, optimisation, sabotage), le rang classé et ses paliers, la tablette de l'adversaire sur l'établi et son poste en face.
