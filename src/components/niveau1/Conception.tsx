@@ -3,7 +3,7 @@
 import { cartesSchema, paletteDePuissance } from "@/content/composants";
 import Link from "next/link";
 import { leconDe } from "@/content/cours";
-import { hubOrigine, useOrigine } from "@/lib/origine";
+import { hubOrigine, setRetourLecon, useOrigine } from "@/lib/origine";
 import { Retour } from "../Retour";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
@@ -11,7 +11,8 @@ import { E12, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
 import { OP_MODELS } from "@/engine/circuit";
 import { terminals, CAPS, GRID, aopPins, INDUCTANCES, SECONDARIES, WATTS, ZENERS, bjtPins, canPlace, isFet, isTri, danglingEnds, isBjt, formatFarads, formatHenries, formatHz, isElectro, junctions, ctnOhms, ldrOhms, relayCoilOhms, key, labels, measureSignal, secondaryOf, sheetOf, simulate, thirdPoint, wiperOf, type Pt, type SKind, type SPart, type Sheet, type SimState, type TimeSim } from "@/engine/schema";
-import { CONCEPTIONS, DIFFICULTES, PRESET_OHMS, gradeConception, previewTime, type ConceptionGrade, type ConceptionMission, type Variant } from "@/engine/conceptions";
+import { CONCEPTIONS, DIFFICULTES, PRESET_OHMS, checkConception, gradeConception, previewTime, type Check, type ConceptionGrade, type ConceptionMission, type Variant } from "@/engine/conceptions";
+import { moveParts, partsInRect, rotateParts } from "@/engine/edition";
 import type { Wave } from "@/engine/circuit";
 import { Stars } from "./ui";
 import { access } from "@/lib/parcours";
@@ -59,6 +60,7 @@ const PENDING_HINT: Partial<Record<SKind, string>> = {
 };
 
 const draftKey = (id: string) => `ohmnia-schema-${id}`;
+const variantKey = (id: string) => `ohmnia-schema-variante-${id}`;
 
 function loadDraft(id: string): Sheet {
   try {
@@ -103,11 +105,17 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
   const origine = useOrigine(hubOrigine("missions", m.level ?? 1));
   const [sheet, setSheet] = useState<Sheet>({ parts: [] });
   const [history, setHistory] = useState<Sheet[]>([]);
+  const [future, setFuture] = useState<Sheet[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [tool, setTool] = useState<Tool>("pile");
   const [pending, setPending] = useState<Pt | null>(null);
   const [hover, setHover] = useState<Pt | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelectedIds] = useState<string[]>([]);
+  const setSelected = (id: string | null) => setSelectedIds(id ? [id] : []);
+  // Un geste en cours avec l'outil de sélection : déplacer les pièces choisies, ou tirer un rectangle.
+  const [drag, setDrag] = useState<{ mode: "move" | "rect"; x0: number; y0: number; x: number; y: number; moved: boolean; part: SPart | null; ids: string[]; was: boolean; add: boolean } | null>(null);
+  // Le contrôle en direct du cahier des charges, recalculé peu après chaque retouche.
+  const [live, setLive] = useState<Check[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [vi, setVi] = useState(0);
   const [run, setRun] = useState({ n: 1, tries: 0 });
@@ -121,6 +129,9 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
     try { localStorage.setItem(BRIEF_KEY, open ? "1" : "0"); } catch { /* stockage indisponible */ }
   };
   const svg = useRef<SVGSVGElement>(null);
+  const briefRef = useRef<HTMLDivElement>(null);
+  // À la mise sous tension, on remonte en haut du cahier des charges pour lire le verdict.
+  useEffect(() => { if (grade) briefRef.current?.scrollTo({ top: 0 }); }, [grade]);
   const { ref: stage, full, toggle } = useFullscreen<HTMLDivElement>((w) => setMsg(w));
   const v: Variant = m.variants[vi % m.variants.length];
   const { cols: COLS, rows: ROWS } = m.grid ?? GRID;
@@ -137,20 +148,39 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
     if (!d.parts.length && m.suite) d = loadDraft(m.suite);
     if (!d.parts.length && m.start) d = startSheet(m, m.variants[0]);
     setSheet(d);
-    if ((progress.tries[m.id] ?? 0) > 0 && m.variants.length > 1) setVi(1 + Math.floor(Math.random() * (m.variants.length - 1)));
+    // Dans le même onglet (aller lire une leçon et revenir), on garde les valeurs en cours.
+    let kept: number | null = null;
+    try { const raw = sessionStorage.getItem(variantKey(m.id)); kept = raw === null ? null : Number(raw); } catch { /* stockage indisponible */ }
+    if (kept !== null && Number.isInteger(kept) && kept >= 0) setVi(kept);
+    else if ((progress.tries[m.id] ?? 0) > 0 && m.variants.length > 1) setVi(1 + Math.floor(Math.random() * (m.variants.length - 1)));
     setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.id]);
   useEffect(() => { if (loaded && !boss) localStorage.setItem(draftKey(m.id), JSON.stringify(sheet)); }, [sheet, loaded, m.id, boss]);
+  useEffect(() => { if (loaded && !boss) try { sessionStorage.setItem(variantKey(m.id), String(vi)); } catch { /* stockage indisponible */ } }, [vi, loaded, m.id, boss]);
 
-  const lab = useMemo(() => labels(sheet), [sheet]);
+  // Pendant qu'on glisse des pièces, on dessine la feuille telle qu'elle serait une fois lâchées.
+  const dragDelta = drag?.mode === "move" ? [Math.round(drag.x - drag.x0), Math.round(drag.y - drag.y0)] as const : null;
+  const moving = useMemo(() => (dragDelta && (dragDelta[0] || dragDelta[1]) ? moveParts(sheet, new Set(drag!.ids), dragDelta[0], dragDelta[1], m.grid) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sheet, dragDelta?.[0], dragDelta?.[1], drag?.ids, m.grid]);
+  const shown = moving && "sheet" in moving ? moving.sheet : sheet;
+  const lab = useMemo(() => labels(shown), [shown]);
   const sim = useMemo(() => (powered && !m.time ? simulate(sheet, v.volts, { nominal: v.nominal }) : null), [powered, sheet, v, m.time]);
   const tsim = useMemo(() => (powered && m.time ? previewTime(m, sheet, v) : null), [powered, sheet, v, m]);
-  const dangling = useMemo(() => danglingEnds(sheet), [sheet]);
-  const dots = useMemo(() => junctions(sheet), [sheet]);
+  const dangling = useMemo(() => danglingEnds(shown), [shown]);
+  const dots = useMemo(() => junctions(shown), [shown]);
+  const dragging = !!drag;
+  useEffect(() => {
+    if (boss || dragging) return;
+    if (!sheet.parts.length) { setLive(null); return; }
+    const t = setTimeout(() => setLive(checkConception(m, sheet, v)), 300);
+    return () => clearTimeout(t);
+  }, [sheet, v, m, boss, dragging]);
 
   const edit = (next: Sheet) => {
-    setHistory((h) => [...h.slice(-40), sheet]);
+    setHistory((h) => [...h.slice(-60), sheet]);
+    setFuture([]);
     setSheet(next);
     setPowered(false);
     setGrade(null);
@@ -237,6 +267,65 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
     return best;
   };
 
+  const gridAt = (e: React.PointerEvent): [number, number] => { const [x, y] = toSvg(e); return [(x - M) / STEP, (y - M) / STEP]; };
+
+  /** Outil de sélection : appuyer sur une pièce la prend (et l'emporte si on glisse), appuyer dans le vide tire un cadre. */
+  const down = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (tool !== "select" || e.button !== 0) return;
+    setMsg(null);
+    const [x, y] = gridAt(e);
+    const part = partAt(e);
+    const add = e.shiftKey || e.ctrlKey || e.metaKey;
+    let ids = selected;
+    const was = !!part && selected.includes(part.id);
+    if (part && !was) ids = add ? [...selected, part.id] : [part.id];
+    if (part) setSelectedIds(ids);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag({ mode: part ? "move" : "rect", x0: x, y0: y, x, y, moved: false, part, ids, was, add });
+  };
+  const moveDrag = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!drag) return;
+    const [x, y] = gridAt(e);
+    const moved = drag.moved || (drag.mode === "move" ? Math.round(x - drag.x0) !== 0 || Math.round(y - drag.y0) !== 0 : Math.hypot(x - drag.x0, y - drag.y0) > 0.25);
+    setDrag({ ...drag, x, y, moved });
+  };
+  const up = () => {
+    if (!drag) return;
+    const d = drag;
+    setDrag(null);
+    if (d.mode === "move") {
+      if (d.moved) {
+        if (moving && "error" in moving) setMsg(moving.error);
+        else if (moving) edit(moving.sheet);
+        return;
+      }
+      // Un simple clic : un interrupteur se manœuvre, Maj + clic sur une pièce choisie la retire du lot.
+      if (d.part && (d.part.kind === "inter" || d.part.kind === "inverseur") && !d.add) toggleSwitch(d.part);
+      if (d.part && d.was && d.add) setSelectedIds(selected.filter((id) => id !== d.part!.id));
+      else if (d.part && d.was && !d.add) setSelectedIds([d.part.id]);
+      return;
+    }
+    if (!d.moved) { if (!d.add) setSelectedIds([]); return; }
+    const inRect = partsInRect(sheet, d.x0, d.y0, d.x, d.y);
+    setSelectedIds(d.add ? [...new Set([...selected, ...inRect])] : inRect);
+  };
+
+  const selSet = () => new Set(selected.filter((id) => sheet.parts.some((p) => p.id === id)));
+  const rotate = () => {
+    if (!selected.length) return;
+    const r = rotateParts(sheet, selSet(), m.grid);
+    if ("error" in r) setMsg(r.error); else edit(r.sheet);
+  };
+  const nudge = (dx: number, dy: number) => {
+    const r = moveParts(sheet, selSet(), dx, dy, m.grid);
+    if ("error" in r) setMsg(r.error); else edit(r.sheet);
+  };
+  const removeSelected = () => {
+    if (!selected.length) return;
+    edit({ parts: sheet.parts.filter((p) => !selected.includes(p.id)) });
+    setSelectedIds([]);
+  };
+
   const toggleSwitch = (part: SPart) => {
     const change = part.kind === "inter" ? { closed: !part.closed } : { pos: (part.pos === 1 ? 0 : 1) as 0 | 1 };
     setSheet({ parts: sheet.parts.map((p) => (p === part ? { ...p, ...change } : p)) });
@@ -245,13 +334,11 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
 
   const click = (e: React.MouseEvent) => {
     setMsg(null);
-    if (tool === "select" || tool === "gomme") {
+    if (tool === "select") return; // géré à l'appui et au relâché (down / up)
+    if (tool === "gomme") {
       const part = partAt(e);
-      if (!part) { setSelected(null); return; }
-      if (tool === "gomme") { edit({ parts: sheet.parts.filter((p) => p !== part) }); setSelected(null); return; }
-      // Un interrupteur ou un inverseur se manœuvre d'un clic, sous tension ou non.
-      if (part.kind === "inter" || part.kind === "inverseur") toggleSwitch(part);
-      setSelected(part.id);
+      if (part) edit({ parts: sheet.parts.filter((p) => p !== part) });
+      setSelected(null);
       return;
     }
     const pt = pointAt(e);
@@ -300,8 +387,19 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.fullscreenElement) setPending(null);
-      if ((e.key === "z" || e.key === "Z") && (e.ctrlKey || e.metaKey)) undo();
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      if (e.key === "Escape" && !document.fullscreenElement) { if (pending) setPending(null); else setSelectedIds([]); return; }
+      if (mod && k === "z" && !e.shiftKey) { e.preventDefault(); undo(); return; }
+      if (mod && (k === "y" || (k === "z" && e.shiftKey))) { e.preventDefault(); redo(); return; }
+      if (mod && k === "a") { e.preventDefault(); setTool("select"); setPending(null); setSelectedIds(sheet.parts.map((p) => p.id)); return; }
+      if (mod || e.altKey) return;
+      if ((e.key === "Delete" || e.key === "Backspace") && selected.length) { e.preventDefault(); removeSelected(); return; }
+      if (k === "r" && selected.length) { e.preventDefault(); rotate(); return; }
+      const arrow = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key];
+      if (arrow && selected.length) { e.preventDefault(); nudge(...arrow); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -309,13 +407,22 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
 
   const undo = () => {
     if (!history.length) return;
+    setFuture((f) => [sheet, ...f].slice(0, 60));
     setSheet(history.at(-1)!);
     setHistory((h) => h.slice(0, -1));
     setPowered(false);
     setGrade(null);
   };
+  const redo = () => {
+    if (!future.length) return;
+    setHistory((h) => [...h.slice(-60), sheet]);
+    setSheet(future[0]);
+    setFuture((f) => f.slice(1));
+    setPowered(false);
+    setGrade(null);
+  };
 
-  const sel = sheet.parts.find((p) => p.id === selected) ?? null;
+  const sel = selected.length === 1 ? sheet.parts.find((p) => p.id === selected[0]) ?? null : null;
   const patch = (id: string, change: Partial<SPart>) => edit({ parts: sheet.parts.map((p) => (p.id === id ? { ...p, ...change } : p)) });
 
   const powerOn = () => {
@@ -325,6 +432,7 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
     setGrade(g);
     setPowered(true);
     setSelected(null);
+    setBriefOpen(true); // le verdict s'affiche dans le cahier des charges
     if (boss) { boss.onPower(g.stars >= 2); return; }
     const key = `mission:${m.id}`;
     if (g.stars >= 1) corrige(key);
@@ -359,18 +467,19 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
   const idx = same.findIndex((x) => x.id === m.id);
   const next = CONCEPTIONS.slice(CONCEPTIONS.indexOf(m) + 1).find((x) => (x.level ?? 1) === (m.level ?? 1) && access(progress, "mission", x.id).open && (progress.missions[x.id] ?? 0) < 2);
   const kindOf = (t: Tool): SKind => (t.startsWith("led:") ? "led" : (t as SKind));
-  const hint = msg ?? (tool === "select" ? "Clique un composant pour le régler. Un clic sur un interrupteur ou un inverseur le manœuvre."
+  const hint = msg ?? (tool === "select" ? (selected.length > 1 ? `${selected.length} éléments choisis : glisse-les pour les déplacer, R pour pivoter, Suppr pour effacer.` : "Clique un élément pour le régler, glisse-le pour le déplacer. Tire un cadre dans le vide pour en prendre plusieurs (Maj pour ajouter).")
     : tool === "gomme" ? "Clique un élément pour l'effacer."
     : tool === "fil" ? (pending ? "Clique le point suivant pour prolonger le fil. Échap ou clic droit pour arrêter." : "Clique un point pour commencer un fil. Un fil se branche n'importe où le long d'un autre.")
     : pending ? (PENDING_HINT[kindOf(tool)] ?? "Clique la seconde borne, à au moins deux carreaux.")
     : (FIRST_HINT[kindOf(tool)] ?? "Clique la première borne."));
 
   return (
-    <div className={`cstage${full ? " is-full" : ""}`} ref={stage}>
+    <div className={`cstage${full ? " is-full" : ""}${briefOpen ? " brief-open" : ""}`} ref={stage}>
       <svg
-        ref={svg} viewBox={`${-8} ${-8} ${W + 16} ${H + 16}`} preserveAspectRatio="xMidYMid meet" className={`cstage-svg tool-${tool.split(":")[0]}`} role="application"
+        ref={svg} viewBox={`${-8} ${-8} ${W + 16} ${H + 16}`} preserveAspectRatio="xMidYMid meet" className={`cstage-svg tool-${tool.split(":")[0]}${drag?.mode === "move" && drag.moved ? " is-dragging" : ""}`} role="application"
         aria-label="Feuille de schéma : clique un point de la grille, puis un second, pour poser l'élément choisi"
-        onPointerMove={(e) => setHover(pointAt(e))} onPointerLeave={() => setHover(null)} onClick={click}
+        onPointerDown={down} onPointerUp={up} onPointerCancel={() => setDrag(null)}
+        onPointerMove={(e) => { setHover(pointAt(e)); moveDrag(e); }} onPointerLeave={() => setHover(null)} onClick={click}
         onContextMenu={(e) => { e.preventDefault(); setPending(null); }}
       >
         <rect x={-8} y={-8} width={W + 16} height={H + 16} rx={14} fill="#141416" />
@@ -378,9 +487,13 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
           const [x, y] = px([i % COLS, Math.floor(i / COLS)]);
           return <circle key={i} cx={x} cy={y} r={1.8} fill={LINE} />;
         })}
-        {sheet.parts.map((p) => <PartSvg key={p.id} p={p} label={lab[p.id]} volts={v.volts} sim={sim} tsim={tsim} selected={p.id === selected} />)}
+        {shown.parts.map((p) => <PartSvg key={p.id} p={p} label={lab[p.id]} volts={v.volts} sim={sim} tsim={tsim} selected={selected.includes(p.id)} />)}
         {dots.map((d) => { const [x, y] = px(d); return <circle key={key(d)} cx={x} cy={y} r={4.5} fill={INK} />; })}
         {dangling.map((d, i) => { const [x, y] = px(d); return <circle key={`${key(d)}-${i}`} cx={x} cy={y} r={4} fill="none" stroke={RED} strokeWidth={1.5} />; })}
+        {drag?.mode === "rect" && drag.moved && (() => {
+          const [x0, y0] = [M + Math.min(drag.x0, drag.x) * STEP, M + Math.min(drag.y0, drag.y) * STEP];
+          return <rect x={x0} y={y0} width={Math.abs(drag.x - drag.x0) * STEP} height={Math.abs(drag.y - drag.y0) * STEP} fill={ACC} fillOpacity={0.08} stroke={ACC} strokeDasharray="6 4" strokeWidth={1.5} pointerEvents="none" />;
+        })()}
         {pending && (() => { const [x, y] = px(pending); return <circle cx={x} cy={y} r={7} fill="none" stroke={ACC} strokeWidth={2} />; })()}
         {hover && pending && (() => {
           const [x1, y1] = px(pending), [x2, y2] = px(hover);
@@ -403,11 +516,28 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
       </div>
 
       {briefOpen ? (
-        <div className="hud hud-brief">
+        <div className="hud hud-brief" ref={briefRef}>
           <div className="hud-brief-top">
             <p className="muted small">Client : {m.client}</p>
             <button className="hud-btn" onClick={() => setBrief(false)} aria-label="Masquer le cahier des charges" title="Masquer le cahier des charges">×</button>
           </div>
+          {/* Le verdict de la mise sous tension se lit ici, au-dessus du cahier des charges : plus de fenêtre par-dessus le schéma. */}
+          {grade && (
+            <div className={`verdict ${grade.stars >= 2 ? "ok" : grade.stars ? "warn" : "bad"}`} role="status">
+              <div className="verdict-top">
+                <Stars n={grade.stars} />
+                <b>{grade.stars >= 2 ? "Cahier des charges rempli" : grade.stars ? "Ça marche, mais pas tout" : "Le montage ne fait pas ce qui est demandé"}</b>
+              </div>
+              {sim && <p className="small muted">Pile : {sim.sourceMA.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mA · clique les interrupteurs pour essayer</p>}
+              {tsim && <p className="small muted">Simulation sur {fmtTime(tsim.t.at(-1) ?? 0)}{m.time?.(v).toggleAt !== undefined ? `, interrupteur basculé à ${fmtTime(m.time(v).toggleAt!)}` : ""}.</p>}
+              {boss ? (
+                grade.stars < 2 && <div className="hud-actions"><button className="btn pri" onClick={() => { setGrade(null); setPowered(false); }}>Corriger le schéma</button></div>
+              ) : <div className="hud-actions">
+                <button className={`btn${grade.stars < 3 ? " pri" : ""}`} onClick={replay}>{grade.stars < 3 ? "Autres valeurs, pour les 3 étoiles" : "Rejouer, autres valeurs"}</button>
+                {grade.stars >= 2 && next && <Link className="btn pri" href={`/niveau/${next.level ?? 1}/missions?m=${next.id}`}>Suivante : {next.title} →</Link>}
+              </div>}
+            </div>
+          )}
           {m.points && m.radio && <h4 className="sujet-h">La situation</h4>}
           {m.radio && <p className="radio-why">{m.radio}</p>}
           {m.suite && <p className="radio-why">Suite de « {CONCEPTIONS.find((x) => x.id === m.suite)?.title ?? m.suite} » : tu repars de ton schéma d'alors, à faire évoluer.</p>}
@@ -416,11 +546,16 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
           {m.points && <>
             <h4 className="sujet-h">Points à traiter</h4>
             <ol className="sujet-points">{m.points(v).map((s, i) => <li key={i}>{s}</li>)}</ol>
-            <h4 className="sujet-h">Ce qui est vérifié</h4>
           </>}
+          <h4 className="sujet-h">Ce qui est vérifié</h4>
           <ul className="specs">{m.specs(v).map((s, i) => <li key={i}>{s}</li>)}</ul>
-          {!!m.lecons?.length && <p className="sujet-lecons">Leçons utiles : {m.lecons.map(leconDe).filter((l) => !!l).map((l) => <Link key={l.ref} href={l.href} title={l.title}>{l.ref} · {l.title}</Link>)}</p>}
+          {!!m.lecons?.length && <p className="sujet-lecons">Leçons utiles : {m.lecons.map(leconDe).filter((l) => !!l).map((l) => <Link key={l.ref} href={l.href} title={l.title} onClick={() => setRetourLecon({ href: `${window.location.pathname}${window.location.search}`, label: boss ? "le combat" : `ton schéma « ${m.title} »` })}>{l.ref} · {l.title}</Link>)}</p>}
           {boss && <p className="small boss-warn">Chaque mise sous tension qui ne remplit pas tout le cahier des charges coûte une vie.</p>}
+          {/* Le contrôle reste en bas du cahier des charges, toujours visible pendant qu'on dessine. */}
+          <div className="controle-dock">
+            <h4 className="sujet-h">{grade ? "Contrôle à la mise sous tension" : boss ? "Contrôle" : "Contrôle en direct"}</h4>
+            <Controle checks={grade?.checks ?? (boss ? null : live)} empty={!sheet.parts.length} boss={!!boss} />
+          </div>
         </div>
       ) : (
         <button className="hud hud-brief-tab" onClick={() => setBrief(true)} aria-label="Afficher le cahier des charges">📋 Cahier des charges</button>
@@ -434,14 +569,27 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
           </button>
         ))}
         <hr />
-        <button aria-pressed={tool === "select"} onClick={() => { setTool("select"); setPending(null); }}><span className="ico">⌖</span><span>Régler</span></button>
+        <button aria-pressed={tool === "select"} onClick={() => { setTool("select"); setPending(null); }} title="Choisir, régler et déplacer (glisser, ou cadre pour en prendre plusieurs)"><span className="ico">↖</span><span>Sélection</span></button>
+        <button disabled={!selected.length} onClick={rotate} title="Pivoter d'un quart de tour (R)"><span className="ico">⟳</span><span>Pivoter</span></button>
+        <button disabled={!selected.length} onClick={removeSelected} title="Supprimer la sélection (Suppr)"><span className="ico">🗑</span><span>Supprimer</span></button>
         <button aria-pressed={tool === "gomme"} onClick={() => { setTool("gomme"); setPending(null); }}><span className="ico">⌫</span><span>Gomme</span></button>
-        <button disabled={!history.length} onClick={undo}><span className="ico">↶</span><span>Annuler</span></button>
+        <button disabled={!history.length} onClick={undo} title="Annuler (Ctrl+Z)"><span className="ico">↶</span><span>Annuler</span></button>
+        <button disabled={!future.length} onClick={redo} title="Rétablir (Ctrl+Y)"><span className="ico">↷</span><span>Rétablir</span></button>
         <button disabled={!sheet.parts.length} onClick={() => edit({ parts: [] })}><span className="ico">✕</span><span>Tout effacer</span></button>
         {m.start && !boss && <button onClick={() => edit(startSheet(m, v))}><span className="ico">⟲</span><span>Schéma de départ</span></button>}
       </div>
 
       {/* Réglages du composant choisi. */}
+      {selected.length > 1 && !grade && (
+        <div className="hud hud-prop">
+          <p className="ex-title">{selected.length} éléments choisis</p>
+          <p className="small muted">Glisse l&apos;un d&apos;eux pour tout déplacer ; les fils accrochés suivent. Flèches du clavier : un carreau.</p>
+          <div className="hud-actions">
+            <button className="btn" onClick={rotate}>⟳ Pivoter</button>
+            <button className="btn" onClick={removeSelected}>Supprimer</button>
+          </div>
+        </div>
+      )}
       {sel && sel.kind !== "fil" && !grade && (
         <div className="hud hud-prop">
           <p className="ex-title">{lab[sel.id]} · {sel.kind === "led" ? `LED ${LEDS[sel.color ?? "rouge"].name.toLowerCase()}` : NAMES[sel.kind]}</p>
@@ -547,28 +695,10 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
           {sel.kind === "aop" && <button className="btn" onClick={() => patch(sel.id, { pos: sel.pos === 1 ? 0 : 1 })}>Échanger les entrées + et −</button>}
           {isBjt(sel.kind) && <button className="btn" onClick={() => patch(sel.id, { pos: sel.pos === 1 ? 0 : 1 })}>Retourner (collecteur ↔ émetteur)</button>}
           {(["led", "pile", "diode", "zener", "condensateur", "oscillo", "gbf", "schottky", "buzzer"] as SKind[]).includes(sel.kind) && <button className="btn" onClick={() => patch(sel.id, { a: sel.b, b: sel.a })}>Retourner</button>}
-          <button className="btn" onClick={() => { edit({ parts: sheet.parts.filter((p) => p.id !== sel.id) }); setSelected(null); }}>Supprimer</button>
-        </div>
-      )}
-
-      {/* Correction, sous tension. */}
-      {grade && (
-        <div className={`hud hud-result ${grade.stars >= 2 ? "ok" : grade.stars ? "warn" : "bad"}`}>
-          <div className="hud-result-top">
-            <Stars n={grade.stars} />
-            <button className="hud-btn" onClick={() => { setGrade(null); setPowered(false); }} aria-label="Fermer la correction">×</button>
+          <div className="hud-actions">
+            <button className="btn" onClick={rotate} title="Pivoter d'un quart de tour (R)">⟳ Pivoter</button>
+            <button className="btn" onClick={removeSelected} title="Supprimer (Suppr)">Supprimer</button>
           </div>
-          {sim && <p className="small muted">Pile : {sim.sourceMA.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mA · clique les interrupteurs pour essayer</p>}
-          {tsim && <p className="small muted">Simulation sur {fmtTime(tsim.t.at(-1) ?? 0)}{m.time?.(v).toggleAt !== undefined ? `, interrupteur basculé à ${fmtTime(m.time(v).toggleAt!)}` : ""}.</p>}
-          <ul className="checks">{grade.checks.map((c, i) => <li key={i} className={c.ok ? "ok" : "bad"}>{c.ok ? "✓" : "✗"} {c.text}</li>)}</ul>
-          {boss ? (
-            <div className="hud-actions">
-              {grade.stars < 2 && <button className="btn pri" onClick={() => { setGrade(null); setPowered(false); }}>Corriger le schéma</button>}
-            </div>
-          ) : <div className="hud-actions">
-            <button className={`btn${grade.stars < 3 ? " pri" : ""}`} onClick={replay}>{grade.stars < 3 ? "Autres valeurs, pour les 3 étoiles" : "Rejouer, autres valeurs"}</button>
-            {grade.stars >= 2 && next && <Link className="btn pri" href={`/niveau/${next.level ?? 1}/missions?m=${next.id}`}>Suivante : {next.title} →</Link>}
-          </div>}
         </div>
       )}
 
@@ -577,6 +707,20 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
       <button className="btn pri big hud-power" disabled={!sheet.parts.length || (!!boss && !!grade)} onClick={powerOn}>⏻ Mettre sous tension</button>
       {boss?.hud}
     </div>
+  );
+}
+
+/** Le contrôle du cahier des charges, critère par critère : vert quand c'est tenu, rouge sinon. */
+function Controle({ checks, empty, boss }: { checks: Check[] | null; empty: boolean; boss: boolean }) {
+  if (boss && !checks) return <p className="small muted">Au combat, le contrôle ne se montre qu&apos;à la mise sous tension.</p>;
+  if (empty) return <p className="small muted">Pose tes premiers éléments : chaque critère passe au vert ou au rouge au fil du dessin.</p>;
+  if (!checks) return <p className="small muted">Contrôle en cours…</p>;
+  const cut = checks.length <= 2 && checks.some((c) => !c.ok && c.hard);
+  return (
+    <ul className="checks live" aria-live="polite">
+      {checks.map((c, i) => <li key={i} className={c.ok ? "ok" : c.hard ? "bad" : "warn"}><span aria-hidden="true">{c.ok ? "✓" : "✗"}</span> {c.text}</li>)}
+      {cut && <li className="wait"><span aria-hidden="true">…</span> La suite se vérifie dès que ce point est réglé.</li>}
+    </ul>
   );
 }
 

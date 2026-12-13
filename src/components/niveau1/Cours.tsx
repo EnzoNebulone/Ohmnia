@@ -13,7 +13,7 @@ import { courseOf, quizPassed, withCourse } from "@/lib/progress";
 import { Rich } from "./ui";
 import { access, chapterOpen } from "@/lib/parcours";
 import { Introuvable, Lock, Locked } from "../Locked";
-import { hubOrigine, useOrigine } from "@/lib/origine";
+import { hubOrigine, useOrigineCours } from "@/lib/origine";
 import { Schema } from "../schemas";
 import { Player, type Resultat } from "../lecons/Player";
 import { cle, qcmEcran } from "@/lib/carnet";
@@ -38,7 +38,7 @@ export function Cours({ level = 1 }: { level?: number }) {
   const chVue = typeof view === "number" ? FICHES[view].chapitre : view.quiz;
   const isCurrent = (v: View) => (typeof v === "number" ? v === view : typeof view !== "number" && view.quiz === v.quiz);
   const toc = useRef<HTMLElement>(null);
-  const origine = useOrigine(hubOrigine("cours", level));
+  const origine = useOrigineCours(hubOrigine("cours", level));
   const router = useNaviguer();
   useEffect(() => {
     toc.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -101,7 +101,7 @@ export function Cours({ level = 1 }: { level?: number }) {
         const a = access(progress, "cours", coursRef(level, ch));
         if (!a.open) return <Locked after={a.after} reason={a.reason} what={`Cours · ${CHAPITRES[ch - 1]}`} />;
         if (typeof view !== "number") return <Quiz key={view.quiz} level={level} ch={view.quiz} onExit={() => router.push(origine.href)} />;
-        return FICHES[view].ecrans ? <LeconView key={view} level={level} i={view} onExit={() => router.push(origine.href)} /> : <FicheView key={view} level={level} i={view} />;
+        return FICHES[view].ecrans ? <LeconView key={view} level={level} i={view} onExit={() => router.push(origine.href)} exitLabel={origine.lecon ? `Retour à ${origine.label}` : undefined} /> : <FicheView key={view} level={level} i={view} />;
       })()}</div>
     </div>
   );
@@ -164,7 +164,7 @@ function Check({ b, solved, onSolved }: { b: Extract<Bloc, { kind: "check" }>; s
 }
 
 /** Une leçon interactive : le lecteur plein écran, ouvert d'office. */
-function LeconView({ level, i, onExit }: { level: number; i: number; onExit: () => void }) {
+function LeconView({ level, i, onExit, exitLabel }: { level: number; i: number; onExit: () => void; exitLabel?: string }) {
   const { progress, update, award, badge } = useProgress();
   const router = useNaviguer();
   const { chapitres: CHAPITRES, fiches: FICHES, order: ORDER } = COURS[level];
@@ -196,7 +196,7 @@ function LeconView({ level, i, onExit }: { level: number; i: number; onExit: () 
     : { label: "Quiz de la section", go: () => router.push(href({ quiz: f.chapitre })) };
 
   // Plus de fiche de présentation : la leçon s'ouvre directement, en plein écran. Fermer ramène d'où l'on vient.
-  return <Player key={i} lecon={{ ref, section: f.chapitre, title: f.title, minutes: f.minutes, goal: f.goal, ecrans }} onClose={onExit} onFinish={finish} next={next} libre={!!progress.sandbox} href={href(i)} />;
+  return <Player key={i} lecon={{ ref, section: f.chapitre, title: f.title, minutes: f.minutes, goal: f.goal, ecrans }} onClose={onExit} closeLabel={exitLabel} onFinish={finish} next={next} libre={!!progress.sandbox} href={href(i)} />;
 }
 
 function FicheView({ level, i }: { level: number; i: number }) {

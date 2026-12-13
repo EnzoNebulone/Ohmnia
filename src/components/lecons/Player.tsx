@@ -50,7 +50,9 @@ export function EcranRejoue({ e, onSolved, onError = () => {} }: { e: Ecran; onS
  * Le lecteur de leçon, en plein écran : un écran à la fois, sans défilement.
  * Les questions, calculs et labos bloquent la suite tant qu'ils ne sont pas résolus.
  */
-export function Player({ lecon, onClose, onFinish, next, libre, href }: {
+export function Player({ lecon, onClose, onFinish, next, libre, href, closeLabel }: {
+  /** Où ramène la croix, si ce n'est pas la page d'où l'on vient d'habitude (un schéma en cours, par exemple). */
+  closeLabel?: string;
   lecon: Lecon;
   /** Lien de la leçon, pour le carnet d'erreurs. */
   href?: string;
@@ -125,7 +127,7 @@ export function Player({ lecon, onClose, onFinish, next, libre, href }: {
         </div>
         <span className="lp-err" title="Erreurs dans cette leçon">{erreurs === 0 ? "sans faute" : `${erreurs} erreur${erreurs > 1 ? "s" : ""}`}</span>
         {mots.length > 0 && <button className="lp-lex-btn" onClick={() => setLex(!lex)} aria-expanded={lex}>Lexique</button>}
-        <button className="lp-x" onClick={onClose} aria-label="Fermer la leçon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></button>
+        <button className="lp-x" onClick={onClose} aria-label={closeLabel ?? "Fermer la leçon"} title={closeLabel}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></button>
       </header>
 
       {lex && (
@@ -141,7 +143,7 @@ export function Player({ lecon, onClose, onFinish, next, libre, href }: {
 
       <div className="lp-body" ref={top} tabIndex={-1}>
         {fini ? (
-          <Fin lecon={lecon} r={fini} onReplay={() => { setFini(null); setIdx(0); setErreurs(0); setSolved(new Set()); }} onClose={onClose} next={next} />
+          <Fin lecon={lecon} r={fini} onReplay={() => { setFini(null); setIdx(0); setErreurs(0); setSolved(new Set()); }} onClose={onClose} next={next} closeLabel={closeLabel} />
         ) : (
           <Screen key={idx} e={e} solved={solved.has(idx)} onSolved={() => solve(idx)} onError={err} />
         )}
@@ -160,7 +162,7 @@ export function Player({ lecon, onClose, onFinish, next, libre, href }: {
   );
 }
 
-function Fin({ lecon, r, onReplay, onClose, next }: { lecon: Lecon; r: Resultat; onReplay: () => void; onClose: () => void; next?: { label: string; go: () => void } }) {
+function Fin({ lecon, r, onReplay, onClose, next, closeLabel }: { lecon: Lecon; r: Resultat; onReplay: () => void; onClose: () => void; next?: { label: string; go: () => void }; closeLabel?: string }) {
   const b = lecon.ecrans.find((x) => x.k === "bilan");
   return (
     <div className="lp-fin">
@@ -171,8 +173,9 @@ function Fin({ lecon, r, onReplay, onClose, next }: { lecon: Lecon; r: Resultat;
       {b && b.k === "bilan" && <ul className="lp-bilan">{b.points.slice(0, 4).map((t, k) => <li key={k}><Rich text={t} /></li>)}</ul>}
       <div className="lp-fin-act">
         <button className="btn big" onClick={onReplay}>Refaire la leçon</button>
+        {next && closeLabel && <button className="btn big" onClick={onClose}>{closeLabel}</button>}
         {next ? <button className="btn pri big" onClick={next.go} autoFocus>{next.label} →</button>
-          : <button className="btn pri big" onClick={onClose} autoFocus>Fermer</button>}
+          : <button className="btn pri big" onClick={onClose} autoFocus>{closeLabel ?? "Fermer"}</button>}
       </div>
     </div>
   );
