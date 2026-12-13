@@ -594,17 +594,25 @@ a.nav-item:hover{background:color-mix(in srgb,var(--c4) 6%,transparent);color:va
 .hud-tools hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
 .hud-tools .ico{width:30px;text-align:center;font-size:17px}
 .tool-ico{width:30px;height:18px;flex:none}
-.hud-prop{right:12px;bottom:76px;width:280px;display:grid;gap:8px;padding:14px}
+.hud-prop{left:190px;bottom:76px;width:280px;display:grid;gap:8px;padding:14px}
 .hud-prop p{margin:0}
 .rpick{display:grid;grid-template-columns:32px 1fr 32px;gap:8px;align-items:center;text-align:center}
 .rpick b{font:700 20px var(--font-title),sans-serif}
 .rpick input{grid-column:1/-1;width:100%}
-.hud-result{right:12px;top:64px;width:min(420px,calc(100% - 220px));max-height:calc(100% - 150px);overflow:auto;padding:14px 16px;border-width:2px}
-.hud-result.ok{border-color:var(--ok)}.hud-result.warn{border-color:var(--c3)}.hud-result.bad{border-color:var(--red)}
-.hud-result-top{display:flex;justify-content:space-between;align-items:center}
-.hud-result .checks{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px;font-size:15px}
-.hud-result .checks li.ok{color:var(--ok)}.hud-result .checks li.bad{color:var(--red)}
 .hud-actions{display:flex;flex-wrap:wrap;gap:8px}
+/* Éditeur de schéma : verdict et contrôle en direct dans le cahier des charges */
+.verdict{border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:2px 0 10px;display:grid;gap:6px;background:rgba(0,0,0,.25)}
+.verdict.ok{border-color:var(--ok)}.verdict.warn{border-color:var(--c3)}.verdict.bad{border-color:var(--red)}
+.verdict-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.verdict p{margin:0}
+.controle-dock{position:sticky;bottom:-14px;margin:12px -16px -14px;padding:2px 16px 12px;background:#141416;border-top:1px solid var(--line);max-height:42vh;overflow:auto}
+.checks.live{margin:4px 0 0;font-size:14px;gap:5px}
+.checks.live li{display:grid;grid-template-columns:16px 1fr;gap:6px;align-items:start;line-height:1.35;transition:color .25s}
+.checks.live li span{font-weight:800}
+.checks.live li.ok{color:var(--ok);font-weight:600}.checks.live li.bad{color:var(--red)}.checks.live li.warn{color:var(--c3)}.checks.live li.wait{color:var(--mut);font-style:italic}
+@media(min-width:901px){.cstage.brief-open .cstage-svg{padding-right:min(444px,calc(100% - 196px))}}
+.cstage-svg.tool-select{cursor:default}.cstage-svg.is-dragging{cursor:grabbing}
+.hud-prop .hud-actions .btn{flex:1}
 .hud-hint{left:190px;right:250px;bottom:14px;margin:0;padding:10px 14px;font-size:15px;color:var(--mut)}
 .hud-hint.bad{color:var(--red);border-color:var(--red)}
 .hud-power{position:absolute;z-index:2;right:12px;bottom:12px}
@@ -614,7 +622,8 @@ a.nav-item:hover{background:color-mix(in srgb,var(--c4) 6%,transparent);color:va
   .hud-tools{top:auto;bottom:64px;left:8px;right:8px;width:auto;height:auto;flex-direction:row;overflow-x:auto}
   .hud-tools button span:last-child{display:none}
   .hud-tools hr{width:auto;border-top:0;border-left:1px solid var(--line);margin:0 4px}
-  .hud-brief,.hud-result{left:8px;right:8px;width:auto}
+  .hud-brief{left:8px;right:8px;width:auto}
+  .hud-prop{left:8px;right:8px;width:auto;bottom:120px}
   .hud-hint{left:8px;right:auto;max-width:55%;font-size:13px}
 }
 .spin{transform-origin:0 0;animation:spin 1s linear infinite}

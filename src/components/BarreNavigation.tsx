@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { oublieRetourLecon } from "@/lib/origine";
 import { NAV_DEBUT, changeDePage } from "@/lib/navigation";
 
 const CLIQUABLE = "a,button,[role=button],[role=tab],[role=link],summary";
@@ -17,6 +18,8 @@ export function BarreNavigation() {
   const path = usePathname();
   const params = useSearchParams();
   const barre = useRef<HTMLDivElement>(null);
+  // Un retour « vers le schéma » ne vaut que tant qu'on reste dans les cours.
+  useEffect(() => oublieRetourLecon(path), [path]);
   const etat = useRef<{ marque: Element | null; garde: number; clic: { el: Element; t: number } | null; ici: string; fin: () => void }>({ marque: null, garde: 0, clic: null, ici: "", fin: () => {} });
 
   useEffect(() => {
