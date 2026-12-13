@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 4.148.0 (2026-12-13)
+
+Carnet d'erreurs simplifié, retours de Michel :
+
+- Plus de filtres (Tout, Leçons, Défis…) : une seule liste.
+- En haut, restent « À revoir » et « XP par correction » (« Corrigées » et « Refaites le plus » retirés).
+- Plus de bouton « Voir la correction » sur les éléments.
+- Une erreur corrigée disparaît : une question rejouée juste montre « Juste » un instant, puis sort de la liste.
+- Une leçon, une mission, un défi, un montage ou un boss ouvert depuis le carnet : sa flèche retour ramène au carnet.
+- Le carnet sans erreur à revoir est verrouillé (grisé dans la barre latérale et sur l'accueil, écran « Verrouillé » à son adresse), **y compris en mode test**. C'était la cause du carnet resté ouvert : le mode test ouvrait toutes les parties, carnet compris.
+
 ## 4.146.1 (2026-12-13)
 
 Cours 1.1 (Démarrer), retours de Michel :
