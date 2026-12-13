@@ -183,17 +183,13 @@ export function DefiRun({ d }: { d: DefiDef }) {
     nextQuestion(n);
   };
 
+  const vis = phase === "run" && (!!q.fig || !!q.bands);
   return (
-    <section className="arena">
+    <section className={`arena defi-run${vis ? " a-vis" : ""}`}>
       <div className="arena-bar">
         <Retour href={origine.href} label={`Retour : ${origine.label}`} />
-        <b>{d.title}</b>
-      </div>
-
-      {phase === "count" && <div className="arena-count" aria-live="polite">{count || "Go"}</div>}
-
-      {phase === "run" && (
-        <>
+        <b className="arena-titre">{d.title}</b>
+        {phase === "run" && (
           <div className="defi-top">
             <div>
               <small className="muted">{d.mode === "chrono" ? "Temps" : "Question"}</small>
@@ -201,37 +197,50 @@ export function DefiRun({ d }: { d: DefiDef }) {
             </div>
             <div><small className="muted">Score</small><div className="timer">{score}</div></div>
           </div>
+        )}
+      </div>
+
+      {phase === "count" && <div className="arena-count" aria-live="polite">{count || "Go"}</div>}
+
+      {phase === "run" && (
+        <>
           {d.mode === "chrono" && <div className="meter thin"><i style={{ width: `${(left / CHRONO) * 100}%` }} /></div>}
           <form onSubmit={submit} className="arena-q">
-            {q.bands && (
-              <div className="bigres" aria-hidden="true">
-                {q.bands.map((c, i) => <span key={i} style={{ background: c }} title={colorName(c)} />)}
+            {vis && (
+              <div className="arena-vis">
+                {q.bands && (
+                  <div className="bigres" aria-hidden="true">
+                    {q.bands.map((c, i) => <span key={i} style={{ background: c }} title={colorName(c)} />)}
+                  </div>
+                )}
+                {q.fig && <Fig fig={q.fig} />}
               </div>
             )}
-            {d.mode === "serie" && q.palier && <p className="palier">Palier {q.palier} · {PALIERS[q.palier]}</p>}
-            {q.fig && <Fig fig={q.fig} />}
-            <p className="question">{q.text}</p>
-            {q.options ? (
-              <div className="qopts choice">
-                {q.options.map((o, k) => (
-                  <button key={`${q.text}-${k}`} type="button" disabled={waiting} onClick={() => submit(null, k)}
-                    className={waiting ? (k === q.answer ? "good" : "") : ""}>{o}</button>
-                ))}
-              </div>
-            ) : (
-              <div className="ansrow">
-                <input ref={field} inputMode="decimal" autoComplete="off" aria-label="Réponse" value={input} readOnly={waiting} onChange={(e) => setInput(e.target.value)} />
-                <span>{q.unit}</span>
-                {!waiting && <button className="btn pri big" type="submit">Valider</button>}
-              </div>
-            )}
-            <p className={`fb ${feedback ? (feedback.ok ? "ok" : "bad") : ""}`} aria-live="polite">{feedback?.text ?? (q.options ? "Clique la bonne réponse." : "Virgule acceptée, et « k » pour les kilo-ohms (2,2k).")}</p>
-            {feedback?.explain && <p className="fb-explain">{feedback.explain}</p>}
-            {waiting && (
-              <button className="btn pri big" type="submit" autoFocus>
-                {asked >= SERIE_LENGTH ? "Voir le bilan →" : "Question suivante →"}
-              </button>
-            )}
+            <div className="arena-txt">
+              {d.mode === "serie" && q.palier && <p className="palier">Palier {q.palier} · {PALIERS[q.palier]}</p>}
+              <p className="question">{q.text}</p>
+              {q.options ? (
+                <div className="qopts choice">
+                  {q.options.map((o, k) => (
+                    <button key={`${q.text}-${k}`} type="button" disabled={waiting} onClick={() => submit(null, k)}
+                      className={waiting ? (k === q.answer ? "good" : "") : ""}>{o}</button>
+                  ))}
+                </div>
+              ) : (
+                <div className="ansrow">
+                  <input ref={field} inputMode="decimal" autoComplete="off" aria-label="Réponse" value={input} readOnly={waiting} onChange={(e) => setInput(e.target.value)} />
+                  <span>{q.unit}</span>
+                  {!waiting && <button className="btn pri big" type="submit">Valider</button>}
+                </div>
+              )}
+              <p className={`fb ${feedback ? (feedback.ok ? "ok" : "bad") : ""}`} aria-live="polite">{feedback?.text ?? (q.options ? "Clique la bonne réponse." : "Virgule acceptée, et « k » pour les kilo-ohms (2,2k).")}</p>
+              {feedback?.explain && <p className="fb-explain">{feedback.explain}</p>}
+              {waiting && (
+                <button className="btn pri big" type="submit" autoFocus>
+                  {asked >= SERIE_LENGTH ? "Voir le bilan →" : "Question suivante →"}
+                </button>
+              )}
+            </div>
           </form>
         </>
       )}
