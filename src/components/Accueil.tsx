@@ -379,7 +379,7 @@ export function Accueil() {
           <div>
             <p className="kicker">{loaded ? `${t.name} · niveau ${level}${days ? ` · série de ${days} jour${days > 1 ? "s" : ""}` : ""}` : "\u00a0"}</p>
             <TitreLigne>{name ? `Bonjour ${name}, on branche quoi ?` : "Bienvenue dans Ohmnia"}</TitreLigne>
-            {loaded && (dispo.revision.open || dispo.carnet.open) && (
+            {loaded && dispo.revision.open && (
               <nav className={`acc-jour${jour.total ? "" : " fait"}`} aria-label="À faire aujourd'hui">
                 <span className="acc-jour-titre">
                   <b>Aujourd&apos;hui</b>

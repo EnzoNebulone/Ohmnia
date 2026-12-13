@@ -29,11 +29,11 @@ function boss(p: Progress): Dispo {
 
 /** L'état de chaque partie. */
 export function disponible(p: Progress): Record<Partie, Dispo> {
+  // Le carnet est toujours ouvert : vide, il dit simplement qu'il n'y a rien à revoir (choix de Michel).
   if (p.sandbox) return { cours: OUI, missions: OUI, defis: OUI, etabli: OUI, boss: OUI, revision: OUI, carnet: OUI };
+  const erreurs = Object.values(p.erreurs ?? {}).some((e) => !e.ok);
   const etabli = duFil(p, "etabli");
   const vu = Object.values(p.lecons ?? {}).some((n) => n > 0) || Object.values(p.defiRecords ?? {}).some((n) => n > 0);
-  // Une erreur corrigée quitte le carnet : seules les erreurs encore ouvertes comptent.
-  const erreurs = Object.values(p.erreurs ?? {}).some((e) => !e.ok);
   return {
     cours: duFil(p, "cours"),
     missions: duFil(p, "missions"),
@@ -41,6 +41,6 @@ export function disponible(p: Progress): Record<Partie, Dispo> {
     etabli,
     boss: boss(p),
     revision: vu || erreurs ? OUI : { open: false, apres: "Après ta première leçon" },
-    carnet: erreurs ? OUI : { open: false, apres: "Vide : aucune erreur à revoir" },
+    carnet: OUI,
   };
 }
