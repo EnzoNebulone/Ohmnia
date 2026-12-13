@@ -9,7 +9,7 @@ Carnet d'erreurs simplifié, retours de Michel :
 - Plus de bouton « Voir la correction » sur les éléments.
 - Une erreur corrigée disparaît : une question rejouée juste montre « Juste » un instant, puis sort de la liste.
 - Une leçon, une mission, un défi, un montage ou un boss ouvert depuis le carnet : sa flèche retour ramène au carnet.
-- Le carnet sans erreur à revoir est verrouillé (grisé dans la barre latérale et sur l'accueil, écran « Verrouillé » à son adresse), **y compris en mode test**. C'était la cause du carnet resté ouvert : le mode test ouvrait toutes les parties, carnet compris.
+- Le carnet n'est plus jamais verrouillé : sans erreur, il est ouvert et affiche « Rien à revoir » (il était grisé quand il était vide depuis la 4.142.0). Le bandeau « Aujourd'hui » de l'accueil apparaît avec la révision, après la première leçon.
 
 ## 4.146.1 (2026-12-13)
 
