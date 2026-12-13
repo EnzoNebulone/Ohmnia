@@ -7,13 +7,12 @@ import {
 } from "@/lib/progress";
 import { badgeName, newAutoBadges } from "@/lib/recompenses";
 import { cloudConfigured, supabase } from "@/lib/supabase";
-import { LAST_LEVEL, NODE_XP, PARCOURS, nextNode, nodeDone, unlockedBy } from "@/lib/parcours";
-import { stepOf } from "@/lib/nextStep";
-import { LEVELS, TITLES, addXpTo, titleOf } from "@/lib/progress";
+import { LAST_LEVEL, NODE_XP, PARCOURS, nodeDone } from "@/lib/parcours";
+import { LEVELS, addXpTo, titleOf } from "@/lib/progress";
 import { CARNET_XP, corriger, noter, type NouvelleErreur } from "@/lib/carnet";
 import { carteNom, cartesMeritees, decouvrir } from "@/lib/collection";
 import { CARTE_XP, COLLECTION_IDS } from "@/content/composants";
-import Link from "next/link";
+import Celebration, { type Party } from "@/components/Celebration";
 import { choose, fetchRemote, pushRemote } from "@/lib/sync";
 import { toutDebloque } from "@/lib/toutDebloque";
 
@@ -99,6 +98,7 @@ function settle(next: Progress, prev: Progress): { p: Progress; events: string[]
   // Les badges calculés d'après tout le contenu (sections, séries, étoiles, XP…).
   for (const id of newAutoBadges(p)) { p = withBadge(p, id, today); events.push(`badge:${id}`); }
   if (titleOf(p.xp).index > titleOf(prev.xp).index) events.push(`title:${titleOf(p.xp).name}`);
+  if (events.length) events.push(`from:${prev.xp}`);
   return { p, events };
 }
 
@@ -148,22 +148,19 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       const node = events.findLast((e) => e.startsWith("node:"));
       const title = events.find((e) => e.startsWith("title:"));
       const cert = events.find((e) => e.startsWith("cert:"));
+      const from = Number(events.find((e) => e.startsWith("from:"))?.slice(5) ?? 0);
       if (cert) {
         const n = Number(cert.slice("cert:niveau".length));
         const next = LEVELS[n];
         const built = n + 1 <= LAST_LEVEL;
         setParty({
-          kind: "cert", title: "Certification obtenue",
-          sub: `${LEVELS[n - 1]?.cert ?? "Niveau " + n} · +200 XP.${next ? (built ? ` Le niveau ${n + 1}, ${next.name}, est débloqué.` : ` Le niveau ${n + 1}, ${next.name}, arrive bientôt.`) : " Tu as fini tout le parcours !"}`,
+          kind: "cert", title: LEVELS[n - 1]?.cert ?? "Niveau " + n, from,
+          sub: next ? (built ? `Le niveau ${n + 1}, ${next.name}, est débloqué.` : `Le niveau ${n + 1}, ${next.name}, arrive bientôt.`) : "Tu as fini tout le parcours !",
           ...(next && built ? { href: `/niveau/${n + 1}/cours`, cta: `Entrer dans le niveau ${n + 1}` } : {}),
         });
       }
-      else if (node) setParty({ kind: "node", id: node.slice(5), title: title ? title.slice(6) : null });
-      else if (title) {
-        const name = title.slice(6);
-        const motto = TITLES.find((t) => t.name === name)?.motto ?? "";
-        setParty((prev) => (prev?.kind === "node" ? { ...prev, title: name } : { kind: "level", title: `Nouveau titre : ${name}`, sub: motto }));
-      }
+      else if (node) setParty({ kind: "node", id: node.slice(5), title: title ? title.slice(6) : null, from });
+      else if (title) setParty((prev) => (prev?.kind === "node" ? { ...prev, title: title.slice(6) } : { kind: "level", from: prev?.from ?? from }));
       const badges = events.filter((e) => e.startsWith("badge:")).map((e) => badgeName(e.slice(6))).filter(Boolean);
       if (badges.length) setTimeout(() => toast(badges.length === 1 ? `Badge débloqué : ${badges[0]}` : `${badges.length} badges débloqués : ${badges.join(", ")}`), 900);
     },
@@ -369,62 +366,3 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   );
 }
 
-type Party = { kind: "node"; id: string; title: string | null } | { kind: "level" | "cert"; title: string; sub: string; href?: string; cta?: string };
-
-const CONFETTI = Array.from({ length: 36 }, (_, i) => i);
-
-/** La fête : étape validée, ce qui vient de se débloquer, et la suite en un clic. */
-function Celebration({ party, progress, close }: { party: Party; progress: Progress; close: () => void }) {
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === "Escape" && close();
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [close]);
-  let title: string;
-  let sub: string;
-  let next: { href: string; title: string; cta: string } | null = null;
-  let unlocked: string[] = [];
-  if (party.kind === "node") {
-    unlocked = unlockedBy(progress, party.id).map((n) => n.title);
-    const i = PARCOURS.findIndex((n) => n.id === party.id);
-    const done = PARCOURS[i];
-    title = "Étape validée !";
-    sub = `${done?.title ?? ""} · +${NODE_XP} XP${party.title ? ` · Nouveau titre : ${party.title}` : ""}`;
-    const suite = nextNode(progress);
-    if (suite) {
-      const st = stepOf(progress, suite);
-      next = { href: st.href, title: st.title, cta: st.cta };
-    }
-  } else {
-    title = party.title;
-    sub = party.sub;
-    if (party.href) next = { href: party.href, title: party.cta ?? "", cta: party.cta ?? "Continuer" };
-  }
-  return (
-    <div className="party" role="dialog" aria-modal="true" aria-label={title} onClick={close}>
-      <div className="confetti" aria-hidden="true">
-        {CONFETTI.map((i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 9) * 0.07}s`, background: ["#ffc700", "#f2f2f2", "#4fd685", "#ff5a4a", "#5a8bff"][i % 5] }} />)}
-      </div>
-      <div className="party-card" onClick={(e) => e.stopPropagation()}>
-        <div className="party-icon" aria-hidden="true">{party.kind === "cert" ? "★" : party.kind === "level" ? "↑" : "✓"}</div>
-        <h2>{title}</h2>
-        <p className="muted">{sub}</p>
-        {next && (
-          <div className="party-next">
-            <small>{party.kind === "node" ? "Prochaine étape conseillée" : "Débloqué"}</small>
-            <b>{next.title}</b>
-            {unlocked.length > 0 && (
-              <p className="small muted party-unlocked">
-                {unlocked.length > 1 ? `${unlocked.length} étapes s'ouvrent` : "S'ouvre"} : {unlocked.slice(0, 4).join(" · ")}{unlocked.length > 4 ? "…" : ""}
-              </p>
-            )}
-          </div>
-        )}
-        <div className="seg center">
-          {next ? <Link className="btn pri big" href={next.href} onClick={close}>{next.cta} →</Link> : <button className="btn pri big" onClick={close}>Continuer</button>}
-          {next && <button className="btn big" onClick={close}>Plus tard</button>}
-        </div>
-      </div>
-    </div>
-  );
-}
