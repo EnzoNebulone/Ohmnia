@@ -1932,3 +1932,87 @@ a.apf-lien:hover{border-color:#ffc700;background:#1e1b10}
 /* Carte verrouillée : un petit cadenas au centre de l'image, sans libellé. */
 .card.is-locked .card-sch::after{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;translate:-50% -50%;border-radius:50%;border:1px solid #5a5a62;background:#0f0f10 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='7' width='10' height='7' rx='1.5' fill='%23f2f2f2'/%3E%3Cpath d='M5 7V5a3 3 0 0 1 6 0v2' fill='none' stroke='%23f2f2f2' stroke-width='1.8'/%3E%3C/svg%3E") center/18px no-repeat;box-shadow:0 4px 14px rgba(0,0,0,.6)}
 .locked-inconnu{font:700 52px/1 var(--font-title),sans-serif;color:#ffc700}
+
+/* ---- Défi en cours : tout tient dans l'écran, sans défilement (Michel, 2026-12-13). ----
+   La coque prend la hauteur de l'écran ; l'arène occupe le reste, sur toute la largeur de la page.
+   Avec un schéma, il passe à gauche et la question à droite ; le schéma se met à l'échelle de la place restante. */
+.shell:has(.defi-run){height:100dvh;min-height:0}
+.main-col:has(.defi-run){flex:1;min-height:0}
+.band:has(>.wrap>.defi-run){flex:1;min-height:0;display:flex;flex-direction:column;padding-block:clamp(10px,2vh,24px)}
+.wrap:has(>.defi-run){flex:1;min-height:0;width:100%;display:flex;flex-direction:column}
+.defi-run{flex:1;min-height:0;width:100%;max-width:none;display:flex;flex-direction:column;padding:clamp(12px,2.2vh,26px) clamp(14px,2.4vw,32px);overflow:hidden}
+.defi-run .arena-bar{flex:none;margin-bottom:clamp(6px,1.4vh,14px);gap:clamp(10px,2vw,24px)}
+.defi-run .arena-titre{flex:1;min-width:0;text-align:left;font-size:clamp(16px,1.6vw,20px)}
+.defi-run .defi-top{display:flex;gap:clamp(14px,2.4vw,32px);align-items:end}
+.defi-run .defi-top>div{text-align:right}
+.defi-run .defi-top small{display:block;font-size:12px}
+.defi-run .timer{font-size:clamp(28px,5vh,46px)}
+.defi-run .meter.thin{flex:none;margin:0 0 clamp(6px,1.4vh,14px)}
+.defi-run .arena-count{flex:1;min-height:0;font-size:clamp(80px,18vh,140px)}
+.defi-run .arena-end{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0}
+.defi-run .arena-end .timer{font-size:clamp(56px,12vh,110px)}
+.defi-run .arena-q{flex:1;min-height:0;margin:0;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,18px)}
+.defi-run .arena-txt{flex:none;width:100%;max-width:860px;margin:0 auto;display:flex;flex-direction:column}
+.defi-run:not(.a-vis) .arena-q{justify-content:center}
+.defi-run .question{font-size:clamp(17px,min(2.6vh,2vw),26px);line-height:1.35;margin:0 0 clamp(10px,1.8vh,20px)}
+.defi-run .palier{margin-bottom:clamp(4px,.8vh,8px)}
+.defi-run .qopts.choice{gap:clamp(6px,1vh,10px);margin:0}
+.defi-run .qopts.choice button{min-height:0;padding:clamp(7px,1.2vh,14px) 14px;font-size:clamp(15px,1.9vh,17px);line-height:1.35}
+.defi-run .ansrow{margin:0}
+.defi-run .ansrow input{min-height:clamp(42px,6vh,56px);font-size:clamp(20px,3vh,26px)}
+.defi-run .fb{margin-top:clamp(6px,1.2vh,14px);font-size:clamp(14px,1.8vh,16px)}
+.defi-run .fb-explain{margin:4px 0 clamp(8px,1.4vh,14px);padding:clamp(8px,1.2vh,12px) 14px;font-size:clamp(14px,1.8vh,16px);line-height:1.45}
+.defi-run .arena-txt>.btn{align-self:flex-start}
+/* Le schéma : il prend toute la place libre et le dessin s'y met à l'échelle. */
+.defi-run .arena-vis{flex:1 1 0;min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.defi-run .arena-vis .td-fig{flex:1 1 0;min-height:0;width:100%;max-width:none;margin:0!important;display:flex;flex-direction:column}
+.defi-run .arena-vis .schema-svg{flex:1 1 0;min-height:0;width:100%;height:100%;max-height:none}
+.defi-run .arena-vis figcaption{flex:none;margin-top:6px;font-size:14px}
+.defi-run .bigres{flex:none;margin:0;padding:clamp(6px,1vh,10px) 26px}
+.defi-run .bigres span{height:clamp(30px,6vh,52px)}
+.defi-run .arena-vis:not(:has(.td-fig)){flex:0 0 auto;min-height:0}
+@media(min-width:900px){
+  .defi-run.a-vis .arena-q{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:clamp(18px,2.6vw,40px)}
+  .defi-run.a-vis .arena-vis{height:100%}
+  .defi-run.a-vis .arena-vis:not(:has(.td-fig)){height:auto}
+  .defi-run .bigres{gap:clamp(10px,1.6vw,20px);padding:clamp(10px,2vh,20px) clamp(26px,4vw,56px);border-radius:999px}
+  .defi-run .bigres span{width:clamp(16px,1.8vw,28px);height:clamp(52px,13vh,120px)}
+  .defi-run .bigres span:last-child{margin-left:clamp(18px,2.6vw,40px)}
+  .defi-run.a-vis .arena-txt{max-width:none;max-height:100%}
+  .defi-run.a-vis .qopts.choice{grid-template-columns:minmax(0,1fr)}
+  .defi-run .question{font-size:clamp(17px,min(2.8vh,2vw),28px)}
+}
+@media(max-width:600px){
+  .band:has(>.wrap>.defi-run){padding:8px}
+  .defi-run{border-radius:14px}
+  .defi-run .arena-titre{font-size:15px}
+  .defi-run .defi-top small{font-size:11px}
+  .defi-run .timer{font-size:clamp(24px,4vh,34px)}
+}
+/* Mobile : la barre d'icônes cède sa place pendant la partie (la flèche de retour reste), les réponses vont par deux,
+   et sur un petit écran, une fois la réponse donnée, seule la bonne reste affichée à côté de la correction. */
+@media(max-width:760px){
+  .shell:has(.defi-run) .side-barre{display:none}
+  .defi-run .qopts.choice{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .defi-run .qopts.choice button{padding:10px 12px;font-size:15px}
+  .defi-run .arena-vis:has(.td-fig){min-height:110px}
+  .defi-run .qopts.choice button:disabled:not(.good){display:none}
+  .defi-run .qopts.choice:has(button:disabled){grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:900px) and (max-height:800px){
+  .defi-run .question{margin-bottom:8px}
+  .defi-run .fb-explain{font-size:14px;line-height:1.4}
+  .defi-run .arena-txt>.btn{min-height:44px;padding-block:8px}
+}
+@media(max-width:760px) and (max-height:760px){
+  .band:has(>.wrap>.defi-run){padding:6px}
+  .defi-run{padding:10px 12px}
+  .defi-run .arena-bar{margin-bottom:4px}
+  .defi-run .arena-q{gap:6px}
+  .defi-run .arena-vis:has(.td-fig){min-height:80px}
+  .defi-run .question{font-size:16px;margin-bottom:8px}
+  .defi-run .qopts.choice button{padding:7px 10px;font-size:14px;line-height:1.3}
+  .defi-run .fb{margin-top:6px;font-size:14px}
+  .defi-run .fb-explain{padding:7px 11px;font-size:13.5px;line-height:1.4;margin-bottom:8px}
+  .defi-run .arena-txt>.btn{min-height:44px;padding-block:8px}
+}
