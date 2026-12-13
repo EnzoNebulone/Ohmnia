@@ -3,6 +3,7 @@ import { QUIZ_PLUS } from "./quiz-legacy";
 import { QUIZ_1_POOL } from "../quiz/plus";
 import { QUIZ_1_V22 } from "../quiz/v22";
 import { QUIZ_1_COMPLEMENTS } from "../quiz/complements";
+import { QUIZ_1_S1 } from "../quiz/section-1";
 import type { Ecran } from "../lecons/types";
 import { LECONS_1 } from "../lecons/niveau-1";
 export type Bloc =
@@ -86,7 +87,32 @@ const QUIZ_BASE: QuizQuestion[] = [
   { chapitre: 1, question: "Alimentation 5 V, LED rouge (Uf = 2 V), 10 mA visés. Quelle résistance ?", options: ["200 Ω", "500 Ω", "300 Ω", "3 kΩ"], answer: 2, explain: "R = (5 − 2) / 0,01 = 300 Ω." },
 ];
 
-const sq = (q: QuizQuestion): QuizQuestion => ({ ...q, chapitre: SECTION_V44[OLD_TO_SECTION[q.chapitre]] });
+/**
+ * Anciennes questions tombées dans la section 1 alors qu'elles parlent de notions vues plus tard
+ * (résistance, série, LED, multimètre…). Elles rejoignent la section qui les enseigne.
+ * Leur position dans QUIZ ne bouge pas : la progression enregistre les questions par position.
+ */
+const HORS_SECTION_1: Record<string, number> = {
+  "Sur un schéma, deux fils se croisent sans point. Sont-ils reliés ?": 2,
+  "Une résistance a ses pattes en b7 et e7. Que se passe-t-il ?": 2,
+  "Sur une breadboard, les deux longues lignes marquées + et − servent à…": 2,
+  "Sur une breadboard, les trous a5, b5, c5, d5 et e5 sont…": 2,
+  "Sur un schéma, un point noir à l'intersection de deux fils signifie…": 2,
+  "Comment branche-t-on un ampèremètre ?": 2,
+  "Comment branche-t-on un voltmètre ?": 2,
+  "La patte la plus longue d'une LED est…": 3,
+  "Sur un schéma, une LED se reconnaît à…": 3,
+  "L'ohmmètre affiche « OL » entre les deux bouts d'un fil. Le fil est…": 4,
+  "Pour mesurer une résistance dans un montage, il faut…": 4,
+  "Pour mesurer un courant, la sonde rouge va dans la borne…": 4,
+  "Le multimètre affiche −4,98 V. Que signifie le signe moins ?": 4,
+  "On mesure une tension en laissant la sonde rouge dans la borne A. Risque ?": 4,
+};
+
+const sq = (q: QuizQuestion): QuizQuestion => {
+  const chapitre = SECTION_V44[OLD_TO_SECTION[q.chapitre]];
+  return { ...q, chapitre: chapitre === 1 ? (HORS_SECTION_1[q.question] ?? 1) : chapitre };
+};
 
 /**
  * Chaque fiche du niveau 1 est une leçon interactive.
@@ -110,4 +136,4 @@ export const ORDER: number[] = FICHES.map((_, i) => i);
 export const LEGACY_FICHES = 21;
 /** v3.0 à v4.1 : section de chaque fiche, à sa position enregistrée dans la progression. */
 export const OLD_FICHE_SECTION = [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 4, 4, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 10, 10, 10, 3, 3, 3, 3, 3, 3, 3, 4, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 8, 8, 8, 2, 1, 9, 9, 9, 9, 10, 10];
-export const QUIZ: QuizQuestion[] = [...[...QUIZ_BASE, ...QUIZ_PLUS, ...QUIZ_1_POOL, ...QUIZ_1_V22].map(sq), ...QUIZ_1_COMPLEMENTS];
+export const QUIZ: QuizQuestion[] = [...[...QUIZ_BASE, ...QUIZ_PLUS, ...QUIZ_1_POOL, ...QUIZ_1_V22].map(sq), ...QUIZ_1_COMPLEMENTS, ...QUIZ_1_S1];

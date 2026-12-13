@@ -139,24 +139,39 @@ export const S1 = {
       <T at={[380, 180]} size={12}>signal de gauche à droite</T>
     </Frame>
   ),
-  breadboard: () => (
-    <Frame w={560} h={230} label="La breadboard : rails sur la longueur, demi-colonnes de 5 trous reliées">
-      <rect x={10} y={10} width={540} height={210} rx={10} fill="#e8e8ea" />
-      {[0, 1].map((r) => <rect key={r} x={30} y={22 + r * 14} width={500} height={6} rx={3} fill={r ? BLUE : RED} opacity={0.8} />)}
-      {Array.from({ length: 20 }, (_, k) => (
-        <g key={k}>
-          <rect x={36 + k * 25} y={62} width={10} height={64} rx={4} fill={k === 3 ? ACC : "#c8c8cc"} />
-          <rect x={36 + k * 25} y={138} width={10} height={64} rx={4} fill={k === 3 ? "#d9d9dc" : "#c8c8cc"} />
-          {[0, 1, 2, 3, 4].map((h) => <rect key={h} x={38 + k * 25} y={66 + h * 12} width={6} height={6} fill="#333" />)}
-          {[0, 1, 2, 3, 4].map((h) => <rect key={`b${h}`} x={38 + k * 25} y={142 + h * 12} width={6} height={6} fill="#333" />)}
-        </g>
-      ))}
-      <rect x={30} y={130} width={500} height={4} fill="#bdbdc2" />
-      <T at={[120, 20]} c="#333" size={12}>rails + et − : toute la longueur</T>
-      <T at={[300, 100]} c="#333" size={12}>la bande jaune : 5 trous = 1 seul nœud</T>
-      <T at={[300, 136]} c="#555" size={11}>rainure : coupe la colonne en deux</T>
-    </Frame>
-  ),
+  breadboard: () => {
+    // Étiquettes sur fond noir, hors de la plaque, reliées par un trait : lisibles au premier plan.
+    const pill = (x: number, y: number, w: number, txt: string) => (
+      <g>
+        <rect x={x - w / 2} y={y - 15} width={w} height={28} rx={8} fill="#0f0f10" stroke={ACC} strokeWidth={1.6} />
+        <T at={[x, y + 4]} c={INK} size={14} bold>{txt}</T>
+      </g>
+    );
+    return (
+      <Frame w={560} h={310} label="La plaque d'essai : rails sur la longueur, rangées de 5 trous reliées">
+        <rect x={10} y={46} width={540} height={210} rx={10} fill="#e8e8ea" />
+        <rect x={40} y={58} width={490} height={6} rx={3} fill={RED} />
+        <rect x={40} y={72} width={490} height={6} rx={3} fill="#2a2a2e" />
+        <T at={[26, 66]} c={RED} size={15} bold>+</T>
+        <T at={[26, 81]} c="#2a2a2e" size={15} bold>−</T>
+        {Array.from({ length: 20 }, (_, k) => (
+          <g key={k}>
+            <rect x={36 + k * 25} y={98} width={10} height={64} rx={4} fill={k === 3 ? ACC : "#c8c8cc"} />
+            <rect x={36 + k * 25} y={174} width={10} height={64} rx={4} fill="#c8c8cc" />
+            {[0, 1, 2, 3, 4].map((h) => <rect key={h} x={38 + k * 25} y={102 + h * 12} width={6} height={6} fill="#333" />)}
+            {[0, 1, 2, 3, 4].map((h) => <rect key={`b${h}`} x={38 + k * 25} y={178 + h * 12} width={6} height={6} fill="#333" />)}
+          </g>
+        ))}
+        <rect x={30} y={166} width={500} height={4} fill="#9a9aa0" />
+        <W p={[[200, 30], [200, 56]]} c={ACC} />
+        {pill(200, 20, 300, "Rails + et − : toute la longueur")}
+        <W p={[[116, 162], [116, 168], [128, 168], [128, 276]]} c={ACC} />
+        {pill(140, 290, 260, "Bande jaune : 5 trous = 1 nœud")}
+        <W p={[[429, 168], [429, 276]]} c={ACC} />
+        {pill(429, 290, 230, "Rainure : coupe en deux")}
+      </Frame>
+    );
+  },
   "schema-plaque": () => (
     <Frame w={560} h={230} label="Numéroter les nœuds du schéma, puis donner une bande de la breadboard à chaque nœud">
       <W p={loop(60, 40, 240, 190)} />

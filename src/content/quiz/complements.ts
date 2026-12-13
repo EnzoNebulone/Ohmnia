@@ -16,6 +16,6 @@ export const QUIZ_1_COMPLEMENTS: QuizQuestion[] = [
   q(10, "Taille d'un boîtier CMS 1206 ?", ["Environ 3,2 × 1,6 mm", "12 × 6 mm", "1,2 × 0,6 mm", "0,12 × 0,06 mm"], 0, "0,12 × 0,06 pouce."),
   q(10, "Quel boîtier se monte sur un radiateur avec une vis ?", ["TO-220", "TO-92", "SOT-23", "0805"], 0, "Sa semelle métallique évacue la chaleur."),
   q(10, "Sur un condensateur au tantale, la marque repère…", ["La borne +", "La borne −", "La tension", "La date"], 0, "C'est l'inverse des électrolytiques aluminium : prudence."),
-  q(1, "Quel est le fil rouge du niveau 1 ?", ["Un récepteur radio AM, monté module par module", "Une console de jeux", "Un robot", "Il n'y en a pas"], 0, "Chaque section apporte un module ; la certification assemble la radio."),
-  q(1, "Avant de calculer précisément, on cherche d'abord…", ["L'ordre de grandeur", "La troisième décimale", "La couleur des fils", "Le prix des composants"], 0, "Une estimation rapide repère les erreurs grossières avant tout calcul détaillé."),
+  q(1, "Quel est le fil rouge du niveau 1 ?", ["Un poste de radio, monté module par module", "Une console de jeux", "Un robot", "Il n'y en a pas"], 0, "Chaque section apporte un module ; la certification assemble la radio."),
+  q(1, "Avant de faire confiance à un résultat, on vérifie d'abord…", ["L'ordre de grandeur : est-il plausible ?", "La troisième décimale", "La couleur des fils", "Le prix des pièces"], 0, "Une estimation rapide attrape les erreurs de préfixe avant tout calcul détaillé (leçon 1E)."),
 ];
