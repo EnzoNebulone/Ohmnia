@@ -31,6 +31,30 @@ export const SOURCES: Record<Source, string> = { carnet: "Erreur à revoir", rap
 /** Questions qui renvoient à l'écran d'avant : hors contexte, on les écarte. */
 const HORS_CONTEXTE = /^(même|et si|et pour|avec la même|toujours|reprends|on garde|maintenant)\b/i;
 
+type Question = Extract<Ecran, { k: "qcm" | "calcul" }>;
+const LECONS = [...LECONS_1, ...LECONS_2, ...LECONS_3, ...LECONS_4];
+
+/**
+ * Une question de leçon telle qu'on la revoit hors de la leçon. Dans le cours, le schéma est souvent
+ * sur l'écran juste avant les questions (notion, exemple) : on le reprend pour qu'elle reste lisible seule.
+ */
+export function enContexte(ecrans: Ecran[], i: number): Question | null {
+  const e = ecrans[i];
+  if (e.k !== "qcm" && e.k !== "calcul") return null;
+  if (e.schema) return e;
+  let j = i - 1;
+  while (j >= 0 && (ecrans[j].k === "qcm" || ecrans[j].k === "calcul")) j--;
+  const avant = ecrans[j];
+  return avant && "schema" in avant && avant.schema ? { ...e, schema: avant.schema, legende: avant.legende } : e;
+}
+
+/** La question d'une clé « lecon:REF#i », à jour avec le contenu actuel (schéma compris). */
+export function ecranLecon(key: string): Question | null {
+  const m = /^lecon:(.+)#(\d+)$/.exec(key);
+  const l = m && LECONS.find((x) => x.ref === m[1]);
+  return l && l.ecrans[+m![2]] ? enContexte(l.ecrans, +m![2]) : null;
+}
+
 export function addDays(day: string, n: number): string {
   const d = parseDay(day);
   d.setDate(d.getDate() + n);
@@ -41,10 +65,11 @@ export function addDays(day: string, n: number): string {
 export function questionsVues(p: Progress): Item[] {
   const out: Item[] = [];
   const faites = new Set(Object.keys(p.lecons ?? {}));
-  for (const l of [...LECONS_1, ...LECONS_2, ...LECONS_3, ...LECONS_4]) {
+  for (const l of LECONS) {
     if (!faites.has(l.ref)) continue;
-    l.ecrans.forEach((e, i) => {
-      if (e.k !== "qcm" && e.k !== "calcul") return;
+    l.ecrans.forEach((_, i) => {
+      const e = enContexte(l.ecrans, i);
+      if (!e) return;
       const texte = e.k === "qcm" ? e.question : e.enonce;
       if (HORS_CONTEXTE.test(texte.trim())) return;
       out.push({ key: `lecon:${l.ref}#${i}`, kind: "lecon", titre: `${l.ref} ${l.title}`, ecran: e, source: "nouvelle" });
@@ -95,7 +120,7 @@ export function tirage(p: Progress, today = dayKey(), taille = REVISION_TAILLE):
     .filter(([, e]) => !e.ok && (e.tpl || e.ecran))
     .sort((a, b) => b[1].n - a[1].n || b[1].last.localeCompare(a[1].last));
   for (const [key, e] of erreurs.slice(0, REVISION_ERREURS)) {
-    const ecran = e.ecran as Ecran | undefined;
+    const ecran = ecranLecon(key) ?? (e.ecran as Ecran | undefined);
     if (e.tpl) add({ key, kind: "defi", titre: e.titre, tpl: e.tpl, source: "carnet" });
     else if (ecran && (ecran.k === "qcm" || ecran.k === "calcul")) add({ key, kind: "lecon", titre: e.titre, ecran, source: "carnet" });
   }

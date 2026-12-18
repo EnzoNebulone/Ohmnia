@@ -9,6 +9,8 @@ import { formatDay, type Erreur, type ErreurKind } from "@/lib/progress";
 import { checkAnswer, colorName, questionFromTpl, type DefiQuestion } from "@/engine/defi";
 import type { Ecran } from "@/content/lecons/types";
 import { EcranRejoue } from "./lecons/Player";
+import { Fig } from "./schemas/td";
+import { ecranLecon } from "@/lib/revision";
 import { Rich, fr } from "./niveau1/ui";
 
 const ACTION: Record<ErreurKind, string> = {
@@ -81,7 +83,7 @@ function Entree({ id, e }: { id: string; e: Erreur }) {
       {!replay && <p className="carnet-detail"><Rich text={e.detail} /></p>}
       {replay && (e.tpl
         ? <DefiRejoue tpl={e.tpl} onSolved={resolu} />
-        : <EcranRejoue e={e.ecran as Ecran} onSolved={resolu} />)}
+        : <EcranRejoue e={ecranLecon(id) ?? (e.ecran as Ecran)} onSolved={resolu} />)}
       <div className="carnet-actions">
         {canReplay && !replay && <button className="btn pri" onClick={() => setReplay(true)}>{e.tpl ? "Rejouer avec d'autres valeurs" : "Rejouer la question"}</button>}
         {e.href && <Link className="btn" href={e.href}>{ACTION[e.kind]} →</Link>}
@@ -107,7 +109,8 @@ export function DefiRejoue({ tpl, onSolved, onFail, retry = true }: { tpl: strin
   const digits = Math.abs(q.answer) >= 100 ? 0 : Math.abs(q.answer) >= 10 ? 1 : 2;
   const right = q.options ? q.options[q.answer] : `${fr(q.answer, digits)} ${q.unit}`;
   return (
-    <form className="carnet-replay" onSubmit={(ev) => { ev.preventDefault(); check(input); }}>
+    <form className={q.fig ? "carnet-replay two" : "carnet-replay"} onSubmit={(ev) => { ev.preventDefault(); check(input); }}>
+      <div>
       {q.bands && (
         <div className="bigres" aria-hidden="true">
           {q.bands.map((c, i) => <span key={i} style={{ background: c }} title={colorName(c)} />)}
@@ -134,6 +137,8 @@ export function DefiRejoue({ tpl, onSolved, onFail, retry = true }: { tpl: strin
         </p>
       )}
       {res === false && retry && <button type="button" className="btn" onClick={() => { setN(n + 1); setInput(""); setRes(null); }}>Une autre variante</button>}
+      </div>
+      {q.fig && <div className="lp-vis"><Fig fig={q.fig} /></div>}
     </form>
   );
 }
