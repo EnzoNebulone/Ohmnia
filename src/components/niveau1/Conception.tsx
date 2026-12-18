@@ -13,6 +13,7 @@ import { OP_MODELS } from "@/engine/circuit";
 import { terminals, CAPS, GRID, aopPins, INDUCTANCES, SECONDARIES, WATTS, ZENERS, bjtPins, canPlace, isFet, isTri, danglingEnds, isBjt, formatFarads, formatHenries, formatHz, isElectro, junctions, ctnOhms, ldrOhms, relayCoilOhms, key, labels, measureSignal, secondaryOf, sheetOf, simulate, thirdPoint, wiperOf, type Pt, type SKind, type SPart, type Sheet, type SimState, type TimeSim } from "@/engine/schema";
 import { CONCEPTIONS, DIFFICULTES, PRESET_OHMS, checkConception, gradeConception, previewTime, type Check, type ConceptionGrade, type ConceptionMission, type Variant } from "@/engine/conceptions";
 import { moveParts, partsInRect, rotateParts } from "@/engine/edition";
+import { departSig, draftValid, paletteLimit } from "@/engine/brouillon";
 import type { Wave } from "@/engine/circuit";
 import { Stars } from "./ui";
 import { access } from "@/lib/parcours";
@@ -64,12 +65,17 @@ const PENDING_HINT: Partial<Record<SKind, string>> = {
 const draftKey = (id: string) => `ohmnia-schema-${id}`;
 const variantKey = (id: string) => `ohmnia-schema-variante-${id}`;
 
-function loadDraft(id: string): Sheet {
+/**
+ * Le brouillon gardé de la mission `id`, s'il colle encore à la mission `m` : un brouillon pris sur un ancien
+ * schéma de départ, ou avec des pièces que la mission ne fournit plus, est oublié.
+ */
+function loadDraft(id: string, m: ConceptionMission): Sheet {
   try {
     const raw = localStorage.getItem(draftKey(id));
     if (raw) {
-      const s = JSON.parse(raw) as Sheet;
-      if (Array.isArray(s.parts)) return s;
+      const s = JSON.parse(raw) as Sheet & { depart?: string };
+      const sheet = { parts: s.parts };
+      if (Array.isArray(s.parts) && draftValid(m, sheet, id === m.id ? s.depart : undefined)) return sheet;
     }
   } catch { /* brouillon illisible : on repart d'une feuille blanche */ }
   return { parts: [] };
@@ -156,9 +162,9 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
       setVi(Math.floor(Math.random() * m.variants.length));
       return;
     }
-    let d = loadDraft(m.id);
+    let d = loadDraft(m.id, m);
     // Mission « suite » : on repart de son propre schéma de la mission d'avant ; dépannage : du schéma fautif.
-    if (!d.parts.length && m.suite) d = loadDraft(m.suite);
+    if (!d.parts.length && m.suite) d = loadDraft(m.suite, m);
     if (!d.parts.length && m.start) d = startSheet(m, m.variants[0]);
     setSheet(d);
     // Dans le même onglet (aller lire une leçon et revenir), on garde les valeurs en cours.
@@ -169,7 +175,7 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
     setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.id]);
-  useEffect(() => { if (loaded && !boss) localStorage.setItem(draftKey(m.id), JSON.stringify(sheet)); }, [sheet, loaded, m.id, boss]);
+  useEffect(() => { if (loaded && !boss) localStorage.setItem(draftKey(m.id), JSON.stringify({ ...sheet, depart: departSig(m) })); }, [sheet, loaded, m.id, boss]);
   useEffect(() => { if (loaded && !boss) try { sessionStorage.setItem(variantKey(m.id), String(vi)); } catch { /* stockage indisponible */ } }, [vi, loaded, m.id, boss]);
 
   // Pendant qu'on glisse des pièces, on dessine la feuille telle qu'elle serait une fois lâchées.
@@ -202,13 +208,7 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
   const pal = m.palette;
   const countOf = (k: SKind, color?: LedColor) => sheet.parts.filter((p) => p.kind === k && (!color || p.color === color)).length;
   const src = pal.gbf || pal.secteur;
-  const limit = (k: SKind): number => ({
-    pile: pal.piles ?? (src || m.need.pile === 0 ? 0 : 1), inter: pal.inter ?? 0, inverseur: pal.inverseur ?? 0, lampe: pal.lampe ?? 0, moteur: pal.moteur ?? 0,
-    voltmetre: typeof pal.voltmetre === "number" ? pal.voltmetre : pal.voltmetre ? 1 : 0, amperemetre: pal.amperemetre ? 1 : 0, resistance: pal.resistances ?? 3, led: pal.ledMax ?? 1, fil: Infinity,
-    condensateur: pal.condensateur ?? 0, diode: pal.diode ?? 0, zener: pal.zener ?? 0, bobine: pal.bobine ?? 0, gbf: src ? 1 : 0, oscillo: pal.oscillo ?? 0,
-    transfo: pal.transfo ? 1 : 0, charge: pal.charge ? 1 : 0, npn: pal.npn ?? 0, pnp: pal.pnp ?? 0, nmos: pal.nmos ?? 0, pmos: pal.pmos ?? 0, njfet: pal.njfet ?? 0, aop: pal.aop ?? 0,
-    pot: pal.pot ?? 0, ctn: pal.ctn ?? 0, ldr: pal.ldr ?? 0, relais: pal.relais ?? 0, ecouteur: pal.ecouteur ?? 0, fusible: pal.fusible ?? 0, schottky: pal.schottky ?? 0, buzzer: pal.buzzer ?? 0,
-  }[k]);
+  const limit = (k: SKind): number => paletteLimit(m, k);
   const preset = pal.secteur?.(v);
   const full_ = (t: Tool) => {
     if (t === "select" || t === "gomme" || t === "fil") return false;

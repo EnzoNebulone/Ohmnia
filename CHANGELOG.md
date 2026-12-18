@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.150.4 (2026-12-18)
+
+Niveau 1, section 1, retours de Michel :
+
+- « Le plan faux du club » montrait encore une résistance, jamais vue en cours à ce stade. Elle venait d'un vieux brouillon gardé par le navigateur (le plan d'avant la v4.92 avait une résistance de 47 Ω et une LED). Un brouillon pris sur un ancien schéma de départ, ou qui emploie des pièces que la mission ne fournit plus, est désormais oublié : la mission repart du plan d'aujourd'hui.
+- « La tension de l'ampoule » passe en facile : elle vient maintenant avant « Contrôler la pile de la radio » dans le fil rouge et sur la page Missions.
+- Certification « Assemble ta radio AM » : la pile du voyant manquait dans les outils (la mission l'exigeait mais l'antenne la masquait). Elle est de retour.
+
 ## 4.150.3 (2026-12-18)
 
 Lexique des leçons : un champ de recherche en haut filtre en direct sur le mot et sa définition, sans casse ni accents (« noeud » trouve « nœud »). Le mot exact passe en premier ; compteur de mots trouvés, message si rien ne correspond, bouton pour effacer. Échap ferme le lexique sans quitter la leçon. La recherche porte toujours sur les mots déjà vus.
