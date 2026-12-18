@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.150.1 (2026-12-18)
+
+Niveau 1, section 1, retours de Michel :
+
+- « Le plan faux du club » montrait encore une résistance, jamais vue en cours à ce stade. Elle venait d'un vieux brouillon gardé par le navigateur (le plan d'avant la v4.92 avait une résistance de 47 Ω et une LED). Un brouillon pris sur un ancien schéma de départ, ou qui emploie des pièces que la mission ne fournit plus, est désormais oublié : la mission repart du plan d'aujourd'hui.
+- « La tension de l'ampoule » passe en facile : elle vient maintenant avant « Contrôler la pile de la radio » dans le fil rouge et sur la page Missions.
+- Certification « Assemble ta radio AM » : la pile du voyant manquait dans les outils (la mission l'exigeait mais l'antenne la masquait). Elle est de retour.
+
 ## 4.149.1 (2026-12-13)
 
 Défis : plus aucun défilement pendant une partie (Michel : « il n'en faut pas »). Avant, 55 défis sur 56 dépassaient de l'écran en 1440×900 dès qu'un schéma ou une correction s'affichait (jusqu'à 290 px).
