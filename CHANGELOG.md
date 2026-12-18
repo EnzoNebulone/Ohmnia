@@ -1,12 +1,28 @@
 # Journal des versions
 
-## 4.150.1 (2026-12-18)
+## 4.150.4 (2026-12-18)
+
+Niveau 1, section 1, retours de Michel :
+
+- « Le plan faux du club » montrait encore une résistance, jamais vue en cours à ce stade. Elle venait d'un vieux brouillon gardé par le navigateur (le plan d'avant la v4.92 avait une résistance de 47 Ω et une LED). Un brouillon pris sur un ancien schéma de départ, ou qui emploie des pièces que la mission ne fournit plus, est désormais oublié : la mission repart du plan d'aujourd'hui.
+- « La tension de l'ampoule » passe en facile : elle vient maintenant avant « Contrôler la pile de la radio » dans le fil rouge et sur la page Missions.
+- Certification « Assemble ta radio AM » : la pile du voyant manquait dans les outils (la mission l'exigeait mais l'antenne la masquait). Elle est de retour.
+
+## 4.150.3 (2026-12-18)
+
+Lexique des leçons : un champ de recherche en haut filtre en direct sur le mot et sa définition, sans casse ni accents (« noeud » trouve « nœud »). Le mot exact passe en premier ; compteur de mots trouvés, message si rien ne correspond, bouton pour effacer. Échap ferme le lexique sans quitter la leçon. La recherche porte toujours sur les mots déjà vus.
+
+## 4.150.2 (2026-12-18)
 
 Révision du jour et carnet d'erreurs : les questions à schéma affichent enfin leur schéma (Michel : « on a question de schéma mais celui-ci n'est pas affiché »).
 
 - Questions de défi : le schéma de la question (circuit, oscilloscope, signal…) s'affiche à droite, comme pendant le défi. Avant, il était oublié à chaque question rejouée : 276 modèles du niveau 1 en avaient un.
 - Questions de leçon : quand le schéma est sur l'écran juste avant la question dans le cours, il est repris à côté de la question.
 - Une erreur de leçon déjà au carnet se rejoue avec le contenu à jour de la leçon, schéma compris.
+
+## 4.150.1 (2026-12-18)
+
+Établi, « Mon tableau » : le curseur était blanc sur le tableau blanc. Feutre (rond de la couleur et de la taille choisies), gomme (carré) et texte (barre en I) ont maintenant un curseur dessiné, contour noir et liseré blanc, visible sur fond clair comme foncé.
 
 ## 4.150.0 (2026-12-18)
 

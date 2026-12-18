@@ -434,7 +434,7 @@ const BASE: ConceptionMission[] = [
     xpPerStar: xp("facile"),
   },
   {
-    id: "sch-tension", title: "La tension de l'ampoule", client: "Radio-club · contrôle", difficulty: "moyen", chapitre: 1,
+    id: "sch-tension", title: "La tension de l'ampoule", client: "Radio-club · contrôle", difficulty: "facile", chapitre: 1,
     brief: (v) => `Sur la lampe frontale (pile de ${v.volts} V, ampoule, interrupteur), ajoute un voltmètre qui lit la tension de l'ampoule.`,
     specs: (v) => [`Interrupteur fermé : l'ampoule éclaire et le voltmètre lit ${v.volts} V.`, "Interrupteur ouvert : l'ampoule s'éteint et le voltmètre lit 0 V.", "Le voltmètre a une pointe sur chaque borne de l'ampoule."],
     palette: { lampe: 1, inter: 1, voltmetre: true, resistances: 0 }, need: { lampe: 1, inter: 1, voltmetre: 1 },
@@ -448,7 +448,7 @@ const BASE: ConceptionMission[] = [
       const ok = Math.abs(on - c.v.volts) <= 0.05 * c.v.volts && off < 0.5;
       return [{ ok, hard: true, text: ok ? `Le voltmètre lit ${fV(on)} sur l'ampoule allumée, et 0 V quand elle est éteinte.` : on < 0.5 * c.v.volts ? "Le voltmètre ne lit pas la tension de l'ampoule allumée : pose une pointe sur chacune de ses deux bornes." : "Le voltmètre lit encore une tension quand l'ampoule est éteinte : il est sur la pile, pas sur l'ampoule." }];
     },
-    xpPerStar: xp("moyen"),
+    xpPerStar: xp("facile"),
   },
   {
     id: "sch-deux-boucles", title: "Deux ampoules, deux interrupteurs", client: "Radio-club · pour aller plus loin", difficulty: "difficile", chapitre: 1,
