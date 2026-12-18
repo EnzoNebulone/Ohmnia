@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 4.150.3 (2026-12-18)
+
+Lexique des leçons : un champ de recherche en haut filtre en direct sur le mot et sa définition, sans casse ni accents (« noeud » trouve « nœud »). Le mot exact passe en premier ; compteur de mots trouvés, message si rien ne correspond, bouton pour effacer. Échap ferme le lexique sans quitter la leçon. La recherche porte toujours sur les mots déjà vus.
+
 ## 4.150.2 (2026-12-18)
 
 Révision du jour et carnet d'erreurs : les questions à schéma affichent enfin leur schéma (Michel : « on a question de schéma mais celui-ci n'est pas affiché »).
