@@ -9,6 +9,27 @@ const SIZES: [number, string][] = [[5, "Fin"], [10, "Moyen"], [18, "Gros"]];
 const TEXT_SIZE: Record<number, number> = { 5: 34, 10: 48, 18: 72 };
 type Tool = "pen" | "text" | "erase";
 
+/** Curseurs dessinés : les curseurs système (croix, « cell ») sont blancs sur certains systèmes, donc
+ *  invisibles sur le tableau blanc. Chacun a un contour noir et un liseré blanc pour se voir partout. */
+const svgCursor = (w: number, h: number, body: string, fallback: string) =>
+  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${body}</svg>`)}") ${w / 2} ${h / 2}, ${fallback}`;
+const PEN_DOT: Record<number, number> = { 5: 6, 10: 10, 18: 16 };
+function penCursor(color: string, size: number) {
+  const d = PEN_DOT[size] ?? 10, w = 32, c = w / 2, r = d / 2;
+  return svgCursor(w, w,
+    `<path d='M${c} 1v${c - r - 4}M${c} ${c + r + 4}V${w - 1}M1 ${c}h${c - r - 4}M${c + r + 4} ${c}H${w - 1}' stroke='#fff' stroke-width='4' stroke-linecap='round'/>` +
+    `<path d='M${c} 1v${c - r - 4}M${c} ${c + r + 4}V${w - 1}M1 ${c}h${c - r - 4}M${c + r + 4} ${c}H${w - 1}' stroke='#111' stroke-width='1.6' stroke-linecap='round'/>` +
+    `<circle cx='${c}' cy='${c}' r='${r + 1.5}' fill='${color}' stroke='#fff' stroke-width='3'/>` +
+    `<circle cx='${c}' cy='${c}' r='${r + 1.5}' fill='none' stroke='#111' stroke-width='1.2'/>`, "crosshair");
+}
+const ERASE_CURSOR = svgCursor(28, 28,
+  `<rect x='3' y='3' width='22' height='22' rx='3' fill='#ffd84a' fill-opacity='.35' stroke='#fff' stroke-width='4'/>` +
+  `<rect x='3' y='3' width='22' height='22' rx='3' fill='none' stroke='#111' stroke-width='1.6'/>` +
+  `<circle cx='14' cy='14' r='2' fill='#111'/>`, "cell");
+const TEXT_CURSOR = svgCursor(20, 32,
+  `<path d='M6 3h8M6 29h8M10 3v26' stroke='#fff' stroke-width='5' stroke-linecap='round'/>` +
+  `<path d='M6 3h8M6 29h8M10 3v26' stroke='#111' stroke-width='2' stroke-linecap='round'/>`, "text");
+
 /** Dessine le tableau dans un canvas à la définition de l'écran. */
 function usePaint(ref: React.RefObject<HTMLCanvasElement | null>, strokes: Stroke[], extra?: Stroke | null) {
   useEffect(() => {
@@ -108,7 +129,7 @@ export function TableauEditor({ strokes, change, close }: { strokes: Stroke[]; c
     return () => window.removeEventListener("keydown", key);
   });
 
-  const cursor = tool === "text" ? "text" : tool === "erase" ? "cell" : "crosshair";
+  const cursor = tool === "text" ? TEXT_CURSOR : tool === "erase" ? ERASE_CURSOR : penCursor(color, size);
   return (
     <div className="tab-edit" role="dialog" aria-label="Tableau blanc">
       <div className="tab-tools">
