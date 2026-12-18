@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 4.149.2 (2026-12-18)
+
+Révision du jour et carnet d'erreurs : les questions à schéma affichent enfin leur schéma (Michel : « on a question de schéma mais celui-ci n'est pas affiché »).
+
+- Questions de défi : le schéma de la question (circuit, oscilloscope, signal…) s'affiche à droite, comme pendant le défi. Avant, il était oublié à chaque question rejouée : 276 modèles du niveau 1 en avaient un.
+- Questions de leçon : quand le schéma est sur l'écran juste avant la question dans le cours, il est repris à côté de la question.
+- Une erreur de leçon déjà au carnet se rejoue avec le contenu à jour de la leçon, schéma compris.
+
 ## 4.149.1 (2026-12-13)
 
 Défis : plus aucun défilement pendant une partie (Michel : « il n'en faut pas »). Avant, 55 défis sur 56 dépassaient de l'écran en 1440×900 dès qu'un schéma ou une correction s'affichait (jusqu'à 290 px).

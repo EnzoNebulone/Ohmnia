@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_PROGRESS, type Progress } from "./progress";
 import { noter } from "./carnet";
-import { addDays, questionsVues, repondre, serieRevision, terminer, tirage, REVISION_TAILLE, XP_BONNE, XP_FINIE, XP_PARFAITE } from "./revision";
+import { addDays, ecranLecon, enContexte, questionsVues, repondre, serieRevision, terminer, tirage, REVISION_TAILLE, XP_BONNE, XP_FINIE, XP_PARFAITE } from "./revision";
 import { LECONS_1 } from "@/content/lecons/niveau-1";
+import { LECONS_2 } from "@/content/lecons/niveau-2";
+import { LECONS_3 } from "@/content/lecons/niveau-3";
+import { LECONS_4 } from "@/content/lecons/niveau-4";
+import { DEFIS, questionFromTpl, tplIdsOf } from "@/engine/defi";
 import { STATIONS, force } from "@/components/RadioVivante";
 
 const base: Progress = { ...EMPTY_PROGRESS, lecons: Object.fromEntries(LECONS_1.slice(0, 6).map((l) => [l.ref, 2])), defiRecords: { ohm: 5 } };
@@ -14,6 +18,25 @@ describe("révision du jour", () => {
     expect(a.length).toBe(REVISION_TAILLE);
     expect(a.map((x) => x.key)).toEqual(b.map((x) => x.key));
     expect(new Set(a.map((x) => x.key)).size).toBe(a.length);
+  });
+  it("garde le schéma de l'écran qui précède la question", () => {
+    const all = [...LECONS_1, ...LECONS_2, ...LECONS_3, ...LECONS_4];
+    let n = 0;
+    for (const l of all) l.ecrans.forEach((e, i) => {
+      const q = enContexte(l.ecrans, i);
+      if (!q) return;
+      let j = i - 1;
+      while (j >= 0 && (l.ecrans[j].k === "qcm" || l.ecrans[j].k === "calcul")) j--;
+      const avant = l.ecrans[j] as { schema?: string } | undefined;
+      expect(q.schema).toBe(e.schema ?? avant?.schema);
+      if (q.schema) { n++; expect(ecranLecon(`lecon:${l.ref}#${i}`)?.schema).toBe(q.schema); }
+    });
+    expect(n).toBeGreaterThan(20);
+    expect(ecranLecon("lecon:zz#1")).toBeNull();
+  });
+  it("affiche le schéma des défis rejoués", () => {
+    const tpls = DEFIS.flatMap((d) => tplIdsOf(d.kinds));
+    expect(tpls.some((t) => !!questionFromTpl(t)?.fig)).toBe(true);
   });
   it("met les erreurs du carnet en tête de liste", () => {
     const q = LECONS_1[0].ecrans.find((e) => e.k === "qcm")!;
