@@ -22,7 +22,7 @@ const ETINCELLES = Array.from({ length: 28 }, (_, i) => ({
 }));
 
 /** Les paillettes qui tombent ensuite, jaune et blanc seulement. */
-const PAILLETTES = Array.from({ length: 30 }, (_, i) => ({
+export const PAILLETTES = Array.from({ length: 30 }, (_, i) => ({
   x: (i * 37) % 100,
   t: 0.35 + (i % 10) * 0.08,
   c: ["#ffc700", "#f2f2f2", "#ffe27a"][i % 3],
@@ -51,7 +51,7 @@ function useCompteur(ref: React.RefObject<HTMLElement | null>, de: number, a: nu
   }, [ref, de, a, delai, duree, prefixe]);
 }
 
-function Embleme({ kind }: { kind: Party["kind"] }) {
+export function Embleme({ kind }: { kind: Party["kind"] }) {
   return (
     <div className="fete-embleme" aria-hidden="true">
       <div className="fete-etincelles">

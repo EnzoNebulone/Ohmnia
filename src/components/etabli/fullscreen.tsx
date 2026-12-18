@@ -25,3 +25,15 @@ export function FullscreenButton({ full, toggle }: { full: boolean; toggle: () =
     </button>
   );
 }
+
+/** L'élément en plein écran, s'il y en a un : seuls ses descendants restent visibles, les fenêtres globales s'y rendent. */
+export function useCouchePleinEcran(): Element | null {
+  const [el, setEl] = useState<Element | null>(null);
+  useEffect(() => {
+    const on = () => setEl(document.fullscreenElement);
+    on();
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+  return el;
+}
