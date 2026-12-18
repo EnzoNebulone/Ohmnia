@@ -495,6 +495,17 @@ a.nav-item:hover{background:color-mix(in srgb,var(--c4) 6%,transparent);color:va
 @keyframes fete-remplit{to{transform:scaleX(var(--r))}}
 @keyframes fete-plein{to{transform:scaleX(1)}}
 @keyframes fete-flash{0%{opacity:1;background:#fff6c8;box-shadow:0 0 20px #ffc700}100%{opacity:0;background:#fff6c8}}
+/* Fenêtre de réussite d'une mission de schéma (MissionReussie.tsx). */
+.fete-mission .party-card{width:min(480px,100%)}
+.fete-mission-titre{font-size:clamp(22px,3.6vw,30px)!important}
+.fete-fermer{position:absolute;top:10px;right:10px;z-index:3}
+.fete-etoiles{display:flex;justify-content:center;gap:8px;margin:8px 0 4px;font-size:40px;line-height:1}
+.fete-etoiles span{color:color-mix(in srgb,var(--c3) 18%,#3a3a3d)}
+.fete-etoiles span.on{color:var(--c3);text-shadow:0 0 18px rgba(255,199,0,.5);animation:fete-etoile .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes fete-etoile{from{transform:scale(0) rotate(-90deg);opacity:0}to{transform:none;opacity:1}}
+.fete-choix{display:grid;gap:8px;margin-top:16px}
+.fete-choix .btn{width:100%;justify-content:center}
+@media(prefers-reduced-motion:reduce){.fete-etoiles span.on{animation:none}}
 @media(prefers-reduced-motion:reduce){.party,.party-card,.fete-rayons,.fete-hexa,.fete-hexa .motif,.fete-couronne,.fete-in,.fete-ancien,.fete-nouveau,.fete-chevron,.fete-reflet::after{animation:none!important}.confetti,.fete-etincelles,.fete-eclair,.fete-onde,.fete-ancien,.fete-barre i.avant{display:none}.fete-hexa .motif{stroke-dashoffset:0}.fete-barre i.apres{animation:none;transform:scaleX(var(--r))}.fete-nouveau{background-position:-20% 0}}
 @media(max-width:520px){.fete-gain{font-size:34px}}
 .lock{flex:none;vertical-align:-2px}

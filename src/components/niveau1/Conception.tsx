@@ -5,7 +5,7 @@ import Link from "next/link";
 import { leconDe } from "@/content/cours";
 import { hubOrigine, setRetourLecon, useOrigine } from "@/lib/origine";
 import { Retour } from "../Retour";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useProgress } from "../ProgressProvider";
 import { E12, formatOhms } from "@/engine/e12";
 import { LEDS, type LedColor } from "@/engine/leds";
@@ -17,6 +17,8 @@ import type { Wave } from "@/engine/circuit";
 import { Stars } from "./ui";
 import { access } from "@/lib/parcours";
 import { FullscreenButton, useFullscreen } from "../etabli/fullscreen";
+import { MissionReussie } from "./MissionReussie";
+import { titleOf } from "@/lib/progress";
 
 /** Mémorise si le cahier des charges est masqué sur la feuille. */
 const BRIEF_KEY = "ohmnia-brief-open";
@@ -101,7 +103,7 @@ export interface BossHooks {
 }
 
 export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossHooks }) {
-  const { progress, update, award, badge, bump, erreur, corrige, decouvre } = useProgress();
+  const { progress, update, award, badge, bump, erreur, corrige, decouvre, fete, finFete } = useProgress();
   const origine = useOrigine(hubOrigine("missions", m.level ?? 1));
   const [sheet, setSheet] = useState<Sheet>({ parts: [] });
   const [history, setHistory] = useState<Sheet[]>([]);
@@ -121,6 +123,17 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
   const [run, setRun] = useState({ n: 1, tries: 0 });
   const [grade, setGrade] = useState<ConceptionGrade | null>(null);
   const [powered, setPowered] = useState(false);
+  // Cahier des charges rempli sur ces valeurs : la mise sous tension se verrouille jusqu'à « Autres valeurs ».
+  const [won, setWon] = useState<(ConceptionGrade & { gain: number }) | null>(null);
+  const [pop, setPop] = useState(false);
+  // Une seule fenêtre à la réussite : l'étape du fil rouge validée ou le titre gagné passent dans la nôtre.
+  // La certification garde son écran ; la nôtre vient quand on le ferme.
+  const [bonus, setBonus] = useState<{ etape: boolean; titre: string | null; from: number } | null>(null);
+  useLayoutEffect(() => {
+    if (boss || !won || !pop || !fete || fete.kind === "cert") return;
+    setBonus((b) => ({ etape: fete.kind === "node" || !!b?.etape, titre: fete.kind === "node" ? fete.title : titleOf(progress.xp).name, from: Math.min(b?.from ?? Infinity, fete.from) }));
+    finFete();
+  }, [fete, won, pop, boss, finFete, progress.xp]);
   // Le cahier des charges se pose sur la feuille : on peut le masquer, et ce choix est retenu d'une mission à l'autre.
   const [briefOpen, setBriefOpen] = useState(true);
   useEffect(() => { try { if (localStorage.getItem(BRIEF_KEY) === "0") setBriefOpen(false); } catch { /* stockage indisponible */ } }, []);
@@ -426,6 +439,7 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
   const patch = (id: string, change: Partial<SPart>) => edit({ parts: sheet.parts.map((p) => (p.id === id ? { ...p, ...change } : p)) });
 
   const powerOn = () => {
+    if (won && !boss) return;
     const tryNumber = run.tries + 1;
     setRun({ ...run, tries: tryNumber });
     const g = gradeConception(m, sheet, v, tryNumber);
@@ -445,6 +459,7 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
       });
     }
     const prev = progress.missions[m.id] ?? 0;
+    if (g.stars >= 2) { setBonus(null); setWon({ ...g, gain: Math.max(0, g.stars - prev) * m.xpPerStar }); setPop(true); }
     update((p) => ({ ...p, tries: { ...p.tries, [m.id]: (p.tries[m.id] ?? 0) + 1 }, missions: { ...p.missions, [m.id]: Math.max(p.missions[m.id] ?? 0, g.stars) } }));
     if (g.stars > prev) award((g.stars - prev) * m.xpPerStar, `schéma ${m.title}`, "mission");
     if (g.stars >= 1) badge("lumiere");
@@ -459,6 +474,9 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
     setVi((i) => i + 1);
     setRun({ n: run.n + 1, tries: 0 });
     setGrade(null);
+    setWon(null);
+    setPop(false);
+    setBonus(null);
     setPowered(false);
     setBriefOpen(true);
   };
@@ -532,10 +550,18 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
               {tsim && <p className="small muted">Simulation sur {fmtTime(tsim.t.at(-1) ?? 0)}{m.time?.(v).toggleAt !== undefined ? `, interrupteur basculé à ${fmtTime(m.time(v).toggleAt!)}` : ""}.</p>}
               {boss ? (
                 grade.stars < 2 && <div className="hud-actions"><button className="btn pri" onClick={() => { setGrade(null); setPowered(false); }}>Corriger le schéma</button></div>
-              ) : <div className="hud-actions">
-                <button className={`btn${grade.stars < 3 ? " pri" : ""}`} onClick={replay}>{grade.stars < 3 ? "Autres valeurs, pour les 3 étoiles" : "Rejouer, autres valeurs"}</button>
-                {grade.stars >= 2 && next && <Link className="btn pri" href={`/niveau/${next.level ?? 1}/missions?m=${next.id}`}>Suivante : {next.title} →</Link>}
-              </div>}
+              ) : won ? (
+                <div className="hud-actions"><button className="btn pri" onClick={() => setPop(true)}>Voir le bilan et la suite</button></div>
+              ) : (
+                <div className="hud-actions"><button className="btn" onClick={replay}>Changer de valeurs</button></div>
+              )}
+            </div>
+          )}
+          {!grade && won && !boss && (
+            <div className="verdict ok" role="status">
+              <div className="verdict-top"><Stars n={won.stars} /><b>Mission réussie sur ces valeurs</b></div>
+              <p className="small muted">Tu peux retoucher le schéma pour t&apos;entraîner ; pour le remettre sous tension, passe à d&apos;autres valeurs.</p>
+              <div className="hud-actions"><button className="btn pri" onClick={() => setPop(true)}>Voir le bilan et la suite</button></div>
             </div>
           )}
           {m.points && m.radio && <h4 className="sujet-h">La situation</h4>}
@@ -704,8 +730,13 @@ export function ConceptionView({ m, boss }: { m: ConceptionMission; boss?: BossH
 
       {tsim && tsim.scopes.length > 0 && <Scope sim={tsim} />}
       <p className={`hud hud-hint ${msg ? "bad" : ""}`} aria-live="polite">{hint}</p>
-      <button className="btn pri big hud-power" disabled={!sheet.parts.length || (!!boss && !!grade)} onClick={powerOn}>⏻ Mettre sous tension</button>
+      <button className="btn pri big hud-power" disabled={!sheet.parts.length || (!!boss && !!grade) || (!boss && !!won)} onClick={powerOn}
+        title={!boss && won ? "Mission réussie : passe à d'autres valeurs pour remettre sous tension" : undefined}>{!boss && won ? "✓ Mission réussie" : "⏻ Mettre sous tension"}</button>
       {boss?.hud}
+      {!boss && won && pop && fete?.kind !== "cert" && (
+        <MissionReussie grade={won} bonus={bonus} xp={progress.xp} mission={m} best={progress.missions[m.id] ?? won.stars} close={() => setPop(false)} replay={replay}
+          next={next ? { href: `/niveau/${next.level ?? 1}/missions?m=${next.id}`, title: next.title } : null} retour={origine} />
+      )}
     </div>
   );
 }
