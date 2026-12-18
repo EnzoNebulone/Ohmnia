@@ -7,7 +7,7 @@ import { Schema } from "../schemas";
 import { LABS } from "./labs/index";
 import { useProgress } from "../ProgressProvider";
 import type { NouvelleErreur } from "@/lib/carnet";
-import { lexiqueJusqua } from "@/content/lecons/lexique";
+import { type Terme, lexiqueJusqua } from "@/content/lecons/lexique";
 
 const KIND: Record<Ecran["k"], string> = {
   notion: "Notion",
@@ -94,7 +94,7 @@ export function Player({ lecon, onClose, onFinish, next, libre, href, closeLabel
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") { onClose(); return; }
+      if (ev.key === "Escape") { if (lex) setLex(false); else onClose(); return; }
       const t = ev.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
       if (t && t.tagName === "BUTTON" && ev.key === "Enter") return;
@@ -104,7 +104,7 @@ export function Player({ lecon, onClose, onFinish, next, libre, href, closeLabel
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, onClose, fini]);
+  }, [go, onClose, fini, lex]);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -130,16 +130,7 @@ export function Player({ lecon, onClose, onFinish, next, libre, href, closeLabel
         <button className="lp-x" onClick={onClose} aria-label={closeLabel ?? "Fermer la leçon"} title={closeLabel}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></button>
       </header>
 
-      {lex && (
-        <aside className="lp-lex" aria-label="Lexique des mots déjà vus">
-          <header><b>Lexique</b><span>{mots.length} mots déjà expliqués</span><button onClick={() => setLex(false)} aria-label="Fermer le lexique">✕</button></header>
-          <dl>
-            {mots.map((m) => (
-              <div key={m.mot}><dt>{m.mot}<small>leçon {m.ref}</small></dt><dd>{m.def}</dd></div>
-            ))}
-          </dl>
-        </aside>
-      )}
+      {lex && <Lexique mots={mots} onClose={() => setLex(false)} />}
 
       <div className="lp-body" ref={top} tabIndex={-1}>
         {fini ? (
@@ -159,6 +150,38 @@ export function Player({ lecon, onClose, onFinish, next, libre, href, closeLabel
         </footer>
       )}
     </div>
+  );
+}
+
+/** Sans casse ni accents : « resistance » trouve « Résistance », « noeud » trouve « nœud ». */
+const plat = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/œ/g, "oe").replace(/æ/g, "ae").toLowerCase();
+
+function Lexique({ mots, onClose }: { mots: Terme[]; onClose: () => void }) {
+  const [q, setQ] = useState("");
+  const trouves = useMemo(() => {
+    const cles = plat(q).split(/\s+/).filter(Boolean);
+    if (!cles.length) return mots;
+    const avec = mots.map((m) => ({ m, mot: plat(m.mot), tout: plat(`${m.mot} ${m.def}`) }))
+      .filter((x) => cles.every((c) => x.tout.includes(c)));
+    // Le mot exact d'abord, puis les mots dont le nom correspond, avant ceux trouvés seulement dans la définition.
+    const q0 = cles.join(" ");
+    const rang = (x: (typeof avec)[number]) => (x.mot === q0 || x.mot.startsWith(`${q0} (`) ? -1 : x.mot.startsWith(cles[0]) ? 0 : cles.every((c) => x.mot.includes(c)) ? 1 : 2);
+    return avec.sort((a, b) => rang(a) - rang(b)).map((x) => x.m);
+  }, [mots, q]);
+  return (
+    <aside className="lp-lex" aria-label="Lexique des mots déjà vus">
+      <header><b>Lexique</b><span>{q ? `${trouves.length} sur ${mots.length} mots` : `${mots.length} mots déjà expliqués`}</span><button onClick={onClose} aria-label="Fermer le lexique">✕</button></header>
+      <div className="lp-lex-q">
+        <input type="search" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Chercher un mot ou une idée…" aria-label="Chercher dans le lexique" autoFocus spellCheck={false} />
+        {q && <button onClick={() => setQ("")} aria-label="Effacer la recherche">✕</button>}
+      </div>
+      <dl aria-live="polite">
+        {trouves.map((m) => (
+          <div key={m.mot}><dt>{m.mot}<small>leçon {m.ref}</small></dt><dd>{m.def}</dd></div>
+        ))}
+        {trouves.length === 0 && <p className="lp-lex-vide">Aucun mot déjà vu ne correspond à « {q} ». Il arrive peut-être dans une leçon plus loin.</p>}
+      </dl>
+    </aside>
   );
 }
 
