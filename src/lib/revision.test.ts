@@ -28,7 +28,7 @@ describe("révision du jour", () => {
       let j = i - 1;
       while (j >= 0 && (l.ecrans[j].k === "qcm" || l.ecrans[j].k === "calcul")) j--;
       const avant = l.ecrans[j] as { schema?: string } | undefined;
-      expect(q.schema).toBe(e.schema ?? avant?.schema);
+      expect(q.schema).toBe((e as { schema?: string }).schema ?? avant?.schema);
       if (q.schema) { n++; expect(ecranLecon(`lecon:${l.ref}#${i}`)?.schema).toBe(q.schema); }
     });
     expect(n).toBeGreaterThan(20);
