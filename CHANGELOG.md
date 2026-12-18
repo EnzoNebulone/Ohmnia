@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 4.150.1 (2026-12-18)
+
+Établi, « Mon tableau » : le curseur était blanc sur le tableau blanc. Feutre (rond de la couleur et de la taille choisies), gomme (carré) et texte (barre en I) ont maintenant un curseur dessiné, contour noir et liseré blanc, visible sur fond clair comme foncé.
+
 ## 4.150.0 (2026-12-18)
 
 Fin d'une mission de schéma, retours de Michel (« je peux spammer mise sous tension », « en plein écran on ne voit pas la pop up de fin ») :
