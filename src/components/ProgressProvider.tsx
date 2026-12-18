@@ -13,6 +13,8 @@ import { CARNET_XP, corriger, noter, type NouvelleErreur } from "@/lib/carnet";
 import { carteNom, cartesMeritees, decouvrir } from "@/lib/collection";
 import { CARTE_XP, COLLECTION_IDS } from "@/content/composants";
 import Celebration, { type Party } from "@/components/Celebration";
+import { createPortal } from "react-dom";
+import { useCouchePleinEcran } from "@/components/etabli/fullscreen";
 import { choose, fetchRemote, pushRemote } from "@/lib/sync";
 import { toutDebloque } from "@/lib/toutDebloque";
 
@@ -50,6 +52,9 @@ interface Ctx {
   /** Mode test : tout est ouvert, les essais se font sur une copie qui n'est jamais enregistrée. */
   testMode: boolean;
   setTestMode: (on: boolean) => void;
+  /** L'écran de fête ouvert (étape, titre, certification), pour qu'une fenêtre de réussite puisse le reprendre à son compte. */
+  fete: Party | null;
+  finFete: () => void;
 }
 
 const TEST_KEY = "ohmnia-test-mode";
@@ -143,6 +148,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const [party, setParty] = useState<Party | null>(null);
+  const couche = useCouchePleinEcran();
+  const closeParty = useCallback(() => setParty(null), []);
   const announce = useCallback(
     (events: string[]) => {
       const node = events.findLast((e) => e.startsWith("node:"));
@@ -353,15 +360,22 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [update, toast],
   );
 
-  return (
-    <ProgressContext.Provider
-      value={{ progress: sandbox ?? progress, loaded, update, replace, award, badge, bump, toast, erreur, corrige, decouvre, certCriteria: criteriaLevel1(sandbox ?? progress), cloud, testMode: sandbox !== null, setTestMode }}
-    >
-      {children}
-      {party && <Celebration party={party} progress={sandbox ?? progress} close={() => setParty(null)} />}
+  const fenetres = (
+    <>
+      {party && <Celebration party={party} progress={sandbox ?? progress} close={closeParty} />}
       <div className={`toast${message ? " on" : ""}`} role="status">
         {message}
       </div>
+    </>
+  );
+
+  return (
+    <ProgressContext.Provider
+      value={{ progress: sandbox ?? progress, loaded, update, replace, award, badge, bump, toast, erreur, corrige, decouvre, certCriteria: criteriaLevel1(sandbox ?? progress), cloud, testMode: sandbox !== null, setTestMode, fete: party, finFete: closeParty }}
+    >
+      {children}
+      {/* En plein écran, seul l'élément agrandi s'affiche : la fête et les messages s'y posent. */}
+      {couche ? createPortal(fenetres, couche) : fenetres}
     </ProgressContext.Provider>
   );
 }

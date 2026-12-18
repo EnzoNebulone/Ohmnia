@@ -1,12 +1,22 @@
 # Journal des versions
 
-## 4.149.2 (2026-12-18)
+## 4.150.1 (2026-12-18)
 
 Révision du jour et carnet d'erreurs : les questions à schéma affichent enfin leur schéma (Michel : « on a question de schéma mais celui-ci n'est pas affiché »).
 
 - Questions de défi : le schéma de la question (circuit, oscilloscope, signal…) s'affiche à droite, comme pendant le défi. Avant, il était oublié à chaque question rejouée : 276 modèles du niveau 1 en avaient un.
 - Questions de leçon : quand le schéma est sur l'écran juste avant la question dans le cours, il est repris à côté de la question.
 - Une erreur de leçon déjà au carnet se rejoue avec le contenu à jour de la leçon, schéma compris.
+
+## 4.150.0 (2026-12-18)
+
+Fin d'une mission de schéma, retours de Michel (« je peux spammer mise sous tension », « en plein écran on ne voit pas la pop up de fin ») :
+
+- Une fois le cahier des charges rempli, la mise sous tension se verrouille (« ✓ Mission réussie ») jusqu'à « Rejouer, autres valeurs ». On ne peut plus enchaîner les essais sur le même schéma.
+- Une fenêtre de réussite s'ouvre, dans le style de l'écran de fête : étoiles, XP gagnée, nouveau titre éventuel, puis Mission suivante, Rejouer avec d'autres valeurs (seulement sans les 3 étoiles) et Retour à l'endroit d'où l'on vient (fil rouge, page Missions…).
+- Quand la mission valide une étape du fil rouge, cette fenêtre remplace l'écran « Étape validée » : une seule fenêtre au lieu de deux superposées. La certification garde son écran, la fenêtre de réussite vient ensuite.
+- Fermée, la fenêtre se rouvre par « Voir le bilan et la suite » dans le cahier des charges.
+- Plein écran (schéma et établi 3D) : l'écran de fête et les messages s'affichent maintenant par-dessus la scène agrandie, plus besoin de quitter le plein écran.
 
 ## 4.149.1 (2026-12-13)
 
