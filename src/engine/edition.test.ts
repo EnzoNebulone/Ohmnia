@@ -51,5 +51,5 @@ describe("éditeur : déplacer et pivoter sans casser le schéma", () => {
     const all = new Set(base.parts.map((p) => p.id));
     const r = rotateParts(base, all, grid);
     if (!("error" in r)) expect(passes(id, r.sheet), `${id} pivoté`).toEqual([]);
-  });
+  }, 20_000); // Chaque correction est rejouée des dizaines de fois : jusqu'à 5,5 s sur la CI chargée (f-gache).
 });
